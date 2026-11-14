@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="600cm" height="600cm"
+  
+  
+  
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+  
+  
+   id="svg8"
+   version="1.1"
+   viewBox="0 0 1800 1800"
+  
+  
+  
+  >
+  <defs
+     id="defs2" />
+  <g
+     id="layer2">
+    <rect
+       width="100%"
+       height="100%"
+       fill="white"
+       id="rect1095" />
+    <path
+       id="path794"
+       d="M 225,0 V 1800"
+       style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1">/&gt;
+        </path>
+    <path
+       id="path794-3"
+       d="M 450,0 V 1800"
+       style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+    <path
+       id="path794-6"
+       d="M 675,0 V 1800"
+       style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+    <path
+       id="path794-7"
+       d="M 900,0 V 1800"
+       style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+    <path
+       id="path794-5"
+       d="M 1125,0 V 1800"
+       style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+    <path
+       id="path794-5-3"
+       d="M 1350,0 V 1800"
+       style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+    <path
+       id="path794-5-5"
+       d="M 1575,0 V 1800"
+       style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+  </g>
+  <g
+     id="g870">
+    <g
+       transform="rotate(90,900,900)"
+       id="g879">
+      <path
+         id="path856"
+         d="M 225,0 V 1800"
+         style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+      <path
+         id="path858"
+         d="M 459,0 V 1800"
+         style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+      <path
+         id="path860"
+         d="M 675,0 V 1800"
+         style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+      <path
+         id="path862"
+         d="M 900,0 V 1800"
+         style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+      <path
+         id="path864"
+         d="M 1125,0 V 1800"
+         style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+      <path
+         id="path866"
+         d="M 1350,0 V 1800"
+         style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+      <path
+         id="path868"
+         d="M 1575,0 V 1800"
+         style="fill:none;stroke:#dddddd;stroke-width:5px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+    </g>
+  </g>
+  <text
+     xml:space="preserve"
+     style="font-style:normal;font-weight:normal;font-size:40px;line-height:1.25;font-family:sans-serif;letter-spacing:0px;word-spacing:0px;fill:#dcdce6;fill-opacity:1;stroke:none;"
+     x="1460"
+     y="1760"
+     id="text1119"><tspan
+      
+       id="tspan1117"
+       x="1460"
+       y="1746"
+       style="fill:#dcdce6;fill-opacity:1;">maze template</tspan></text>
+</svg>

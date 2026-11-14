@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="6.3cm" height="6.3cm">
+  <g id="board-chassis">
+    <polygon points="120,10 215,65 215,175 120,230 25,175 25,65" fill="#1d252c" stroke="#33B8CA" stroke-width="4"/>
+    <circle id="pin-0" cx="45" cy="175" r="10" fill="#EBC300"/>
+    <circle id="pin-1" cx="75" cy="200" r="10" fill="#EBC300"/>
+    <circle id="pin-2" cx="165" cy="200" r="10" fill="#EBC300"/>
+    <circle id="pin-3" cx="195" cy="175" r="10" fill="#EBC300"/>
+    <circle id="button-a" cx="55" cy="120" r="12" fill="#33B8CA"/>
+    <circle id="button-b" cx="185" cy="120" r="12" fill="#E4003B"/>
+    <rect id="display-matrix-5x5" x="80" y="75" width="80" height="80" rx="6" fill="#111" stroke="#555" stroke-width="2"/>
+    <circle id="led-rgb-center" cx="120" cy="175" r="7" fill="#ffffff"/>
+    <circle id="led-rgb-left" cx="98" cy="175" r="6" fill="#ffffff"/>
+    <circle id="led-rgb-right" cx="142" cy="175" r="6" fill="#ffffff"/>
+    <g id="sensor-light-matrix" transform="translate(120, 75)"/>
+    <g id="sensor-temp-die" transform="translate(120, 45)"/>
+  </g>
+</svg>
+

@@ -1,0 +1,278 @@
+import { t } from '@edulab/i18n';
+import { simBackgroundsFor } from '@edulab/platforms';
+import { obstacleCorners } from '@edulab/simulator';
+import { useEffect, useRef, useState } from 'react';
+import type { ObstacleCorner, SimulationScene } from '@edulab/simulator';
+import type { PointerEvent, ReactElement } from 'react';
+import { Icon } from '../icons/icon.js';
+import { useLabStore } from '../store/use_lab_store.js';
+import {
+  clientToSceneLength,
+  clientToScenePoint,
+  drawSimulationSceneOnCanvas,
+  OBSTACLE_HANDLE_RADIUS_PX,
+} from './canvas_renderer.js';
+import {
+  getSimulationScene,
+  publishSimulationTelemetry,
+  resetSimulationScene,
+  useSimTelemetry,
+} from './simulation_engine.js';
+import './simulation_drawer.css';
+
+/** The dragged object, and the offset from the pointer to its placed point, in scene cm. */
+interface SceneDrag {
+  kind: 'robot' | 'obstacle';
+  id: string;
+  grabDx: number;
+  grabDy: number;
+  /** The corner that resizes the obstacle, instead of moving it. */
+  corner?: ObstacleCorner;
+}
+
+type CanvasCursor = 'none' | 'grab' | 'grabbing' | 'nwse-resize' | 'nesw-resize';
+
+/** Distance from a corner handle's center within which it can be grabbed, in CSS px. */
+const HANDLE_GRAB_RADIUS_PX = OBSTACLE_HANDLE_RADIUS_PX + 5;
+
+/** Resize cursor along the diagonal through `corner`. */
+function resizeCursor(corner: ObstacleCorner): CanvasCursor {
+  return corner === 0 || corner === 2 ? 'nwse-resize' : 'nesw-resize';
+}
+
+/** What a drag starting at scene point (`x`, `y`) would move. */
+function grabAt(
+  scene: SimulationScene,
+  x: number,
+  y: number,
+  selectedObstacleId: string | undefined,
+  handleRadius: number,
+): SceneDrag | undefined {
+  // Handles are drawn on top, so they come first, then robots, then obstacles.
+  const selected = scene.obstacles.find((o) => o.id === selectedObstacleId);
+  const corner = selected && scene.obstacleCornerAt(selected, x, y, handleRadius);
+  if (selected && corner !== undefined) {
+    const { x: cx, y: cy } = obstacleCorners(selected)[corner];
+    return { kind: 'obstacle', id: selected.id, grabDx: cx - x, grabDy: cy - y, corner };
+  }
+  const robot = scene.robotAt(x, y);
+  if (robot)
+    return { kind: 'robot', id: robot.id, grabDx: robot.pose.x - x, grabDy: robot.pose.y - y };
+  const obstacle = scene.obstacleAt(x, y);
+  if (obstacle)
+    return { kind: 'obstacle', id: obstacle.id, grabDx: obstacle.x - x, grabDy: obstacle.y - y };
+  return undefined;
+}
+
+/** Cursor showing what a drag at the pointer would do. */
+function hoverCursor(drag: SceneDrag | undefined): CanvasCursor {
+  if (!drag) return 'none';
+  return drag.corner !== undefined ? resizeCursor(drag.corner) : 'grab';
+}
+
+/** "SIM" drawer: draws the simulation scene, with its controls and drag and drop of objects. */
+export function SimulationDrawer(): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const simRunning = useLabStore((s) => s.simRunning);
+  const setSimRunning = useLabStore((s) => s.setSimRunning);
+  const backgroundIndex = useLabStore((s) => s.simBackgroundIndex);
+  const backgroundCount = useLabStore((s) => simBackgroundsFor(s.manifest).length);
+  const cycleSimBackground = useLabStore((s) => s.cycleSimBackground);
+  const simPenDown = useLabStore((s) => s.simPenDown);
+  const toggleSimPen = useLabStore((s) => s.toggleSimPen);
+  // Subscribed so that the canvas takes the aspect ratio of the scene once it is rebuilt
+  useSimTelemetry((t) => t.backgroundId);
+  const displayText = useSimTelemetry((t) => t.displayText);
+  const simValuesOpen = useLabStore((s) => s.simValuesOpen);
+  const setSimValuesOpen = useLabStore((s) => s.setSimValuesOpen);
+  const hasRobotView = useLabStore((s) => !!s.manifest.robotView);
+  const simRobotViewOpen = useLabStore((s) => s.simRobotViewOpen);
+  const setSimRobotViewOpen = useLabStore((s) => s.setSimRobotViewOpen);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dragRef = useRef<SceneDrag | null>(null);
+  /** Obstacle clicked last, which shows corner handles to resize it. */
+  const selectedObstacleIdRef = useRef<string | undefined>(undefined);
+  const [canvasCursor, setCanvasCursor] = useState<CanvasCursor>('none');
+
+  // Canvas render loop (drawing only; stepping happens in the simulation engine)
+  useEffect(() => {
+    let animId = 0;
+    const renderFrame = () => {
+      const ctx = canvasRef.current?.getContext('2d');
+      if (ctx) {
+        drawSimulationSceneOnCanvas(ctx, getSimulationScene(), {
+          obstacleId: selectedObstacleIdRef.current,
+          activeCorner: dragRef.current?.corner,
+        });
+      }
+      animId = requestAnimationFrame(renderFrame);
+    };
+    animId = requestAnimationFrame(renderFrame);
+    return () => cancelAnimationFrame(animId);
+  }, []);
+
+  // Match the canvas bitmap to its displayed size, so the scene zooms with the drawer width
+  // and stays sharp on high-DPI screens.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const resizeObserver = new ResizeObserver(() => {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr));
+      canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    });
+    resizeObserver.observe(canvas);
+    return () => resizeObserver.disconnect();
+  }, []);
+
+  const scene = getSimulationScene();
+
+  const scenePoint = (e: PointerEvent<HTMLCanvasElement>) =>
+    clientToScenePoint(e.currentTarget, getSimulationScene(), e.clientX, e.clientY);
+
+  /** What a drag starting at the pointer of `e` would move. */
+  const grabAtPointer = (e: PointerEvent<HTMLCanvasElement>) => {
+    const currentScene = getSimulationScene();
+    const p = scenePoint(e);
+    const handleRadius = clientToSceneLength(e.currentTarget, currentScene, HANDLE_GRAB_RADIUS_PX);
+    return grabAt(currentScene, p.x, p.y, selectedObstacleIdRef.current, handleRadius);
+  };
+
+  const onPointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (e.button !== 0) return;
+    const drag = grabAtPointer(e);
+    // Clicking an obstacle selects it; clicking anything else clears the selection.
+    selectedObstacleIdRef.current = drag?.kind === 'obstacle' ? drag.id : undefined;
+    if (!drag) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = drag;
+    setCanvasCursor(drag.corner !== undefined ? resizeCursor(drag.corner) : 'grabbing');
+  };
+
+  const onPointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current;
+    if (!drag) {
+      setCanvasCursor(hoverCursor(grabAtPointer(e)));
+      return;
+    }
+    // The scene may have been rebuilt during the drag, so look the dragged item up again.
+    const p = scenePoint(e);
+    const currentScene = getSimulationScene();
+    const [x, y] = [p.x + drag.grabDx, p.y + drag.grabDy];
+    let placed = false;
+    if (drag.kind === 'robot') {
+      const robot = currentScene.robots.find((r) => r.id === drag.id);
+      placed = !!robot && currentScene.placeRobot(robot, x, y);
+    } else {
+      const obstacle = currentScene.obstacles.find((o) => o.id === drag.id);
+      if (obstacle) {
+        placed =
+          drag.corner !== undefined
+            ? currentScene.resizeObstacle(obstacle, drag.corner, x, y)
+            : currentScene.placeObstacle(obstacle, x, y);
+      }
+    }
+    if (placed) publishSimulationTelemetry();
+  };
+
+  const endDrag = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setCanvasCursor(hoverCursor(grabAtPointer(e)));
+  };
+
+  return (
+    <div className="edu-sim-drawer" style={{ '--edu-sim-aspect': scene.width / scene.height }}>
+      <div className="edu-row edu-sim-controls">
+        <button
+          className="edu-tier-btn"
+          onClick={() => {
+            setSimRunning(false);
+            selectedObstacleIdRef.current = undefined;
+            resetSimulationScene();
+          }}
+        >
+          <Icon name="reset" />
+          Reset Scene
+        </button>
+        <button
+          className={`edu-tier-btn ${simPenDown ? 'active' : ''}`}
+          onClick={toggleSimPen}
+          title={t('MENU_SIM_PEN_TOOLTIP', undefined, locale)}
+          aria-pressed={simPenDown}
+        >
+          <Icon name="pen" />
+          {t('MENU_SIM_PEN', undefined, locale)}
+        </button>
+        {backgroundCount > 1 && (
+          <button
+            className="edu-tier-btn"
+            onClick={cycleSimBackground}
+            title={t('MENU_SIM_SCENE_TOOLTIP', undefined, locale)}
+          >
+            <Icon name="image" />
+            {t('MENU_SIM_SCENE', undefined, locale)} ({backgroundIndex + 1}/{backgroundCount})
+          </button>
+        )}
+        {hasRobotView && (
+          <button
+            className={`edu-tier-btn ${simRobotViewOpen ? 'active' : ''}`}
+            onClick={() => setSimRobotViewOpen((open) => !open)}
+            title={t('MENU_SIM_ROBOT_TOOLTIP', undefined, locale)}
+            aria-pressed={simRobotViewOpen}
+            aria-controls="simRobotView"
+          >
+            <Icon name="robot" />
+            {t('MENU_SIM_ROBOT', undefined, locale)}
+          </button>
+        )}
+        <button
+          className={`edu-tier-btn ${simValuesOpen ? 'active' : ''}`}
+          onClick={() => setSimValuesOpen((open) => !open)}
+          title={t('MENU_SIM_VALUES_TOOLTIP', undefined, locale)}
+          aria-pressed={simValuesOpen}
+          aria-controls="simValuesPanel"
+        >
+          <Icon name="values" />
+          {t('MENU_SIM_VALUES', undefined, locale)}
+        </button>
+      </div>
+
+      <div className="edu-sim-canvas-area">
+        <canvas
+          ref={canvasRef}
+          className={`edu-sim-canvas ${canvasCursor !== 'none' ? canvasCursor : ''}`}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onPointerLeave={() => {
+            if (!dragRef.current) setCanvasCursor('none');
+          }}
+        />
+      </div>
+
+      {displayText && !hasRobotView && (
+        <div className="edu-card edu-sim-telemetry">
+          Display: <code>{displayText}</code>
+        </div>
+      )}
+
+      {/* Start/stop toggle, anchored to the drawer panel's lower-left corner */}
+      <div className="edu-sim-fab-bar">
+        <button
+          className={`edu-fab-btn icon ${simRunning ? 'stop' : ''}`}
+          onClick={() => setSimRunning((r) => !r)}
+          title={t(simRunning ? 'MENU_STOP_SIM' : 'MENU_START_SIM', undefined, locale)}
+          aria-label={t(simRunning ? 'MENU_STOP_SIM' : 'MENU_START_SIM', undefined, locale)}
+        >
+          <Icon name={simRunning ? 'stop' : 'play'} />
+        </button>
+      </div>
+    </div>
+  );
+}

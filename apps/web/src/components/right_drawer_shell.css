@@ -1,0 +1,128 @@
+/* Right-hand strip of rounded tabs, each opening its drawer; the open drawer's tab is teal. */
+.edu-drawer-strip {
+  flex-shrink: 0;
+  width: 52px;
+  background: var(--edu-surface-tint);
+  border-left: 1px solid var(--edu-surface-tint-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: var(--edu-space-3);
+  gap: var(--edu-space-2);
+  z-index: 25;
+}
+
+.edu-drawer-tab {
+  width: 38px;
+  padding: var(--edu-space-3) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--edu-space-2);
+  background: var(--edu-surface);
+  color: var(--edu-teal-dark);
+  border: none;
+  border-radius: var(--edu-radius-pill);
+  box-shadow: var(--edu-shadow-sm);
+  font-family: 'Roboto', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.edu-drawer-tab .edu-icon {
+  font-size: 20px;
+}
+
+.edu-drawer-tab-label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+.edu-drawer-tab:hover {
+  background: var(--edu-surface-hover);
+}
+
+.edu-drawer-tab.active {
+  background: var(--edu-teal);
+  color: var(--edu-on-brand);
+}
+
+/* Clipping slot whose width animates to slide the drawer panel in and out. */
+.edu-drawer-slot {
+  flex-shrink: 0;
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  z-index: 22;
+  box-shadow: none;
+}
+
+/* Only animate while opening or closing; layout-driven width changes apply immediately. */
+.edu-drawer-slot.sliding {
+  transition:
+    width 0.25s ease-in-out,
+    box-shadow 0.25s ease-in-out;
+}
+
+.edu-drawer-slot.open {
+  width: var(--edu-drawer-width);
+  box-shadow: -3px 0 12px rgba(0, 0, 0, 0.12);
+}
+
+/* Keeps a (near-instant) transition so `transitionend` still ends the slide. */
+@media (prefers-reduced-motion: reduce) {
+  .edu-drawer-slot.sliding {
+    transition-duration: 1ms;
+  }
+}
+
+/* Right-hand sliding inspection drawer, fixed-width so content does not reflow while sliding. */
+.edu-drawer-panel {
+  position: relative;
+  width: var(--edu-drawer-width);
+  height: 100%;
+  background: var(--edu-surface-tint);
+  border-left: 3px solid var(--edu-surface-tint-strong);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Invisible drag handle covering the drawer's left border plus a few pixels inside it. */
+.edu-drawer-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px; /* Move it onto the parent element's left border. */
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 2;
+}
+
+.edu-drawer-resize-handle:focus-visible {
+  outline: none;
+}
+
+/* Highlight the panel border itself rather than drawing a second stripe on the handle. */
+.edu-drawer-panel:has(> .edu-drawer-resize-handle:hover),
+.edu-drawer-panel:has(> .edu-drawer-resize-handle:focus-visible),
+.edu-drawer-slot.resizing .edu-drawer-panel {
+  border-left-color: var(--edu-teal-dark);
+}
+
+/* Avoid selecting text in the drawer while dragging. */
+.edu-drawer-slot.resizing {
+  user-select: none;
+}
+
+.edu-drawer-body {
+  flex: 1;
+  padding: var(--edu-space-5);
+  overflow-y: auto;
+}

@@ -1,0 +1,384 @@
+import type { BlocklyWorkspaceState } from '@edulab/core-ast';
+import { t } from '@edulab/i18n';
+import * as Blockly from 'blockly';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactElement } from 'react';
+import { createPortal } from 'react-dom';
+import { runProgramOnRobot, stopProgramOnRobot } from '../hardware/hardware_runner.js';
+import { Icon } from '../icons/icon.js';
+import type { IconName } from '../icons/icons.js';
+import { useLabStore } from '../store/use_lab_store.js';
+import './blockly_workspace_pane.css';
+import {
+  buildDynamicBlocklyToolbox,
+  registerNepoBlocks,
+  setBlocklyConfigurationSource,
+} from './nepo_blocks.js';
+import { FUNCTIONS_CATEGORY, functionsFlyout } from './procedure_blocks.js';
+import { updateToolboxKeepingSelection } from './toolbox_category.js';
+import {
+  setBlocklyDataTypeSource,
+  VARIABLES_CATEGORY,
+  variablesFlyout,
+} from './variable_blocks.js';
+import { flyoutLabel, loadWorkspaceState, saveWorkspaceState } from './blockly_typing.js';
+import { setBlocklyLocale } from './blockly_locale.js';
+import { searchToolbox } from './toolbox_search.js';
+
+/** The options of the tier switch on top of the toolbox. */
+const TIERS: ReadonlyArray<{
+  tier: 'beginner' | 'expert';
+  icon: IconName;
+  labelKey: string;
+  tooltipKey: string;
+}> = [
+  {
+    tier: 'beginner',
+    icon: 'level1',
+    labelKey: 'TIER_BEGINNER_SHORT',
+    tooltipKey: 'TIER_BEGINNER',
+  },
+  { tier: 'expert', icon: 'level2', labelKey: 'TIER_EXPERT_SHORT', tooltipKey: 'TIER_EXPERT' },
+];
+
+/** Class of the top block of a stack outside the program. */
+const DETACHED_CLASS = 'edu-block-detached';
+
+/** Replaces the blocks by `state`, without writing it back to the store, which already holds it. */
+function reloadWorkspace(ws: Blockly.WorkspaceSvg, state: BlocklyWorkspaceState): void {
+  Blockly.Events.disable();
+  try {
+    loadWorkspaceState(state, ws);
+  } finally {
+    Blockly.Events.enable();
+  }
+  markDetachedStacks(ws);
+}
+
+/** Dims block stacks that are not part of the program. */
+function markDetachedStacks(ws: Blockly.WorkspaceSvg): void {
+  for (const block of ws.getAllBlocks(false)) {
+    const detached =
+      !block.getParent() && (block.previousConnection !== null || block.outputConnection !== null);
+    const root = block.getSvgRoot();
+    if (detached) {
+      Blockly.utils.dom.addClass(root, DETACHED_CLASS);
+    } else {
+      Blockly.utils.dom.removeClass(root, DETACHED_CLASS);
+    }
+  }
+}
+
+/** Shows the search results for `query` in the toolbox flyout. */
+function showSearchResults(
+  ws: Blockly.WorkspaceSvg,
+  toolboxDef: Blockly.utils.toolbox.ToolboxInfo,
+  query: string,
+  locale: string,
+): void {
+  const toolbox = ws.getToolbox();
+  if (!(toolbox instanceof Blockly.Toolbox)) return;
+  const flyout = toolbox.getFlyout();
+  if (!query.trim()) {
+    // Close the results, but not a category the user opened.
+    if (!toolbox.getSelectedItem()) flyout?.hide();
+    return;
+  }
+  toolbox.clearSelection();
+  const results = searchToolbox(toolboxDef, query, (custom) =>
+    Blockly.utils.toolbox.convertFlyoutDefToJsonArray(
+      ws.getToolboxCategoryCallback(custom)?.(ws) ?? null,
+    ),
+  );
+  const noResults = t('TOOLBOX_SEARCH_NO_RESULTS', { query: query.trim() }, locale);
+  flyout?.show(results.length > 0 ? results : [flyoutLabel(noResults, 'edu-search-empty')]);
+  flyout?.scrollToStart();
+}
+
+/** Program tab: the Blockly workspace with the tier switch, block search, and run buttons. */
+export function BlocklyWorkspacePane(): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const manifest = useLabStore((s) => s.manifest);
+  const tier = useLabStore((s) => s.tier);
+  const activeExtensions = useLabStore((s) => s.activeExtensions);
+  const loadedPxtExtensions = useLabStore((s) => s.loadedPxtExtensions);
+  const configuration = useLabStore((s) => s.configuration);
+  const diagnostics = useLabStore((s) => s.diagnostics);
+  const workspaceRevision = useLabStore((s) => s.workspaceRevision);
+  const updateWorkspaceState = useLabStore((s) => s.updateWorkspaceState);
+  const setTier = useLabStore((s) => s.setTier);
+
+  const blocklyDivRef = useRef<HTMLDivElement | null>(null);
+  const workspaceRef = useRef<Blockly.WorkspaceSvg | null>(null);
+  const robotFabBarRef = useRef<HTMLDivElement | null>(null);
+  const [toolboxHeaderHost, setToolboxHeaderHost] = useState<HTMLDivElement | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const dynamicToolbox = useMemo(
+    () =>
+      buildDynamicBlocklyToolbox(
+        manifest,
+        configuration,
+        tier,
+        activeExtensions,
+        loadedPxtExtensions,
+        locale,
+      ),
+    [manifest, configuration, tier, activeExtensions, loadedPxtExtensions, locale],
+  );
+
+  // Inject Blockly.
+  useEffect(() => {
+    registerNepoBlocks();
+    setBlocklyConfigurationSource(() => useLabStore.getState().configuration);
+    setBlocklyDataTypeSource(() => useLabStore.getState().manifest.dataTypes);
+    setBlocklyLocale(locale);
+
+    if (!blocklyDivRef.current) {
+      return;
+    }
+
+    const ws = Blockly.inject(blocklyDivRef.current, {
+      media: `${import.meta.env.BASE_URL}blockly/media/`,
+      toolbox: dynamicToolbox,
+      trashcan: true,
+      zoom: {
+        controls: true,
+        wheel: false,
+        startScale: 1.0,
+      },
+      move: {
+        scrollbars: true,
+        drag: true,
+        wheel: false,
+      },
+      grid: {
+        spacing: 20,
+        length: 3,
+        colour: '#e0e6e9',
+        snap: true,
+      },
+    });
+    workspaceRef.current = ws;
+    ws.registerToolboxCategoryCallback(VARIABLES_CATEGORY, variablesFlyout);
+    ws.registerToolboxCategoryCallback(FUNCTIONS_CATEGORY, functionsFlyout);
+
+    // Host for the tier switch and the block search, kept above the categories.
+    const toolboxDiv = (ws.getToolbox() as Blockly.Toolbox | null)?.HtmlDiv;
+    if (toolboxDiv) {
+      const headerHost = document.createElement('div');
+      headerHost.className = 'edu-toolbox-header';
+      toolboxDiv.prepend(headerHost);
+      setToolboxHeaderHost(headerHost);
+    }
+
+    // Not subscribed: the Blockly workspace is the source of truth while mounted
+    loadWorkspaceState(useLabStore.getState().workspaceState, ws);
+    markDetachedStacks(ws);
+
+    const listener = (evt: Blockly.Events.Abstract) => {
+      if (evt instanceof Blockly.Events.ToolboxItemSelect && evt.newItem) setSearchQuery('');
+      if (evt.isUiEvent) return;
+      // The store recompiles the program on every edit.
+      markDetachedStacks(ws);
+      updateWorkspaceState(saveWorkspaceState(ws));
+    };
+    ws.addChangeListener(listener);
+
+    // Blockly only re-lays out on window resizes, so also follow container resizes, and keep the
+    // run buttons left of the trashcan.
+    const container = blocklyDivRef.current;
+    const resizeObserver = new ResizeObserver(() => {
+      Blockly.svgResize(ws);
+      const trashRect = ws.trashcan?.getBoundingRectangle();
+      const fabBar = robotFabBarRef.current;
+      if (!trashRect || !fabBar) return;
+      fabBar.style.setProperty('--edu-fab-right', `${container.clientWidth - trashRect.left}px`);
+      fabBar.style.setProperty(
+        '--edu-fab-center-bottom',
+        `${container.clientHeight - (trashRect.top + trashRect.bottom) / 2}px`,
+      );
+    });
+    resizeObserver.observe(container);
+
+    return () => {
+      resizeObserver.disconnect();
+      ws.removeChangeListener(listener);
+      ws.dispose();
+      workspaceRef.current = null;
+      setToolboxHeaderHost(null);
+    };
+    // Blockly is injected once per mount; later toolbox and locale changes are applied by the
+    // effects below, so they must not re-create the workspace.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The header may widen the toolbox, so re-layout the workspace once it is rendered.
+  useEffect(() => {
+    const ws = workspaceRef.current;
+    if (ws && toolboxHeaderHost) Blockly.svgResize(ws);
+  }, [toolboxHeaderHost]);
+
+  // Swap the toolbox in place when the robot, configuration, tier, or extensions change.
+  useEffect(() => {
+    const ws = workspaceRef.current;
+    if (ws) updateToolboxKeepingSelection(ws, dynamicToolbox);
+  }, [dynamicToolbox]);
+
+  // Reload the workspace when the store replaces the program, e.g. on a robot change.
+  // Must run before the diagnostics effect below so warnings are attached to the new blocks.
+  useEffect(() => {
+    const ws = workspaceRef.current;
+    if (!ws || workspaceRevision === 0) return;
+    reloadWorkspace(ws, useLabStore.getState().workspaceState);
+  }, [workspaceRevision]);
+
+  // Blocks take their texts from `Blockly.Msg` when they are created, so a new language re-creates
+  // them from the current program. Like the reload above, it runs before the diagnostics effect.
+  const blocklyLocaleRef = useRef(locale);
+  useEffect(() => {
+    const ws = workspaceRef.current;
+    if (!ws || blocklyLocaleRef.current === locale) return;
+    blocklyLocaleRef.current = locale;
+    setBlocklyLocale(locale);
+    // Blockly labels the workspace for screen readers only when it is injected.
+    Blockly.utils.aria.setState(
+      ws.getInjectionDiv(),
+      Blockly.utils.aria.State.LABEL,
+      Blockly.Msg['WORKSPACE_ARIA_LABEL'],
+    );
+    // An open flyout keeps the blocks it was opened with, so close it.
+    (ws.getToolbox() as Blockly.Toolbox | null)?.clearSelection();
+    ws.getFlyout()?.hide();
+    const { scrollX, scrollY } = ws;
+    reloadWorkspace(ws, saveWorkspaceState(ws));
+    ws.scroll(scrollX, scrollY);
+  }, [locale]);
+
+  // Runs after the toolbox and locale updates above, so the results follow a new tier or language.
+  useEffect(() => {
+    const ws = workspaceRef.current;
+    if (ws) showSearchResults(ws, dynamicToolbox, searchQuery, locale);
+  }, [searchQuery, dynamicToolbox, locale]);
+
+  /** Shows the results again, e.g. after dragging a block out of the flyout closed it. */
+  const reopenSearchResults = () => {
+    const ws = workspaceRef.current;
+    if (ws && searchQuery.trim() && !ws.getToolbox()?.getFlyout()?.isVisible()) {
+      showSearchResults(ws, dynamicToolbox, searchQuery, locale);
+    }
+  };
+
+  const clearSearch = () => {
+    setSearchQuery('');
+    searchInputRef.current?.focus();
+  };
+
+  // Attach validation warnings directly to offending Blockly blocks, and open the warning bubble.
+  // A bubble closed by the user stays closed until the diagnostics change.
+  const shownDiagnosticsRef = useRef(new Map<string, string>());
+  useEffect(() => {
+    const ws = workspaceRef.current;
+    if (!ws) return;
+    const shown = new Map<string, string>();
+    for (const block of ws.getAllBlocks(false)) {
+      const diag = diagnostics.find((d) => d.blockId === block.id);
+      const text = diag ? t(diag.messageI18nKey, diag.messageParams, locale) : null;
+      if ((block.getIcon(Blockly.icons.IconType.WARNING)?.getText() ?? null) !== text) {
+        block.setWarningText(text);
+      }
+      if (!diag) continue;
+      const key = `${diag.code}:${JSON.stringify(diag.messageParams)}`;
+      shown.set(block.id, key);
+      if (shownDiagnosticsRef.current.get(block.id) !== key) {
+        void block.getIcon(Blockly.icons.IconType.WARNING)?.setBubbleVisible(true);
+      }
+    }
+    shownDiagnosticsRef.current = shown;
+  }, [diagnostics, locale, workspaceRevision]);
+
+  return (
+    <>
+      <div ref={blocklyDivRef} className="edu-blockly-div" />
+      {toolboxHeaderHost &&
+        createPortal(
+          <>
+            <div
+              className="edu-tier-switch"
+              role="radiogroup"
+              aria-label={t('TIER_LABEL', undefined, locale)}
+            >
+              {TIERS.map(({ tier: level, icon, labelKey, tooltipKey }) => (
+                <button
+                  key={level}
+                  role="radio"
+                  aria-checked={tier === level}
+                  className={`edu-tier-option ${tier === level ? 'active' : ''}`}
+                  onClick={() => setTier(level)}
+                  title={t(tooltipKey, undefined, locale)}
+                >
+                  <Icon name={icon} />
+                  {t(labelKey, undefined, locale)}
+                </button>
+              ))}
+            </div>
+            <div className="edu-toolbox-search" role="search">
+              {/* A label, so that clicking the icon focuses the input. */}
+              <label className="edu-toolbox-search-field">
+                <Icon name="search" className="edu-toolbox-search-icon" />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  className="edu-toolbox-search-input"
+                  value={searchQuery}
+                  placeholder={t('TOOLBOX_SEARCH_PLACEHOLDER', undefined, locale)}
+                  aria-label={t('TOOLBOX_SEARCH_PLACEHOLDER', undefined, locale)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={reopenSearchResults}
+                  onClick={reopenSearchResults}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') clearSearch();
+                  }}
+                />
+              </label>
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="edu-toolbox-search-clear"
+                  onClick={clearSearch}
+                  title={t('TOOLBOX_SEARCH_CLEAR', undefined, locale)}
+                  aria-label={t('TOOLBOX_SEARCH_CLEAR', undefined, locale)}
+                >
+                  <Icon name="close" />
+                </button>
+              )}
+            </div>
+          </>,
+          toolboxHeaderHost,
+        )}
+      <div ref={robotFabBarRef} className="edu-fab-bar robot">
+        <button
+          className="edu-fab-btn icon"
+          onClick={runProgramOnRobot}
+          title={t('MENU_RUN_ON_ROBOT', undefined, locale)}
+          aria-label={t('MENU_RUN_ON_ROBOT', undefined, locale)}
+        >
+          <Icon name="play" />
+        </button>
+        {manifest.transports[0]?.supportsInterrupt && (
+          <button
+            className="edu-fab-btn icon stop"
+            onClick={stopProgramOnRobot}
+            title={t('MENU_STOP_ROBOT', undefined, locale)}
+            aria-label={t('MENU_STOP_ROBOT', undefined, locale)}
+          >
+            <Icon name="stop" />
+          </button>
+        )}
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,25 @@
+.edu-code-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 10px;
+}
+
+.edu-code-drawer-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.edu-code-editor {
+  flex: 1;
+  width: 100%;
+  min-height: 420px;
+  font-family: monospace;
+  font-size: 13px;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--edu-border);
+  background: var(--edu-code-bg);
+  color: var(--edu-code-text);
+}

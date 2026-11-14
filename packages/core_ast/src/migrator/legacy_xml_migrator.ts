@@ -1,0 +1,541 @@
+import type { ConfigurationModel, ConfigComponentInstance, RobotId } from '@edulab/protocol';
+import { DEFAULT_ROBOT_ID, isRobotId } from '@edulab/protocol';
+import type { BlocklyBlockState, BlocklyWorkspaceState } from '../parser/blockly_json_to_ast.js';
+import type { NeuralNetworkDefinition } from '../ast/nodes.js';
+
+/** An XML element, parsed without the DOM, so it works in Node.js and the browser. */
+export interface SimpleXmlElement {
+  tag: string;
+  attrs: Record<string, string>;
+  children: SimpleXmlElement[];
+  text: string;
+}
+
+function decodeXmlEntities(text: string): string {
+  return (
+    text
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'")
+      .replace(/&#(\d+);/g, (_, dec: string) => String.fromCharCode(Number(dec)))
+      // The pattern only matches hex digits, so parseInt cannot silently drop trailing garbage.
+      .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+      .replace(/&amp;/g, '&')
+  );
+}
+
+function parseAttributes(attrString: string): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  const attrRegex = /([a-zA-Z0-9_:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  let match: RegExpExecArray | null;
+  while ((match = attrRegex.exec(attrString)) !== null) {
+    const val = match[2] !== undefined ? match[2] : match[3];
+    attrs[match[1]] = decodeXmlEntities(val);
+  }
+  return attrs;
+}
+
+/** Parses an XML string into a tree of {@link SimpleXmlElement}s. */
+export function parseSimpleXml(xmlSource: string): SimpleXmlElement {
+  // Strip preprocessor directives like `#ifdef nn ... #end` and XML comments
+  const cleaned = xmlSource
+    .replace(/^\s*#(ifdef|end).*$/gm, '')
+    .replace(/<\?xml[\s\S]*?\?>/g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .trim();
+
+  const root: SimpleXmlElement = { tag: 'root', attrs: {}, children: [], text: '' };
+  const stack: SimpleXmlElement[] = [root];
+
+  const tokenRegex = /<\/?([a-zA-Z0-9_:-]+)([^>]*?)(\/?)>|([^<]+)/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = tokenRegex.exec(cleaned)) !== null) {
+    const full = match[0];
+    const textContent = match[4];
+    const current = stack[stack.length - 1];
+
+    if (textContent !== undefined) {
+      const trimmed = decodeXmlEntities(textContent);
+      if (trimmed.trim().length > 0 || current.tag === 'field' || current.tag === 'comment') {
+        current.text += trimmed;
+      }
+      continue;
+    }
+
+    const isClosing = full.startsWith('</');
+    const tag = match[1];
+    const attrStr = match[2] || '';
+    const isSelfClosing = match[3] === '/';
+
+    if (isClosing) {
+      if (stack.length > 1 && stack[stack.length - 1].tag === tag) {
+        stack.pop();
+      }
+    } else {
+      const el: SimpleXmlElement = {
+        tag,
+        attrs: parseAttributes(attrStr),
+        children: [],
+        text: '',
+      };
+      current.children.push(el);
+      if (!isSelfClosing) {
+        stack.push(el);
+      }
+    }
+  }
+
+  return root.children[0] ?? root;
+}
+
+function findChild(el: SimpleXmlElement, tag: string): SimpleXmlElement | undefined {
+  return el.children.find((c) => c.tag === tag);
+}
+
+function findChildren(el: SimpleXmlElement, tag: string): SimpleXmlElement[] {
+  return el.children.filter((c) => c.tag === tag);
+}
+
+let fallbackBlockCounter = 1;
+
+function convertXmlBlockChainToBlocklyState(
+  blockElements: SimpleXmlElement[],
+  instanceX?: number,
+  instanceY?: number,
+): BlocklyBlockState | undefined {
+  if (blockElements.length === 0) {
+    return undefined;
+  }
+
+  let firstState: BlocklyBlockState | undefined;
+  let prevState: BlocklyBlockState | undefined;
+
+  for (let i = 0; i < blockElements.length; i++) {
+    const el = blockElements[i];
+    if (el.tag !== 'block' && el.tag !== 'shadow') {
+      continue;
+    }
+    const state = convertSingleXmlBlock(
+      el,
+      i === 0 ? instanceX : undefined,
+      i === 0 ? instanceY : undefined,
+    );
+    if (!firstState) {
+      firstState = state;
+    }
+    if (prevState) {
+      prevState.next = { block: state };
+    }
+    prevState = state;
+  }
+
+  return firstState;
+}
+
+function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): BlocklyBlockState {
+  const id = el.attrs.id || `migrated_${fallbackBlockCounter++}`;
+  const type = el.attrs.type || 'unknown';
+  const disabled = el.attrs.disabled === 'true';
+  const collapsed = el.attrs.collapsed === 'true';
+  const inline =
+    el.attrs.inline === 'true' ? true : el.attrs.inline === 'false' ? false : undefined;
+
+  const fields: Record<string, unknown> = {};
+  const inputs: Record<string, { block?: BlocklyBlockState; shadow?: BlocklyBlockState }> = {};
+  const extraState: Record<string, unknown> = {};
+
+  for (const fieldEl of findChildren(el, 'field')) {
+    const name = fieldEl.attrs.name;
+    // The legacy start block's DEBUG checkbox is not supported.
+    if (name === 'DEBUG' && type.startsWith('robControls_start')) continue;
+    if (name) {
+      fields[name] = fieldEl.text;
+    }
+  }
+
+  // Handle `<mutation>` attributes and child `<arg>` elements
+  const mutationEl = findChild(el, 'mutation');
+  if (mutationEl) {
+    for (const [k, v] of Object.entries(mutationEl.attrs)) {
+      const numVal = Number(v);
+      extraState[k] = !Number.isNaN(numVal) && v.trim() !== '' ? numVal : v;
+    }
+    if (mutationEl.attrs.elseif !== undefined) {
+      extraState.elseIfCount = Number(mutationEl.attrs.elseif) || 0;
+    }
+    if (mutationEl.attrs.else !== undefined) {
+      extraState.hasElse = mutationEl.attrs.else === '1' || mutationEl.attrs.else === 'true';
+    }
+    if (mutationEl.attrs.wait !== undefined) {
+      extraState.waitCount = Number(mutationEl.attrs.wait) || 0;
+    }
+    if (mutationEl.attrs.items !== undefined) {
+      extraState.itemCount = Number(mutationEl.attrs.items) || 0;
+    }
+    if (mutationEl.attrs.type !== undefined) {
+      extraState.listType = mutationEl.attrs.type;
+    }
+    const argEls = findChildren(mutationEl, 'arg');
+    if (argEls.length > 0) {
+      extraState.args = argEls.map((a) => ({
+        name: a.attrs.name,
+        type: a.attrs.type,
+      }));
+    }
+  }
+
+  // Handle `<value>` and `<statement>` children directly on `<block>` OR inside `<repetitions>`
+  const valueAndStatementSources = [el, ...findChildren(el, 'repetitions')];
+  for (const sourceEl of valueAndStatementSources) {
+    for (const valEl of findChildren(sourceEl, 'value')) {
+      const inputName = valEl.attrs.name;
+      if (!inputName) continue;
+      const childBlockEl = findChild(valEl, 'block');
+      const childShadowEl = findChild(valEl, 'shadow');
+      inputs[inputName] = {
+        block: childBlockEl ? convertSingleXmlBlock(childBlockEl) : undefined,
+        shadow: childShadowEl ? convertSingleXmlBlock(childShadowEl) : undefined,
+      };
+    }
+
+    for (const stmtEl of findChildren(sourceEl, 'statement')) {
+      const stmtName = stmtEl.attrs.name;
+      if (!stmtName) continue;
+      const chainBlocks = stmtEl.children.filter((c) => c.tag === 'block');
+      const firstInChain = convertXmlBlockChainToBlocklyState(chainBlocks);
+      if (firstInChain) {
+        inputs[stmtName] = { block: firstInChain };
+      }
+    }
+  }
+
+  const commentEl = findChild(el, 'comment');
+  const dataEl = findChild(el, 'data');
+
+  const blockState: BlocklyBlockState = {
+    type,
+    id,
+    ...(x !== undefined ? { x } : {}),
+    ...(y !== undefined ? { y } : {}),
+    ...(disabled ? { enabled: false } : {}),
+    ...(collapsed ? { collapsed: true } : {}),
+    ...(inline !== undefined ? { inline } : {}),
+    ...(dataEl?.text ? { data: dataEl.text.trim() } : {}),
+    ...(Object.keys(extraState).length > 0 ? { extraState } : {}),
+    ...(commentEl
+      ? {
+          icons: {
+            comment: {
+              text: commentEl.text,
+              pinned: commentEl.attrs.pinned === 'true',
+              height: Number(commentEl.attrs.h) || 80,
+              width: Number(commentEl.attrs.w) || 160,
+            },
+          },
+        }
+      : {}),
+    ...(Object.keys(fields).length > 0 ? { fields } : {}),
+    ...(Object.keys(inputs).length > 0 ? { inputs } : {}),
+  };
+
+  return blockState;
+}
+
+function asArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? (value as unknown[]) : [];
+}
+
+function parseNeuralNetworkData(rawJson: string | undefined): NeuralNetworkDefinition | undefined {
+  if (!rawJson) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return undefined;
+  }
+  if (typeof parsed !== 'object' || parsed === null) return undefined;
+  const nn = parsed as Record<string, unknown>;
+  return {
+    inputs: asArray(nn['inputs']).map(String),
+    outputs: asArray(nn['outputs']).map(String),
+    networkShape: asArray(nn['networkShape']).map(Number),
+    weights: asArray(nn['weights']).map((layer) =>
+      asArray(layer).map((node) => asArray(node).map(Number)),
+    ),
+    biases: asArray(nn['biases']).map((layer) => asArray(layer).map(Number)),
+    learningRate: Number(nn['learningRate'] ?? 0.01),
+    regularizationRate: Number(nn['regularizationRate'] ?? 0),
+    noise: Number(nn['noise'] ?? 0),
+    batchSize: Number(nn['batchSize'] ?? 10),
+    discretize: Boolean(nn['discretize'] ?? false),
+    percTrainData: Number(nn['percTrainData'] ?? 50),
+    activationKey: typeof nn['activationKey'] === 'string' ? nn['activationKey'] : 'linear',
+    numHiddenLayers: Number(nn['numHiddenLayers'] ?? 0),
+  };
+}
+
+/** Converts a legacy program `<block_set>` into a Blockly workspace state. */
+export function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): BlocklyWorkspaceState {
+  const topBlocks: BlocklyBlockState[] = [];
+  let neuralNetwork: NeuralNetworkDefinition | undefined;
+
+  for (const instanceEl of findChildren(blockSetEl, 'instance')) {
+    const x = instanceEl.attrs.x !== undefined ? Number(instanceEl.attrs.x) : undefined;
+    const y = instanceEl.attrs.y !== undefined ? Number(instanceEl.attrs.y) : undefined;
+    const chainBlocks = instanceEl.children.filter((c) => c.tag === 'block');
+    const firstBlock = convertXmlBlockChainToBlocklyState(chainBlocks, x, y);
+    if (firstBlock) {
+      if (firstBlock.data && !neuralNetwork) {
+        neuralNetwork = parseNeuralNetworkData(firstBlock.data);
+      }
+      topBlocks.push(firstBlock);
+    }
+  }
+
+  return {
+    blocks: {
+      languageVersion: 0,
+      blocks: topBlocks,
+    },
+    edulabMeta: {
+      robot: blockSetEl.attrs.robottype,
+      xmlVersion: blockSetEl.attrs.xmlversion ?? '3.1',
+      description: blockSetEl.attrs.description ?? '',
+      tags: blockSetEl.attrs.tags ?? '',
+      neuralNetwork,
+    },
+  };
+}
+
+/** Imported programs may name retired robots, which fall back to the given robot. */
+function toRobotId(robot: string | undefined, fallback: RobotId): RobotId {
+  return isRobotId(robot) ? robot : fallback;
+}
+
+/** Converts a legacy configuration `<block_set>` (`robConf_*` or `robBrick_*` blocks). */
+export function convertConfigBlockSetXml(
+  blockSetEl: SimpleXmlElement,
+  fallbackRobot: RobotId = DEFAULT_ROBOT_ID,
+): ConfigurationModel {
+  const robot = toRobotId(blockSetEl.attrs.robottype, fallbackRobot);
+  const components: Record<string, ConfigComponentInstance> = {};
+  let wheelDiameterCm: number | undefined;
+  let trackWidthCm: number | undefined;
+
+  for (const instanceEl of findChildren(blockSetEl, 'instance')) {
+    const x = Number(instanceEl.attrs.x ?? 0);
+    const y = Number(instanceEl.attrs.y ?? 0);
+
+    for (const blockEl of findChildren(instanceEl, 'block')) {
+      const bType = blockEl.attrs.type || '';
+      const bId = blockEl.attrs.id || `conf_${fallbackBlockCounter++}`;
+      const isBuiltin = blockEl.attrs.deletable === 'false';
+
+      if (bType === 'robConf_robot') {
+        continue;
+      }
+
+      // Case 1: Port-based Brick block (e.g., `robBrick_EV3-Brick`, `robBrick_mBot-Brick`)
+      if (bType.startsWith('robBrick_')) {
+        for (const f of findChildren(blockEl, 'field')) {
+          if (f.attrs.name === 'WHEEL_DIAMETER') {
+            wheelDiameterCm = Number(f.text) || undefined;
+          } else if (f.attrs.name === 'TRACK_WIDTH') {
+            trackWidthCm = Number(f.text) || undefined;
+          }
+        }
+        for (const valEl of findChildren(blockEl, 'value')) {
+          const portRaw = valEl.attrs.name || '';
+          // Strip leading 'S' or 'M' port prefix used in EV3 (`S1` -> `1`, `MB` -> `B`)
+          const normalizedPort =
+            portRaw.startsWith('S') && /^S\d+$/.test(portRaw)
+              ? portRaw.slice(1)
+              : portRaw.startsWith('M') && /^M[A-D]$/.test(portRaw)
+                ? portRaw.slice(1)
+                : portRaw;
+
+          const subBlock = findChild(valEl, 'block');
+          if (!subBlock) continue;
+
+          const subType = (subBlock.attrs.type || '').replace(/^robBrick_/, '').toUpperCase();
+          const normalizedType =
+            subType === 'COLOUR'
+              ? 'COLOR'
+              : subType === 'MOTOR_BIG' || subType === 'MOTOR_MIDDLE'
+                ? 'MOTOR'
+                : subType;
+
+          const props: Record<string, string | number | boolean> = {};
+          for (const f of findChildren(subBlock, 'field')) {
+            if (f.attrs.name) {
+              props[f.attrs.name] = f.text;
+            }
+          }
+
+          components[normalizedPort] = {
+            id: subBlock.attrs.id || `port_${normalizedPort}`,
+            name: normalizedPort,
+            componentType: normalizedType,
+            isBuiltin: false,
+            pins: { PORT: normalizedPort },
+            properties: props,
+          };
+        }
+        continue;
+      }
+
+      // Case 2: `robConf_*` block (including composite `robConf_callibot2`)
+      extractRobConfComponent(blockEl, bId, bType, isBuiltin, { x, y }, components, (wd, tw) => {
+        if (wd !== undefined) wheelDiameterCm = wd;
+        if (tw !== undefined) trackWidthCm = tw;
+      });
+    }
+  }
+
+  return {
+    robot,
+    wheelDiameterCm,
+    trackWidthCm,
+    components,
+  };
+}
+
+function extractRobConfComponent(
+  blockEl: SimpleXmlElement,
+  bId: string,
+  bType: string,
+  isBuiltin: boolean,
+  position: { x: number; y: number },
+  components: Record<string, ConfigComponentInstance>,
+  onDriveGeometry: (wheelDiam?: number, trackW?: number) => void,
+): void {
+  const rawType = bType.replace(/^(robConf_|mbedConf_)/, '').toUpperCase();
+  const componentType =
+    rawType === 'COLOUR'
+      ? 'COLOR'
+      : rawType === 'RGBLEDH'
+        ? 'RGBLED'
+        : rawType === 'KEY'
+          ? 'KEYS'
+          : rawType;
+
+  let name = bId;
+  const pins: Record<string, string> = {};
+  const properties: Record<string, string | number | boolean> = {};
+
+  for (const f of findChildren(blockEl, 'field')) {
+    const fName = f.attrs.name;
+    if (!fName) continue;
+    if (fName === 'NAME') {
+      name = f.text.trim() || bId;
+    } else if (fName === 'WHEEL_DIAMETER') {
+      const wd = Number(f.text);
+      if (Number.isFinite(wd)) onDriveGeometry(wd, undefined);
+      properties[fName] = wd;
+    } else if (fName === 'TRACK_WIDTH') {
+      const tw = Number(f.text);
+      if (Number.isFinite(tw)) onDriveGeometry(undefined, tw);
+      properties[fName] = tw;
+    } else if (
+      fName.startsWith('PIN') ||
+      fName === 'PORT' ||
+      fName === 'MOTOR_L' ||
+      fName === 'MOTOR_R'
+    ) {
+      pins[fName] = f.text.trim();
+    } else {
+      properties[fName] = f.text.trim();
+    }
+  }
+
+  components[name] = {
+    id: bId,
+    name,
+    componentType,
+    isBuiltin,
+    pins,
+    properties,
+    position,
+  };
+
+  // Handle nested `<statement name="BUS">` children (e.g., inside `robConf_callibot2`)
+  for (const stmtEl of findChildren(blockEl, 'statement')) {
+    for (const childBlock of findChildren(stmtEl, 'block')) {
+      let curr: SimpleXmlElement | undefined = childBlock;
+      while (curr) {
+        extractRobConfComponent(
+          curr,
+          curr.attrs.id || `bus_${fallbackBlockCounter++}`,
+          curr.attrs.type || '',
+          false,
+          position,
+          components,
+          onDriveGeometry,
+        );
+        // Check if there is a chained `<block>` sibling in the statement
+        curr = undefined;
+      }
+    }
+  }
+}
+
+export interface MigratedLegacyProject {
+  programWorkspace: BlocklyWorkspaceState;
+  configuration: ConfigurationModel;
+}
+
+/** Migrates a legacy `<export>` (program and configuration) or a single `<block_set>`. */
+export function migrateLegacyXml(
+  xmlSource: string,
+  fallbackRobot: RobotId = DEFAULT_ROBOT_ID,
+): MigratedLegacyProject {
+  const root = parseSimpleXml(xmlSource);
+
+  if (root.tag === 'export') {
+    const progEl = findChild(root, 'program');
+    const confEl = findChild(root, 'config');
+    const progBlockSet = progEl ? findChild(progEl, 'block_set') : undefined;
+    const confBlockSet = confEl ? findChild(confEl, 'block_set') : undefined;
+
+    const programWorkspace = progBlockSet
+      ? convertProgramBlockSetXml(progBlockSet)
+      : { blocks: { languageVersion: 0, blocks: [] } };
+    const configuration = confBlockSet
+      ? convertConfigBlockSetXml(
+          confBlockSet,
+          toRobotId(programWorkspace.edulabMeta?.robot, fallbackRobot),
+        )
+      : { robot: fallbackRobot, components: {} };
+
+    return { programWorkspace, configuration };
+  }
+
+  if (root.tag === 'block_set') {
+    // Determine if this `<block_set>` is a configuration or a program
+    const firstInstance = findChild(root, 'instance');
+    const firstBlock = firstInstance ? findChild(firstInstance, 'block') : undefined;
+    const firstType = firstBlock?.attrs.type ?? '';
+
+    if (firstType.startsWith('robConf_') || firstType.startsWith('robBrick_')) {
+      return {
+        programWorkspace: { blocks: { languageVersion: 0, blocks: [] } },
+        configuration: convertConfigBlockSetXml(root, fallbackRobot),
+      };
+    }
+
+    return {
+      programWorkspace: convertProgramBlockSetXml(root),
+      configuration: {
+        robot: toRobotId(root.attrs.robottype, fallbackRobot),
+        components: {},
+      },
+    };
+  }
+
+  return {
+    programWorkspace: { blocks: { languageVersion: 0, blocks: [] } },
+    configuration: { robot: fallbackRobot, components: {} },
+  };
+}

@@ -1,0 +1,23 @@
+.edu-sim-robot-view {
+  width: 260px;
+}
+
+.edu-robot-view {
+  padding: 8px;
+  touch-action: none;
+  user-select: none;
+}
+
+.edu-robot-view-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.edu-robot-view-key {
+  cursor: pointer;
+}
+
+.edu-robot-view-key.pressed {
+  filter: brightness(0.7);
+}

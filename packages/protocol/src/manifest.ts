@@ -1,0 +1,310 @@
+import { z } from 'zod';
+import { ROBOT_IDS } from './robots.js';
+
+/** The standard toolbox categories. */
+export const StandardCategorySchema = z.enum([
+  'ACTION',
+  'SENSORS',
+  'CONTROL',
+  'LOGIC',
+  'MATH',
+  'TEXT',
+  'LISTS',
+  'COLOUR',
+  'VARIABLES',
+  'FUNCTIONS',
+  'MESSAGES',
+  'NETWORK',
+  'PIN',
+  'NN',
+]);
+export type StandardCategory = z.infer<typeof StandardCategorySchema>;
+
+/** A standard category, or one defined by a robot or extension (e.g. `'CALLIBOT'`). */
+export const CategoryIdSchema = z.union([StandardCategorySchema, z.string().min(1)]);
+export type CategoryId = z.infer<typeof CategoryIdSchema>;
+
+/** Colours of the standard categories. */
+export const STANDARD_CATEGORY_COLORS: Record<StandardCategory, string> = {
+  ACTION: '#F29400',
+  SENSORS: '#8FA402',
+  CONTROL: '#EB6A0A',
+  LOGIC: '#33B8CA',
+  MATH: '#005A94',
+  TEXT: '#BACC1E',
+  LISTS: '#39378B',
+  COLOUR: '#EBC300',
+  VARIABLES: '#9085BA',
+  FUNCTIONS: '#179C7D',
+  MESSAGES: '#E4003B',
+  NETWORK: '#DF01D7',
+  PIN: '#8FA402',
+  NN: '#DF01D7',
+};
+
+/** A category defined by a robot or extension. */
+export const CustomCategoryDefSchema = z.object({
+  id: z.string().min(1),
+  nameI18nKey: z.string(),
+  colour: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  icon: z.string().optional(),
+  order: z.number().int().default(100),
+});
+export type CustomCategoryDef = z.infer<typeof CustomCategoryDefSchema>;
+
+/** When a block is offered in the toolbox and valid in a program. */
+export const BlockAvailabilityRuleSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('always'),
+  }),
+  z.object({
+    kind: z.literal('requiresComponent'),
+    componentTypes: z.array(z.string()).min(1),
+    minCount: z.number().int().positive().default(1),
+  }),
+  z.object({
+    kind: z.literal('requiresDifferentialDrive'),
+    leftRightMotorTypes: z.array(z.string()).min(1),
+  }),
+  z.object({
+    kind: z.literal('requiresExtension'),
+    extensionId: z.string(),
+  }),
+]);
+export type BlockAvailabilityRule = z.infer<typeof BlockAvailabilityRuleSchema>;
+
+/** A block in the toolbox of a tier; the expert tier groups blocks by `subcategory`. */
+export const BlockPlacementSchema = z.object({
+  blockType: z.string().min(1),
+  tier: z.enum(['beginner', 'expert']),
+  category: CategoryIdSchema,
+  subcategory: z.string().optional(),
+  availabilityRule: BlockAvailabilityRuleSchema,
+  defaultFields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+  defaultInputs: z.record(z.string(), z.unknown()).optional(),
+});
+export type BlockPlacement = z.infer<typeof BlockPlacementSchema>;
+
+/** A component of a robot configuration. */
+export const ConfigComponentInstanceSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  componentType: z.string().min(1),
+  isBuiltin: z.boolean().default(false),
+  pins: z.record(z.string(), z.string()).default({}),
+  properties: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
+  position: z.object({ x: z.number(), y: z.number() }).optional(),
+});
+export type ConfigComponentInstance = z.infer<typeof ConfigComponentInstanceSchema>;
+
+/** The hardware configuration of a robot. */
+export const ConfigurationModelSchema = z.object({
+  robot: z.enum(ROBOT_IDS),
+  presetId: z.string().optional(),
+  wheelDiameterCm: z.number().positive().optional(),
+  trackWidthCm: z.number().positive().optional(),
+  components: z.record(z.string(), ConfigComponentInstanceSchema),
+  customData: z.record(z.string(), z.unknown()).optional(),
+});
+export type ConfigurationModel = z.infer<typeof ConfigurationModelSchema>;
+
+/** Element IDs that a chassis SVG must contain. */
+export const SvgAnchorContractSchema = z.object({
+  chassis: z.string().min(1),
+  wheelLeft: z.string().optional(),
+  wheelRight: z.string().optional(),
+  wheelFrontLeft: z.string().optional(),
+  wheelFrontRight: z.string().optional(),
+  wheelRearLeft: z.string().optional(),
+  wheelRearRight: z.string().optional(),
+  display: z.string().optional(),
+  leds: z.record(z.string(), z.string()).default({}),
+  pins: z.record(z.string(), z.string()).default({}),
+  /** The SVG elements to show, by component type and number of configured sensors. */
+  sensorMounts: z
+    .record(
+      z.string(),
+      z.object({
+        candidates: z.array(z.string()).min(1),
+        cardinalityMap: z.record(z.string(), z.array(z.string())),
+      }),
+    )
+    .default({}),
+});
+export type SvgAnchorContract = z.infer<typeof SvgAnchorContractSchema>;
+
+/** A chassis SVG in `assets/robot_chassis/`, with the IDs it must contain (see `validate:svg`). */
+export const ChassisSvgAssetSchema = z.object({
+  file: z.string().min(1),
+  ids: SvgAnchorContractSchema,
+});
+export type ChassisSvgAsset = z.infer<typeof ChassisSvgAssetSchema>;
+
+/** Floor images of the simulation, registered in `SIM_BACKGROUNDS`. */
+export const SimBackgroundIdSchema = z.enum([
+  'simple',
+  'simple_small',
+  'simple_edison',
+  'draw',
+  'roberta',
+  'rescue',
+  'blank',
+  'math',
+  'square',
+  'maze',
+]);
+export type SimBackgroundId = z.infer<typeof SimBackgroundIdSchema>;
+
+/** Element that takes the LED's color while it is lit. */
+export const RobotViewLedSchema = z.object({
+  port: z.string().min(1),
+  elementId: z.string().min(1),
+});
+export type RobotViewLed = z.infer<typeof RobotViewLedSchema>;
+
+/** Presses all `ports` together, e.g. A and B. */
+export const RobotViewKeySchema = z.object({
+  ports: z.array(z.string().min(1)).min(1),
+  elementId: z.string().min(1),
+});
+export type RobotViewKey = z.infer<typeof RobotViewKeySchema>;
+
+/** Group with one element child per LED (the part that lights up), in any order. */
+export const RobotViewMatrixSchema = z.object({
+  elementId: z.string().min(1),
+  rows: z.number().int().positive(),
+  columns: z.number().int().positive(),
+  /** Colors of lit LEDs by brightness 1..9, at index brightness − 1. */
+  colors: z.array(z.string()).length(9),
+});
+export type RobotViewMatrix = z.infer<typeof RobotViewMatrixSchema>;
+
+/** `<g>` that the text is written into, one `<text>` per line. */
+export const RobotViewDisplaySchema = z.object({
+  elementId: z.string().min(1),
+  lineHeight: z.number().positive(),
+});
+export type RobotViewDisplay = z.infer<typeof RobotViewDisplaySchema>;
+
+/** Front view of a robot in the simulation, an SVG in `assets/robot_views/`. */
+export const RobotViewSchema = z.object({
+  file: z.string().min(1),
+  name: z.string().min(1),
+  matrix: RobotViewMatrixSchema.optional(),
+  display: RobotViewDisplaySchema.optional(),
+  leds: z.array(RobotViewLedSchema).optional(),
+  keys: z.array(RobotViewKeySchema).optional(),
+});
+export type RobotView = z.infer<typeof RobotViewSchema>;
+
+/** A named configuration of a robot, which may bring its own chassis SVG. */
+export const PresetConfigurationSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  nameI18nKey: z.string(),
+  descriptionI18nKey: z.string().optional(),
+  isDefault: z.boolean().default(false),
+  chassis: ChassisSvgAssetSchema.optional(),
+  configuration: ConfigurationModelSchema,
+});
+export type PresetConfiguration = z.infer<typeof PresetConfigurationSchema>;
+
+/** Ways of transferring a program to a robot. */
+export const TransportKindSchema = z.enum([
+  'webusb-daplink',
+  'webserial-stk500',
+  'webserial-progbob',
+  'webserial-bossa',
+  'webserial-esptool',
+  'webserial-repl',
+  'webble-pybricks',
+  'webble-wedo',
+  'webble-uart',
+  'webaudio-edison',
+  'websocket-thymio',
+  'token-daemon',
+  'file-download',
+  'sim-only',
+]);
+export type TransportKind = z.infer<typeof TransportKindSchema>;
+
+export const TransportDescriptorSchema = z.object({
+  kind: TransportKindSchema,
+  labelI18nKey: z.string(),
+  usbFilters: z
+    .array(
+      z.object({
+        vendorId: z.number().int(),
+        productId: z.number().int().optional(),
+      }),
+    )
+    .optional(),
+  bleServiceUuids: z.array(z.string()).optional(),
+  baudRate: z.number().int().positive().optional(),
+  boardFqbn: z.string().optional(),
+  supportsInterrupt: z.boolean().optional(),
+});
+export type TransportDescriptor = z.infer<typeof TransportDescriptorSchema>;
+
+/** Language of the generated code. */
+export const TargetLanguageSchema = z.enum(['python', 'cpp', 'java', 'aseba', 'json']);
+export type TargetLanguage = z.infer<typeof TargetLanguageSchema>;
+
+export const CompilerFamilySchema = z.enum([
+  'none',
+  'avr',
+  'arm-esp32',
+  'mbed-calliope',
+  'mbed-hex-merge',
+  'ev3-lejos',
+  'python-mpy',
+  'python-zip',
+]);
+export type CompilerFamily = z.infer<typeof CompilerFamilySchema>;
+
+/** Data types of NEPO variables, parameters, and return values, as stored in programs. */
+export const DataTypeSchema = z.enum([
+  'Number',
+  'Boolean',
+  'String',
+  'Colour',
+  'Image',
+  'Array_Number',
+  'Array_Boolean',
+  'Array_String',
+  'Array_Colour',
+  'Array_Image',
+]);
+export type DataType = z.infer<typeof DataTypeSchema>;
+
+/** Optional Blockly extensions: neural networks and MakeCode (`pxt`) packages. */
+export const ExtensionIdSchema = z.enum(['nn', 'pxt']);
+export type ExtensionId = z.infer<typeof ExtensionIdSchema>;
+
+/** Everything the lab knows about a robot platform. */
+export const RobotPluginManifestSchema = z.object({
+  id: z.enum(ROBOT_IDS),
+  group: z.string().min(1),
+  displayName: z.string().min(1),
+  announcement: z.enum(['none', 'beta', 'new']).default('none'),
+  targetLanguage: TargetLanguageSchema,
+  sourceExtension: z.enum(['py', 'cpp', 'java', 'aesl', 'json']),
+  binaryExtension: z.enum(['hex', 'bin', 'zip', 'jar', 'mpy', 'ft', 'wav', 'py', 'aesl', 'json']),
+  compilerFamily: CompilerFamilySchema,
+  configurationStyle: z.enum(['new-visual', 'port-blocks', 'fixed']),
+  hasSimulation: z.boolean(),
+  supportsMultiSim: z.boolean().default(false),
+  kinematics: z.enum(['differential', 'omnidrive', 'stationary', 'none']),
+  supportedExtensions: z.array(ExtensionIdSchema).default([]),
+  builtinExtensions: z.array(ExtensionIdSchema).optional(),
+  transports: z.array(TransportDescriptorSchema).min(1),
+  chassis: ChassisSvgAssetSchema.optional(),
+  simBackgrounds: z.array(SimBackgroundIdSchema).min(1).optional(),
+  robotView: RobotViewSchema.optional(),
+  customCategories: z.array(CustomCategoryDefSchema).default([]),
+  configBlocks: z.array(z.string()).default([]),
+  programmingBlocks: z.array(BlockPlacementSchema),
+  dataTypes: z.array(DataTypeSchema).min(1),
+  presetConfigurations: z.array(PresetConfigurationSchema).min(1),
+});
+export type RobotPluginManifest = z.infer<typeof RobotPluginManifestSchema>;

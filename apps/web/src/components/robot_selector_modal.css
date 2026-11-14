@@ -1,0 +1,120 @@
+/* Modal backdrop & dialog frame. */
+.edu-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 30, 36, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.edu-modal {
+  background: var(--edu-surface);
+  width: 880px;
+  max-width: 94vw;
+  max-height: 86vh;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.edu-modal-header {
+  background: var(--edu-teal);
+  color: #ffffff;
+  padding: 12px 18px;
+  font-family: 'Roboto Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.edu-modal-body {
+  padding: 18px;
+  overflow-y: auto;
+}
+
+.edu-modal-warning {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--edu-text);
+}
+
+.edu-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid #dfe6e9;
+}
+
+.edu-modal-btn {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 4px;
+  border: 1px solid var(--edu-border-light);
+  background: var(--edu-surface);
+  color: var(--edu-text);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.edu-modal-btn:hover {
+  background: #eef2f4;
+}
+
+.edu-modal-btn.primary {
+  border-color: var(--edu-teal);
+  background: var(--edu-teal);
+  color: #ffffff;
+}
+
+.edu-modal-btn.primary:hover {
+  background: var(--edu-teal-dark);
+}
+
+/* Robot selector cards. */
+.edu-robot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.edu-robot-card {
+  border: 2px solid #dfe6e9;
+  border-radius: 6px;
+  padding: 12px;
+  background: #fafcfd;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    transform 0.1s;
+}
+
+.edu-robot-card:hover,
+.edu-robot-card.selected {
+  border-color: var(--edu-teal);
+  background: var(--edu-surface-highlight);
+  transform: translateY(-1px);
+}
+
+.edu-robot-card-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--edu-teal-dark);
+}
+
+.edu-robot-card-meta {
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.edu-robot-card-meta.muted {
+  color: var(--edu-muted);
+}

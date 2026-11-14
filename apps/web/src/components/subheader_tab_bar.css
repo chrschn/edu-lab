@@ -1,0 +1,44 @@
+/* Subheader tab bar: rounded pill tabs on the light-blue surface below the navbar. */
+.edu-tabbar {
+  flex-shrink: 0;
+  background: var(--edu-surface-tint);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--edu-space-2) var(--edu-space-5);
+  border-bottom: 1px solid var(--edu-surface-tint-strong);
+}
+
+.edu-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--edu-space-2);
+}
+
+.edu-tab {
+  padding: 6px 18px;
+  background: transparent;
+  border: none;
+  border-radius: var(--edu-radius-pill);
+  font-family: 'Roboto', sans-serif;
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--edu-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.edu-tab:hover {
+  background: var(--edu-surface-tint-strong);
+}
+
+.edu-tab.active {
+  background: var(--edu-teal);
+  color: var(--edu-on-brand);
+  font-weight: 700;
+  box-shadow: var(--edu-shadow-strong);
+  cursor: default;
+}

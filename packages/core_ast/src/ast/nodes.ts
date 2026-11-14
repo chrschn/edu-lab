@@ -1,0 +1,580 @@
+import type { RobotId } from '@edulab/protocol';
+
+/** The Blockly block a node comes from. */
+export interface NepoSourceMeta {
+  blockId: string;
+  blockType: string;
+  disabled?: boolean;
+  comment?: string;
+  collapsed?: boolean;
+  inline?: boolean;
+  position?: { x: number; y: number };
+}
+
+export type NepoDataType =
+  | 'NUMBER'
+  | 'STRING'
+  | 'BOOLEAN'
+  | 'COLOUR'
+  | 'IMAGE'
+  | 'ARRAY_NUMBER'
+  | 'ARRAY_STRING'
+  | 'ARRAY_BOOLEAN'
+  | 'ARRAY_COLOUR'
+  | 'ARRAY_IMAGE'
+  | 'VOID'
+  | 'ANY';
+
+export interface NepoVarDecl {
+  meta: NepoSourceMeta;
+  name: string;
+  varType: NepoDataType;
+  value?: NepoExpr;
+}
+
+export interface NepoMethodParam {
+  name: string;
+  paramType: NepoDataType;
+}
+
+export interface NepoMethodDecl {
+  meta: NepoSourceMeta;
+  name: string;
+  parameters: NepoMethodParam[];
+  returnType: NepoDataType;
+  statements: NepoStmt[];
+  returnExpr?: NepoExpr;
+}
+
+export interface NeuralNetworkDefinition {
+  inputs: string[];
+  outputs: string[];
+  networkShape: number[];
+  weights: number[][][];
+  biases: number[][];
+  learningRate: number;
+  regularizationRate: number;
+  noise: number;
+  batchSize: number;
+  discretize: boolean;
+  percTrainData: number;
+  activationKey: string;
+  numHiddenLayers: number;
+}
+
+export interface NepoProgram {
+  robot: RobotId;
+  startMeta: NepoSourceMeta;
+  neuralNetwork?: NeuralNetworkDefinition;
+  globalVariables: NepoVarDecl[];
+  methods: NepoMethodDecl[];
+  mainStatements: NepoStmt[];
+  arduinoLoopStatements?: NepoStmt[];
+}
+
+// ============================================================================
+// Expressions (`NepoExpr`)
+// ============================================================================
+
+export type BinaryOp =
+  | 'ADD'
+  | 'MINUS'
+  | 'MULTIPLY'
+  | 'DIVIDE'
+  | 'MOD'
+  | 'POWER'
+  | 'EQ'
+  | 'NEQ'
+  | 'LT'
+  | 'LTE'
+  | 'GT'
+  | 'GTE'
+  | 'AND'
+  | 'OR';
+
+export type UnaryOp = 'NEG' | 'NOT';
+
+export type NepoExpr =
+  | {
+      kind: 'NumConst';
+      meta: NepoSourceMeta;
+      value: number;
+    }
+  | {
+      kind: 'BoolConst';
+      meta: NepoSourceMeta;
+      value: boolean;
+    }
+  | {
+      kind: 'StringConst';
+      meta: NepoSourceMeta;
+      value: string;
+    }
+  | {
+      kind: 'ColorConst';
+      meta: NepoSourceMeta;
+      hexValue: string;
+    }
+  | {
+      kind: 'RgbColorExpr';
+      meta: NepoSourceMeta;
+      r: NepoExpr;
+      g: NepoExpr;
+      b: NepoExpr;
+      a?: NepoExpr;
+    }
+  | {
+      kind: 'ImageConst';
+      meta: NepoSourceMeta;
+      grid: number[][];
+      predefinedName?: string;
+    }
+  | {
+      kind: 'NullConst';
+      meta: NepoSourceMeta;
+    }
+  | {
+      kind: 'MathConst';
+      meta: NepoSourceMeta;
+      constant: 'PI' | 'E' | 'GOLDEN_RATIO' | 'SQRT2' | 'SQRT1_2' | 'INFINITY';
+    }
+  | {
+      kind: 'VarRef';
+      meta: NepoSourceMeta;
+      name: string;
+    }
+  | {
+      kind: 'BinaryExpr';
+      meta: NepoSourceMeta;
+      op: BinaryOp;
+      left: NepoExpr;
+      right: NepoExpr;
+    }
+  | {
+      kind: 'UnaryExpr';
+      meta: NepoSourceMeta;
+      op: UnaryOp;
+      expr: NepoExpr;
+    }
+  | {
+      kind: 'MathSingleExpr';
+      meta: NepoSourceMeta;
+      func:
+        | 'ROOT'
+        | 'ABS'
+        | 'SIN'
+        | 'COS'
+        | 'TAN'
+        | 'ASIN'
+        | 'ACOS'
+        | 'ATAN'
+        | 'EXP'
+        | 'LN'
+        | 'LOG10'
+        | 'ROUND'
+        | 'ROUNDUP'
+        | 'ROUNDDOWN'
+        | 'SQUARE'
+        | 'POW10';
+      arg: NepoExpr;
+    }
+  | {
+      kind: 'MathPropExpr';
+      meta: NepoSourceMeta;
+      prop: 'EVEN' | 'ODD' | 'PRIME' | 'WHOLE' | 'POSITIVE' | 'NEGATIVE' | 'DIVISIBLE_BY';
+      arg1: NepoExpr;
+      arg2?: NepoExpr;
+    }
+  | {
+      kind: 'MathConstrainExpr';
+      meta: NepoSourceMeta;
+      value: NepoExpr;
+      low: NepoExpr;
+      high: NepoExpr;
+    }
+  | {
+      kind: 'MathRandomIntExpr';
+      meta: NepoSourceMeta;
+      from: NepoExpr;
+      to: NepoExpr;
+    }
+  | {
+      kind: 'MathRandomFloatExpr';
+      meta: NepoSourceMeta;
+    }
+  | {
+      kind: 'MathOnListExpr';
+      meta: NepoSourceMeta;
+      op: 'SUM' | 'MIN' | 'MAX' | 'AVERAGE' | 'MEDIAN' | 'STD_DEV' | 'RANDOM';
+      list: NepoExpr;
+    }
+  | {
+      kind: 'TextJoinExpr';
+      meta: NepoSourceMeta;
+      items: NepoExpr[];
+    }
+  | {
+      kind: 'ListCreateExpr';
+      meta: NepoSourceMeta;
+      itemType: NepoDataType;
+      items: NepoExpr[];
+    }
+  | {
+      kind: 'ListRepeatExpr';
+      meta: NepoSourceMeta;
+      itemType: NepoDataType;
+      item: NepoExpr;
+      count: NepoExpr;
+    }
+  | {
+      kind: 'ListLengthExpr';
+      meta: NepoSourceMeta;
+      list: NepoExpr;
+    }
+  | {
+      kind: 'ListIsEmptyExpr';
+      meta: NepoSourceMeta;
+      list: NepoExpr;
+    }
+  | {
+      kind: 'ListGetIndexExpr';
+      meta: NepoSourceMeta;
+      op: 'GET' | 'GET_REMOVE';
+      position: 'FROM_START' | 'FROM_END' | 'FIRST' | 'LAST' | 'RANDOM';
+      list: NepoExpr;
+      index?: NepoExpr;
+    }
+  | {
+      kind: 'ListIndexOfExpr';
+      meta: NepoSourceMeta;
+      position: 'FIRST' | 'LAST';
+      list: NepoExpr;
+      item: NepoExpr;
+    }
+  | {
+      kind: 'SensorExpr';
+      meta: NepoSourceMeta;
+      sensorType: string;
+      mode: string;
+      port: string;
+      slot?: string;
+    }
+  | {
+      kind: 'PinReadExpr';
+      meta: NepoSourceMeta;
+      pin: string;
+      mode: 'ANALOG' | 'DIGITAL' | 'PULSEHIGH' | 'PULSELOW';
+    }
+  | {
+      kind: 'MethodCallExpr';
+      meta: NepoSourceMeta;
+      name: string;
+      args: NepoExpr[];
+      returnType: NepoDataType;
+    }
+  | {
+      kind: 'NnGetOutputNeuronExpr';
+      meta: NepoSourceMeta;
+      neuronName: string;
+    }
+  | {
+      kind: 'NnGetWeightExpr';
+      meta: NepoSourceMeta;
+      fromNeuron: string;
+      toNeuron: string;
+    }
+  | {
+      kind: 'NnGetBiasExpr';
+      meta: NepoSourceMeta;
+      neuronName: string;
+    }
+  | {
+      kind: 'CustomExtensionExpr';
+      meta: NepoSourceMeta;
+      extensionId: string;
+      symbol: string;
+      args: Record<string, NepoExpr | string | number | boolean>;
+      codeTemplate?: {
+        cpp?: string;
+        python?: string;
+      };
+    };
+
+// ============================================================================
+// Statements (`NepoStmt`)
+// ============================================================================
+
+export type NepoStmt =
+  | {
+      kind: 'AssignStmt';
+      meta: NepoSourceMeta;
+      varName: string;
+      expr: NepoExpr;
+    }
+  | {
+      kind: 'VarDeclarationStmt';
+      meta: NepoSourceMeta;
+      name: string;
+      varType: NepoDataType;
+      value: NepoExpr;
+    }
+  | {
+      kind: 'IfStmt';
+      meta: NepoSourceMeta;
+      branches: Array<{
+        condition: NepoExpr;
+        statements: NepoStmt[];
+      }>;
+      elseStatements: NepoStmt[];
+    }
+  | {
+      kind: 'RepeatStmt';
+      meta: NepoSourceMeta;
+      mode: 'FOREVER' | 'TIMES' | 'WHILE' | 'UNTIL' | 'FOR' | 'FOR_EACH';
+      varName?: string;
+      varType?: NepoDataType;
+      condition?: NepoExpr;
+      times?: NepoExpr;
+      from?: NepoExpr;
+      to?: NepoExpr;
+      step?: NepoExpr;
+      listExpr?: NepoExpr;
+      statements: NepoStmt[];
+    }
+  | {
+      kind: 'WaitStmt';
+      meta: NepoSourceMeta;
+      branches: Array<{
+        condition: NepoExpr;
+        statements: NepoStmt[];
+      }>;
+    }
+  | {
+      kind: 'WaitTimeStmt';
+      meta: NepoSourceMeta;
+      durationMs: NepoExpr;
+    }
+  | {
+      kind: 'FlowControlStmt';
+      meta: NepoSourceMeta;
+      mode: 'BREAK' | 'CONTINUE';
+    }
+  | {
+      kind: 'MathChangeStmt';
+      meta: NepoSourceMeta;
+      varName: string;
+      delta: NepoExpr;
+    }
+  | {
+      kind: 'TextAppendStmt';
+      meta: NepoSourceMeta;
+      varName: string;
+      text: NepoExpr;
+    }
+  | {
+      kind: 'ListSetIndexStmt';
+      meta: NepoSourceMeta;
+      op: 'SET' | 'INSERT' | 'REMOVE';
+      position: 'FROM_START' | 'FROM_END' | 'FIRST' | 'LAST' | 'RANDOM';
+      list: NepoExpr;
+      index?: NepoExpr;
+      value?: NepoExpr;
+    }
+  | {
+      kind: 'DriveActionStmt';
+      meta: NepoSourceMeta;
+      direction: 'FOREWARD' | 'BACKWARD';
+      speed: NepoExpr;
+      distance?: NepoExpr;
+      actorPort?: string;
+    }
+  | {
+      kind: 'CurveActionStmt';
+      meta: NepoSourceMeta;
+      direction: 'FOREWARD' | 'BACKWARD';
+      speedLeft: NepoExpr;
+      speedRight: NepoExpr;
+      distance?: NepoExpr;
+      actorPort?: string;
+    }
+  | {
+      kind: 'TurnActionStmt';
+      meta: NepoSourceMeta;
+      direction: 'LEFT' | 'RIGHT';
+      speed: NepoExpr;
+      angle?: NepoExpr;
+      actorPort?: string;
+    }
+  | {
+      kind: 'StopDriveStmt';
+      meta: NepoSourceMeta;
+      actorPort?: string;
+    }
+  | {
+      kind: 'MotorOnActionStmt';
+      meta: NepoSourceMeta;
+      port: string;
+      speed: NepoExpr;
+      durationMode?: 'DEGREE' | 'ROTATIONS' | 'DISTANCE' | 'MILLISECONDS';
+      durationValue?: NepoExpr;
+      isServo?: boolean;
+    }
+  | {
+      kind: 'MotorStopActionStmt';
+      meta: NepoSourceMeta;
+      port: string;
+      mode?: 'FLOAT' | 'NONFLOAT';
+    }
+  | {
+      kind: 'OmniDriveActionStmt';
+      meta: NepoSourceMeta;
+      xSpeed: NepoExpr;
+      ySpeed: NepoExpr;
+      thetaSpeed?: NepoExpr;
+      distance?: NepoExpr;
+      actorPort?: string;
+    }
+  | {
+      kind: 'DisplayTextActionStmt';
+      meta: NepoSourceMeta;
+      mode: 'TEXT' | 'CHARACTER';
+      text: NepoExpr;
+      col?: NepoExpr;
+      row?: NepoExpr;
+      port?: string;
+    }
+  | {
+      kind: 'DisplayImageActionStmt';
+      meta: NepoSourceMeta;
+      mode: 'IMAGE' | 'ANIMATION';
+      image: NepoExpr;
+      port?: string;
+    }
+  | {
+      kind: 'ClearDisplayActionStmt';
+      meta: NepoSourceMeta;
+      port?: string;
+    }
+  | {
+      kind: 'LedOnActionStmt';
+      meta: NepoSourceMeta;
+      port: string;
+      color?: NepoExpr;
+      brightness?: NepoExpr;
+      ledIndex?: NepoExpr;
+    }
+  | {
+      kind: 'LedOffActionStmt';
+      meta: NepoSourceMeta;
+      port: string;
+      ledIndex?: NepoExpr;
+    }
+  | {
+      kind: 'StatusLightActionStmt';
+      meta: NepoSourceMeta;
+      port: string;
+      mode: 'ON' | 'OFF' | 'FLASH' | 'DOUBLE_FLASH' | 'RESET';
+      color?: 'GREEN' | 'ORANGE' | 'RED' | 'YELLOW';
+    }
+  | {
+      kind: 'ToneActionStmt';
+      meta: NepoSourceMeta;
+      frequency: NepoExpr;
+      duration: NepoExpr;
+      port?: string;
+    }
+  | {
+      kind: 'PlayNoteActionStmt';
+      meta: NepoSourceMeta;
+      frequency: number;
+      duration: number;
+      port?: string;
+    }
+  | {
+      kind: 'PlayFileActionStmt';
+      meta: NepoSourceMeta;
+      fileName: string;
+      port?: string;
+    }
+  | {
+      kind: 'SetVolumeActionStmt';
+      meta: NepoSourceMeta;
+      volume: NepoExpr;
+      port?: string;
+    }
+  | {
+      kind: 'SayTextActionStmt';
+      meta: NepoSourceMeta;
+      text: NepoExpr;
+      speed?: NepoExpr;
+      pitch?: NepoExpr;
+    }
+  | {
+      kind: 'PinWriteActionStmt';
+      meta: NepoSourceMeta;
+      pin: string;
+      mode: 'ANALOG' | 'DIGITAL';
+      value: NepoExpr;
+    }
+  | {
+      kind: 'SerialWriteActionStmt';
+      meta: NepoSourceMeta;
+      value: NepoExpr;
+    }
+  | {
+      kind: 'SensorResetStmt';
+      meta: NepoSourceMeta;
+      sensorType: 'GYRO' | 'ENCODER' | 'TIMER' | 'ODOMETRY';
+      port: string;
+      /** Axis to reset, e.g. `Z` for a gyro or `THETA` for odometry. */
+      slot?: string;
+    }
+  | {
+      kind: 'MethodCallVoidStmt';
+      meta: NepoSourceMeta;
+      name: string;
+      args: NepoExpr[];
+    }
+  | {
+      kind: 'MethodReturnStmt';
+      meta: NepoSourceMeta;
+      condition?: NepoExpr;
+      returnValue?: NepoExpr;
+    }
+  | {
+      kind: 'NnStepStmt';
+      meta: NepoSourceMeta;
+    }
+  | {
+      kind: 'NnSetInputNeuronStmt';
+      meta: NepoSourceMeta;
+      neuronName: string;
+      value: NepoExpr;
+    }
+  | {
+      kind: 'NnSetWeightStmt';
+      meta: NepoSourceMeta;
+      fromNeuron: string;
+      toNeuron: string;
+      value: NepoExpr;
+    }
+  | {
+      kind: 'NnSetBiasStmt';
+      meta: NepoSourceMeta;
+      neuronName: string;
+      value: NepoExpr;
+    }
+  | {
+      kind: 'CustomExtensionStmt';
+      meta: NepoSourceMeta;
+      extensionId: string;
+      symbol: string;
+      args: Record<string, NepoExpr | string | number | boolean>;
+      codeTemplate?: {
+        cpp?: string;
+        python?: string;
+      };
+    };
+
+/** Kind of any expression or statement node. */
+export type NepoNodeKind = NepoExpr['kind'] | NepoStmt['kind'];

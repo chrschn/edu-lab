@@ -1,0 +1,419 @@
+/** Variable declarations (globals and parameters) and the blocks that refer to them. */
+import type { DataType } from '@edulab/protocol';
+import { DataTypeSchema, STANDARD_CATEGORY_COLORS } from '@edulab/protocol';
+import * as Blockly from 'blockly';
+import { getFieldString } from './blockly_typing.js';
+
+/** Toolbox `custom` key of the dynamic Variables category. */
+export const VARIABLES_CATEGORY = 'EDU_VARIABLES';
+
+const GLOBAL_DECLARE = 'robGlobalVariables_declare';
+export const LOCAL_DECLARE = 'robLocalVariables_declare';
+const LOOP_BLOCKS = ['robControls_for', 'robControls_forEach'];
+const REFERENCE_BLOCKS = ['variables_get', 'variables_set'];
+
+/** Blocks with a + field for adding variables, and what they declare. */
+const CONTAINERS: Record<string, { declaration: string; check: string; defaultName: string }> = {
+  robControls_start: {
+    declaration: GLOBAL_DECLARE,
+    check: 'declarationGlobal',
+    defaultName: '%{BKY_VARIABLES_DEFAULT_NAME}',
+  },
+  robProcedures_defnoreturn: {
+    declaration: LOCAL_DECLARE,
+    check: 'declarationLocal',
+    defaultName: 'x',
+  },
+  robProcedures_defreturn: {
+    declaration: LOCAL_DECLARE,
+    check: 'declarationLocal',
+    defaultName: 'x',
+  },
+};
+
+const DATA_TYPE_LABEL_KEYS = (type: string) => `VARIABLES_TYPE_${type.toUpperCase()}`;
+
+let dataTypeSource: () => readonly DataType[] = () => DataTypeSchema.options;
+
+/** Sets the data types offered for variables, parameters, and return values (per robot). */
+export function setBlocklyDataTypeSource(source: () => readonly DataType[]): void {
+  dataTypeSource = source;
+}
+
+/** Initial value of a global variable per data type. */
+const DEFAULT_VALUES: Record<string, Blockly.serialization.blocks.State> = {
+  Number: { type: 'math_number', fields: { NUM: 0 } },
+  Boolean: { type: 'logic_boolean', fields: { BOOL: 'TRUE' } },
+  String: { type: 'text', fields: { TEXT: '' } },
+  Colour: { type: 'robColour_picker' },
+  Array_Number: { type: 'robLists_create_with', fields: { LIST_TYPE: 'NUMBER' } },
+  Array_Boolean: { type: 'robLists_create_with', fields: { LIST_TYPE: 'BOOLEAN' } },
+  Array_String: { type: 'robLists_create_with', fields: { LIST_TYPE: 'STRING' } },
+};
+
+const DEFAULT_VALUE_TYPES = new Set(Object.values(DEFAULT_VALUES).map((s) => s.type));
+
+const svgIcon = (path: string) =>
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path fill="#fff" d="${path}"/></svg>`,
+  );
+
+const PLUS_ICON = svgIcon(
+  'M18 10h-4v-4c0-1.104-.896-2-2-2s-2 .896-2 2l.071 4h-4.071c-1.104 0-2 .896-2 2s.896 2 2 2l4.071-.071-.071 4.071c0 1.104.896 2 2 2s2-.896 2-2v-4.071l4 .071c1.104 0 2-.896 2-2s-.896-2-2-2z',
+);
+const MINUS_ICON = svgIcon(
+  'M18 10h-12c-1.104 0-2 .896-2 2s.896 2 2 2h12c1.104 0 2-.896 2-2s-.896-2-2-2z',
+);
+
+/** Data type dropdown offering the robot's data types. */
+export class FieldDataType extends Blockly.FieldDropdown {
+  constructor() {
+    super(function (this: Blockly.FieldDropdown) {
+      const types: string[] = [...dataTypeSource()];
+      const value = this.getValue();
+      // Keep a type the robot does not offer, so loading never alters a program.
+      if (value && !types.includes(value)) types.push(value);
+      return types.map((t) => [Blockly.Msg[DATA_TYPE_LABEL_KEYS(t)] || t, t]);
+    });
+  }
+
+  override getOptions(): Blockly.MenuOption[] {
+    return super.getOptions(false);
+  }
+
+  protected override doClassValidation_(newValue?: string): string | null {
+    return newValue || null;
+  }
+}
+
+export function validateName(name: string): string | null {
+  const stripped = name.replace(/\s+/g, '');
+  return /^[a-zA-Z][a-zA-Z_$0-9]*$/.test(stripped) ? stripped : null;
+}
+
+/** Names of all declared variables: globals, parameters, then loop variables. */
+function declaredNames(ws: Blockly.Workspace, exclude?: Blockly.Block): string[] {
+  const blocks = ws.getAllBlocks(true).filter((b) => b !== exclude);
+  return [
+    ...blocks.filter((b) => b.type === GLOBAL_DECLARE),
+    ...blocks.filter((b) => b.type === LOCAL_DECLARE),
+    ...blocks.filter((b) => LOOP_BLOCKS.includes(b.type)),
+  ].map((b) => String(b.getFieldValue('VAR')));
+}
+
+/** `name` with an increasing number suffix, if taken (case-insensitive). */
+export function uniqueName(name: string, taken: readonly string[]): string {
+  const lowerTaken = new Set(taken.map((n) => n.toLowerCase()));
+  while (lowerTaken.has(name.toLowerCase())) {
+    const match = name.match(/^(.*?)(\d+)$/);
+    name = match ? match[1] + (Number(match[2]) + 1) : `${name}2`;
+  }
+  return name;
+}
+
+const findLegalName = (ws: Blockly.Workspace, name: string, exclude?: Blockly.Block) =>
+  uniqueName(name, declaredNames(ws, exclude));
+
+const referencesTo = (ws: Blockly.Workspace, name: string) =>
+  ws
+    .getAllBlocks(false)
+    .filter((b) => REFERENCE_BLOCKS.includes(b.type) && b.getFieldValue('VAR') === name);
+
+/** Runs `fn` in the current event group, or in a new one, so that one undo reverts it. */
+export function inEventGroup<T>(fn: () => T): T {
+  const existing = Blockly.Events.getGroup();
+  if (!existing) Blockly.Events.setGroup(true);
+  try {
+    return fn();
+  } finally {
+    if (!existing) Blockly.Events.setGroup(false);
+  }
+}
+
+/** Runs `fn` in the event group of `trigger`, so that one undo reverts both. */
+export function inGroupOf(trigger: Blockly.Events.Abstract, fn: () => void): void {
+  const previousGroup = Blockly.Events.getGroup();
+  trigger.group ||= Blockly.utils.idGenerator.genUid();
+  Blockly.Events.setGroup(trigger.group);
+  try {
+    fn();
+  } finally {
+    Blockly.Events.setGroup(previousGroup);
+  }
+}
+
+/** Runs `fn`, which changes the block's `extraState`, and records the change for undo. */
+export function mutate(block: Blockly.Block, fn: () => void): void {
+  const extraState = () =>
+    Blockly.Events.BlockChange.getExtraBlockState_(block as Blockly.BlockSvg);
+  const oldState = extraState();
+  fn();
+  const newState = extraState();
+  if (oldState !== newState) {
+    const BlockChange = Blockly.Events.get(Blockly.Events.BLOCK_CHANGE);
+    Blockly.Events.fire(new BlockChange(block, 'mutation', null, oldState, newState));
+  }
+}
+
+function setDeclarationInput(container: Blockly.Block, enabled: boolean): void {
+  if (enabled === Boolean(container.getInput('ST'))) return;
+  if (!enabled) {
+    container.removeInput('ST');
+    return;
+  }
+  const input = container.appendStatementInput('ST').setCheck(CONTAINERS[container.type].check);
+  if (container.getInput('STACK')) {
+    input.appendField(Blockly.Msg['PROCEDURES_BEFORE_PARAMS'] || 'with:');
+    container.moveInputBefore('ST', 'STACK');
+  }
+}
+
+/** Appends a new declaration to the `ST` input of a start block or function definition. */
+export function addDeclaration(container: Blockly.Block): Blockly.Block {
+  const { declaration, defaultName } = CONTAINERS[container.type];
+  const ws = container.workspace;
+  const type = dataTypeSource()[0];
+  return inEventGroup(() => {
+    mutate(container, () => setDeclarationInput(container, true));
+    const state: Blockly.serialization.blocks.State = {
+      type: declaration,
+      fields: {
+        VAR: findLegalName(ws, Blockly.utils.parsing.replaceMessageReferences(defaultName)),
+        TYPE: type,
+      },
+    };
+    const value = DEFAULT_VALUES[type];
+    if (declaration === GLOBAL_DECLARE && value) {
+      state.inputs = { VALUE: { block: value } };
+    }
+    const block = Blockly.serialization.blocks.append(state, ws);
+    let connection = container.getInput('ST')!.connection!;
+    for (let last = connection.targetBlock(); last; last = last.getNextBlock()) {
+      connection = last.nextConnection!;
+    }
+    connection.connect(block.previousConnection!);
+    return block;
+  });
+}
+
+/** Removes a declaration and all references to its variable. */
+export function removeDeclaration(block: Blockly.Block): void {
+  const container = block.getSurroundParent();
+  const ws = block.workspace;
+  inEventGroup(() => {
+    block.unplug(true);
+    for (const ref of referencesTo(ws, getFieldString(block, 'VAR'))) ref.dispose(true);
+    block.dispose(false);
+    if (container && !container.getInputTargetBlock('ST')) {
+      mutate(container, () => setDeclarationInput(container, false));
+    }
+  });
+}
+
+/** Makes a renamed variable unique and renames its references. */
+function renameDeclaration(block: Blockly.Block, oldName: string, newName: string): void {
+  const ws = block.workspace;
+  // Follow-up of a name made unique below: the references to `oldName` belong to another variable.
+  if (declaredNames(ws, block).some((n) => n.toLowerCase() === oldName.toLowerCase())) return;
+  const legalName = findLegalName(ws, newName, block);
+  if (legalName !== newName) block.setFieldValue(legalName, 'VAR');
+  for (const ref of referencesTo(ws, oldName)) ref.setFieldValue(legalName, 'VAR');
+}
+
+/** Replaces the initial value of a global variable by a default of its new type. */
+function changeGlobalType(block: Blockly.Block): void {
+  const connection = block.getInput('VALUE')!.connection!;
+  const value = connection.targetBlock();
+  if (value && DEFAULT_VALUE_TYPES.has(value.type) && value.getChildren(false).length === 0) {
+    value.dispose(false);
+  }
+  const defaultValue = DEFAULT_VALUES[getFieldString(block, 'TYPE')];
+  if (!connection.targetBlock() && defaultValue) {
+    const newValue = Blockly.serialization.blocks.append(defaultValue, block.workspace);
+    connection.connect(newValue.outputConnection!);
+  }
+}
+
+function onDeclarationChange(this: Blockly.Block, e: Blockly.Events.Abstract): void {
+  if (e.type !== Blockly.Events.BLOCK_CHANGE || this.isInFlyout) return;
+  const change = e as Blockly.Events.BlockChange;
+  // Undo/redo restores the references with their own events.
+  if (change.blockId !== this.id || change.element !== 'field' || !change.recordUndo) return;
+
+  inGroupOf(change, () => {
+    if (change.name === 'VAR') {
+      renameDeclaration(this, String(change.oldValue), String(change.newValue));
+    } else if (change.name === 'TYPE' && this.type === GLOBAL_DECLARE) {
+      changeGlobalType(this);
+    }
+  });
+}
+
+/** Plays a connect/disconnect sound. */
+function playConnectionSound(block: Blockly.Block, sound: 'click' | 'disconnect'): void {
+  if (block.workspace instanceof Blockly.WorkspaceSvg) {
+    block.workspace.getAudioManager().play(sound);
+  }
+}
+
+/** Clickable icon with a text as its alternative text and its tooltip. */
+class IconButton extends Blockly.FieldImage {
+  constructor(icon: string, text: string, onClick: (block: Blockly.Block) => void) {
+    super(icon, 16, 16, text, (field) => {
+      const block = field.getSourceBlock();
+      if (block) onClick(block);
+    });
+  }
+
+  override initView(): void {
+    super.initView();
+    const title = document.createElementNS(Blockly.utils.dom.SVG_NS, 'title');
+    title.textContent = this.getText();
+    this.getSvgRoot()?.appendChild(title);
+  }
+}
+
+/** + field of the start block and function definitions. */
+export const plusField = () =>
+  new IconButton(PLUS_ICON, Blockly.Msg['VARIABLES_ADD'] || '+', (container) => {
+    addDeclaration(container);
+    playConnectionSound(container, 'click');
+  });
+
+const minusField = () =>
+  new IconButton(MINUS_ICON, Blockly.Msg['VARIABLES_REMOVE'] || '-', (block) => {
+    playConnectionSound(block, 'disconnect');
+    removeDeclaration(block);
+  });
+
+/** `extraState` of blocks with a + field: whether the `ST` input exists. */
+export const containerExtraState = {
+  saveExtraState(this: Blockly.Block) {
+    return this.getInput('ST') ? { declare: true } : null;
+  },
+  loadExtraState(this: Blockly.Block, state: { declare?: boolean | string }) {
+    // Imported legacy XML stores the mutation attribute as a string.
+    setDeclarationInput(this, state.declare === true || state.declare === 'true');
+  },
+};
+
+function initDeclaration(block: Blockly.Block, local: boolean): Blockly.Input {
+  const check = local ? 'declarationLocal' : 'declarationGlobal';
+  const input = (local ? block.appendDummyInput() : block.appendValueInput('VALUE'))
+    .appendField(minusField())
+    .appendField(Blockly.Msg['VARIABLES_TITLE'] || 'variable')
+    .appendField(new Blockly.FieldTextInput(local ? 'x' : 'item', validateName), 'VAR')
+    .appendField(':')
+    .appendField(new FieldDataType() as Blockly.Field, 'TYPE');
+  block.setPreviousStatement(true, check);
+  block.setNextStatement(true, check);
+  block.setColour(local ? STANDARD_CATEGORY_COLORS.FUNCTIONS : STANDARD_CATEGORY_COLORS.CONTROL);
+  // Declarations are only added and removed with the +/− fields.
+  block.setMovable(false);
+  block.setDeletable(false);
+  return input;
+}
+
+const DECLARATION_CHECKS = ['declarationGlobal', 'declarationLocal'];
+
+/** Connects variable declarations only to declaration connections. */
+class DeclarationConnectionChecker extends Blockly.ConnectionChecker {
+  override doTypeChecks(a: Blockly.Connection, b: Blockly.Connection): boolean {
+    const isDeclaration = (c: Blockly.Connection) =>
+      c.getCheck()?.some((check) => DECLARATION_CHECKS.includes(check)) ?? false;
+    return isDeclaration(a) === isDeclaration(b) && super.doTypeChecks(a, b);
+  }
+}
+
+let declarationGesturesRedirected = false;
+
+/** Redirects gestures on a variable declaration to its start block or function definition. */
+function redirectDeclarationGestures(): void {
+  if (declarationGesturesRedirected) return;
+  declarationGesturesRedirected = true;
+  const proto = Blockly.Gesture.prototype;
+  const setStartBlock: (this: Blockly.Gesture, block: Blockly.BlockSvg) => void =
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with `this` below.
+    proto.setStartBlock;
+  proto.setStartBlock = function (this: Blockly.Gesture, block: Blockly.BlockSvg) {
+    const isDeclaration = block.type === GLOBAL_DECLARE || block.type === LOCAL_DECLARE;
+    setStartBlock.call(this, (isDeclaration && block.getSurroundParent()) || block);
+  };
+}
+
+/** Registers the start block, declarations, and variable references. */
+export function registerVariableBlocks(): void {
+  // Replaces the default checker of all workspaces.
+  Blockly.registry.register(
+    Blockly.registry.Type.CONNECTION_CHECKER,
+    Blockly.registry.DEFAULT,
+    DeclarationConnectionChecker,
+    true,
+  );
+  redirectDeclarationGestures();
+  Blockly.Blocks['robControls_start'] = {
+    init(this: Blockly.Block) {
+      this.appendDummyInput()
+        .appendField(plusField())
+        .appendField(Blockly.Msg['START_PROGRAM'] || 'start');
+      this.setNextStatement(true);
+      this.setColour(STANDARD_CATEGORY_COLORS.CONTROL);
+      this.setDeletable(false);
+    },
+    ...containerExtraState,
+  };
+
+  Blockly.Blocks[GLOBAL_DECLARE] = {
+    init(this: Blockly.Block) {
+      initDeclaration(this, false).appendField('←');
+    },
+    onchange: onDeclarationChange,
+  };
+
+  Blockly.Blocks[LOCAL_DECLARE] = {
+    init(this: Blockly.Block) {
+      initDeclaration(this, true);
+    },
+    onchange: onDeclarationChange,
+  };
+
+  // Replace Blockly's built-in variable blocks, which refer to variables by ID. Ours refer to them
+  // by name, which is unique across the workspace.
+  Blockly.Blocks['variables_get'] = {
+    init(this: Blockly.Block) {
+      this.appendDummyInput().appendField(new Blockly.FieldLabelSerializable('item'), 'VAR');
+      this.setOutput(true);
+      this.setColour(STANDARD_CATEGORY_COLORS.VARIABLES);
+    },
+  };
+
+  Blockly.Blocks['variables_set'] = {
+    init(this: Blockly.Block) {
+      this.jsonInit({
+        message0: '%{BKY_VARIABLES_SET}',
+        args0: [
+          { type: 'field_label_serializable', name: 'VAR', text: 'item' },
+          { type: 'input_value', name: 'VALUE' },
+        ],
+        previousStatement: null,
+        nextStatement: null,
+        colour: STANDARD_CATEGORY_COLORS.VARIABLES,
+      });
+    },
+  };
+}
+
+/** Contents of the dynamic Variables category: a setter and a getter per declared variable. */
+export function variablesFlyout(ws: Blockly.Workspace): Blockly.utils.toolbox.FlyoutItemInfoArray {
+  const names = [...new Set(declaredNames(ws))];
+  if (names.length === 0) {
+    return [{ kind: 'label', text: Blockly.Msg['VARIABLES_FLYOUT_EMPTY'] || 'No variables' }];
+  }
+  return names.flatMap(
+    (name): Blockly.utils.toolbox.FlyoutItemInfoArray => [
+      { kind: 'block', type: 'variables_set', fields: { VAR: name }, gap: 8 },
+      { kind: 'block', type: 'variables_get', fields: { VAR: name }, gap: 24 },
+    ],
+  );
+}

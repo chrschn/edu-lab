@@ -1,0 +1,33 @@
+{
+  "name": "@edulab/api",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "migrate:legacy": "tsx src/cli/migrate_legacy_db.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.2.15",
+    "@fastify/cors": "^10.0.1",
+    "@edulab/compiler-workers": "workspace:*",
+    "@edulab/core-ast": "workspace:*",
+    "@edulab/i18n": "workspace:*",
+    "@edulab/platforms": "workspace:*",
+    "@edulab/protocol": "workspace:*",
+    "drizzle-orm": "^0.38.2",
+    "fastify": "^5.1.0",
+    "pg": "^8.13.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.10",
+    "drizzle-kit": "^0.30.1"
+  }
+}

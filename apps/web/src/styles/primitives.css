@@ -1,0 +1,198 @@
+/* UI primitives shared by several components. */
+
+/* Layout helpers */
+.edu-row {
+  display: flex;
+  gap: 8px;
+}
+
+/* Cards */
+.edu-card {
+  background: var(--edu-surface);
+  border: 1px solid var(--edu-border-light);
+  border-radius: var(--edu-radius-md);
+  padding: var(--edu-space-4);
+  box-shadow: var(--edu-shadow-sm);
+}
+
+.edu-card-title {
+  margin-top: 0;
+  color: var(--edu-teal-dark);
+}
+
+.edu-section-title {
+  margin-bottom: 8px;
+}
+
+.edu-section-title:first-child {
+  margin-top: 0;
+}
+
+/* Text */
+.edu-help-text {
+  font-size: 13px;
+  color: var(--edu-muted);
+}
+
+.edu-meta-text {
+  font-size: 12px;
+  color: var(--edu-muted);
+}
+
+.edu-badge {
+  font-size: 11px;
+  background: var(--edu-functions);
+  color: #ffffff;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Forms */
+.edu-field {
+  font-size: 12px;
+}
+
+.edu-input {
+  padding: 6px;
+}
+
+.edu-field .edu-input {
+  display: block;
+  margin-top: 4px;
+}
+
+/* Buttons */
+/* White chip button with an optional leading icon; teal while `.active`. */
+.edu-tier-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--edu-teal);
+  background: var(--edu-surface);
+  color: var(--edu-teal-dark);
+  font-family: 'Roboto', sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  border-radius: var(--edu-radius-sm);
+  box-shadow: var(--edu-shadow-sm);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.edu-tier-btn:hover {
+  background: var(--edu-surface-hover);
+}
+
+.edu-tier-btn .edu-icon {
+  font-size: 17px;
+}
+
+.edu-tier-btn.active {
+  background: var(--edu-teal);
+  color: var(--edu-on-brand);
+}
+
+.edu-btn-danger {
+  background: var(--edu-danger);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--edu-radius-sm);
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+/* Round floating action button (robot run/stop, simulation start/stop). */
+.edu-fab-btn {
+  height: 48px;
+  padding: 0 18px;
+  border-radius: var(--edu-radius-pill);
+  border: none;
+  background: var(--edu-teal);
+  color: var(--edu-on-brand);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: var(--edu-shadow-md);
+  transition:
+    background 0.15s,
+    transform 0.1s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.edu-fab-btn:hover {
+  background: var(--edu-teal-dark);
+}
+
+.edu-fab-btn:active {
+  transform: scale(0.95);
+}
+
+/* Stop: red, e.g. while the simulation runs. */
+.edu-fab-btn.stop {
+  background: var(--edu-stop);
+}
+
+.edu-fab-btn.stop:hover {
+  filter: brightness(0.92);
+}
+
+/* Icon-only variant: a 48px circle; put the label in `title` / `aria-label`. */
+.edu-fab-btn.icon {
+  width: 48px;
+  padding: 0;
+  font-size: 28px;
+}
+
+/* An SVG icon from `icons.ts`, 1em in size and drawn in the current text colour. */
+.edu-icon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
+/* Borderless icon button (e.g. ✕ close) that inherits colour and size from its container. */
+.edu-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--edu-space-1);
+  background: transparent;
+  border: none;
+  border-radius: var(--edu-radius-pill);
+  color: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.edu-icon-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+/* Data tables */
+.edu-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.edu-table thead tr {
+  background: var(--edu-surface-alt);
+  text-align: left;
+}
+
+.edu-table th,
+.edu-table td {
+  padding: 8px;
+}
+
+.edu-table tbody tr {
+  border-bottom: 1px solid var(--edu-surface-alt);
+}

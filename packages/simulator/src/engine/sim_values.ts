@@ -1,0 +1,132 @@
+import { C, INTERNAL_VARIABLE_PREFIX } from '@edulab/protocol';
+import type { SensorValue, SimSensorType } from '../vm/interpreter.js';
+import { readSensorValue } from '../vm/interpreter.js';
+import { paletteColorNames } from './ground_color.js';
+import type { SimRobotInstance, SimulationScene } from './sim_scene.js';
+import { robotDrives } from './sim_scene.js';
+
+/** Unit in which a value is shown; `colour` values are hex colors shown as a swatch. */
+export type SimValueUnit = 'cm' | '%' | '°' | 's' | 'colour';
+
+/** Sensor modes whose readings are shown, as the lowercase keys of the sensor's values. */
+export type SimSensorMode =
+  | 'distance'
+  | 'colour'
+  | 'light'
+  | 'line'
+  | 'pressed'
+  | 'angle'
+  | 'x'
+  | 'y'
+  | 'theta'
+  | 'degree';
+
+/** One reading of a sensor. */
+export interface SimSensorModeValue {
+  mode: SimSensorMode;
+  value: SensorValue;
+  unit?: SimValueUnit;
+}
+
+/** The readings of one configured sensor, as the program reads them. */
+export interface SimSensorReadout {
+  /** Port of the sensor as configured, e.g. `S1` or `ORT_3`. */
+  port: string;
+  sensorType: SimSensorType;
+  modes: SimSensorModeValue[];
+}
+
+/** Values the simulation shows of one robot. */
+export interface SimValues {
+  programSeconds: number;
+  pose?: { xCm: number; yCm: number; thetaDeg: number };
+  timers: Array<{ name: string; seconds: number }>;
+  sensors: SimSensorReadout[];
+  variables: Array<{ name: string; value: unknown }>;
+  neurons: Array<{ name: string; value: number }>;
+  colourNames: Readonly<Record<string, string>>;
+}
+
+/** Shown modes of each sensor type, with their units. */
+const SENSOR_MODES: Readonly<Record<SimSensorType, ReadonlyArray<[SimSensorMode, SimValueUnit?]>>> =
+  {
+    [C.ULTRASONIC]: [['distance', 'cm']],
+    [C.COLOR]: [
+      ['colour', 'colour'],
+      ['light', '%'],
+    ],
+    [C.INFRARED]: [['line'], ['light', '%']],
+    [C.TOUCH]: [['pressed']],
+    [C.KEYS]: [['pressed']],
+    [C.GYRO]: [['angle', '°']],
+    [C.COMPASS]: [['angle', '°']],
+    [C.ODOMETRY]: [
+      ['x', 'cm'],
+      ['y', 'cm'],
+      ['theta', '°'],
+    ],
+    [C.ENCODER_SENSOR_SAMPLE]: [['degree', '°']],
+  };
+
+/** Simulated sensor type of a configured component type, if the scene simulates it. */
+const SENSOR_TYPE_OF_COMPONENT: Readonly<Record<string, SimSensorType>> = {
+  ULTRASONIC: C.ULTRASONIC,
+  COLOR: C.COLOR,
+  COLOUR: C.COLOR,
+  INFRARED: C.INFRARED,
+  LINE: C.INFRARED,
+  TOUCH: C.TOUCH,
+  GYRO: C.GYRO,
+  COMPASS: C.COMPASS,
+  ODOMETRY: C.ODOMETRY,
+  MOTOR: C.ENCODER_SENSOR_SAMPLE,
+  KEYS: C.KEYS,
+  KEY: C.KEYS,
+  BUTTON: C.KEYS,
+};
+
+/** Readings of the configured sensors of `robot` the scene simulates, in configuration order. */
+function sensorReadouts(robot: SimRobotInstance): SimSensorReadout[] {
+  const { sensors } = robot.interpreter.hardwareState;
+  const readouts: SimSensorReadout[] = [];
+  for (const comp of Object.values(robot.configuration.components)) {
+    const sensorType = SENSOR_TYPE_OF_COMPONENT[comp.componentType.toUpperCase()];
+    if (!sensorType) continue;
+    const port = comp.pins.PORT || comp.name;
+    // Robot-wide sensors like the gyro are kept without a port.
+    const sensor = sensors[port]?.[sensorType] ?? sensors.NO_PORT?.[sensorType];
+    if (!sensor) continue;
+    readouts.push({
+      port,
+      sensorType,
+      modes: SENSOR_MODES[sensorType]
+        .filter(([mode]) => mode in sensor.values)
+        .map(([mode, unit]) => ({ mode, value: readSensorValue(sensor, sensorType, mode), unit })),
+    });
+  }
+  return readouts;
+}
+
+/** The simulation values of `robot` in `scene`. */
+export function collectSimValues(scene: SimulationScene, robot: SimRobotInstance): SimValues {
+  const { interpreter } = robot;
+  const { timers, neuralNetwork } = interpreter.hardwareState;
+  const lastFrameMs = interpreter.getLastFrameMs();
+  const thetaDeg = ((((robot.pose.thetaRad * 180) / Math.PI) % 360) + 360) % 360;
+  return {
+    programSeconds: scene.programSeconds,
+    pose: robotDrives(robot) ? { xCm: robot.pose.x, yCm: robot.pose.y, thetaDeg } : undefined,
+    timers: Object.entries(timers).map(([name, startMs]) => ({
+      name,
+      seconds: lastFrameMs === undefined ? 0 : Math.max(0, lastFrameMs - startMs) / 1000,
+    })),
+    sensors: sensorReadouts(robot),
+    variables: [...interpreter.getVariables()]
+      .filter(([name]) => !name.startsWith(INTERNAL_VARIABLE_PREFIX))
+      .map(([name, value]) => ({ name, value })),
+    neurons: Object.entries({ ...neuralNetwork.inputs, ...neuralNetwork.outputs }).map(
+      ([name, value]) => ({ name, value }),
+    ),
+    colourNames: paletteColorNames(robot.colourPalette),
+  };
+}

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200" width="15cm" height="18.75cm">
+  <g id="robot-chassis">
+    <rect x="25" y="20" width="110" height="150" rx="18" fill="#f5f7f8" stroke="#33B8CA" stroke-width="4"/>
+    <rect id="wheel-left" x="8" y="55" width="16" height="64" rx="5" fill="#222"/>
+    <rect id="wheel-right" x="136" y="55" width="16" height="64" rx="5" fill="#222"/>
+    <rect id="display-screen" x="45" y="65" width="70" height="50" rx="4" fill="#99b898" stroke="#333" stroke-width="2"/>
+    <circle id="led-status" cx="80" cy="135" r="7" fill="#8FA402"/>
+    <circle id="led-rgb-0" cx="40" cy="35" r="5" fill="#33B8CA"/>
+    <circle id="led-rgb-1" cx="120" cy="35" r="5" fill="#33B8CA"/>
+    <circle id="led-rgb-2" cx="40" cy="155" r="5" fill="#33B8CA"/>
+    <circle id="led-rgb-3" cx="120" cy="155" r="5" fill="#33B8CA"/>
+
+    <!-- Pre-placed candidate Ultrasonic sensors (cardinality 1..4) -->
+    <g id="sensor-ultrasonic-center" transform="translate(80, 18) rotate(0)">
+      <rect x="-14" y="-6" width="28" height="8" rx="2" fill="#005A94"/>
+    </g>
+    <g id="sensor-ultrasonic-left" transform="translate(38, 22) rotate(-35)">
+      <rect x="-12" y="-5" width="24" height="7" rx="2" fill="#005A94"/>
+    </g>
+    <g id="sensor-ultrasonic-right" transform="translate(122, 22) rotate(35)">
+      <rect x="-12" y="-5" width="24" height="7" rx="2" fill="#005A94"/>
+    </g>
+    <g id="sensor-ultrasonic-rear" transform="translate(80, 172) rotate(180)">
+      <rect x="-14" y="-6" width="28" height="8" rx="2" fill="#005A94"/>
+    </g>
+
+    <!-- Pre-placed candidate Color sensors (cardinality 1..3) -->
+    <circle id="sensor-color-center" cx="80" cy="32" r="6" fill="#EBC300" stroke="#222" stroke-width="1.5"/>
+    <circle id="sensor-color-left" cx="56" cy="32" r="6" fill="#EBC300" stroke="#222" stroke-width="1.5"/>
+    <circle id="sensor-color-right" cx="104" cy="32" r="6" fill="#EBC300" stroke="#222" stroke-width="1.5"/>
+
+    <!-- Pre-placed candidate Infrared/Line sensors (cardinality 1..3) -->
+    <circle id="sensor-infrared-center" cx="80" cy="26" r="4" fill="#E4003B"/>
+    <circle id="sensor-infrared-left" cx="64" cy="26" r="4" fill="#E4003B"/>
+    <circle id="sensor-infrared-right" cx="96" cy="26" r="4" fill="#E4003B"/>
+
+    <!-- Pre-placed candidate Touch bumpers (cardinality 1..2) -->
+    <rect id="sensor-touch-front" x="42" y="10" width="76" height="6" rx="3" fill="#EB6A0A"/>
+    <rect id="sensor-touch-rear" x="42" y="174" width="76" height="6" rx="3" fill="#EB6A0A"/>
+  </g>
+</svg>
+

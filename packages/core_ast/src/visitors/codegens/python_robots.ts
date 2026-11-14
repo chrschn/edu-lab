@@ -1,0 +1,273 @@
+/** Robot-specific parts of the Python generator: block support, constants, and helpers. */
+import type { ConfigurationModel, RobotId } from '@edulab/protocol';
+import { C, EDISON_ROBOTS, isRobotIn, MBED_PYTHON_ROBOTS } from '@edulab/protocol';
+import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
+
+/** Melodies of the MicroPython `music` module. */
+export const MBED_MELODIES = [
+  'DADADADUM',
+  'ENTERTAINER',
+  'PRELUDE',
+  'ODE',
+  'NYAN',
+  'RINGTONE',
+  'FUNK',
+  'BLUES',
+  'BIRTHDAY',
+  'WEDDING',
+  'FUNERAL',
+  'PUNCHLINE',
+  'PYTHON',
+  'BADDY',
+  'CHASE',
+  'BA_DING',
+  'WAWAWAWAA',
+  'JUMP_UP',
+  'JUMP_DOWN',
+  'POWER_UP',
+  'POWER_DOWN',
+];
+
+/** Sound expressions of micro:bit V2 and Calliope mini V3. */
+export const MBED_V2_SOUNDS = [
+  'GIGGLE',
+  'HAPPY',
+  'HELLO',
+  'MYSTERIOUS',
+  'SAD',
+  'SLIDE',
+  'SOARING',
+  'SPRING',
+  'TWINKLE',
+  'YAWN',
+];
+
+/** Edison sound files: note count and tune string per file. */
+export const EDISON_TUNES: Record<string, [number, string]> = {
+  '0': [7, 'c8e8g8z'],
+  '1': [7, 'g8e8c8z'],
+  '2': [13, 'g4c4g4c4g4c4z'],
+  '3': [21, 'c8e8f4g4o4g4b4g8e4n2z'],
+  '4': [55, 'c4d4e4f4g2g2a4a4a4a4g2R2a4a4a4a4g2f4f4f4e2e2g4g4g4g4c1z'],
+};
+
+/** Calliope mini V3 pin objects per configured `PIN1`. */
+export const CALLIOPE_V3_PINS: Record<string, string> = {
+  '0': 'pin0',
+  '1': 'pin1',
+  '2': 'pin2',
+  '3': 'pin3',
+  '4': 'pin_A0_SCL',
+  '5': 'pin_A1_RX',
+  C04: 'pin4',
+  C05: 'pin5',
+  C06: 'pin6',
+  C07: 'pin7',
+  C08: 'pin8',
+  C09: 'pin9',
+  C10: 'pin10',
+  C11: 'pin11',
+  C12: 'pin12',
+  C16: 'pin_A1_RX',
+  C17: 'pin_A1_TX',
+  C18: 'pin18',
+  C19: 'pin19',
+};
+
+/** Helper functions the generated code calls, with the helpers each one calls in turn. */
+export const PYTHON_HELPERS: Record<string, { code: string; uses?: string[] }> = {
+  // Same results as the simulation and C++: non-integers and numbers below 2 are not prime.
+  _isPrime: {
+    code: `def _isPrime(number):
+    if number != int(number) or number < 2:
+        return False
+    if number == 2:
+        return True
+    if number % 2 == 0:
+        return False
+    i = 3
+    while i * i <= number:
+        if number % i == 0:
+            return False
+        i += 2
+    return True`,
+  },
+  // Robotino View helpers
+  setSpeedOmnidrivePercent: {
+    code: `def setSpeedOmnidrivePercent(x, y, z):
+    global currentSpeed
+    max = MAXSPEED
+    for index, speed in enumerate([x, y, z]):
+        if (index == 2):
+            max = MAXROTATION
+        if (speed > 100):
+            currentSpeed[index] = max
+        elif (speed < -100):
+            currentSpeed[index] = -max
+        else:
+            currentSpeed[index] = speed / 100 * max`,
+  },
+  setDigitalPin: {
+    code: `def setDigitalPin(pos, value):
+    global _digitalPinValues
+    _digitalPinValues[pos-1] = int(value)
+    DIGITALPIN_URL = "http://" + ROBOTINOIP + "/data/digitaloutputarray"
+    r = requests.post(url = DIGITALPIN_URL, params = PARAMS, json = _digitalPinValues )`,
+  },
+  resetOdometry: {
+    code: `def resetOdometry(RV, x, y, z):
+    RV.writeFloatVector(1, [x, y, z, 1])
+    time.sleep(0.1)
+    RV.writeFloatVector(1, [])`,
+  },
+  isBumped: {
+    code: `def isBumped():
+    BUMPER_URL = "http://" + ROBOTINOIP + "/data/bumper"
+    r = requests.get(url = BUMPER_URL, params = PARAMS)
+    if r.status_code == requests.codes.ok:
+        data = r.json()
+        return data["value"]
+    else:
+        return -1`,
+  },
+  driveToPosition: {
+    uses: ['isBumped'],
+    code: `def driveToPosition(RV, x, y, speed):
+    global currentSpeed
+    speed = abs(speed)
+    RV.writeFloatVector(2, [x * 10, y * 10, RV.readFloatVector(1)[2], 1])
+    time.sleep(0.5)
+    while RV.readFloatVector(2)[3] != 1 and not isBumped():
+        returnedSpeedX = RV.readFloatVector(2)[0] * 10
+        returnedSpeedY = RV.readFloatVector(2)[1] * 10
+        speedX = (returnedSpeedX * speed / 100)
+        speedY = (returnedSpeedY * speed / 100)
+        if abs(speedX) < 0.005:
+            speedX = toSlowCheck(returnedSpeedX, speedX)
+        if abs(speedY) < 0.005:
+            speedY = toSlowCheck(returnedSpeedY, speedY)
+
+        currentSpeed = [speedX, speedY, 0]
+        time.sleep(0.05)
+    currentSpeed = [0, 0, 0]
+
+def toSlowCheck(rawSpeed, percentSpeed):
+    if abs(rawSpeed) < 0.005:
+        return rawSpeed
+    elif percentSpeed < 0:
+        return -0.005
+    else:
+        return 0.005`,
+  },
+  driveForDistance: {
+    uses: ['driveToPosition'],
+    code: `def driveForDistance(RV, x, y, distance):
+    angle = math.atan2(y, x)
+    angle += RV.readFloatVector(1)[2] * math.pi / 180
+    targetX = RV.readFloatVector(1)[0] / 10 + distance * math.cos(angle)
+    targetY = RV.readFloatVector(1)[1] / 10 + distance * math.sin(angle)
+    resultingSpeed = math.sqrt(math.pow(x, 2) + math.pow(y, 2))
+    driveToPosition(RV, targetX, targetY, resultingSpeed)`,
+  },
+};
+
+const SENSOR_RESET_ROBOTS: Record<string, readonly RobotId[]> = {
+  TIMER: [...MBED_PYTHON_ROBOTS, 'spike', 'spikePybricks', 'mbot2', 'ev3dev', 'txt4', 'robotino'],
+  ENCODER: ['spike', 'spikePybricks', 'mbot2', 'ev3dev', 'txt4'],
+  GYRO: ['spike', 'spikePybricks', 'mbot2', 'ev3dev'],
+  ODOMETRY: ['robotino'],
+};
+
+/** How the Python code of a robot reads its built-in buttons, by configured name and pin. */
+interface PythonButtons {
+  read: (name: string, pin: string) => string;
+  /** Platform call for any button; otherwise all buttons are or-ed. */
+  any?: string;
+}
+
+const MBED_BUTTONS: PythonButtons = {
+  read: (_name, pin) => `button_${pin.toLowerCase()}.is_pressed()`,
+};
+
+const EDISON_KEYPAD: Readonly<Record<string, string>> = { PLAY: 'TRIANGLE', REC: 'ROUND' };
+
+const EDISON_BUTTONS: PythonButtons = {
+  read: (name) => `(Ed.ReadKeypad() == Ed.KEYPAD_${EDISON_KEYPAD[name] ?? name})`,
+  // Reading the keypad clears it, so any button is read with a single call.
+  any: '(Ed.ReadKeypad() != Ed.KEYPAD_NONE)',
+};
+
+/** The robots whose Python code reads their built-in buttons. */
+const PYTHON_BUTTONS: Partial<Record<RobotId, PythonButtons>> = {
+  calliopev3: MBED_BUTTONS,
+  microbit: MBED_BUTTONS,
+  microbitv2: MBED_BUTTONS,
+  joycar: MBED_BUTTONS,
+  ev3dev: {
+    read: (name) => `hal.isKeyPressed('${name.toLowerCase()}')`,
+    any: "hal.isKeyPressed('any')",
+  },
+  spikePybricks: { read: (_name, pin) => `(Button.${pin} in hub.buttons.pressed())` },
+  spike: { read: (_name, pin) => `hub.${pin.toLowerCase()}_button.is_pressed()` },
+  mbot2: {
+    read: (name) =>
+      `cyberpi.controller.is_press("${name === 'CENTER' ? 'middle' : name.toLowerCase()}")`,
+  },
+  edisonv2: EDISON_BUTTONS,
+  edisonv3: EDISON_BUTTONS,
+  txt4: {
+    read: (name) => `display.get_attr("button${name === 'LEFT' ? 'Left' : 'Right'}.pressed")`,
+  },
+};
+
+/** Code that is true while the button `port` (or any for `ANY`) of `robot` is pressed. */
+export function pythonButtonPressed(
+  robot: RobotId,
+  port: string,
+  config: ConfigurationModel,
+): string | undefined {
+  const buttons = PYTHON_BUTTONS[robot];
+  if (!buttons) return undefined;
+  const keys = Object.values(config.components).filter(
+    (c) => c.componentType.toUpperCase() === 'KEYS',
+  );
+  const read = (name: string) =>
+    buttons.read(name, keys.find((c) => c.name === name)?.pins.PIN1 ?? name);
+  if (port !== C.ANY) return read(port);
+  return buttons.any ?? `(${keys.map((c) => read(c.name)).join(' or ')})`;
+}
+
+/** Sound file names a robot can play, or `undefined` if it plays any file name. */
+function playableFiles(robot: RobotId): string[] | undefined {
+  if (robot === 'microbit' || robot === 'joycar') return MBED_MELODIES;
+  if (robot === 'microbitv2' || robot === 'calliopev3')
+    return [...MBED_MELODIES, ...MBED_V2_SOUNDS];
+  if (isRobotIn(EDISON_ROBOTS, robot)) return Object.keys(EDISON_TUNES);
+  return undefined;
+}
+
+/** Whether the Python generator can translate the node for the robot. */
+export function pythonSupports(node: NepoExpr | NepoStmt, robot: RobotId): boolean {
+  switch (node.kind) {
+    case 'SensorResetStmt':
+      return SENSOR_RESET_ROBOTS[node.sensorType]?.includes(robot) ?? false;
+    case 'PlayFileActionStmt':
+      return (
+        isRobotIn([...MBED_PYTHON_ROBOTS, ...EDISON_ROBOTS, 'ev3dev', 'txt4'], robot) &&
+        (playableFiles(robot)?.includes(node.fileName.toUpperCase()) ?? true)
+      );
+    case 'SetVolumeActionStmt':
+      return isRobotIn(['microbitv2', 'calliopev3', 'joycar', 'mbot2', 'ev3dev'], robot);
+    case 'SayTextActionStmt':
+    case 'StatusLightActionStmt':
+      return robot === 'ev3dev';
+    case 'PinWriteActionStmt':
+      return isRobotIn([...MBED_PYTHON_ROBOTS, 'robotino'], robot);
+    case 'OmniDriveActionStmt':
+      return robot === 'robotino';
+    case 'SensorExpr':
+      return node.sensorType !== 'KEYS' || robot in PYTHON_BUTTONS;
+    default:
+      return true;
+  }
+}

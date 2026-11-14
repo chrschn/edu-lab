@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="18.75cm" height="18.75cm">
+  <g id="robot-chassis">
+    <circle cx="90" cy="90" r="72" fill="#e6ecef" stroke="#33B8CA" stroke-width="4"/>
+    <rect id="wheel-left" x="12" y="65" width="12" height="50" rx="4" fill="#222"/>
+    <rect id="wheel-right" x="156" y="65" width="12" height="50" rx="4" fill="#222"/>
+    <rect id="wheel-front-left" x="24" y="32" width="12" height="36" rx="4" fill="#222"/>
+    <rect id="wheel-front-right" x="144" y="32" width="12" height="36" rx="4" fill="#222"/>
+    <rect id="wheel-rear-left" x="24" y="112" width="12" height="36" rx="4" fill="#222"/>
+    <rect id="wheel-rear-right" x="144" y="112" width="12" height="36" rx="4" fill="#222"/>
+    <rect id="display-screen" x="60" y="65" width="60" height="45" rx="4" fill="#1d252c"/>
+    <circle id="led-status" cx="90" cy="125" r="6" fill="#8FA402"/>
+    <circle id="led-rgb-0" cx="55" cy="45" r="5" fill="#33B8CA"/>
+    <circle id="led-rgb-1" cx="125" cy="45" r="5" fill="#33B8CA"/>
+    <circle id="led-rgb-2" cx="55" cy="135" r="5" fill="#33B8CA"/>
+    <circle id="led-rgb-3" cx="125" cy="135" r="5" fill="#33B8CA"/>
+    <g id="sensor-ultrasonic-center" transform="translate(90, 18) rotate(0)"/>
+    <g id="sensor-ultrasonic-left" transform="translate(45, 30) rotate(-35)"/>
+    <g id="sensor-ultrasonic-right" transform="translate(135, 30) rotate(35)"/>
+    <g id="sensor-ultrasonic-rear" transform="translate(90, 162) rotate(180)"/>
+    <circle id="sensor-color-center" cx="90" cy="30" r="5" fill="#EBC300"/>
+    <circle id="sensor-color-left" cx="70" cy="30" r="5" fill="#EBC300"/>
+    <circle id="sensor-color-right" cx="110" cy="30" r="5" fill="#EBC300"/>
+    <circle id="sensor-infrared-center" cx="90" cy="22" r="4" fill="#E4003B"/>
+    <circle id="sensor-infrared-left" cx="70" cy="24" r="4" fill="#E4003B"/>
+    <circle id="sensor-infrared-right" cx="110" cy="24" r="4" fill="#E4003B"/>
+    <rect id="sensor-touch-front" x="55" y="12" width="70" height="5" rx="2" fill="#EB6A0A"/>
+    <rect id="sensor-touch-rear" x="55" y="163" width="70" height="5" rx="2" fill="#EB6A0A"/>
+  </g>
+</svg>
+

@@ -1,0 +1,55 @@
+<svg width="360" height="440" viewBox="0 0 360 440" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<style>.cls-1{fill:#fff;}.cls-2{fill:none;stroke:#fff;stroke-miterlimit:10;}.cls-3{fill:#ff7000;}</style>
+</defs>
+<rect id="background" class="cls-1" width="360" height="440" style="fill: #333333;"/>
+<g transform="matrix(1, 0, 0, 1, -35, 5)">
+<g>
+<g id="main">
+<path class="cls-3" d="m380.51,26.85c5.22,1.73,9.49,7.65,9.49,13.15v380c0,5.5-4.5,10-10,10H50c-5.5,0-10-4.5-10-10V40c0-5.5,4.27-11.42,9.49-13.15,0,0,81.01-26.85,165.51-26.85s165.51,26.85,165.51,26.85Z"/>
+</g>
+</g>
+<g id="bricks">
+<circle id="pin" class="cls-2" cx="66" cy="403.5" r="11"/>
+<circle id="pin-2" class="cls-2" cx="109.5" cy="404" r="11"/>
+<circle id="pin-3" class="cls-2" cx="109.5" cy="360.5" r="11"/>
+<circle id="pin-4" class="cls-2" cx="109.5" cy="317" r="11"/>
+<circle id="pin-5" class="cls-2" cx="109.5" cy="273.5" r="11"/>
+<circle id="pin-6" class="cls-2" cx="109.5" cy="230" r="11"/>
+<path id="pin-7" class="cls-2" d="m109.5,197.5c6.08,0,11-4.92,11-11s-4.92-11-11-11c-6.08,0-11,4.92-11,11,0,6.08,4.92,11,11,11Z"/>
+<circle id="pin-8" class="cls-2" cx="109.5" cy="143" r="11"/>
+<circle id="pin-9" class="cls-2" cx="109.5" cy="99.5" r="11"/>
+<circle id="pin-10" class="cls-2" cx="66" cy="360" r="11"/>
+<path id="pin-11" class="cls-2" d="m66.5,305.5c-6.08,0-11,4.92-11,11s4.92,11,11,11,11-4.92,11-11-4.92-11-11-11Z"/>
+<circle id="pin-12" class="cls-2" cx="66.5" cy="273" r="11"/>
+<circle id="pin-13" class="cls-2" cx="66.5" cy="229.5" r="11"/>
+<circle id="pin-14" class="cls-2" cx="66.5" cy="186" r="11" transform="translate(-96.2 73.99) rotate(-35.78)"/>
+<circle id="pin-15" class="cls-2" cx="66.5" cy="142.5" r="11"/>
+<circle id="pin-16" class="cls-2" cx="66.5" cy="99" r="11"/>
+<circle id="pin-17" class="cls-2" cx="320.5" cy="403.5" r="11"/>
+<path id="pin-18" class="cls-2" d="m364,393c-6.08,0-11,4.92-11,11s4.92,11,11,11,11-4.92,11-11-4.92-11-11-11Z"/>
+<circle id="pin-19" class="cls-2" cx="364" cy="360.5" r="11"/>
+<circle id="pin-20" class="cls-2" cx="364" cy="317" r="11" transform="translate(-116.65 272.67) rotate(-35.78)"/>
+<circle id="pin-21" class="cls-2" cx="364" cy="273.5" r="11"/>
+<circle id="pin-22" class="cls-2" cx="364" cy="230" r="11"/>
+<circle id="pin-23" class="cls-2" cx="364" cy="186.5" r="11"/>
+<circle id="pin-24" class="cls-2" cx="364" cy="143" r="11"/>
+<circle id="pin-25" class="cls-2" cx="364" cy="99.5" r="11"/>
+<circle id="pin-26" class="cls-2" cx="320.5" cy="360" r="11"/>
+<circle id="pin-27" class="cls-2" cx="321" cy="316.5" r="11"/>
+<circle id="pin-28" class="cls-2" cx="321" cy="273" r="11"/>
+<circle id="pin-29" class="cls-2" cx="321" cy="229.5" r="11"/>
+<circle id="pin-30" class="cls-2" cx="321" cy="186" r="11"/>
+<circle id="pin-31" class="cls-2" cx="321" cy="142.5" r="11"/>
+<circle id="pin-32" class="cls-2" cx="321" cy="99" r="11"/>
+</g>
+<circle id="rec" cx="215" cy="359.27" r="27.78" fill="#666666"/>
+<g id="button_2">
+<path fill="#666666" d="m187.22,336.6c0,1.1.54,1.28,1.2.4,0,0,8.8-11.73,26.02-11.73,17.22,0,27.05,11.8,27.05,11.8.7.85,1.28.64,1.28-.46v-51.56c0-1.1-.9-2-2-2h-51.56c-1.1,0-2,.9-2,2v51.56Z"/>
+</g>
+<g id="button_3">
+<path fill="#666666" id="play"       d="m216,230.11c-.55-.95-1.45-.95-2,0l-26,45.03c-.55.95-.1,1.73,1,1.73h52c1.1,0,1.55-.78,1-1.73l-26-45.03Z"/>
+</g>
+<ellipse id="ledLeft" cx="125" cy="45" rx="20" ry="15" fill="none"/>
+<ellipse id="ledRight" cx="305" cy="45" rx="20" ry="15" fill="none"/>
+</g></svg>

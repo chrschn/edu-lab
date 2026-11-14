@@ -1,0 +1,54 @@
+/* Window above the coding area, toolbox, and drawers; grows up to the main area's height. */
+.edu-float-window {
+  position: absolute;
+  left: var(--edu-float-window-x);
+  top: var(--edu-float-window-y);
+  z-index: var(--edu-float-window-z, 80);
+  max-height: calc(100% - 16px); /* 2 × FLOATING_WINDOW_MARGIN_PX */
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  font-size: 12px;
+  box-shadow: var(--edu-shadow-md);
+}
+
+/* Not yet measured, so not yet placed */
+.edu-float-window.measuring {
+  visibility: hidden;
+}
+
+/* Title bar, by which the window is dragged */
+.edu-float-window-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  background: var(--edu-teal);
+  color: #ffffff;
+  font-weight: 700;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.edu-float-window.dragging .edu-float-window-header {
+  cursor: grabbing;
+}
+
+.edu-float-window-close {
+  display: inline-flex;
+  padding: 2px;
+  border: none;
+  border-radius: var(--edu-radius-pill);
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.edu-float-window-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}

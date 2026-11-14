@@ -1,0 +1,7 @@
+.edu-nn-tab {
+  padding: 24px;
+}
+
+.edu-nn-tab .edu-card-title {
+  color: var(--edu-nn);
+}

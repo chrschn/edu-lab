@@ -1,0 +1,85 @@
+# Dependencies & Package Managers (Node 22 / pnpm)
+node_modules/
+.pnpm-store/
+.npm/
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# Monorepo & Build Outputs (Turborepo / TypeScript / Vite)
+.turbo/
+dist/
+dist-ssr/
+build/
+out/
+.vite/
+vite.config.*.timestamp-*
+*.timestamp-*.mjs
+*.timestamp-*.cjs
+*.tsbuildinfo
+
+# Test & Coverage Artifacts (Vitest)
+coverage/
+.vitest/
+test-results/
+junit.xml
+
+# Local Database, PGlite & Legacy HSQLDB Migration Dumps (Fastify / Drizzle)
+.local-data/
+pgdata/
+*.script
+*.lck
+
+# Generated i18n Extraction Artifacts (@edulab/i18n)
+packages/i18n/src/locales/generated/
+
+# Cross-Compiler & Firmware Binary Artifacts (@edulab/compiler-workers)
+edu-compile-*/
+__pycache__/
+*.py[cod]
+*.hex
+*.bin
+*.elf
+*.uf2
+*.mpy
+*.o
+*.d
+*.class
+*.jar
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# OS & Editor / IDE Files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.tmp
+*.bak
+.agents/
+.claude/
+
+# Terraform & Cloud Infrastructure
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraform.tfstate.lock.info
+*tfplan*
+.terraformrc
+terraform.rc

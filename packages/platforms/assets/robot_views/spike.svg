@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="440" viewBox="0 0 300 440">
+  <rect x="10" y="10" width="280" height="420" rx="20" ry="20" fill="#F8D42A" stroke="#222" stroke-width="2"/>
+  <rect x="35" y="30" width="230" height="380" rx="12" ry="12" fill="#FAFAFA" stroke="#D0D0D0" stroke-width="1.5"/>
+  <g font-family="Arial, sans-serif" font-weight="bold" font-size="14" fill="#222">
+    <text x="18" y="80">A</text>
+    <text x="18" y="180">B</text>
+    <text x="18" y="280">C</text>
+    <text x="272" y="80">D</text>
+    <text x="272" y="180">E</text>
+    <text x="272" y="280">F</text>
+  </g>
+  <g id="matrix">
+    <rect x="65" y="55" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="101" y="55" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="137" y="55" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="173" y="55" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="209" y="55" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="65" y="91" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="101" y="91" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="137" y="91" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="173" y="91" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="209" y="91" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="65" y="127" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="101" y="127" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="137" y="127" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="173" y="127" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="209" y="127" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="65" y="163" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="101" y="163" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="137" y="163" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="173" y="163" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="209" y="163" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="65" y="199" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="101" y="199" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="137" y="199" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="173" y="199" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+    <rect x="209" y="199" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>
+  </g>
+  <circle id="rgbLed" cx="150" cy="285" r="28" fill="none" stroke="#EBC300" stroke-width="4"/>
+  <g id="left">
+    <rect x="60" y="265" width="40" height="40" rx="8" ry="8" fill="#E8E8E8" stroke="#888" stroke-width="1.5"/>
+    <text x="74" y="291" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333">&lt;</text>
+  </g>
+  <g id="center">
+    <circle cx="150" cy="285" r="22" fill="#E0E0E0" stroke="#888" stroke-width="1.5"/>
+    <circle cx="150" cy="285" r="9" fill="none" stroke="#666" stroke-width="2"/>
+  </g>
+  <g id="right">
+    <rect x="200" y="265" width="40" height="40" rx="8" ry="8" fill="#E8E8E8" stroke="#888" stroke-width="1.5"/>
+    <text x="214" y="291" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333">&gt;</text>
+  </g>
+  <circle cx="150" cy="360" r="10" fill="#E0E0E0" stroke="#BBB"/>
+  <text x="150" y="364" font-family="Arial, sans-serif" font-size="12" fill="#666" text-anchor="middle">⚡</text>
+</svg>

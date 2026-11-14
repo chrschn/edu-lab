@@ -1,0 +1,134 @@
+# Architecture
+
+How EDU Lab is built, from the repository layout to the database. The rules for everyday work are in [AGENTS.md](../AGENTS.md).
+
+## Repository & Monorepo Structure
+
+Multi-package **pnpm Workspaces + Turborepo + TypeScript (Node 22 LTS)** monorepo:
+
+```text
+edu-lab/
+├── package.json                  # Root scripts (build, dev, test, typecheck, validate:svg, generate:svg, db:generate, migrate:legacy)
+├── pnpm-workspace.yaml           # Workspace globs (apps/*, packages/*)
+├── config/platforms.json         # Default per-deployment platform availability (visible / hidden / disabled)
+├── turbo.json                    # Turborepo task pipeline
+├── tsconfig.base.json            # Strict TypeScript config (ES2022, Bundler, noImplicitOverride: true)
+├── LICENSE                       # Apache License 2.0 (the lab's license)
+├── NOTICE                        # Copyright, reimplementation note & the legacy Open Roberta Lab's NOTICE
+├── THIRD_PARTY_NOTICES.md        # Origin & license of every third-party asset copied into the repo ([conventions](conventions.md#third-party-assets-self-hosted-with-origin-and-license))
+├── apps/
+│   ├── api/                      # Fastify 5 REST server, Drizzle ORM (PostgreSQL 16 + PGlite), RobotCommunicator
+│   │   ├── drizzle/              # Committed Drizzle Kit SQL migrations & schema snapshots
+│   │   ├── drizzle.config.ts     # Drizzle Kit configuration pointing at src/db/schema.ts
+│   │   └── src/
+│   │       ├── app.ts            # Fastify routes (/api/init, /api/projectWorkflow, /api/programs, /rest/pushcmd)
+│   │       ├── auth/password.ts  # scrypt + scrypt-over-sha1 legacy password verification & login upgrade
+│   │       ├── db/               # schema.ts (Drizzle tables) & client.ts (pg Pool vs embedded PGlite + auto-migrator)
+│   │       └── cli/migrate_legacy_db.ts # Streaming HSQLDB .script -> PostgreSQL/PGlite migrator
+│   ├── compiler_workers/         # Stateless cross-compiler orchestrator (LocalProcess & CloudHttp runners)
+│   │   ├── src/index.ts          # CompilerSandboxRunner (avr, arm-esp32, mbed-calliope, mbed-hex-merge, python-mpy)
+│   │   └── docker/               # Multi-cloud container Dockerfiles (Cloud Run / ECS Fargate)
+│   └── web/                      # React 19 + Official Blockly v11+ + Zustand frontend (Vite)
+│       └── src/
+│           ├── app.tsx           # Top-level IDE layout shell composing workspace tabs, drawers & modals
+│           ├── assets/           # Bundled static assets: edu_lab_logo.svg, edu_wordmark.svg, fonts/ (self-hosted Roboto + OFL texts)
+│           ├── blockly/          # nepo_blocks.ts (block defs & dynamic toolbox) & blockly_workspace_pane.tsx
+│           ├── code/             # source_code_drawer.tsx (target code viewer & nativeCodeOverride editor)
+│           ├── components/       # TopNavbar, SubheaderTabBar, ValidationBanner, RightDrawerShell, RobotSelectorModal
+│           ├── configuration/    # configuration_tab.tsx (presets, cloud configs, kinematics & component table)
+│           ├── extensions/       # pxt_extension_drawer.tsx (MakeCode loader UI) & neural_network_tab.tsx (xNN)
+│           ├── hardware/         # hardware_runner.ts (WebHardwareConnectionManager & Run on Robot action)
+│           ├── icons/            # icons.ts (inlined SVG paths: Material Symbols + own icons) & icon.tsx (<Icon>)
+│           ├── simulation/       # simulation_engine.ts (scene + stepping, mounted in App), simulation_drawer.tsx & canvas_renderer.ts
+│           ├── store/use_lab_store.ts  # Zustand store (workspace, config, presets, URL params, diagnostics, UI state)
+│           └── styles/           # Global theme: tokens.css (category colors), base.css (reset), primitives.css (shared .edu-* UI)
+│                                 # (component-specific rules live in a co-located <component>.css next to each .tsx)
+└── packages/
+    ├── protocol/                 # Zero-dep Zod schemas: RobotPluginManifest, BlockPlacement, PresetConfiguration, C opcodes
+    ├── i18n/                     # Flat JSON translation dictionaries (en, de, etc.), t(), applyToBlocklyMsg()
+    ├── core_ast/                 # Isomorphic compiler core:
+    │   └── src/
+    │       ├── ast/nodes.ts      # Discriminated-union AST (NepoProgram, NepoStmt, NepoExpr, NepoSourceMeta)
+    │       ├── parser/blockly_json_to_ast.ts # Blockly v11+ serialized workspace JSON -> NepoProgram AST
+    │       ├── migrator/legacy_xml_migrator.ts # Legacy <export>/<block_set> XML -> Blockly v11+ JSON + ConfigurationModel
+    │       └── visitors/         # validator_visitor.ts, stack_machine_visitor.ts, codegens/{python,cpp,java,aseba}_visitor.ts
+    ├── platforms/                # All 31 robot manifests, preset configs, SVG anchor contracts, & validate:svg
+    │   ├── assets/               # robot_chassis/ (top views), robot_views/ (front views), backgrounds/
+    │   ├── scripts/validate_svg.ts # Build-time verifier matching svg_ids.ts against SVG files
+    │   └── src/manifests/        # One file per robot family (calliope.ts, ev3.ts, …); index.ts orders ALL_ROBOT_PLATFORMS
+    ├── extensions_pxt/           # 100% client-side MakeCode loader (pxt.json + edulab.json + //% TS parser)
+    ├── simulator/                # StackMachineInterpreter VM & SVG-driven 2D <canvas> SimulationScene
+    └── hardware_web/             # Direct browser drivers: WebUSB (DAPLink), WebSerial (STK500/ProgBob/BOSSA/ESP32), WebBLE, WebAudio
+```
+
+- **Dependency Graph**: `@edulab/protocol` has no internal dependencies. `@edulab/i18n`, `@edulab/core-ast`, `@edulab/platforms`, and `@edulab/extensions-pxt` are 100% isomorphic (run identically in browser, Fastify API, and CLI).
+
+## Declarative Platform Manifests & Dynamic Toolbox Filtering
+
+1. Every robot platform is defined declaratively in `packages/platforms/src/manifests/<family>.ts` (one file per robot family, e.g. `calliope.ts`, `ev3.ts`, `thymio.ts`) conforming to `RobotPluginManifestSchema` (`packages/protocol/src/manifest.ts`). Family-specific builders and default components stay private to their file; helpers shared across families belong in `common_blocks.ts` / `svg_ids.ts`. `manifests/index.ts` assembles `ALL_ROBOT_PLATFORMS`, whose order is the robot selector's display order.
+2. **Toolbox Tiers & Single-Level Subcategories**:
+   - Each block placement (`BlockPlacementSchema`) specifies `tier: 'beginner' | 'expert'`, `category: CategoryId` (standard `ACTION`, `SENSORS`, `CONTROL`, etc., or custom extension categories like `'CALLIBOT2'`), and an optional single-level `subcategory?: string` (`'DRIVE'`, `'MOVE'`, `'DISPLAY'`, `'LIGHTS'`, `'SOUND'`, `'PIN'`).
+   - In `1 (Beginner)` mode, only `beginner` blocks are shown flat inside their category. In `2 (Advanced)` mode, both `beginner` and `expert` blocks are shown, grouped into single-level subcategory flyouts where `subcategory` is defined.
+3. **Configuration-Driven Toolbox Filtering**:
+   - `filterToolboxPlacements(manifest, config, tier, activeExtensions)` (`packages/core_ast/src/visitors/validator_visitor.ts`) dynamically hides blocks whose `availabilityRule` (`requiresComponent` or `requiresDifferentialDrive`) is not satisfied by `config.components`. Built-in board components (`isBuiltin: true` or `availabilityRule: { kind: 'always' }`) always remain visible.
+4. **Pre-Defined & Cloud-Saved Configurations + URL Parameters**:
+   - Each manifest defines `presetConfigurations` (e.g., `standard`, `callibot2` with custom `chassis: { file: 'callibot2.svg', … }`, `festo_v2`). Logged-in users can also save custom configurations in the cloud (`/api/configurations`).
+   - Opening `?loadSystem=<robotId>&loadConfig=<configName>` automatically switches to `<robotId>` and loads the matching preset or user configuration. This works for hidden platforms too, but not for disabled ones (see below).
+   - `?lang=<locale>` (e.g. `de`, `de-CH`) selects the UI language (`findSupportedLocale` in `packages/i18n`). Without it (or for an unsupported value), the first supported language of the browser's `navigator.languages` is used, then English.
+   - Only English is bundled. Every other language is loaded on demand as separate chunks: its dictionary (`loadLocale` in `packages/i18n`) and Blockly's messages (`loadLabLocale` in `apps/web/src/blockly/blockly_locale.ts`). The app mounts once the initial language is loaded, and `setLocale` switches only after loading. Adding a language means adding its `SUPPORTED_LOCALES` entry (native name and flag emoji for the language menu) and `locales/<code>.ts` with its loader in `packages/i18n` and its `blockly/msg/<code>` loader in `blockly_locale.ts`. Block texts are referenced as `%{BKY_<KEY>}`, with the legacy lab's key names.
+
+## Per-Deployment Platform Availability
+
+`config/platforms.json` (schema `PlatformAvailabilityConfigSchema` in `packages/protocol/src/platform_availability.ts`) sets each platform to `visible` (listed in the robot selector), `hidden` (only loadable with `?loadSystem=`), or `disabled` (treated as unknown everywhere). `defaultVisibility` applies to every platform not listed under `platforms`; unknown IDs are rejected. The default robot is the first visible platform in selector order (else the first loadable one).
+
+- `packages/platforms/src/availability.ts` holds the active configuration (all visible until `setPlatformAvailability` is called). `getPlatformManifest` / `getRequiredPlatformManifest` treat disabled platforms as unknown; `getVisiblePlatforms` feeds the robot selector and `/api/init`. `ALL_ROBOT_PLATFORMS` stays complete for block registration and the SVG scripts.
+- **API**: `server.ts` reads the file (`loadPlatformAvailabilityConfig` in `apps/api/src/platform_config.ts`) and passes it to `buildFastifyApp`. Workflows and saves for disabled robots get a 404; their saved programs and configurations are left out of listings.
+- **Web**: the Vite plugin `platforms-config` serves the file at `/platforms.json` in dev and copies it into `dist/` on build, where it can be replaced per deployment without rebuilding. `main.tsx` fetches it before loading the app (`apps/web/src/platform_config.ts`) and falls back to the copy built into the bundle.
+- Both servers read `EDU_LAB_PLATFORMS_CONFIG` instead of the repository file when it is set.
+
+## Blockly v11+ JSON / Legacy XML → AST → Non-Destructive Validation & Codegen
+
+1. **Legacy XML Migration (`migrateLegacyXml` in `packages/core_ast/src/migrator/legacy_xml_migrator.ts`)**:
+   - Zero-DOM recursive XML parser that converts legacy `<export>` or `<block_set>` XML (both `robConf_*` new-style and `robBrick_*` port-based configs) into Official Blockly v11+ `BlocklyWorkspaceState` + `ConfigurationModel`.
+2. **AST Parsing (`parseBlocklyWorkspaceToAst` in `packages/core_ast/src/parser/blockly_json_to_ast.ts`)**:
+   - Converts `BlocklyWorkspaceState` into `NepoProgram` AST while preserving `NepoSourceMeta` (`blockId`, `disabled`, `comment`, `collapsed`, `position`).
+3. **Non-Destructive Configuration Validation (`validateProgramAgainstConfiguration`)**:
+   - If a user modifies the robot configuration so that blocks already used in the program are no longer available in the toolbox, **blocks are never deleted from the program**.
+   - Instead, validation returns `ValidationDiagnostic[]` containing the offending `blockId`. The UI displays a warning banner, attaches warning icons directly to the offending blocks via `block.setWarningText(...)`, and blocks hardware execution until resolved.
+4. **Target Code & Bytecode Generation**:
+   - `generateTargetSourceCode(ast, config, manifest)` dispatches to `generatePythonSource`, `generateCppSource`, `generateJavaSource`, or `generateAsebaSource`.
+   - `generateStackMachineBytecode(ast, config)` emits `StackMachineProgram` (`{ ops }`) using `C` opcodes (`packages/protocol/src/opcodes.ts`).
+
+## SVG-Driven `<canvas>` 2D Simulation Pipeline
+
+1. **Chassis SVGs (`chassis` in each manifest)**:
+   - Each manifest with `hasSimulation` declares its `chassis: ChassisSvgAsset`: an asset file in `packages/platforms/assets/robot_chassis/` plus the anchor contract from `packages/platforms/src/svg_ids.ts` listing the exact XML `id` attributes it must contain (`chassis`, `wheelLeft`, `wheelRight`, `display`, `leds`, and `sensorMounts`). A `PresetConfiguration` may override it (e.g. Calli:bot 2).
+   - `pnpm run validate:svg` checks the `chassis` of every platform and preset against its file.
+   - Each chassis SVG states its real size as root `width`/`height` in cm, faces up (−y), and turns around the midpoint of its wheels (conventions in `svg_ids.ts`). `pnpm run generate:svg` parses the SVGs (`@xmldom/xmldom` + `svgpath`) and writes size, pivot, the convex chassis outline per robot (with the sensors of its default configuration), and the position of every sensor candidate element (bounding box center) to the committed `packages/platforms/src/chassis_geometry.generated.ts`; `validate:svg` fails when it is stale. The simulator places each active sensor at its measured position. Ultrasonic sensors must state the direction they face by a `rotate()`/`matrix()` transform (`validate:svg` enforces it), from which their heading is measured. Touch sensors are pressed when their drawn shape (also measured) touches a wall or an obstacle; a blocked robot moves until it touches what blocks it.
+   - The simulator collides robots as their chassis outline, rotated with the heading (`SimRobotFootprint`). Additional sensors should be drawn inside the chassis outline, since they don't change it.
+   - The canvas draws each robot's chassis SVG at real size around its pivot, with unused sensor candidates removed (`apps/web/src/simulation/chassis_images.ts`).
+2. **Cardinality-Based Sensor Placement (`resolveActiveSvgSensors` in `packages/simulator/src/engine/sim_scene.ts`)**:
+   - SVGs pre-place candidate sensor elements (e.g., `sensor-ultrasonic-center`, `sensor-ultrasonic-left`, `sensor-ultrasonic-right`, `sensor-ultrasonic-rear`).
+   - Based on the count `1..N` of configured sensors of each type in `ConfigurationModel`, `cardinalityMap[count]` activates the corresponding SVG element IDs (e.g., `1` → `center`; `2` → `left` + `right`) and hides unused candidate elements.
+3. **Kinematics**: Differential-drive velocity and turn rate scale dynamically with the user-configured `wheelDiameterCm` (`WHEEL_DIAMETER`) and `trackWidthCm` (`TRACK_WIDTH`).
+4. **Robot View (`robotView` in each manifest)**: The SIM drawer's floating robot window shows the robot's front view, an SVG from `packages/platforms/assets/robot_views/` shown with its root `viewBox`. The view names SVG element IDs: LEDs (with their port in `leds[port]`), which take the LED's color with a glow while lit; buttons, which set the `keys` sensor of their ports while held; a text display `<g>`; and an LED matrix group with one element child per LED, ordered by position in the browser (text scrolls as on the robot, and the program waits for it). `validate:svg` checks the IDs and that the matrix group has `rows × columns` children. To add a view, give the SVG elements IDs and list them with their ports in the manifest's `robotView`.
+
+## Direct Browser Hardware Connectivity (`packages/hardware_web`)
+
+- Supports direct browser flashing/communication without local connector software:
+  - **WebUSB (`webusb-daplink`)**: `calliope*`, `microbit*`, `joycar`, `edisonv3` (with `.hex` download fallback).
+  - **WebSerial**: `webserial-stk500` (`uno`, `nano`, `mega`, `mbot`, `botnroll`), `webserial-progbob` (`bob3`, `rob3rta` via ProgBob ISP), `webserial-bossa` (`nano33ble`), `webserial-esptool` (`festobionic`, `festobionicflower`, `festobionicv2`), and `webserial-repl` (`spike`, `mbot2`).
+  - **WebBluetooth**: `webble-pybricks` (`spikePybricks` `.mpy` over GATT) and `webble-wedo` (`wedo` client-side `StackMachineInterpreter` over GATT).
+  - **WebAudio (`webaudio-edison`)**: `edisonv2`, `edisonv3`.
+  - **Local WebSocket / Robot Daemon**: `websocket-thymio` (`ws://localhost:8597` for `thymio`) and `token-daemon` (`/rest/pushcmd` & `/rest/download` in `RobotCommunicator` for `ev3lejosv1`, `ev3dev`, `xNN`, `txt4`, `robotino`).
+
+## 100% Client-Side MakeCode (`pxt`) Extension Loader (`packages/extensions_pxt`)
+
+- `loadMakeCodeExtensionFromFiles(files)` requires `pxt.json` + `edulab.json` in the extension root.
+- Missing metadata (`version`, `description`, `license`) in `edulab.json` is inherited automatically from `pxt.json`.
+- Parses `.ts` `//%` comments (`blockId`, `block`, `subcategory`, `advanced`, `defl`, enums) and `_locales/<lang>/*-strings.json` entirely in the browser, registering Blockly blocks and toolbox categories on the fly.
+
+## Database & Zero-Downtime Legacy Password Migration (`apps/api`)
+
+- **Dual Driver & Auto-Migrator (`apps/api/src/db/client.ts`)**: Uses `pg.Pool` when `DATABASE_URL` is `postgres://...` (AWS RDS / GCP Cloud SQL) and embedded `@electric-sql/pglite` (`memory://` or `./.local-data/pgdata`) for local dev and tests. On connection startup, `createDatabaseClient()` automatically applies committed Drizzle migrations from `apps/api/drizzle/` (generated from `apps/api/src/db/schema.ts` via `pnpm run db:generate`).
+- **Password Chaining (`apps/api/src/auth/password.ts`)**: `migrate_legacy_db.ts` wraps legacy salted SHA-1 hashes (`<16-hex-salt>:<40-hex-sha1>`) into `scrypt-over-sha1` without requiring plaintext passwords, then transparently upgrades accounts to direct `scrypt` on first login.

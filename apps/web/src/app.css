@@ -1,0 +1,24 @@
+/* IDE shell layout: navbar / tab bar / main workspace + right-hand drawers. */
+.edu-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--edu-surface-tint);
+}
+
+.edu-main {
+  flex: 1;
+  position: relative;
+  display: flex;
+  overflow: hidden;
+}
+
+/* `min-width: 0` lets it shrink below its content's width, so the drawers stay in view. */
+.edu-workspace-pane {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  height: 100%;
+  background: var(--edu-surface);
+}

@@ -1,0 +1,29 @@
+# Supported Robot Platforms
+
+_(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
+
+| Family      | Plugin ID(s)                                                   | Group          | Lang / Bin      | Compiler Family  | Config Style  | 2D Sim                  | Primary Transport(s)                      |
+| :---------- | :------------------------------------------------------------- | :------------- | :-------------- | :--------------- | :------------ | :---------------------- | :---------------------------------------- |
+| **Mbed**    | `calliope2017NoBlue` (default), `calliope2017`, `calliope2016` | `calliope`     | `cpp` / `hex`   | `mbed-calliope`  | `new-visual`  | Yes (+ `callibot2.svg`) | `webusb-daplink`, `file-download`         |
+| **Mbed**    | `calliopev3`                                                   | `calliope`     | `py` / `hex`    | `mbed-hex-merge` | `new-visual`  | Yes (+ `callibot2.svg`) | `webusb-daplink`, `file-download`         |
+| **Mbed**    | `microbit`, `microbitv2`                                       | `microbit*`    | `py` / `hex`    | `mbed-hex-merge` | `new-visual`  | Yes                     | `webusb-daplink`, `file-download`         |
+| **Mbed**    | `joycar`                                                       | `joycar`       | `py` / `hex`    | `mbed-hex-merge` | `new-visual`  | Yes (multisim)          | `webusb-daplink`, `file-download`         |
+| **Arduino** | `uno`, `nano`, `mega`                                          | `arduino`      | `cpp` / `hex`   | `avr`            | `new-visual`  | No                      | `webserial-stk500`, `token-daemon`        |
+| **Arduino** | `nano33ble`                                                    | `nano33ble`    | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-bossa`, `token-daemon`         |
+| **Arduino** | `mbot`                                                         | `mbot`         | `cpp` / `hex`   | `avr`            | `port-blocks` | Yes (multisim)          | `webserial-stk500`, `token-daemon`        |
+| **Arduino** | `botnroll`                                                     | `botnroll`     | `cpp` / `hex`   | `avr`            | `port-blocks` | No                      | `webserial-stk500`, `token-daemon`        |
+| **Arduino** | `bob3`                                                         | `bob3`         | `cpp` / `hex`   | `avr`            | `fixed`       | No                      | `webserial-progbob`, `token-daemon`       |
+| **Arduino** | `rob3rta`                                                      | `rob3rta`      | `cpp` / `hex`   | `avr`            | `fixed`       | Yes                     | `webserial-progbob`, `token-daemon`       |
+| **Festo**   | `festobionic`, `festobionicflower`                             | `festobionic*` | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       |
+| **Festo**   | `festobionicv2` _(NEW: Issue #1753)_                           | `festobionic`  | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       |
+| **EV3**     | `ev3lejosv1`, `xNN`                                            | `ev3` / `xNN`  | `java` / `jar`  | `ev3-lejos`      | `port-blocks` | Yes (multisim)          | `token-daemon`                            |
+| **EV3**     | `ev3dev`                                                       | `ev3`          | `py` / `py`     | `none`           | `port-blocks` | Yes (multisim)          | `token-daemon`                            |
+| **Spike**   | `spikePybricks`                                                | `spike`        | `py` / `mpy`    | `python-mpy`     | `new-visual`  | Yes (multisim)          | `webble-pybricks`                         |
+| **Spike**   | `spike`                                                        | `spike`        | `py` / `py`     | `none`           | `new-visual`  | Yes (multisim)          | `webserial-repl`, `token-daemon`          |
+| **Spike**   | `rcj`                                                          | `rcj`          | `json` / `json` | `none`           | `new-visual`  | Yes (multisim)          | `sim-only`                                |
+| **Other**   | `mbot2`                                                        | `mbot2`        | `py` / `py`     | `none`           | `new-visual`  | No                      | `webserial-repl`, `token-daemon`          |
+| **Other**   | `edisonv2`, `edisonv3`                                         | `edison`       | `py` / `wav`    | `none`           | `fixed`       | Yes (multisim)          | `webaudio-edison` (+ `webusb-daplink` v3) |
+| **Other**   | `txt4`                                                         | `txt4`         | `py` / `ft`     | `python-zip`     | `new-visual`  | Yes (multisim)          | `token-daemon`                            |
+| **Other**   | `robotino`                                                     | `robotino`     | `py` / `py`     | `none`           | `new-visual`  | Yes (omnidrive)         | `token-daemon`                            |
+| **Other**   | `thymio`                                                       | `thymio`       | `aesl` / `aesl` | `none`           | `fixed`       | Yes (multisim)          | `websocket-thymio`                        |
+| **Other**   | `wedo`                                                         | `wedo`         | `json` / `json` | `none`           | `new-visual`  | No                      | `webble-wedo`                             |

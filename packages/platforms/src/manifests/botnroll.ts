@@ -1,0 +1,105 @@
+import type { RobotPluginManifest } from '@edulab/protocol';
+import {
+  ALL_STANDARD_BLOCKS,
+  COLOUR_PALETTES,
+  DATA_TYPES,
+  withColourPalette,
+} from '../common_blocks.js';
+
+export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
+  {
+    id: 'botnroll',
+    group: 'botnroll',
+    displayName: "Bot'n Roll ONE A",
+    announcement: 'none',
+    targetLanguage: 'cpp',
+    sourceExtension: 'cpp',
+    binaryExtension: 'hex',
+    compilerFamily: 'avr',
+    configurationStyle: 'port-blocks',
+    hasSimulation: false,
+    supportsMultiSim: false,
+    kinematics: 'differential',
+    supportedExtensions: [],
+    transports: [
+      {
+        kind: 'webserial-stk500',
+        labelI18nKey: 'TRANSPORT_WEBSERIAL_STK500',
+        baudRate: 57600,
+        boardFqbn: 'arduino:avr:uno',
+      },
+      {
+        kind: 'token-daemon',
+        labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
+      },
+    ],
+    customCategories: [],
+    configBlocks: ['robBrick_botnroll-Brick'],
+    programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.ev3),
+    dataTypes: DATA_TYPES.standard,
+    presetConfigurations: [
+      {
+        id: 'standard',
+        name: 'Standard',
+        nameI18nKey: 'PRESET_STANDARD',
+        isDefault: true,
+        configuration: {
+          robot: 'botnroll',
+          presetId: 'standard',
+          wheelDiameterCm: 6.5,
+          trackWidthCm: 15.0,
+          components: {
+            LEFT: {
+              id: 'bnr_key_left',
+              name: 'LEFT',
+              componentType: 'KEYS',
+              isBuiltin: true,
+              pins: {},
+              properties: {},
+            },
+            ENTER: {
+              id: 'bnr_key_enter',
+              name: 'ENTER',
+              componentType: 'KEYS',
+              isBuiltin: true,
+              pins: {},
+              properties: {},
+            },
+            RIGHT: {
+              id: 'bnr_key_right',
+              name: 'RIGHT',
+              componentType: 'KEYS',
+              isBuiltin: true,
+              pins: {},
+              properties: {},
+            },
+            A: {
+              id: 'm_a',
+              name: 'A',
+              componentType: 'MOTOR',
+              isBuiltin: true,
+              pins: { PORT: 'A' },
+              properties: { MOTOR_DRIVE: 'LEFT' },
+            },
+            B: {
+              id: 'm_b',
+              name: 'B',
+              componentType: 'MOTOR',
+              isBuiltin: true,
+              pins: { PORT: 'B' },
+              properties: { MOTOR_DRIVE: 'RIGHT' },
+            },
+            LCD: {
+              id: 'lcd',
+              name: 'LCD',
+              componentType: 'DISPLAY',
+              isBuiltin: true,
+              pins: {},
+              properties: {},
+            },
+          },
+        },
+      },
+    ],
+  },
+];

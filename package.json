@@ -1,0 +1,39 @@
+{
+  "name": "edu-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloud-native reimplementation of the Open Roberta Lab (React 19, Official Blockly v11+, Fastify, Drizzle ORM, WebUSB/WebSerial/WebBluetooth)",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "validate:svg": "pnpm --filter @edulab/platforms run validate:svg",
+    "generate:svg": "pnpm --filter @edulab/platforms run generate:svg",
+    "db:generate": "pnpm --filter @edulab/api run db:generate",
+    "migrate:legacy": "pnpm --filter @edulab/api run migrate:legacy"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9",
+    "@types/node": "^22.10.2",
+    "eslint": "^9",
+    "eslint-config-prettier": "^10.1.5",
+    "eslint-plugin-import-x": "^4.16.1",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "prettier": "^3",
+    "tsx": "^4.19.2",
+    "turbo": "^2.11.7",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8",
+    "vitest": "^2.1.8"
+  }
+}

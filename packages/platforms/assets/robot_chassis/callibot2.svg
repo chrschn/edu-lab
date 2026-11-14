@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200" width="12.16cm" height="15.2cm">
+  <!-- Calli:bot 2 Custom Chassis SVG for Calliope mini Preset Configuration -->
+  <g id="robot-chassis">
+    <path d="M 30 35 A 50 50 0 0 1 130 35 L 135 165 L 25 165 Z" fill="#179C7D" stroke="#0d5c49" stroke-width="4"/>
+    <rect id="wheel-left" x="10" y="65" width="15" height="60" rx="5" fill="#111"/>
+    <rect id="wheel-right" x="135" y="65" width="15" height="60" rx="5" fill="#111"/>
+    <rect id="display-screen" x="50" y="65" width="60" height="60" rx="4" fill="#111"/>
+    <circle id="led-status" cx="80" cy="140" r="6" fill="#ffffff"/>
+    <circle id="led-rgb-0" cx="42" cy="45" r="5" fill="#33B8CA"/>
+    <circle id="led-rgb-1" cx="118" cy="45" r="5" fill="#33B8CA"/>
+    <circle id="led-rgb-2" cx="42" cy="150" r="5" fill="#33B8CA"/>
+    <circle id="led-rgb-3" cx="118" cy="150" r="5" fill="#33B8CA"/>
+    <g id="sensor-ultrasonic-center" transform="translate(80, 16) rotate(0)"/>
+    <g id="sensor-ultrasonic-left" transform="translate(45, 22) rotate(-35)"/>
+    <g id="sensor-ultrasonic-right" transform="translate(115, 22) rotate(35)"/>
+    <g id="sensor-ultrasonic-rear" transform="translate(80, 165) rotate(180)"/>
+    <circle id="sensor-color-center" cx="80" cy="28" r="5" fill="#EBC300"/>
+    <circle id="sensor-color-left" cx="60" cy="28" r="5" fill="#EBC300"/>
+    <circle id="sensor-color-right" cx="100" cy="28" r="5" fill="#EBC300"/>
+    <circle id="sensor-infrared-center" cx="80" cy="24" r="4" fill="#E4003B"/>
+    <circle id="sensor-infrared-left" cx="65" cy="24" r="4" fill="#E4003B"/>
+    <circle id="sensor-infrared-right" cx="95" cy="24" r="4" fill="#E4003B"/>
+    <rect id="sensor-touch-front" x="45" y="10" width="70" height="5" rx="2" fill="#EB6A0A"/>
+    <rect id="sensor-touch-rear" x="45" y="166" width="70" height="5" rx="2" fill="#EB6A0A"/>
+  </g>
+</svg>
+

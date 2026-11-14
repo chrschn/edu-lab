@@ -1,0 +1,321 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { ROBOT_IDS, RobotPluginManifestSchema } from '@edulab/protocol';
+import { PlatformAvailabilityConfigSchema } from '@edulab/protocol';
+import { afterEach, describe, expect, it } from 'vitest';
+import { measureChassisSvg } from '../../scripts/svg_geometry.js';
+import { validateAllPlatformSvgAssets, validateRobotViews } from '../../scripts/validate_svg.js';
+import {
+  ALL_ROBOT_PLATFORMS,
+  COLOUR_PALETTES,
+  getDefaultPlatformId,
+  getLoadablePlatforms,
+  getPlatformManifest,
+  getPlatformVisibility,
+  getPresetConfiguration,
+  getRequiredPlatformManifest,
+  getVisiblePlatforms,
+  MOBILE_DIFF_DRIVE_SVG_IDS,
+  resetPlatformAvailability,
+  setPlatformAvailability,
+  SIM_BACKGROUNDS,
+  simBackgroundsFor,
+} from '../index.js';
+
+describe('@edulab/platforms', () => {
+  it('has exactly one manifest per robot ID', () => {
+    expect(ALL_ROBOT_PLATFORMS.map((m) => m.id).sort()).toEqual([...ROBOT_IDS].sort());
+  });
+
+  it('only builds in supported extensions', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      for (const ext of manifest.builtinExtensions ?? []) {
+        expect(manifest.supportedExtensions, manifest.id).toContain(ext);
+      }
+    }
+  });
+
+  it('registers all 31 active robot plugins and validates every manifest against Zod schema', () => {
+    expect(ALL_ROBOT_PLATFORMS).toHaveLength(31);
+    const ids = new Set<string>();
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      const parsed = RobotPluginManifestSchema.safeParse(manifest);
+      expect(parsed.success, `Manifest ${manifest.id} failed validation`).toBe(true);
+      ids.add(manifest.id);
+    }
+    // Verify retired platforms are absent
+    expect(ids.has('nao')).toBe(false);
+    expect(ids.has('sensebox')).toBe(false);
+    expect(ids.has('nxt')).toBe(false);
+    expect(ids.has('ev3c4ev3')).toBe(false);
+
+    // Verify key retained & new platforms
+    expect(ids.has('calliope2016')).toBe(true);
+    expect(ids.has('calliope2017')).toBe(true);
+    expect(ids.has('calliope2017NoBlue')).toBe(true);
+    expect(ids.has('calliopev3')).toBe(true);
+    expect(ids.has('bob3')).toBe(true);
+    expect(ids.has('rob3rta')).toBe(true);
+    expect(ids.has('festobionic')).toBe(true);
+    expect(ids.has('festobionicflower')).toBe(true);
+    expect(ids.has('festobionicv2')).toBe(true);
+  });
+
+  it('supports Calli:bot 2 preset configuration with custom chassis SVG on Calliope revisions', () => {
+    const preset = getPresetConfiguration('calliope2017NoBlue', 'Callibot2');
+    expect(preset.id).toBe('callibot2');
+    expect(preset.chassis?.file).toBe('callibot2.svg');
+    expect(preset.configuration.components.CALLIBOT?.componentType).toBe('CALLIBOT');
+  });
+
+  it('validates all SVG anchor IDs against chassis SVG assets', () => {
+    const assetsDir = path.resolve(__dirname, '../../assets');
+    const res = validateAllPlatformSvgAssets(assetsDir);
+    expect(res.errors).toEqual([]);
+    expect(res.valid).toBe(true);
+  });
+
+  it('measures the real size, wheel pivot, outline, and sensor positions of a chassis SVG', () => {
+    const svg = (
+      size: string,
+    ) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200" ${size}>
+      <g id="robot-chassis">
+        <!-- <rect id="wheel-left"/> -->
+        <rect x="10" y="20" width="80" height="160"/>
+        <g transform="translate(0 50)">
+          <rect id="wheel-left" x="0" y="0" width="10" height="20"/>
+          <rect id="wheel-right" x="90" y="0" width="10" height="20"/>
+        </g>
+        <circle id="sensor-touch-front" cx="50" cy="10" r="10"/>
+      </g>
+    </svg>`;
+    // Pivot at (50, 60) in SVG units, 0.1 cm per unit
+    expect(
+      measureChassisSvg(svg('width="10cm" height="20cm"'), MOBILE_DIFF_DRIVE_SVG_IDS),
+    ).toMatchObject({
+      widthCm: 10,
+      lengthCm: 20,
+      pivotXCm: 5,
+      pivotYCm: 6,
+      // Center of the bumper, 5 cm ahead of the pivot; absent candidates are left out
+      sensors: { 'sensor-touch-front': { forward: 5, right: 0 } },
+    });
+    // A touch sensor's outline is its drawn shape: a circle of 1 cm radius around its center
+    const bumper =
+      measureChassisSvg(svg('width="10cm" height="20cm"'), MOBILE_DIFF_DRIVE_SVG_IDS).sensors[
+        'sensor-touch-front'
+      ]?.outline ?? [];
+    expect(Math.max(...bumper.map(([f]) => f))).toBeCloseTo(6, 1);
+    expect(Math.min(...bumper.map(([f]) => f))).toBeCloseTo(4, 1);
+    expect(Math.max(...bumper.map(([, r]) => r))).toBeCloseTo(1, 1);
+
+    const outline = (hiddenIds: string[]) => {
+      const g = measureChassisSvg(
+        svg('width="10cm" height="20cm"'),
+        MOBILE_DIFF_DRIVE_SVG_IDS,
+        hiddenIds,
+      );
+      return {
+        front: Math.max(...g.outline.map(([f]) => f)),
+        right: Math.max(...g.outline.map(([, r]) => r)),
+      };
+    };
+    // Exact up to the outline simplification tolerance
+    expect(outline([]).front).toBeCloseTo(6, 1);
+    expect(outline([]).right).toBeCloseTo(5, 1);
+    expect(outline(['sensor-touch-front']).front).toBeCloseTo(4, 1);
+
+    expect(() =>
+      measureChassisSvg(svg('width="100" height="200"'), MOBILE_DIFF_DRIVE_SVG_IDS),
+    ).toThrow(/in cm/);
+    expect(() =>
+      measureChassisSvg(svg('width="10cm" height="10cm"'), MOBILE_DIFF_DRIVE_SVG_IDS),
+    ).toThrow(/aspect ratio/);
+  });
+
+  it('takes the heading of ultrasonic sensors from their rotation in the chassis SVG', () => {
+    const svg = (ultrasonic: string) => `<svg xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 100 200" width="10cm" height="20cm">
+      <g id="robot-chassis">
+        <rect x="10" y="20" width="80" height="160"/>
+        <rect id="wheel-left" x="0" y="50" width="10" height="20"/>
+        <rect id="wheel-right" x="90" y="50" width="10" height="20"/>
+        ${ultrasonic}
+      </g>
+    </svg>`;
+    // Pivot at (50, 60) in SVG units, 0.1 cm per unit
+    const g = measureChassisSvg(
+      svg(`<g transform="translate(20 20)">
+          <g id="sensor-ultrasonic-left" transform="rotate(-30)">
+            <rect x="-5" y="-2" width="10" height="4"/>
+          </g>
+        </g>
+        <g id="sensor-ultrasonic-rear" transform="translate(50 190) rotate(180)"/>
+        <g id="sensor-ultrasonic-center" transform="matrix(2 0 0 2 50 10)"/>`),
+      MOBILE_DIFF_DRIVE_SVG_IDS,
+    );
+    expect(g.sensors['sensor-ultrasonic-left']).toEqual({
+      forward: 4,
+      right: -3,
+      headingRad: -0.5236,
+    });
+    expect(g.sensors['sensor-ultrasonic-rear']).toEqual({
+      forward: -13,
+      right: 0,
+      headingRad: 3.1416,
+    });
+    expect(g.sensors['sensor-ultrasonic-center']?.headingRad).toBe(0);
+
+    // Without a rotation, the direction an ultrasonic sensor faces is undefined
+    expect(() =>
+      measureChassisSvg(
+        svg('<g id="sensor-ultrasonic-center" transform="translate(50 10)"/>'),
+        MOBILE_DIFF_DRIVE_SVG_IDS,
+      ),
+    ).toThrow(/sensor-ultrasonic-center.*rotate\(0\)/);
+  });
+
+  it('pre-fills mandatory block inputs with the legacy lab toolbox defaults', () => {
+    const ev3 = getPlatformManifest('ev3lejosv1')!;
+    const defaultsOf = (blockType: string) =>
+      ev3.programmingBlocks.find((p) => p.blockType === blockType)?.defaultInputs;
+    const shadowNum = (value: number) => ({
+      shadow: { type: 'math_number', fields: { NUM: value } },
+    });
+
+    expect(defaultsOf('robActions_motorDiff_on_for')).toEqual({
+      POWER: shadowNum(30),
+      DISTANCE: shadowNum(20),
+    });
+    expect(defaultsOf('robActions_motorDiff_turn_for')).toEqual({
+      POWER: shadowNum(30),
+      DEGREE: shadowNum(20),
+    });
+    expect(defaultsOf('robActions_play_tone')).toEqual({
+      FREQUENCE: shadowNum(300),
+      DURATION: shadowNum(100),
+    });
+    expect(defaultsOf('robControls_wait_time')).toEqual({ WAIT: shadowNum(500) });
+  });
+
+  it('offers the legacy colour palette of each robot family as preset colour pickers', () => {
+    const paletteOf = (robotId: string) =>
+      getPlatformManifest(robotId)!
+        .programmingBlocks.filter((p) => p.blockType === 'robColour_picker')
+        .map((p) => p.defaultFields?.COLOUR);
+
+    expect(paletteOf('calliope2017NoBlue')).toEqual(COLOUR_PALETTES.standard);
+    expect(paletteOf('ev3lejosv1')).toEqual(COLOUR_PALETTES.ev3);
+    expect(paletteOf('bob3')).toEqual(COLOUR_PALETTES.bob3);
+    expect(paletteOf('spike')).toEqual(COLOUR_PALETTES.spike);
+    expect(paletteOf('rcj')).toEqual(COLOUR_PALETTES.rcj);
+    expect(paletteOf('wedo')).toEqual(COLOUR_PALETTES.wedo);
+    expect(paletteOf('joycar')).toEqual(COLOUR_PALETTES.bright);
+  });
+
+  it('offers the simulation backgrounds of each robot', () => {
+    const backgroundIds = (robotId: string) =>
+      simBackgroundsFor(getRequiredPlatformManifest(robotId)).map((b) => b.id);
+    expect(backgroundIds('ev3lejosv1')).toEqual([
+      'simple',
+      'draw',
+      'roberta',
+      'rescue',
+      'blank',
+      'math',
+    ]);
+    expect(backgroundIds('thymio')).toEqual(['simple_small', 'draw', 'rescue', 'math']);
+    expect(backgroundIds('edisonv3')).toEqual(['simple_edison', 'draw', 'rescue', 'math']);
+    expect(backgroundIds('robotino')).toEqual(['square', 'maze']);
+    for (const [id, background] of Object.entries(SIM_BACKGROUNDS)) {
+      expect(background.id).toBe(id);
+    }
+  });
+});
+
+const ROBOT_VIEWS_DIR = path.resolve(__dirname, '../../assets/robot_views');
+
+describe('validateRobotViews', () => {
+  it('accepts the robot views', () => {
+    expect(validateRobotViews(ROBOT_VIEWS_DIR)).toEqual([]);
+  });
+
+  it('reports a matrix with a wrong number of LEDs and missing elements', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'robot-views-'));
+    try {
+      fs.cpSync(ROBOT_VIEWS_DIR, dir, { recursive: true });
+      const spike = path.join(dir, 'spike.svg');
+      fs.writeFileSync(
+        spike,
+        fs
+          .readFileSync(spike, 'utf8')
+          .replace(/<rect x="65" y="55"[^>]*\/>/, '')
+          .replace('id="left"', 'id="leftButton"'),
+      );
+      expect(validateRobotViews(dir)).toEqual([
+        'spikePybricks: robot view spike.svg: missing element id="left"',
+        'spikePybricks: robot view spike.svg: matrix group "matrix" has 24 element children, expected 5 × 5 = 25',
+      ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('platform availability', () => {
+  afterEach(() => {
+    resetPlatformAvailability();
+  });
+
+  it('makes every platform visible by default', () => {
+    expect(getVisiblePlatforms()).toHaveLength(ALL_ROBOT_PLATFORMS.length);
+  });
+
+  it('ships a repository configuration with four visible platforms and none disabled', () => {
+    const file = path.resolve(import.meta.dirname, '../../../../config/platforms.json');
+    const config = PlatformAvailabilityConfigSchema.parse(
+      JSON.parse(fs.readFileSync(file, 'utf-8')),
+    );
+    setPlatformAvailability(config);
+    expect(getVisiblePlatforms().map((p) => p.id)).toEqual([
+      'calliope2016',
+      'mbot',
+      'ev3dev',
+      'spikePybricks',
+    ]);
+    expect(getLoadablePlatforms()).toHaveLength(ALL_ROBOT_PLATFORMS.length);
+    expect(getDefaultPlatformId()).toBe('calliope2016');
+  });
+
+  it('keeps hidden platforms loadable and treats disabled ones as unknown', () => {
+    setPlatformAvailability({
+      defaultVisibility: 'visible',
+      platforms: { microbit: 'hidden', mbot: 'disabled' },
+    });
+    expect(getPlatformVisibility('microbit')).toBe('hidden');
+    expect(getPlatformManifest('microbit')?.id).toBe('microbit');
+    expect(getPlatformManifest('mbot')).toBeUndefined();
+    expect(() => getRequiredPlatformManifest('mbot')).toThrow();
+    expect(getVisiblePlatforms().map((p) => p.id)).not.toContain('microbit');
+  });
+
+  it('defaults to the first loadable platform when none is visible', () => {
+    setPlatformAvailability({ defaultVisibility: 'disabled', platforms: { wedo: 'hidden' } });
+    expect(getDefaultPlatformId()).toBe('wedo');
+  });
+
+  it('rejects a configuration that disables every platform', () => {
+    expect(() =>
+      setPlatformAvailability({ defaultVisibility: 'disabled', platforms: {} }),
+    ).toThrow();
+  });
+
+  it('rejects unknown platform IDs in the configuration', () => {
+    const parsed = PlatformAvailabilityConfigSchema.safeParse({
+      defaultVisibility: 'hidden',
+      platforms: { notARobot: 'visible' },
+    });
+    expect(parsed.success).toBe(false);
+  });
+});

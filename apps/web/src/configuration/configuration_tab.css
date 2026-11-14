@@ -1,0 +1,80 @@
+/* Configuration editor grid: presets, geometry, components. */
+.edu-config-layout {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 20px;
+  padding: 20px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* Preset & cloud-saved configuration list */
+.edu-config-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.edu-config-option {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--edu-border);
+  background: var(--edu-surface);
+  cursor: pointer;
+}
+
+.edu-config-option.selected {
+  border: 2px solid var(--edu-teal);
+  background: var(--edu-surface-highlight);
+}
+
+.edu-config-option.saved {
+  padding: 8px 12px;
+  border-color: var(--edu-teal);
+  background: #f8fdfe;
+}
+
+.edu-config-option-title {
+  font-weight: 700;
+}
+
+.edu-config-option-title .edu-badge {
+  margin-left: 8px;
+}
+
+.edu-config-option-desc {
+  margin-top: 4px;
+}
+
+/* Drive geometry (WHEEL_DIAMETER & TRACK_WIDTH) */
+.edu-config-geometry {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.edu-config-geometry .edu-input {
+  width: 100%;
+}
+
+/* Save named configuration */
+.edu-config-save-row .edu-input {
+  flex: 1;
+}
+
+/* Add-component control */
+.edu-config-add-bar {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--edu-surface-muted);
+  border-radius: 6px;
+}
+
+.edu-config-add-bar input.edu-input {
+  width: 80px;
+}

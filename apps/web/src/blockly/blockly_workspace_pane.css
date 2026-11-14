@@ -1,0 +1,279 @@
+.edu-blockly-div {
+  width: 100%;
+  height: 100%;
+}
+
+/* Yellow warning triangle with a black exclamation mark. */
+.edu-blockly-div .blockly-icon-warning .blocklyIconShape {
+  fill: #ffd400;
+}
+.edu-blockly-div .blockly-icon-warning .blocklyIconSymbol {
+  fill: #000;
+}
+
+/* Stacks not attached to a start block or function definition (see markDetachedStacks). */
+.edu-blockly-div .edu-block-detached {
+  opacity: 0.4;
+}
+
+/* `.blocklyToolboxDiv` in the selectors wins over Blockly's CSS, which is injected later. */
+.edu-blockly-div .blocklyToolboxDiv {
+  background: var(--edu-toolbox-bg);
+  /* No top padding: the sticky header provides it. */
+  padding: 0 var(--edu-space-3) var(--edu-space-3);
+  border-right: 1px solid var(--edu-surface-tint-strong);
+}
+
+/* Room above the first category for its selection ring (4px) and its hover lift. */
+.edu-blockly-div .blocklyToolboxDiv > .blocklyToolboxContents {
+  padding-top: 6px;
+}
+
+.edu-blockly-div .blocklyToolboxDiv .blocklyTreeRow {
+  display: flex;
+  align-items: center;
+  height: auto;
+  min-width: 150px;
+  margin-bottom: calc(var(--edu-space-2) * 1.5);
+  padding: 8px 12px;
+  border-radius: var(--edu-radius-md);
+  background: var(--edu-category-colour);
+  color: #ffffff;
+  line-height: 20px;
+  box-shadow: var(--edu-shadow-strong);
+  cursor: pointer;
+  transition:
+    filter 0.1s,
+    transform 0.1s;
+}
+
+.edu-blockly-div .blocklyToolboxDiv .blocklyTreeRow:hover {
+  background: var(--edu-category-colour);
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+/* The open category: a white ring in its colour. */
+.edu-blockly-div .blocklyToolboxDiv .blocklyTreeRow.blocklyTreeSelected {
+  box-shadow:
+    var(--edu-shadow-strong),
+    0 0 0 2px var(--edu-toolbox-bg),
+    0 0 0 4px var(--edu-category-colour);
+}
+
+/* Subcategories of the expert tier: smaller and indented below their category. */
+.edu-blockly-div .blocklyToolboxDiv .blocklyTreeRow.edu-subcategory {
+  min-width: 0;
+  margin-left: var(--edu-space-4);
+  padding: 5px 10px;
+  line-height: 18px;
+}
+
+.edu-blockly-div .blocklyTreeRowContentContainer {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+}
+
+.edu-blockly-div .edu-toolbox-icon {
+  display: inline-flex;
+  font-size: 20px;
+}
+
+.edu-blockly-div .edu-subcategory .edu-toolbox-icon {
+  font-size: 17px;
+}
+
+.edu-blockly-div .blocklyToolboxDiv .blocklyTreeLabel {
+  flex: 1;
+  padding: 0;
+  color: inherit;
+  font:
+    500 16px 'Roboto',
+    sans-serif;
+  cursor: inherit;
+}
+
+.edu-blockly-div .blocklyToolboxDiv .edu-subcategory .blocklyTreeLabel {
+  font-size: 14px;
+}
+
+/* Turns while the category with subcategories is expanded. */
+.edu-blockly-div .edu-toolbox-chevron {
+  font-size: 18px;
+  opacity: 0.8;
+  transition: transform 0.15s;
+}
+
+.edu-blockly-div .blocklyToolboxCategory[aria-expanded='true'] .edu-toolbox-chevron {
+  transform: rotate(180deg);
+}
+
+/* Beginner/advanced tier switch and block search, sticky on top of the toolbox. */
+.edu-toolbox-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--edu-space-2);
+  padding: var(--edu-space-3) 0;
+  background: var(--edu-toolbox-bg);
+}
+
+.edu-tier-switch {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--edu-radius-pill);
+  background: var(--edu-surface);
+  box-shadow: inset 0 0 0 1px var(--edu-surface-tint-strong);
+}
+
+.edu-tier-option {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--edu-radius-pill);
+  background: transparent;
+  color: var(--edu-text-secondary);
+  font:
+    700 13px 'Roboto',
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.edu-tier-option .edu-icon {
+  font-size: 18px;
+}
+
+.edu-tier-option:not(.active):hover {
+  color: var(--edu-teal-dark);
+}
+
+.edu-tier-option.active {
+  background: var(--edu-teal);
+  color: var(--edu-on-brand);
+  box-shadow: var(--edu-shadow-sm);
+  cursor: default;
+}
+
+/* Block search; `width: 0` keeps it from widening the toolbox over the flyout. */
+.edu-toolbox-search {
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--edu-radius-pill);
+  background: var(--edu-surface);
+  box-shadow: inset 0 0 0 1px var(--edu-surface-tint-strong);
+  color: var(--edu-text-secondary);
+  transition: box-shadow 0.15s;
+}
+
+.edu-toolbox-search:focus-within {
+  box-shadow: inset 0 0 0 2px var(--edu-teal);
+}
+
+.edu-toolbox-search-field {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: text;
+}
+
+.edu-toolbox-search-icon {
+  flex: none;
+  font-size: 18px;
+}
+
+.edu-toolbox-search:focus-within .edu-toolbox-search-icon {
+  color: var(--edu-teal-dark);
+}
+
+.edu-toolbox-search-input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--edu-text);
+  font:
+    400 14px 'Roboto',
+    sans-serif;
+  /* The toolbox is not selectable, but the query is. */
+  user-select: text;
+}
+
+.edu-toolbox-search-input::placeholder {
+  color: var(--edu-text-secondary);
+}
+
+/* The clear button below replaces the browser's own. */
+.edu-toolbox-search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.edu-toolbox-search-clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--edu-text-secondary);
+  font-size: 18px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.edu-toolbox-search-clear:hover,
+.edu-toolbox-search-clear:focus-visible {
+  background: var(--edu-surface-hover);
+  color: var(--edu-teal-dark);
+  outline: none;
+}
+
+/* Category headings and the "nothing found" note in the search results flyout. */
+.edu-blockly-div .edu-search-section .blocklyFlyoutLabelText {
+  fill: var(--edu-text);
+  font-weight: 700;
+}
+
+.edu-blockly-div .edu-search-empty .blocklyFlyoutLabelText {
+  fill: var(--edu-text-secondary);
+  font-style: italic;
+}
+
+/* Floating robot run/stop buttons, next to the trashcan (edu-fab-right/edu-fab-center-bottom). */
+.edu-fab-bar.robot {
+  position: absolute;
+  right: calc(var(--edu-fab-right, 90px) + 16px);
+  bottom: calc(var(--edu-fab-center-bottom, 45px) - 32px);
+  display: flex;
+  gap: 16px;
+  z-index: 20;
+}

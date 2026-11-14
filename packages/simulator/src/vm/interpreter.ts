@@ -1,0 +1,1019 @@
+import type { StackMachineInstruction, StackMachineProgram } from '@edulab/protocol';
+import { C } from '@edulab/protocol';
+import { matrixDisplayDurationMs } from '../engine/matrix_display.js';
+
+/** Drive train of a simulated robot: lowercase ports of the wheel motors and its dimensions. */
+export interface SimDriveTrain {
+  leftPort: string;
+  rightPort: string;
+  wheelDiameterCm: number;
+  trackWidthCm: number;
+}
+
+export const DEFAULT_DRIVE_TRAIN: SimDriveTrain = {
+  leftPort: 'left',
+  rightPort: 'right',
+  wheelDiameterCm: 5.6,
+  trackWidthCm: 15,
+};
+
+/** State of a simulated motor. */
+export interface Motor {
+  /** Accumulated shaft rotation in degrees. */
+  angle: number;
+  /** Power in percent [-100, 100]. */
+  power: number;
+  /** Degrees left for the current motion block (always positive). */
+  target?: number;
+}
+
+export type SensorValue = number | string | boolean | number[];
+
+/** Types of the sensors the scene simulates. */
+export type SimSensorType =
+  | typeof C.GYRO
+  | typeof C.COMPASS
+  | typeof C.ENCODER_SENSOR_SAMPLE
+  | typeof C.ODOMETRY
+  | typeof C.ULTRASONIC
+  | typeof C.COLOR
+  | typeof C.INFRARED
+  | typeof C.TOUCH
+  | typeof C.KEYS;
+
+/** State of a simulated sensor of one type on one port. */
+export interface Sensor {
+  /** Current readings by lowercase mode, written by the scene. */
+  values: Record<string, SensorValue>;
+  /** Numeric readings at the last reset; later readings are reported relative to them. */
+  offsets?: Record<string, number>;
+}
+
+/** What the robot's display shows since `sinceMs`: text or images (rows of brightness 0..9). */
+export type SimDisplay =
+  | { kind: 'text' | 'character'; text: string; sinceMs: number }
+  | { kind: 'image' | 'animation'; images: number[][][]; sinceMs: number };
+
+export interface SimHardwareState {
+  sensors: Record<string, Record<string, Sensor>>;
+  motors: Record<string, Motor>;
+  timers: Record<string, number>;
+  actions: {
+    omniX: number;
+    omniY: number;
+    omniTheta: number;
+    displayText: string;
+    display: SimDisplay | null;
+    leds: Record<string, { mode: string; color: string }>;
+    tone: { frequency: number; duration: number } | null;
+    playFile: string | null;
+    volume: number;
+    sayText: { text: string; speed: number; pitch: number } | null;
+    pins: Record<string, number>;
+    serialOutput: string[];
+  };
+  neuralNetwork: {
+    inputs: Record<string, number>;
+    outputs: Record<string, number>;
+    weights: Record<string, number>;
+    biases: Record<string, number>;
+    activationKey: string;
+  };
+}
+
+/** Reading of `sensor` in `mode` as the program sees it. */
+export function readSensorValue(
+  sensor: Sensor | undefined,
+  sensorType: string,
+  mode: string,
+): SensorValue {
+  const val = sensor?.values[mode] ?? 0;
+  const offset = sensor?.offsets?.[mode];
+  if (typeof val !== 'number' || offset === undefined) return val;
+  // The scene reports gyro angles in [0, 360).
+  if (sensorType === C.GYRO) return (((val - offset) % 360) + 360) % 360;
+  return val - offset;
+}
+
+/** Updates the readings of a sensor, keeping its reset offsets. */
+export function setSensorValues(
+  state: SimHardwareState,
+  port: string,
+  sensorType: SimSensorType,
+  values: Record<string, SensorValue>,
+): void {
+  const sensorsOnPort = (state.sensors[port] ??= {});
+  const sensor = sensorsOnPort[sensorType];
+  if (sensor) sensor.values = values;
+  else sensorsOnPort[sensorType] = { values };
+}
+
+export function createInitialHardwareState(): SimHardwareState {
+  return {
+    sensors: {},
+    timers: { '1': Date.now() },
+    motors: {},
+    actions: {
+      omniX: 0,
+      omniY: 0,
+      omniTheta: 0,
+      displayText: '',
+      display: null,
+      leds: {},
+      tone: null,
+      playFile: null,
+      volume: 50,
+      sayText: null,
+      pins: {},
+      serialOutput: [],
+    },
+    neuralNetwork: {
+      inputs: {},
+      outputs: {},
+      weights: {},
+      biases: {},
+      activationKey: 'linear',
+    },
+  };
+}
+
+const MATH_CONSTANTS: Record<string, number> = {
+  PI: Math.PI,
+  E: Math.E,
+  GOLDEN_RATIO: (1 + Math.sqrt(5)) / 2,
+  SQRT2: Math.SQRT2,
+  SQRT1_2: Math.SQRT1_2,
+  INFINITY: Infinity,
+};
+
+const DEG = Math.PI / 180;
+
+/** Trigonometric functions use degrees, like the generated robot code. */
+function singleFunction(func: string, x: number): number {
+  switch (func) {
+    case 'ROOT':
+      return Math.sqrt(x);
+    case 'ABS':
+      return Math.abs(x);
+    case 'SIN':
+      return Math.sin(x * DEG);
+    case 'COS':
+      return Math.cos(x * DEG);
+    case 'TAN':
+      return Math.tan(x * DEG);
+    case 'ASIN':
+      return Math.asin(x) / DEG;
+    case 'ACOS':
+      return Math.acos(x) / DEG;
+    case 'ATAN':
+      return Math.atan(x) / DEG;
+    case 'EXP':
+      return Math.exp(x);
+    case 'LN':
+      return Math.log(x);
+    case 'LOG10':
+      return Math.log10(x);
+    case 'ROUND':
+      return Math.round(x);
+    case 'ROUNDUP':
+      return Math.ceil(x);
+    case 'ROUNDDOWN':
+      return Math.floor(x);
+    case 'SQUARE':
+      return x * x;
+    case 'POW10':
+      return 10 ** x;
+    default:
+      return x;
+  }
+}
+
+function isPrime(n: number): boolean {
+  if (!Number.isInteger(n) || n < 2) return false;
+  if (n === 2) return true;
+  if (n % 2 === 0) return false;
+  for (let i = 3; i * i <= n; i = i + 2) {
+    if (n % i === 0) return false;
+  }
+  return true;
+}
+
+function numberProperty(prop: string, x: number, divisor: number): boolean {
+  switch (prop) {
+    case 'EVEN':
+      return Number.isInteger(x) && x % 2 === 0;
+    case 'ODD':
+      return Number.isInteger(x) && x % 2 !== 0;
+    case 'PRIME':
+      return isPrime(x);
+    case 'WHOLE':
+      return Number.isInteger(x);
+    case 'POSITIVE':
+      return x >= 0;
+    case 'NEGATIVE':
+      return x < 0;
+    case 'DIVISIBLE_BY':
+      return x % divisor === 0;
+    default:
+      return false;
+  }
+}
+
+const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+
+/** Converts a VM value to text like `String()`, using `fallback` for `null` and `undefined`. */
+function toText(value: unknown, fallback: string): string {
+  // VM values are dynamically typed; String() is the intended conversion (lists become `1,2,3`).
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string
+  return value == null ? fallback : String(value);
+}
+
+function listFunction(func: string, xs: number[]): number {
+  switch (func.toLowerCase()) {
+    case C.SUM:
+      return xs.reduce((a, b) => a + b, 0);
+    case C.MIN:
+      return Math.min(...xs);
+    case C.MAX:
+      return Math.max(...xs);
+    case C.AVERAGE:
+      return mean(xs);
+    case C.MEDIAN: {
+      const sorted = [...xs].sort((a, b) => a - b);
+      return (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2;
+    }
+    case C.STD_DEV:
+      return Math.sqrt(mean(xs.map((x) => (x - mean(xs)) ** 2)));
+    case C.RANDOM:
+      return xs[Math.floor(Math.random() * xs.length)] ?? 0;
+    default:
+      return 0;
+  }
+}
+
+/** Index of a list position; `index` counts from 0 for `from_start` and `from_end`. */
+function listIndex(list: unknown[], position: string, index: number): number {
+  switch (position) {
+    case C.FROM_START:
+      return index;
+    case C.FROM_END:
+      return list.length - 1 - index;
+    case C.LAST:
+      return list.length - 1;
+    case C.RANDOM:
+      return Math.floor(Math.random() * list.length);
+    default:
+      return 0;
+  }
+}
+
+/** Whether `value` is an image given by rows. */
+function isImage(value: unknown): value is number[][] {
+  return Array.isArray(value) && value.every((row) => Array.isArray(row));
+}
+
+export interface InterpreterOptions {
+  /** The robot shows text and animations on an LED matrix, which the program waits for. */
+  matrixDisplay?: boolean;
+}
+
+/** Runs stack-machine bytecode on a simulated robot's hardware state. */
+export class StackMachineInterpreter {
+  private readonly ops: StackMachineInstruction[];
+  private pc = 0;
+  private readonly stack: unknown[] = [];
+  private readonly vars = new Map<string, unknown>();
+  private readonly callStack: Array<{ returnPc: number; saved: Map<string, unknown> }> = [];
+  private terminated = false;
+  private waitUntilTimestamp = 0;
+  private activeBlockId: string | null = null;
+  private lastFrameMs: number | undefined;
+  readonly hardwareState: SimHardwareState;
+  readonly driveTrain: SimDriveTrain;
+  private readonly options: InterpreterOptions;
+
+  constructor(
+    program: StackMachineProgram,
+    hardwareState?: SimHardwareState,
+    driveTrain: SimDriveTrain = DEFAULT_DRIVE_TRAIN,
+    options: InterpreterOptions = {},
+  ) {
+    this.ops = program.ops;
+    this.hardwareState = hardwareState ?? createInitialHardwareState();
+    this.driveTrain = driveTrain;
+    this.options = options;
+  }
+
+  /** Whether the program has ended; a wait at its end, e.g. for scrolling text, still counts. */
+  isTerminated(): boolean {
+    return this.terminated || (this.pc >= this.ops.length && this.waitUntilTimestamp === 0);
+  }
+
+  /** Ends the program where it is, as the Stop button does. Its hardware state stays readable. */
+  stop(): void {
+    this.terminated = true;
+  }
+
+  /** Whether the program waits for motors to reach the targets of a motion block. */
+  isBlockedByMotion(): boolean {
+    return Object.values(this.hardwareState.motors).some((motor) => motor.target !== undefined);
+  }
+
+  getProgramCounter(): number {
+    return this.pc;
+  }
+
+  getActiveBlockId(): string | null {
+    return this.activeBlockId;
+  }
+
+  getVariable(name: string): unknown {
+    return this.vars.get(name);
+  }
+
+  /** The variables the program has assigned so far, in the order of their first assignment. */
+  getVariables(): ReadonlyMap<string, unknown> {
+    return this.vars;
+  }
+
+  /** Time of the last {@link stepFrame} call in ms, or `undefined` before the first one. */
+  getLastFrameMs(): number | undefined {
+    return this.lastFrameMs;
+  }
+
+  reset(): void {
+    this.pc = 0;
+    this.stack.length = 0;
+    this.vars.clear();
+    this.callStack.length = 0;
+    for (const sensorsOnPort of Object.values(this.hardwareState.sensors)) {
+      for (const sensor of Object.values(sensorsOnPort)) delete sensor.offsets;
+    }
+    this.terminated = false;
+    this.waitUntilTimestamp = 0;
+    for (const motor of Object.values(this.hardwareState.motors)) delete motor.target;
+  }
+
+  /** Executes up to `maxOperations` instructions in one frame, until the program waits or ends. */
+  stepFrame(nowMs = Date.now(), maxOperations = 100): void {
+    if (this.isTerminated()) return;
+    this.lastFrameMs = nowMs;
+    if (this.isBlockedByMotion()) return;
+    if (this.waitUntilTimestamp > nowMs) return;
+    this.waitUntilTimestamp = 0;
+
+    for (let i = 0; i < maxOperations && !this.isTerminated(); i++) {
+      const yielded = this.executeSingleOp(nowMs);
+      if (yielded) break;
+    }
+  }
+
+  executeSingleOp(nowMs = Date.now()): boolean {
+    if (this.isTerminated()) return true;
+    const op = this.ops[this.pc++];
+    if (!op) {
+      this.terminated = true;
+      return true;
+    }
+
+    if (typeof op[C.BLOCK_ID] === 'string') {
+      this.activeBlockId = op[C.BLOCK_ID] as string;
+    }
+
+    switch (op.opc) {
+      case C.EXPR:
+        this.evalExprOp(op);
+        return false;
+
+      case C.VAR_DECLARATION:
+      case C.ASSIGN_STMT: {
+        const name = String(op[C.NAME]);
+        const val = this.stack.pop();
+        this.vars.set(name, val);
+        return false;
+      }
+
+      case C.MATH_CHANGE: {
+        const name = String(op[C.NAME]);
+        const delta = Number(this.stack.pop() ?? 0);
+        const cur = Number(this.stack.pop() ?? this.vars.get(name) ?? 0);
+        this.vars.set(name, cur + delta);
+        return false;
+      }
+
+      case C.TEXT_APPEND: {
+        const name = String(op[C.NAME]);
+        const text = this.stack.pop();
+        const cur = this.stack.pop();
+        this.vars.set(name, toText(cur, '') + toText(text, ''));
+        return false;
+      }
+
+      case C.LIST_OPERATION: {
+        const listOp = String(op[C.OP]);
+        const position = String(op[C.POSITION]);
+        const value = listOp === C.REMOVE ? undefined : this.stack.pop();
+        const index =
+          position === C.FROM_START || position === C.FROM_END ? Number(this.stack.pop()) : 0;
+        const list = this.stack.pop();
+        if (!Array.isArray(list)) return false;
+        const ix = listIndex(list, position, index);
+        if (listOp === C.SET) {
+          list[ix] = value;
+        } else if (listOp === C.INSERT) {
+          list.splice(position === C.LAST ? list.length : ix, 0, value);
+        } else if (listOp === C.REMOVE) {
+          list.splice(ix, 1);
+        }
+        return false;
+      }
+
+      case C.JUMP: {
+        const cond = op[C.CONDITIONAL];
+        const target = Number(op[C.TARGET]);
+        if (cond === C.ALWAYS) {
+          this.pc = target;
+        } else {
+          const top = Boolean(this.stack.pop());
+          if (top === Boolean(cond)) {
+            this.pc = target;
+          }
+        }
+        return false;
+      }
+
+      case C.WAIT_TIME_STMT: {
+        const duration = Number(this.stack.pop() ?? 0);
+        this.waitUntilTimestamp = nowMs + Math.max(0, duration);
+        return true;
+      }
+
+      case C.GET_SAMPLE: {
+        const port = toText(op[C.PORT], 'NO_PORT');
+        const sensorType = toText(op[C.SENSOR_TYPE], '').toLowerCase();
+        const mode = toText(op[C.SENSOR_MODE], '').toLowerCase();
+        if (sensorType === 'timer') {
+          const start = this.hardwareState.timers[port] ?? this.hardwareState.timers['1'] ?? nowMs;
+          this.stack.push(nowMs - start);
+          return false;
+        }
+        const sensor = this.findSensor(port, sensorType);
+        // Odometry selects its value (x, y, or theta) by the slot instead of the mode.
+        const key =
+          sensorType === C.ODOMETRY && op[C.SLOT] !== undefined
+            ? String(op[C.SLOT]).toLowerCase()
+            : mode;
+        this.stack.push(readSensorValue(sensor, sensorType, key));
+        return false;
+      }
+
+      case C.DRIVE_ACTION: {
+        const speedOnly = Boolean(op[C.SPEED_ONLY]);
+        const dist = speedOnly ? undefined : Number(this.stack.pop() ?? 0);
+        const speed = Number(this.stack.pop() ?? 0);
+        const sign = this.driveDirectionSign(op);
+        const degrees = dist === undefined ? undefined : this.cmToMotorDegrees(Math.abs(dist));
+        const reverse = dist !== undefined && dist < 0;
+        return this.runWheels(sign * speed, sign * speed, degrees, degrees, reverse);
+      }
+
+      case C.CURVE_ACTION: {
+        const speedOnly = Boolean(op[C.SPEED_ONLY]);
+        const dist = speedOnly ? undefined : Number(this.stack.pop() ?? 0);
+        const speedR = Number(this.stack.pop() ?? 0);
+        const speedL = Number(this.stack.pop() ?? 0);
+        const sign = this.driveDirectionSign(op);
+        // Both wheels cover the distance on average, each turning in proportion to its power.
+        const meanPower = (Math.abs(speedL) + Math.abs(speedR)) / 2;
+        const degrees = dist === undefined ? undefined : this.cmToMotorDegrees(Math.abs(dist));
+        const wheelDegrees = (power: number) =>
+          degrees === undefined
+            ? undefined
+            : meanPower > 0
+              ? (degrees * Math.abs(power)) / meanPower
+              : 0;
+        const reverse = dist !== undefined && dist < 0;
+        return this.runWheels(
+          sign * speedL,
+          sign * speedR,
+          wheelDegrees(speedL),
+          wheelDegrees(speedR),
+          reverse,
+        );
+      }
+
+      case C.TURN_ACTION: {
+        const speedOnly = Boolean(op[C.SPEED_ONLY]);
+        const angle = speedOnly ? undefined : Number(this.stack.pop() ?? 0);
+        const speed = Number(this.stack.pop() ?? 0);
+        const dir = String(op[C.TURN_DIRECTION]).toLowerCase() === C.LEFT ? -1 : 1;
+        // On the spot, each wheel moves along a circle with the track width as diameter.
+        const { trackWidthCm, wheelDiameterCm } = this.driveTrain;
+        const degrees =
+          angle === undefined ? undefined : (Math.abs(angle) * trackWidthCm) / wheelDiameterCm;
+        const reverse = angle !== undefined && angle < 0;
+        return this.runWheels(dir * speed, -dir * speed, degrees, degrees, reverse);
+      }
+
+      case C.STOP_DRIVE:
+        this.setMotorPower(this.driveTrain.leftPort, 0);
+        this.setMotorPower(this.driveTrain.rightPort, 0);
+        return false;
+
+      case C.MOTOR_ON_ACTION: {
+        const speedOnly = Boolean(op[C.SPEED_ONLY]);
+        const amount = speedOnly ? undefined : Number(this.stack.pop() ?? 0);
+        const speed = Number(this.stack.pop() ?? 0);
+        const port = toText(op[C.PORT], 'a').toLowerCase();
+        const unit = toText(op[C.MOTOR_DURATION], C.ROTATIONS).toLowerCase();
+        this.setMotorPower(port, amount !== undefined && amount < 0 ? -speed : speed);
+        if (amount === undefined) return false;
+        const degrees =
+          unit === C.ROTATIONS
+            ? Math.abs(amount) * 360
+            : unit === C.DISTANCE
+              ? this.cmToMotorDegrees(Math.abs(amount))
+              : Math.abs(amount);
+        return this.startMotorTarget(port, degrees);
+      }
+
+      case C.MOTOR_STOP:
+        this.setMotorPower(toText(op[C.PORT], 'a').toLowerCase(), 0);
+        return false;
+
+      case C.SHOW_TEXT_ACTION: {
+        const text = toText(this.stack.pop(), '');
+        const kind = op[C.MODE] === 'character' ? 'character' : 'text';
+        this.hardwareState.actions.displayText = text;
+        return this.showOnDisplay({ kind, text, sinceMs: nowMs }, nowMs);
+      }
+
+      case C.SHOW_IMAGE_ACTION: {
+        const value = this.stack.pop();
+        const animated = op[C.MODE] === 'animation' && Array.isArray(value) && value.every(isImage);
+        const images = animated ? value : isImage(value) ? [value] : [];
+        this.hardwareState.actions.displayText = '';
+        return this.showOnDisplay(
+          { kind: animated ? 'animation' : 'image', images, sinceMs: nowMs },
+          nowMs,
+        );
+      }
+
+      case C.CLEAR_DISPLAY_ACTION:
+        this.hardwareState.actions.displayText = '';
+        this.hardwareState.actions.display = null;
+        return false;
+
+      case C.RGBLED_ON_ACTION: {
+        const color = toText(this.stack.pop(), '#ffffff');
+        const port = toText(op[C.PORT], 'R');
+        this.hardwareState.actions.leds[port] = { mode: 'on', color };
+        return false;
+      }
+
+      case C.RGBLED_OFF_ACTION: {
+        const port = toText(op[C.PORT], 'R');
+        this.hardwareState.actions.leds[port] = { mode: 'off', color: '#000000' };
+        return false;
+      }
+
+      case C.LED_ACTION: {
+        const port = toText(op[C.PORT], 'L');
+        const mode = toText(op[C.MODE], 'on');
+        this.hardwareState.actions.leds[port] = { mode, color: '#ff0000' };
+        return false;
+      }
+
+      case C.TONE_ACTION: {
+        const duration = Number(this.stack.pop() ?? 100);
+        const frequency = Number(this.stack.pop() ?? 440);
+        this.hardwareState.actions.tone = { frequency, duration };
+        return false;
+      }
+
+      case C.SERIAL_WRITE_ACTION: {
+        const val = toText(this.stack.pop(), '');
+        this.hardwareState.actions.serialOutput.push(val);
+        return false;
+      }
+
+      case C.WRITE_PIN_ACTION:
+        this.hardwareState.actions.pins[String(op[C.PIN])] = Number(this.stack.pop() ?? 0);
+        return false;
+
+      case C.LIGHT_ACTION: {
+        const port = toText(op[C.PORT], 'L');
+        const mode = toText(op[C.MODE], 'on');
+        const color = mode === 'off' ? '#000000' : toText(op[C.COLOR], 'green');
+        this.hardwareState.actions.leds[port] = { mode, color };
+        return false;
+      }
+
+      case C.PLAY_FILE_ACTION:
+        this.hardwareState.actions.playFile = toText(op[C.FILE], '');
+        return false;
+
+      case C.SET_VOLUME_ACTION:
+        this.hardwareState.actions.volume = Math.max(
+          0,
+          Math.min(100, Number(this.stack.pop() ?? 0)),
+        );
+        return false;
+
+      case C.SAY_TEXT_ACTION: {
+        const pitch = Number(this.stack.pop() ?? 50);
+        const speed = Number(this.stack.pop() ?? 30);
+        const text = toText(this.stack.pop(), '');
+        this.hardwareState.actions.sayText = { text, speed, pitch };
+        return false;
+      }
+
+      case C.ENCODER_SENSOR_RESET:
+        this.resetSensor(String(op[C.PORT]), 'encoder');
+        return false;
+
+      case C.GYRO_SENSOR_RESET:
+        this.resetSensor(String(op[C.PORT]), 'gyro');
+        return false;
+
+      case C.ODOMETRY_SENSOR_RESET:
+        this.resetSensor(
+          'NO_PORT',
+          C.ODOMETRY,
+          op[C.SLOT] === undefined ? undefined : String(op[C.SLOT]),
+        );
+        return false;
+
+      case C.TIMER_SENSOR_RESET: {
+        const port = toText(op[C.PORT], '1');
+        this.hardwareState.timers[port] = nowMs;
+        return false;
+      }
+
+      case C.NEURAL_NETWORK: {
+        const inputs = (op[C.NN_INPUT_NEURONS] as string[]) ?? [];
+        const outputs = (op[C.NN_OUTPUT_NEURONS] as string[]) ?? [];
+        for (const n of inputs) this.hardwareState.neuralNetwork.inputs[n] = 0;
+        for (const n of outputs) this.hardwareState.neuralNetwork.outputs[n] = 0;
+        this.hardwareState.neuralNetwork.activationKey = toText(op[C.NN_ACTIVATION_KEY], 'linear');
+        return false;
+      }
+
+      case C.NN_SETINPUTNEURON_STMT: {
+        const val = Number(this.stack.pop() ?? 0);
+        const name = String(op[C.NAME]);
+        this.hardwareState.neuralNetwork.inputs[name] = val;
+        return false;
+      }
+
+      case C.NN_SETWEIGHT_STMT: {
+        const val = Number(this.stack.pop() ?? 0);
+        const key = `${String(op[C.FROM])}->${String(op[C.TO])}`;
+        this.hardwareState.neuralNetwork.weights[key] = val;
+        return false;
+      }
+
+      case C.NN_SETBIAS_STMT: {
+        const val = Number(this.stack.pop() ?? 0);
+        const name = String(op[C.NAME]);
+        this.hardwareState.neuralNetwork.biases[name] = val;
+        return false;
+      }
+
+      case C.NN_STEP_STMT: {
+        const nn = this.hardwareState.neuralNetwork;
+        for (const outName of Object.keys(nn.outputs)) {
+          let sum = nn.biases[outName] ?? 0;
+          for (const [inName, inVal] of Object.entries(nn.inputs)) {
+            const w = nn.weights[`${inName}->${outName}`] ?? 1;
+            sum += inVal * w;
+          }
+          if (nn.activationKey === 'relu') {
+            sum = Math.max(0, sum);
+          } else if (nn.activationKey === 'sigmoid') {
+            sum = 1 / (1 + Math.exp(-sum));
+          } else if (nn.activationKey === 'tanh') {
+            sum = Math.tanh(sum);
+          }
+          nn.outputs[outName] = sum;
+        }
+        return false;
+      }
+
+      case C.STOP:
+        this.terminated = true;
+        return true;
+
+      case C.CALL: {
+        // Bind the parameters to the arguments on the stack, saving the values they shadow.
+        const names = (op[C.NAMES] as string[] | undefined) ?? [];
+        const args = this.stack.splice(this.stack.length - names.length, names.length);
+        const saved = new Map(names.map((n) => [n, this.vars.get(n)]));
+        names.forEach((n, i) => this.vars.set(n, args[i]));
+        this.callStack.push({ returnPc: this.pc, saved });
+        this.pc = Number(op[C.TARGET]);
+        return false;
+      }
+
+      case C.RETURN: {
+        // A returned value stays on the stack for the caller.
+        const frame = this.callStack.pop();
+        if (!frame) {
+          this.terminated = true;
+          return true;
+        }
+        for (const [name, value] of frame.saved) {
+          if (value === undefined) this.vars.delete(name);
+          else this.vars.set(name, value);
+        }
+        this.pc = frame.returnPc;
+        return false;
+      }
+
+      default:
+        return false;
+    }
+  }
+
+  /** Shows `display`; returns whether execution yields. */
+  private showOnDisplay(display: SimDisplay, nowMs: number): boolean {
+    this.hardwareState.actions.display = display;
+    // The program waits while an LED matrix scrolls text or plays an animation.
+    const durationMs = this.options.matrixDisplay ? matrixDisplayDurationMs(display) : 0;
+    if (durationMs <= 0) return false;
+    this.waitUntilTimestamp = nowMs + durationMs;
+    return true;
+  }
+
+  /** The sensor of the type on the port, or else the one without a port (like the gyro). */
+  private findSensor(port: string, sensorType: string): Sensor | undefined {
+    return (
+      this.hardwareState.sensors[port]?.[sensorType] ??
+      this.hardwareState.sensors.NO_PORT?.[sensorType]
+    );
+  }
+
+  /** -1 for driving backward, 1 otherwise. */
+  private driveDirectionSign(op: StackMachineInstruction): number {
+    return String(op[C.DRIVE_DIRECTION]).toLowerCase() === C.BACKWARD ? -1 : 1;
+  }
+
+  /** Motor rotation that moves a wheel of the drive train by `cm`. */
+  private cmToMotorDegrees(cm: number): number {
+    return (cm / (Math.PI * this.driveTrain.wheelDiameterCm)) * 360;
+  }
+
+  /**
+   * Sets the power of both wheel motors and, with degrees, the rotation each one has to turn.
+   * `reverse` (a negative distance or angle) inverts the powers. Returns whether execution yields.
+   */
+  private runWheels(
+    powerLeft: number,
+    powerRight: number,
+    degreesLeft: number | undefined,
+    degreesRight: number | undefined,
+    reverse: boolean,
+  ): boolean {
+    const { leftPort, rightPort } = this.driveTrain;
+    const sign = reverse ? -1 : 1;
+    this.setMotorPower(leftPort, sign * powerLeft);
+    this.setMotorPower(rightPort, sign * powerRight);
+    if (degreesLeft === undefined || degreesRight === undefined) return false;
+    const left = this.startMotorTarget(leftPort, degreesLeft);
+    const right = this.startMotorTarget(rightPort, degreesRight);
+    return left || right;
+  }
+
+  /** Lets the scene turn the motor by `degrees`; returns whether the program yields. */
+  private startMotorTarget(port: string, degrees: number): boolean {
+    const motor = this.motor(port);
+    // A target that can never be reached stops the motor instead.
+    if (degrees <= 0 || !motor.power) {
+      this.setMotorPower(port, 0);
+      return false;
+    }
+    motor.target = degrees;
+    return true;
+  }
+
+  /** Sets the power of a motor, cancelling the target of an earlier motion block. */
+  private setMotorPower(port: string, power: number): void {
+    const motor = this.motor(port);
+    motor.power = power;
+    delete motor.target;
+  }
+
+  private motor(port: string): Motor {
+    return (this.hardwareState.motors[port] ??= { angle: 0, power: 0 });
+  }
+
+  /** Makes later readings of the sensor relative to its current values, or to that of `slot`. */
+  private resetSensor(port: string, sensorType: string, slot?: string): void {
+    const sensor = this.findSensor(port, sensorType);
+    if (!sensor) return;
+    const only =
+      slot === undefined || slot.toUpperCase() === 'ALL' ? undefined : slot.toLowerCase();
+    const numeric = Object.entries(sensor.values).filter(
+      (entry): entry is [string, number] =>
+        typeof entry[1] === 'number' && (only === undefined || entry[0] === only),
+    );
+    sensor.offsets = { ...sensor.offsets, ...Object.fromEntries(numeric) };
+  }
+
+  private evalExprOp(op: StackMachineInstruction): void {
+    const kind = String(op[C.EXPR]);
+    switch (kind) {
+      case C.NUM_CONST:
+      case C.BOOL_CONST:
+      case C.STRING_CONST:
+      case C.COLOR_CONST:
+      case C.IMAGE_CONST:
+        this.stack.push(op[C.VALUE]);
+        break;
+      case C.NULL_CONST:
+        this.stack.push(null);
+        break;
+      case C.VAR:
+        this.stack.push(this.vars.get(String(op[C.NAME])) ?? 0);
+        break;
+      case C.BINARY: {
+        const right = this.stack.pop();
+        const left = this.stack.pop();
+        const binOp = String(op[C.OP]);
+        switch (binOp) {
+          case C.ADD:
+            this.stack.push(Number(left) + Number(right));
+            break;
+          case C.MINUS:
+            this.stack.push(Number(left) - Number(right));
+            break;
+          case C.MULTIPLY:
+            this.stack.push(Number(left) * Number(right));
+            break;
+          case C.DIVIDE:
+            this.stack.push(Number(right) === 0 ? 0 : Number(left) / Number(right));
+            break;
+          case C.MOD:
+            this.stack.push(Number(left) % Number(right));
+            break;
+          case C.POWER:
+            this.stack.push(Math.pow(Number(left), Number(right)));
+            break;
+          case C.EQ:
+            this.stack.push(left === right);
+            break;
+          case C.NEQ:
+            this.stack.push(left !== right);
+            break;
+          case C.LT:
+            this.stack.push(Number(left) < Number(right));
+            break;
+          case C.LTE:
+            this.stack.push(Number(left) <= Number(right));
+            break;
+          case C.GT:
+            this.stack.push(Number(left) > Number(right));
+            break;
+          case C.GTE:
+            this.stack.push(Number(left) >= Number(right));
+            break;
+          case C.AND:
+            this.stack.push(Boolean(left) && Boolean(right));
+            break;
+          case C.OR:
+            this.stack.push(Boolean(left) || Boolean(right));
+            break;
+          default:
+            this.stack.push(0);
+            break;
+        }
+        break;
+      }
+      case C.UNARY: {
+        const val = this.stack.pop();
+        if (op[C.OP] === C.NOT) {
+          this.stack.push(!val);
+        } else {
+          this.stack.push(-Number(val));
+        }
+        break;
+      }
+      case C.RANDOM_INT: {
+        const to = Math.floor(Number(this.stack.pop() ?? 100));
+        const from = Math.ceil(Number(this.stack.pop() ?? 0));
+        this.stack.push(Math.floor(Math.random() * (to - from + 1)) + from);
+        break;
+      }
+      case C.RANDOM_DOUBLE:
+        this.stack.push(Math.random());
+        break;
+      case C.CREATE_LIST: {
+        const count = Number(op[C.NUMBER] ?? 0);
+        const items: unknown[] = [];
+        for (let i = 0; i < count; i++) {
+          items.unshift(this.stack.pop());
+        }
+        this.stack.push(items);
+        break;
+      }
+      case C.TEXT_JOIN: {
+        const count = Number(op[C.NUMBER] ?? 0);
+        const parts: string[] = [];
+        for (let i = 0; i < count; i++) {
+          parts.unshift(toText(this.stack.pop(), ''));
+        }
+        this.stack.push(parts.join(''));
+        break;
+      }
+      case C.NN_GETOUTPUTNEURON_VAL: {
+        const name = String(op[C.NAME]);
+        this.stack.push(this.hardwareState.neuralNetwork.outputs[name] ?? 0);
+        break;
+      }
+      case C.NN_GETWEIGHT: {
+        const key = `${String(op[C.FROM])}->${String(op[C.TO])}`;
+        this.stack.push(this.hardwareState.neuralNetwork.weights[key] ?? 1);
+        break;
+      }
+      case C.NN_GETBIAS: {
+        const name = String(op[C.NAME]);
+        this.stack.push(this.hardwareState.neuralNetwork.biases[name] ?? 0);
+        break;
+      }
+      case C.MATH_CONST:
+        this.stack.push(MATH_CONSTANTS[String(op[C.VALUE])] ?? 0);
+        break;
+      case C.SINGLE_FUNCTION:
+        this.stack.push(singleFunction(String(op[C.OP]), Number(this.stack.pop() ?? 0)));
+        break;
+      case C.MATH_PROP_FUNCT: {
+        const prop = String(op[C.OP]);
+        const divisor = prop === 'DIVISIBLE_BY' ? Number(this.stack.pop() ?? 1) : 0;
+        this.stack.push(numberProperty(prop, Number(this.stack.pop() ?? 0), divisor));
+        break;
+      }
+      case C.MATH_CONSTRAIN_FUNCTION: {
+        const high = Number(this.stack.pop() ?? 0);
+        const low = Number(this.stack.pop() ?? 0);
+        this.stack.push(Math.min(Math.max(Number(this.stack.pop() ?? 0), low), high));
+        break;
+      }
+      case C.MATH_ON_LIST: {
+        const list = this.stack.pop();
+        this.stack.push(Array.isArray(list) ? listFunction(String(op[C.OP]), list.map(Number)) : 0);
+        break;
+      }
+      case C.RGB_COLOR_CONST: {
+        const b = this.stack.pop();
+        const g = this.stack.pop();
+        const r = this.stack.pop();
+        const hex = (v: unknown) =>
+          Math.max(0, Math.min(255, Math.round(Number(v) || 0)))
+            .toString(16)
+            .padStart(2, '0');
+        this.stack.push(`#${hex(r)}${hex(g)}${hex(b)}`);
+        break;
+      }
+      case C.CREATE_LIST_REPEAT: {
+        const count = Math.max(0, Math.floor(Number(this.stack.pop() ?? 0)));
+        const item = this.stack.pop();
+        this.stack.push(Array.from({ length: count }, () => item));
+        break;
+      }
+      case C.LIST_LENGTH: {
+        const list = this.stack.pop();
+        this.stack.push(Array.isArray(list) ? list.length : 0);
+        break;
+      }
+      case C.LIST_IS_EMPTY: {
+        const list = this.stack.pop();
+        this.stack.push(!Array.isArray(list) || list.length === 0);
+        break;
+      }
+      case C.LIST_FIND_ITEM: {
+        const item = this.stack.pop();
+        const list = this.stack.pop();
+        const find = op[C.POSITION] === C.LAST ? 'lastIndexOf' : 'indexOf';
+        this.stack.push(Array.isArray(list) ? list[find](item) : -1);
+        break;
+      }
+      case C.LIST_GET_INDEX: {
+        const position = String(op[C.POSITION]);
+        const index =
+          position === C.FROM_START || position === C.FROM_END ? Number(this.stack.pop()) : 0;
+        const list = this.stack.pop();
+        if (!Array.isArray(list)) {
+          this.stack.push(0);
+          break;
+        }
+        const ix = listIndex(list, position, index);
+        this.stack.push(list[ix]);
+        if (String(op[C.OP]).toLowerCase() === C.GET_REMOVE) list.splice(ix, 1);
+        break;
+      }
+      default:
+        this.stack.push(0);
+        break;
+    }
+  }
+}

@@ -1,0 +1,272 @@
+import type { ConfigComponentInstance, RobotPluginManifest } from '@edulab/protocol';
+import {
+  ALL_STANDARD_BLOCKS,
+  COLOUR_PALETTES,
+  DATA_TYPES,
+  withColourPalette,
+} from '../common_blocks.js';
+import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
+
+const SPIKE_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
+  A: {
+    id: 'ma',
+    name: 'A',
+    componentType: 'MOTOR',
+    isBuiltin: false,
+    pins: { PORT: 'A' },
+    properties: { MOTOR_DRIVE: 'LEFT' },
+  },
+  B: {
+    id: 'mb',
+    name: 'B',
+    componentType: 'MOTOR',
+    isBuiltin: false,
+    pins: { PORT: 'B' },
+    properties: { MOTOR_DRIVE: 'RIGHT' },
+  },
+  _D: {
+    id: 'diff',
+    name: '_D',
+    componentType: 'DIFFERENTIALDRIVE',
+    isBuiltin: false,
+    pins: { MOTOR_L: 'A', MOTOR_R: 'B' },
+    properties: {},
+  },
+  C: {
+    id: 'sc',
+    name: 'C',
+    componentType: 'COLOR',
+    isBuiltin: false,
+    pins: { PORT: 'C' },
+    properties: {},
+  },
+  D: {
+    id: 'sd',
+    name: 'D',
+    componentType: 'ULTRASONIC',
+    isBuiltin: false,
+    pins: { PORT: 'D' },
+    properties: {},
+  },
+  F: {
+    id: 'sf',
+    name: 'F',
+    componentType: 'TOUCH',
+    isBuiltin: false,
+    pins: { PORT: 'F' },
+    properties: {},
+  },
+  _M: {
+    id: 'mat',
+    name: '_M',
+    componentType: 'DISPLAY',
+    isBuiltin: true,
+    pins: {},
+    properties: {},
+  },
+  _B: { id: 'buz', name: '_B', componentType: 'BUZZER', isBuiltin: true, pins: {}, properties: {} },
+  _G: { id: 'gyr', name: '_G', componentType: 'GYRO', isBuiltin: true, pins: {}, properties: {} },
+};
+
+const SPIKE_HUB_KEYS: Record<string, ConfigComponentInstance> = {
+  L: {
+    id: 'key_l',
+    name: 'L',
+    componentType: 'KEYS',
+    isBuiltin: true,
+    pins: { PIN1: 'LEFT' },
+    properties: {},
+  },
+  R: {
+    id: 'key_r',
+    name: 'R',
+    componentType: 'KEYS',
+    isBuiltin: true,
+    pins: { PIN1: 'RIGHT' },
+    properties: {},
+  },
+};
+
+/** RCJ robots have touch keys left and right of their display. */
+const RCJ_KEYS: Record<string, ConfigComponentInstance> = {
+  LEFT: {
+    id: 'key_left',
+    name: 'LEFT',
+    componentType: 'KEYS',
+    isBuiltin: true,
+    pins: {},
+    properties: {},
+  },
+  RIGHT: {
+    id: 'key_right',
+    name: 'RIGHT',
+    componentType: 'KEYS',
+    isBuiltin: true,
+    pins: {},
+    properties: {},
+  },
+};
+
+function buildSpikeManifest(
+  id: 'spikePybricks' | 'spike',
+  displayName: string,
+): RobotPluginManifest {
+  const manifest: RobotPluginManifest = {
+    id,
+    group: 'spike',
+    displayName,
+    announcement: 'none',
+    targetLanguage: 'python',
+    sourceExtension: 'py',
+    binaryExtension: 'py',
+    compilerFamily: 'none',
+    configurationStyle: 'new-visual',
+    hasSimulation: true,
+    supportsMultiSim: true,
+    kinematics: 'differential',
+    supportedExtensions: [],
+    transports: [
+      {
+        kind: 'webserial-repl',
+        labelI18nKey: 'TRANSPORT_WEBSERIAL_REPL',
+        baudRate: 115200,
+        usbFilters: [{ vendorId: 0x0694 }],
+      },
+      {
+        kind: 'token-daemon',
+        labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
+      },
+    ],
+    chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
+    robotView: {
+      file: 'spike.svg',
+      name: 'LEGO Education SPIKE Prime',
+      matrix: {
+        elementId: 'matrix',
+        rows: 5,
+        columns: 5,
+        colors: [
+          '#ffeba0',
+          '#ffe896',
+          '#ffe58c',
+          '#ffe282',
+          '#ffdf78',
+          '#ffdc6e',
+          '#ffd964',
+          '#ffd65a',
+          '#ffd250',
+        ],
+      },
+      keys: [
+        { ports: ['L'], elementId: 'left' },
+        { ports: ['R'], elementId: 'right' },
+      ],
+    },
+    customCategories: [],
+    configBlocks: [
+      'robConf_differentialdrive',
+      'robConf_motor',
+      'robConf_colour',
+      'robConf_ultrasonic',
+      'robConf_touch',
+      'robConf_gyro',
+      'robConf_key',
+      'robConf_display',
+      'robConf_buzzer',
+      'robConf_rgbled',
+    ],
+    programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.spike),
+    dataTypes: DATA_TYPES.withImage,
+    presetConfigurations: [
+      {
+        id: 'standard',
+        name: 'Standard',
+        nameI18nKey: 'PRESET_STANDARD',
+        isDefault: true,
+        configuration: {
+          robot: id,
+          presetId: 'standard',
+          wheelDiameterCm: 5.6,
+          trackWidthCm: 12.0,
+          components: { ...SPIKE_DEFAULT_COMPONENTS, ...SPIKE_HUB_KEYS },
+        },
+      },
+    ],
+  };
+
+  if (id === 'spikePybricks') {
+    manifest.binaryExtension = 'mpy';
+    manifest.compilerFamily = 'python-mpy';
+    manifest.transports = [
+      {
+        kind: 'webble-pybricks',
+        labelI18nKey: 'TRANSPORT_WEBBLE_PYBRICKS',
+        bleServiceUuids: ['c5f50001-8280-46da-89f4-6d8051e4aeef'],
+        supportsInterrupt: true,
+      },
+    ];
+  }
+  return manifest;
+}
+
+export const SPIKE_PLATFORMS: RobotPluginManifest[] = [
+  buildSpikeManifest('spikePybricks', 'LEGO Education SPIKE Prime (Pybricks BLE)'),
+  buildSpikeManifest('spike', 'LEGO Education SPIKE Prime / Robot Inventor'),
+  {
+    id: 'rcj',
+    group: 'rcj',
+    displayName: 'RoboCupJunior Soccer Simulator',
+    announcement: 'none',
+    targetLanguage: 'json',
+    sourceExtension: 'json',
+    binaryExtension: 'json',
+    compilerFamily: 'none',
+    configurationStyle: 'new-visual',
+    hasSimulation: true,
+    supportsMultiSim: true,
+    kinematics: 'differential',
+    supportedExtensions: [],
+    transports: [
+      {
+        kind: 'sim-only',
+        labelI18nKey: 'TRANSPORT_SIM_ONLY',
+      },
+    ],
+    chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
+    robotView: {
+      file: 'rcj.svg',
+      name: 'RoboCupJunior Soccer',
+      display: { elementId: 'display', lineHeight: 20 },
+      keys: [
+        { ports: ['LEFT'], elementId: 'left' },
+        { ports: ['RIGHT'], elementId: 'right' },
+      ],
+    },
+    customCategories: [],
+    configBlocks: [
+      'robConf_differentialdrive',
+      'robConf_motor',
+      'robConf_colour',
+      'robConf_ultrasonic',
+      'robConf_infrared',
+      'robConf_compass',
+    ],
+    programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.rcj),
+    dataTypes: DATA_TYPES.standard,
+    presetConfigurations: [
+      {
+        id: 'standard',
+        name: 'Standard',
+        nameI18nKey: 'PRESET_STANDARD',
+        isDefault: true,
+        configuration: {
+          robot: 'rcj',
+          presetId: 'standard',
+          wheelDiameterCm: 5.6,
+          trackWidthCm: 12.0,
+          components: { ...SPIKE_DEFAULT_COMPONENTS, ...RCJ_KEYS },
+        },
+      },
+    ],
+  },
+];

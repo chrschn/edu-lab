@@ -1,0 +1,892 @@
+import type { BlockPlacement, DataType } from '@edulab/protocol';
+
+// Shadow blocks for `BlockPlacement.defaultInputs`.
+const num = (value: number) => ({ shadow: { type: 'math_number', fields: { NUM: value } } });
+const text = (value: string) => ({ shadow: { type: 'text', fields: { TEXT: value } } });
+const colour = (hex: string) => ({ shadow: { type: 'robColour_picker', fields: { COLOUR: hex } } });
+
+/** Preset colours of the COLOUR toolbox category per robot family. */
+export const COLOUR_PALETTES = {
+  standard: [
+    '#999999',
+    '#cc0000',
+    '#ff6600',
+    '#ffcc33',
+    '#33cc00',
+    '#00cccc',
+    '#3366ff',
+    '#cc33cc',
+  ],
+  bright: [
+    '#cc0000',
+    '#ff6600',
+    '#ffff00',
+    '#33cc00',
+    '#33ffff',
+    '#3366ff',
+    '#cc33cc',
+    '#ffffff',
+    '#000000',
+  ],
+  ev3: ['#585858', '#000000', '#0057a6', '#00642e', '#f7d117', '#b30006', '#ffffff', '#532115'],
+  bob3: [
+    '#ff0000',
+    '#0000ff',
+    '#00ff00',
+    '#ffff00',
+    '#ffffff',
+    '#6633aa',
+    '#ff0088',
+    '#00ffff',
+    '#ff8800',
+    '#ff00ff',
+    '#77ffdd',
+    '#ff7755',
+    '#6699ee',
+    '#4488aa',
+    '#4466ee',
+    '#228822',
+    '#55ff99',
+    '#000000',
+  ],
+  spike: [
+    '#ebc300',
+    '#e701a7',
+    '#571cc1',
+    '#3590f5',
+    '#77e7ff',
+    '#0fcb54',
+    '#0ba845',
+    '#f7f700',
+    '#faac01',
+    '#fa010c',
+    '#000000',
+    '#ffffff',
+  ],
+  rcj: ['#ebc300', '#33b8ca', '#1e5aa8', '#00852a', '#f7f700', '#fa010c', '#000000', '#ffffff'],
+  wedo: [
+    '#ff1493',
+    '#800080',
+    '#4876ff',
+    '#00ffff',
+    '#90ee90',
+    '#008000',
+    '#ffff00',
+    '#ffa500',
+    '#ff0000',
+    '#fffffe',
+  ],
+} satisfies Record<string, string[]>;
+
+/** Data types of variables, parameters, and return values per robot family. */
+export const DATA_TYPES = {
+  standard: [
+    'Number',
+    'Boolean',
+    'String',
+    'Colour',
+    'Array_Number',
+    'Array_Boolean',
+    'Array_String',
+    'Array_Colour',
+  ],
+  /** Robots with a colour and an image type (Calliope, Joy-Car, mBot, Spike). */
+  withImage: [
+    'Number',
+    'Boolean',
+    'String',
+    'Colour',
+    'Image',
+    'Array_Number',
+    'Array_Boolean',
+    'Array_String',
+    'Array_Colour',
+    'Array_Image',
+  ],
+  microbit: [
+    'Number',
+    'Boolean',
+    'String',
+    'Image',
+    'Array_Number',
+    'Array_Boolean',
+    'Array_String',
+    'Array_Image',
+  ],
+  bob3: ['Number', 'Boolean', 'Colour'],
+  wedo: ['Number', 'Boolean', 'String', 'Colour'],
+  edison: ['Number', 'Boolean', 'Array_Number'],
+  thymio: ['Number', 'Colour', 'Array_Number', 'Array_Colour'],
+} satisfies Record<string, DataType[]>;
+
+/** Replaces the colour picker placement with one picker per palette colour. */
+export function withColourPalette(
+  blocks: BlockPlacement[],
+  palette: readonly string[],
+): BlockPlacement[] {
+  const pickerIndex = blocks.findIndex((p) => p.blockType === 'robColour_picker');
+  if (pickerIndex < 0) return blocks;
+  const picker = blocks[pickerIndex];
+  const result = blocks.filter((p) => p.blockType !== 'robColour_picker');
+  result.splice(
+    pickerIndex,
+    0,
+    ...palette.map((hex) => ({ ...picker, defaultFields: { COLOUR: hex } })),
+  );
+  return result;
+}
+
+/** Programming blocks shared by all robots (Control, Logic, Math, Text, Lists, and others). */
+export const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
+  // CONTROL (Beginner + Expert with subcategories)
+  {
+    blockType: 'robControls_if',
+    tier: 'beginner',
+    category: 'CONTROL',
+    subcategory: 'DECISIONS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robControls_ifElse',
+    tier: 'beginner',
+    category: 'CONTROL',
+    subcategory: 'DECISIONS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robControls_loopForever',
+    tier: 'beginner',
+    category: 'CONTROL',
+    subcategory: 'LOOPS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'controls_repeat_ext',
+    tier: 'beginner',
+    category: 'CONTROL',
+    subcategory: 'LOOPS',
+    availabilityRule: { kind: 'always' },
+    defaultInputs: { TIMES: num(10) },
+  },
+  {
+    blockType: 'controls_whileUntil',
+    tier: 'expert',
+    category: 'CONTROL',
+    subcategory: 'LOOPS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robControls_for',
+    tier: 'expert',
+    category: 'CONTROL',
+    subcategory: 'LOOPS',
+    availabilityRule: { kind: 'always' },
+    defaultInputs: { FROM: num(1), TO: num(10), BY: num(1) },
+  },
+  {
+    blockType: 'robControls_forEach',
+    tier: 'expert',
+    category: 'CONTROL',
+    subcategory: 'LOOPS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'controls_flow_statements',
+    tier: 'expert',
+    category: 'CONTROL',
+    subcategory: 'LOOPS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robControls_wait_time',
+    tier: 'beginner',
+    category: 'CONTROL',
+    subcategory: 'WAIT',
+    availabilityRule: { kind: 'always' },
+    defaultInputs: { WAIT: num(500) },
+  },
+  {
+    blockType: 'robControls_wait',
+    tier: 'expert',
+    category: 'CONTROL',
+    subcategory: 'WAIT',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robControls_wait_for',
+    tier: 'beginner',
+    category: 'CONTROL',
+    subcategory: 'WAIT',
+    availabilityRule: { kind: 'always' },
+    defaultInputs: {
+      WAIT0: {
+        block: {
+          type: 'logic_compare',
+          fields: { OP: 'EQ' },
+          inputs: {
+            A: { block: { type: 'robSensors_getSample', fields: { SENSORTYPE: 'TOUCH_PRESSED' } } },
+            B: { shadow: { type: 'logic_boolean', fields: { BOOL: 'TRUE' } } },
+          },
+        },
+      },
+    },
+  },
+
+  // LOGIC
+  {
+    blockType: 'logic_compare',
+    tier: 'beginner',
+    category: 'LOGIC',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'logic_operation',
+    tier: 'beginner',
+    category: 'LOGIC',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'logic_negate',
+    tier: 'expert',
+    category: 'LOGIC',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'logic_boolean',
+    tier: 'beginner',
+    category: 'LOGIC',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'logic_null',
+    tier: 'expert',
+    category: 'LOGIC',
+    availabilityRule: { kind: 'always' },
+  },
+
+  // MATH
+  {
+    blockType: 'math_number',
+    tier: 'beginner',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'math_arithmetic',
+    tier: 'beginner',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'math_single',
+    tier: 'expert',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'math_trig',
+    tier: 'expert',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'math_constant',
+    tier: 'expert',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'math_number_property',
+    tier: 'expert',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'math_change',
+    tier: 'expert',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'math_round',
+    tier: 'expert',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'math_on_list',
+    tier: 'expert',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'math_modulo',
+    tier: 'expert',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'math_constrain',
+    tier: 'expert',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+    defaultInputs: { LOW: num(1), HIGH: num(100) },
+  },
+  {
+    blockType: 'math_random_int',
+    tier: 'beginner',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+    defaultInputs: { FROM: num(1), TO: num(100) },
+  },
+  {
+    blockType: 'math_random_float',
+    tier: 'expert',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+  },
+
+  // TEXT
+  {
+    blockType: 'text',
+    tier: 'beginner',
+    category: 'TEXT',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robText_join',
+    tier: 'expert',
+    category: 'TEXT',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robText_append',
+    tier: 'expert',
+    category: 'TEXT',
+    availabilityRule: { kind: 'always' },
+  },
+
+  // LISTS
+  {
+    blockType: 'robLists_create_with',
+    tier: 'expert',
+    category: 'LISTS',
+    availabilityRule: { kind: 'always' },
+    defaultInputs: { ADD0: num(0), ADD1: num(0) },
+  },
+  {
+    blockType: 'robLists_repeat',
+    tier: 'expert',
+    category: 'LISTS',
+    availabilityRule: { kind: 'always' },
+    defaultInputs: { NUM: num(5) },
+  },
+  {
+    blockType: 'robLists_length',
+    tier: 'expert',
+    category: 'LISTS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robLists_isEmpty',
+    tier: 'expert',
+    category: 'LISTS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robLists_indexOf',
+    tier: 'expert',
+    category: 'LISTS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robLists_getIndex',
+    tier: 'expert',
+    category: 'LISTS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robLists_setIndex',
+    tier: 'expert',
+    category: 'LISTS',
+    availabilityRule: { kind: 'always' },
+  },
+
+  // COLOUR
+  {
+    blockType: 'robColour_picker',
+    tier: 'beginner',
+    category: 'COLOUR',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robColour_rgb',
+    tier: 'expert',
+    category: 'COLOUR',
+    availabilityRule: { kind: 'always' },
+    defaultInputs: { RED: num(20), GREEN: num(150), BLUE: num(255) },
+  },
+
+  // VARIABLES & FUNCTIONS
+  {
+    blockType: 'variables_get',
+    tier: 'beginner',
+    category: 'VARIABLES',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'variables_set',
+    tier: 'beginner',
+    category: 'VARIABLES',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robProcedures_defnoreturn',
+    tier: 'expert',
+    category: 'FUNCTIONS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robProcedures_defreturn',
+    tier: 'expert',
+    category: 'FUNCTIONS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robProcedures_ifreturn',
+    tier: 'expert',
+    category: 'FUNCTIONS',
+    availabilityRule: { kind: 'always' },
+  },
+
+  // NEURAL NETWORK (shown when 'nn' extension is active or on xNN)
+  {
+    blockType: 'robActions_nnstep',
+    tier: 'beginner',
+    category: 'NN',
+    availabilityRule: { kind: 'requiresExtension', extensionId: 'nn' },
+  },
+  {
+    blockType: 'robActions_set_inputneuron_val',
+    tier: 'beginner',
+    category: 'NN',
+    availabilityRule: { kind: 'requiresExtension', extensionId: 'nn' },
+  },
+  {
+    blockType: 'robSensors_get_outputneuron_val',
+    tier: 'beginner',
+    category: 'NN',
+    availabilityRule: { kind: 'requiresExtension', extensionId: 'nn' },
+  },
+  {
+    blockType: 'robActions_set_weight',
+    tier: 'expert',
+    category: 'NN',
+    availabilityRule: { kind: 'requiresExtension', extensionId: 'nn' },
+  },
+  {
+    blockType: 'robActions_set_bias',
+    tier: 'expert',
+    category: 'NN',
+    availabilityRule: { kind: 'requiresExtension', extensionId: 'nn' },
+  },
+  {
+    blockType: 'robSensors_get_weight',
+    tier: 'expert',
+    category: 'NN',
+    availabilityRule: { kind: 'requiresExtension', extensionId: 'nn' },
+  },
+  {
+    blockType: 'robSensors_get_bias',
+    tier: 'expert',
+    category: 'NN',
+    availabilityRule: { kind: 'requiresExtension', extensionId: 'nn' },
+  },
+];
+
+/** Hardware blocks shared by robots: drive, motors, display, LEDs, sound, and sensors. */
+export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
+  // ACTION -> DRIVE (requires Differential Drive or 2 drive motors)
+  {
+    blockType: 'robActions_motorDiff_on_for',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DRIVE',
+    availabilityRule: {
+      kind: 'requiresDifferentialDrive',
+      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
+    },
+    defaultInputs: { POWER: num(30), DISTANCE: num(20) },
+  },
+  {
+    blockType: 'robActions_motorDiff_on',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DRIVE',
+    availabilityRule: {
+      kind: 'requiresDifferentialDrive',
+      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
+    },
+    defaultInputs: { POWER: num(30) },
+  },
+  {
+    blockType: 'robActions_motorDiff_stop',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DRIVE',
+    availabilityRule: {
+      kind: 'requiresDifferentialDrive',
+      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
+    },
+  },
+  {
+    blockType: 'robActions_motorDiff_turn_for',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DRIVE',
+    availabilityRule: {
+      kind: 'requiresDifferentialDrive',
+      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
+    },
+    defaultInputs: { POWER: num(30), DEGREE: num(20) },
+  },
+  {
+    blockType: 'robActions_motorDiff_turn',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DRIVE',
+    availabilityRule: {
+      kind: 'requiresDifferentialDrive',
+      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
+    },
+    defaultInputs: { POWER: num(30) },
+  },
+  {
+    blockType: 'robActions_motorDiff_curve_for',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'DRIVE',
+    availabilityRule: {
+      kind: 'requiresDifferentialDrive',
+      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
+    },
+    defaultInputs: { POWER_LEFT: num(10), POWER_RIGHT: num(30), DISTANCE: num(20) },
+  },
+  {
+    blockType: 'robActions_motorDiff_curve',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'DRIVE',
+    availabilityRule: {
+      kind: 'requiresDifferentialDrive',
+      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
+    },
+    defaultInputs: { POWER_LEFT: num(10), POWER_RIGHT: num(30) },
+  },
+
+  // ACTION -> MOVE (requires at least 1 MOTOR or SERVO in config)
+  {
+    blockType: 'robActions_motor_on',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'MOVE',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['MOTOR', 'ENCODER', 'SERVO', 'SERVOMOTOR'],
+      minCount: 1,
+    },
+    defaultInputs: { POWER: num(30) },
+  },
+  {
+    blockType: 'robActions_motor_on_for',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'MOVE',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['MOTOR', 'ENCODER', 'SERVO', 'SERVOMOTOR'],
+      minCount: 1,
+    },
+    defaultInputs: { POWER: num(30), VALUE: num(1) },
+  },
+  {
+    blockType: 'robActions_motor_stop',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'MOVE',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['MOTOR', 'ENCODER'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robActions_servo_on_for_ardu',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'MOVE',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['SERVO', 'SERVOMOTOR'],
+      minCount: 1,
+    },
+    defaultInputs: { POWER: num(90) },
+  },
+
+  // ACTION -> DISPLAY
+  {
+    blockType: 'robActions_display_text',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['DISPLAY', 'LEDMATRIX', 'LCD', 'OLED'],
+      minCount: 1,
+    },
+    defaultInputs: { OUT: text('Hallo') },
+  },
+  {
+    blockType: 'robActions_display_picture_new',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['DISPLAY', 'LEDMATRIX'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robActions_display_clear',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['DISPLAY', 'LEDMATRIX', 'LCD', 'OLED'],
+      minCount: 1,
+    },
+  },
+
+  // ACTION -> LIGHTS
+  {
+    blockType: 'robActions_led_on',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'LIGHTS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['LED', 'RGBLED', 'LIGHT'],
+      minCount: 1,
+    },
+    defaultInputs: { COLOR: colour('#cc0000') },
+  },
+  {
+    blockType: 'robActions_led_off',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'LIGHTS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['LED', 'RGBLED', 'LIGHT'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robActions_brickLight_on',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'LIGHTS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['BRICKLIGHT'], minCount: 1 },
+  },
+  {
+    blockType: 'robActions_brickLight_off',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'LIGHTS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['BRICKLIGHT'], minCount: 1 },
+  },
+
+  // ACTION -> SOUND
+  {
+    blockType: 'robActions_play_tone',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'SOUND',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['BUZZER', 'SOUND', 'SPEAKER'],
+      minCount: 1,
+    },
+    defaultInputs: { FREQUENCE: num(300), DURATION: num(100) },
+  },
+  {
+    blockType: 'robActions_play_note',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'SOUND',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['BUZZER', 'SOUND', 'SPEAKER'],
+      minCount: 1,
+    },
+  },
+
+  // ACTION -> PIN
+  {
+    blockType: 'robActions_write_pin',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'PIN',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['DIGITALIN', 'ANALOGIN', 'PIN'],
+      minCount: 1,
+    },
+    defaultInputs: { VALUE: num(1) },
+  },
+  {
+    blockType: 'robActions_serial_print',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: { kind: 'always' },
+    defaultInputs: { OUT: text('Hallo') },
+  },
+
+  // SENSORS (Configuration-driven!)
+  {
+    blockType: 'robSensors_ultrasonic_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['ULTRASONIC'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robSensors_colour_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['COLOR', 'COLOUR', 'OPTICAL'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robSensors_touch_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['TOUCH'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robSensors_infrared_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['INFRARED', 'LINE'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robSensors_light_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['LIGHT', 'COLOR'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robSensors_key_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['KEYS', 'KEY', 'BUTTON'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robSensors_gyro_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['GYRO', 'ACCELEROMETER'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robSensors_compass_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['COMPASS'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robSensors_temperature_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['TEMPERATURE'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robSensors_sound_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['SOUND'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robSensors_encoder_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['ENCODER', 'MOTOR'],
+      minCount: 1,
+    },
+  },
+  {
+    blockType: 'robSensors_timer_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robSensors_timer_reset',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robSensors_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'always' },
+  },
+];
+
+export const ALL_STANDARD_BLOCKS: BlockPlacement[] = withColourPalette(
+  [...STANDARD_HARDWARE_BLOCKS, ...COMMON_PROGRAMMING_BLOCKS],
+  COLOUR_PALETTES.standard,
+);

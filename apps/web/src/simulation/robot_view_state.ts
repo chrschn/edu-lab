@@ -1,0 +1,30 @@
+import type { RobotView } from '@edulab/protocol';
+import { ledLit, matrixDisplayFrame } from '@edulab/simulator';
+import type { MatrixFrame, SimRobotInstance } from '@edulab/simulator';
+
+/** What a robot view shows of the robot at one time. */
+export interface RobotViewState {
+  matrix?: MatrixFrame;
+  leds: Array<string | undefined>;
+  lines: string[];
+}
+
+/** What `view` shows of `robot` at the time `nowMs`. */
+export function robotViewState(
+  robot: SimRobotInstance | undefined,
+  view: RobotView,
+  nowMs: number,
+): RobotViewState {
+  // Kept after the program ends, until it is started again.
+  const actions = robot?.interpreter.hardwareState.actions;
+  const display = actions?.display ?? null;
+  const showsText = display?.kind === 'text' || display?.kind === 'character';
+  return {
+    matrix: view.matrix ? matrixDisplayFrame(display, nowMs) : undefined,
+    leds: (view.leds ?? []).map(({ port }) => {
+      const led = actions?.leds[port];
+      return led && ledLit(led.mode, nowMs) ? led.color : undefined;
+    }),
+    lines: view.display && showsText ? (actions?.displayText ?? '').split('\n') : [],
+  };
+}

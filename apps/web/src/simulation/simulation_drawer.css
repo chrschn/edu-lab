@@ -1,0 +1,71 @@
+.edu-sim-controls {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  margin-bottom: var(--edu-space-3);
+}
+
+/* As tall as the full-width canvas needs, shrinking when the drawer is too short for it. */
+.edu-sim-canvas-area {
+  flex: 0 1 auto;
+  width: 100%;
+  aspect-ratio: var(--edu-sim-aspect, 1.6);
+  min-height: 160px;
+  container-type: size;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* Largest box with the scene's aspect ratio that fits the canvas area in both directions. */
+.edu-sim-canvas {
+  display: block;
+  width: min(100cqw, 100cqh * var(--edu-sim-aspect, 1.6));
+  aspect-ratio: var(--edu-sim-aspect, 1.6);
+  border: 2px solid var(--edu-teal);
+  border-radius: var(--edu-radius-lg);
+  background: var(--edu-surface);
+  box-shadow: var(--edu-shadow-sm);
+  touch-action: none;
+}
+
+.edu-sim-canvas.grab {
+  cursor: grab;
+}
+
+.edu-sim-canvas.grabbing {
+  cursor: grabbing;
+}
+
+/* Over a corner handle of the selected obstacle */
+.edu-sim-canvas.nwse-resize {
+  cursor: nwse-resize;
+}
+
+.edu-sim-canvas.nesw-resize {
+  cursor: nesw-resize;
+}
+
+/* Text on the robot's display. */
+.edu-sim-telemetry {
+  flex-shrink: 0;
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+/* Fills the drawer body; the bottom padding keeps the content clear of the start/stop button. */
+.edu-sim-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-bottom: 64px;
+}
+
+/* Start/stop button (and later more) in the lower-left corner of the drawer panel. */
+.edu-sim-fab-bar {
+  position: absolute;
+  left: var(--edu-space-5);
+  bottom: var(--edu-space-5);
+  z-index: 1;
+  display: flex;
+  gap: var(--edu-space-3);
+}

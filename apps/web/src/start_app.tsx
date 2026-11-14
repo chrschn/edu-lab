@@ -1,0 +1,27 @@
+/** Mounts the {@link App} once its initial language is loaded. */
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './app.js';
+import { loadLabLocale } from './blockly/blockly_locale.js';
+import { useLabStore } from './store/use_lab_store.js';
+
+function mount(): void {
+  const container = document.getElementById('root');
+  if (!container) return;
+  createRoot(container).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
+
+export async function startApp(): Promise<void> {
+  try {
+    await loadLabLocale(useLabStore.getState().locale);
+  } catch (error: unknown) {
+    console.error(error);
+    // English is bundled.
+    useLabStore.setState({ locale: 'en' });
+  }
+  mount();
+}

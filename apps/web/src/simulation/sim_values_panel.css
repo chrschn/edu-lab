@@ -1,0 +1,71 @@
+/* Width of the floating sensor values window; its body scrolls once it reaches full height. */
+.edu-sim-values {
+  width: 240px;
+}
+
+.edu-sim-values-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 12px 6px;
+}
+
+.edu-sim-values-section + .edu-sim-values-section {
+  border-top: 1px solid var(--edu-border-light);
+}
+
+.edu-sim-values-section > summary {
+  padding: 6px 0;
+  font-weight: 700;
+  color: var(--edu-teal-dark);
+  cursor: pointer;
+  user-select: none;
+}
+
+.edu-sim-values-section[open] > summary {
+  margin-bottom: 2px;
+}
+
+.edu-sim-values-section[open] {
+  padding-bottom: 6px;
+}
+
+.edu-sim-values-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 1px 0;
+}
+
+/* Reading of a sensor, under the row naming the sensor */
+.edu-sim-values-row.nested {
+  padding-left: 12px;
+}
+
+.edu-sim-values-label {
+  color: var(--edu-text-secondary);
+}
+
+.edu-sim-values-value {
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.edu-sim-values-swatch {
+  display: inline-block;
+  width: 20px;
+  height: 12px;
+  vertical-align: middle;
+  border: 1px solid var(--edu-border);
+  background: var(--edu-sim-swatch);
+}
+
+/* Swatches of a list of colors */
+.edu-sim-values-swatch + .edu-sim-values-swatch {
+  margin-left: 4px;
+}
+
+.edu-sim-values-empty {
+  color: var(--edu-muted);
+  font-style: italic;
+}

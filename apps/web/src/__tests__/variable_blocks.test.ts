@@ -1,0 +1,178 @@
+import { parseBlocklyWorkspaceToAst } from '@edulab/core-ast';
+import * as Blockly from 'blockly';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
+import { addDeclaration, removeDeclaration, variablesFlyout } from '../blockly/variable_blocks.js';
+import { getFieldString, saveWorkspaceState } from '../blockly/blockly_typing.js';
+
+/** Fires queued Blockly events, including those queued by `onchange` handlers. */
+const flushEvents = async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+const declarationNames = (container: Blockly.Block) => {
+  const names: string[] = [];
+  for (let b = container.getInputTargetBlock('ST'); b; b = b.getNextBlock()) {
+    names.push(getFieldString(b, 'VAR'));
+  }
+  return names;
+};
+
+const toAst = (ws: Blockly.Workspace) => parseBlocklyWorkspaceToAst(saveWorkspaceState(ws));
+
+function createWorkspace() {
+  const ws = new Blockly.Workspace();
+  const start = Blockly.serialization.blocks.append({ type: 'robControls_start' }, ws);
+  const func = Blockly.serialization.blocks.append({ type: 'robProcedures_defnoreturn' }, ws);
+  return { ws, start, func };
+}
+
+/** Appends a statement to the start block's program. */
+function appendToProgram(start: Blockly.Block, state: Blockly.serialization.blocks.State) {
+  const block = Blockly.serialization.blocks.append(state, start.workspace);
+  start.nextConnection!.connect(block.previousConnection!);
+  return block;
+}
+
+describe('variable declarations', () => {
+  beforeAll(() => registerNepoBlocks());
+
+  it('declares unique global variables and parameters with the + field', () => {
+    const { ws, start, func } = createWorkspace();
+    expect(start.getInput('ST')).toBeNull();
+
+    addDeclaration(start);
+    addDeclaration(start);
+    addDeclaration(func);
+    expect(declarationNames(start)).toEqual(['item', 'item2']);
+    expect(declarationNames(func)).toEqual(['x']);
+    expect(start.saveExtraState!()).toEqual({ declare: true });
+
+    const ast = toAst(ws);
+    expect(ast.globalVariables.map((v) => [v.name, v.varType, v.value?.kind])).toEqual([
+      ['item', 'NUMBER', 'NumConst'],
+      ['item2', 'NUMBER', 'NumConst'],
+    ]);
+    expect(ast.methods[0]?.parameters).toEqual([{ name: 'x', paramType: 'NUMBER' }]);
+  });
+
+  it('accepts only matching declarations in the declaration lists', () => {
+    const { ws, start, func } = createWorkspace();
+    const global = addDeclaration(start);
+    const local = addDeclaration(func);
+    const checker = ws.connectionChecker;
+    const statement = ws.newBlock('robActions_display_clear');
+    const canConnect = (a: Blockly.Connection, b: Blockly.Connection) =>
+      checker.canConnect(a, b, false);
+
+    const startList = start.getInput('ST')!.connection!;
+    const funcList = func.getInput('ST')!.connection!;
+    expect(canConnect(startList, statement.previousConnection!)).toBe(false);
+    expect(canConnect(global.nextConnection!, statement.previousConnection!)).toBe(false);
+    expect(canConnect(funcList, statement.previousConnection!)).toBe(false);
+    expect(canConnect(local.nextConnection!, statement.previousConnection!)).toBe(false);
+    expect(canConnect(startList, local.previousConnection!)).toBe(false);
+    expect(canConnect(funcList, global.previousConnection!)).toBe(false);
+    // Declarations do not leave their list either.
+    expect(canConnect(start.nextConnection!, global.previousConnection!)).toBe(false);
+    // Ordinary statements are unaffected.
+    expect(canConnect(start.nextConnection!, statement.previousConnection!)).toBe(true);
+  });
+
+  it('offers a setter and a getter per declared variable in the flyout', () => {
+    const { ws, start, func } = createWorkspace();
+    expect(variablesFlyout(ws)).toEqual([expect.objectContaining({ kind: 'label' })]);
+
+    addDeclaration(func);
+    addDeclaration(start);
+    expect(
+      (variablesFlyout(ws) as Blockly.serialization.blocks.State[]).map((b) => [
+        b.type,
+        b.fields?.VAR as unknown,
+      ]),
+    ).toEqual([
+      ['variables_set', 'item'],
+      ['variables_get', 'item'],
+      ['variables_set', 'x'],
+      ['variables_get', 'x'],
+    ]);
+  });
+
+  it('renames references and keeps names unique', async () => {
+    const { ws, start } = createWorkspace();
+    const item = addDeclaration(start);
+    const other = addDeclaration(start);
+    appendToProgram(start, {
+      type: 'variables_set',
+      fields: { VAR: 'item' },
+      inputs: { VALUE: { block: { type: 'variables_get', fields: { VAR: 'item2' } } } },
+    });
+    await flushEvents();
+
+    item.setFieldValue('speed', 'VAR');
+    await flushEvents();
+    expect(ws.getBlocksByType('variables_set', false)[0].getFieldValue('VAR')).toBe('speed');
+
+    // Taking the name of another variable makes it unique and leaves the other's references alone.
+    item.setFieldValue('item2', 'VAR');
+    await flushEvents();
+    expect(item.getFieldValue('VAR')).toBe('item3');
+    expect(other.getFieldValue('VAR')).toBe('item2');
+    expect(ws.getBlocksByType('variables_set', false)[0].getFieldValue('VAR')).toBe('item3');
+    expect(ws.getBlocksByType('variables_get', false)[0].getFieldValue('VAR')).toBe('item2');
+  });
+
+  it('removes a declaration with its references, undoable in one step', async () => {
+    const { ws, start } = createWorkspace();
+    addDeclaration(start);
+    await flushEvents();
+    const item = start.getInputTargetBlock('ST')!;
+    appendToProgram(start, { type: 'variables_set', fields: { VAR: 'item' } });
+    await flushEvents();
+    ws.clearUndo();
+
+    removeDeclaration(item);
+    await flushEvents();
+    expect(start.getInput('ST')).toBeNull();
+    expect(ws.getBlocksByType('variables_set', false)).toHaveLength(0);
+    expect(toAst(ws).globalVariables).toHaveLength(0);
+
+    ws.undo(false);
+    await flushEvents();
+    expect(declarationNames(start)).toEqual(['item']);
+    expect(ws.getBlocksByType('variables_set', false)).toHaveLength(1);
+  });
+
+  it('replaces the initial value when the type of a global variable changes', async () => {
+    const { start } = createWorkspace();
+    const item = addDeclaration(start);
+    await flushEvents();
+
+    item.setFieldValue('String', 'TYPE');
+    await flushEvents();
+    expect(item.getInputTargetBlock('VALUE')?.type).toBe('text');
+  });
+
+  it('restores declarations from imported legacy programs', () => {
+    const ws = new Blockly.Workspace();
+    Blockly.serialization.blocks.append(
+      {
+        type: 'robControls_start',
+        extraState: { declare: 'true' },
+        inputs: {
+          ST: {
+            block: {
+              type: 'robGlobalVariables_declare',
+              extraState: { next: 'false', declaration_type: 'Image' },
+              fields: { VAR: 'smiley', TYPE: 'Image' },
+            },
+          },
+        },
+      },
+      ws,
+    );
+    const ast = toAst(ws);
+    expect(ast.globalVariables.map((v) => [v.name, v.varType])).toEqual([['smiley', 'IMAGE']]);
+  });
+});
