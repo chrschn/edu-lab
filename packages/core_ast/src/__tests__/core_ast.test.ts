@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  blocksRobotRun,
+  blocksSimulationRun,
   generateStackMachineBytecode,
   generateTargetSourceCode,
   migrateLegacyXml,
@@ -229,6 +231,89 @@ describe('@edulab/core-ast', () => {
     expect(diagnostics.map((d) => [d.severity, d.code, d.blockId])).toEqual([
       ['error', 'RETURN_OUTSIDE_FUNCTION', 'outside'],
     ]);
+  });
+
+  it('reports references to undeclared variables as errors, which block running', () => {
+    const change = (id: string, name: string) => ({
+      type: 'math_change',
+      id,
+      fields: { VAR: name },
+    });
+    const ast = parseBlocklyWorkspaceToAst({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 'start',
+            next: {
+              block: {
+                type: 'robControls_for',
+                id: 'loop',
+                fields: { VAR: 'i' },
+                inputs: { DO: { block: change('inLoop', 'i') } },
+                next: { block: change('afterLoop', 'i') },
+              },
+            },
+          },
+        ],
+      },
+    });
+    const { valid, diagnostics } = validateProgramAgainstConfiguration(ast, {
+      robot: 'ev3lejosv1',
+      components: {},
+    });
+    expect(diagnostics.map((d) => [d.severity, d.code, d.blockId, d.messageParams])).toEqual([
+      ['error', 'VARIABLE_UNDECLARED', 'afterLoop', { name: 'i' }],
+    ]);
+    expect(valid).toBe(false);
+    expect(diagnostics.every((d) => blocksRobotRun(d) && blocksSimulationRun(d))).toBe(true);
+  });
+
+  it('reports a variable reference without a variable', () => {
+    const ast = parseBlocklyWorkspaceToAst({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 'start',
+            next: { block: { type: 'math_change', id: 'change', fields: { VAR: '' } } },
+          },
+        ],
+      },
+    });
+    const { diagnostics } = validateProgramAgainstConfiguration(ast, {
+      robot: 'ev3lejosv1',
+      components: {},
+    });
+    expect(diagnostics.map((d) => [d.severity, d.code, d.blockId])).toEqual([
+      ['error', 'VARIABLE_MISSING', 'change'],
+    ]);
+  });
+
+  it('names the variable of a legacy change block in a field', () => {
+    const { programWorkspace } = migrateLegacyXml(`
+<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="ev3lejosv1" xmlversion="3.1">
+  <instance x="0" y="0">
+    <block id="start" type="robControls_start"/>
+    <block id="change" type="robMath_change">
+      <value name="VAR"><block id="get" type="variables_get"><field name="VAR">n</field></block></value>
+      <value name="DELTA"><block id="d" type="math_number"><field name="NUM">2</field></block></value>
+    </block>
+  </instance>
+</block_set>`);
+    const change = programWorkspace.blocks.blocks[0]?.next?.block;
+    expect(change?.type).toBe('math_change');
+    expect(change?.fields?.VAR).toBe('n');
+    expect(Object.keys(change?.inputs ?? {})).toEqual(['DELTA']);
+
+    const [statement] = parseBlocklyWorkspaceToAst(programWorkspace).mainStatements;
+    expect(statement).toMatchObject({
+      kind: 'MathChangeStmt',
+      varName: 'n',
+      delta: { kind: 'NumConst' },
+    });
   });
 
   it('stores legacy pin and port fields as connections', () => {

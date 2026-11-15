@@ -311,6 +311,8 @@ export const EN_MESSAGES = {
   CONNECTOR_PAD2: 'Touch pad 2',
   VALIDATION_VARIABLE_OUT_OF_SCOPE:
     'Variable "{{name}}" is a parameter of function "{{function}}" and can only be used inside it.',
+  VALIDATION_VARIABLE_MISSING: 'Choose a variable.',
+  VALIDATION_VARIABLE_UNDECLARED: 'Variable "{{name}}" is not declared.',
   VALIDATION_RETURN_OUTSIDE_FUNCTION: 'This block can only be used inside a function.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'This block is not supported on {{robot}} yet.',
   VALIDATION_UNSUPPORTED_IN_SIMULATION: 'This block is not supported in the simulation yet.',

@@ -316,6 +316,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CONNECTOR_PAD2: 'Berührungsfläche 2',
   VALIDATION_VARIABLE_OUT_OF_SCOPE:
     'Die Variable „{{name}}“ ist ein Parameter der Funktion „{{function}}“ und kann nur dort verwendet werden.',
+  VALIDATION_VARIABLE_MISSING: 'Wähle eine Variable aus.',
+  VALIDATION_VARIABLE_UNDECLARED: 'Die Variable „{{name}}“ ist nicht deklariert.',
   VALIDATION_RETURN_OUTSIDE_FUNCTION: 'Dieser Block kann nur in einer Funktion verwendet werden.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'Dieser Block wird auf {{robot}} noch nicht unterstützt.',
   VALIDATION_UNSUPPORTED_IN_SIMULATION:

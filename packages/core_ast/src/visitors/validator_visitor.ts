@@ -219,11 +219,36 @@ export function validateProgramAgainstConfiguration(
     for (const p of m.parameters) parameterOwners.set(p.name, m.name);
   }
   for (const v of program.globalVariables) parameterOwners.delete(v.name);
+  const globalNames = new Set(program.globalVariables.map((v) => v.name));
   let currentMethod: NepoMethodDecl | undefined;
+  // Variables of the loops enclosing the statement being visited.
+  const loopVariables: string[] = [];
 
+  /** Reports a reference to no variable, an undeclared one, or a parameter out of scope. */
   function checkVariableScope(name: string, blockId: string): void {
+    if (name === '') {
+      diagnostics.push({
+        severity: 'error',
+        code: 'VARIABLE_MISSING',
+        messageI18nKey: 'VALIDATION_VARIABLE_MISSING',
+        messageParams: {},
+        blockId,
+      });
+      return;
+    }
+    const isParameter = currentMethod?.parameters.some((p) => p.name === name) ?? false;
+    if (isParameter || globalNames.has(name) || loopVariables.includes(name)) return;
     const owner = parameterOwners.get(name);
-    if (owner === undefined || currentMethod?.parameters.some((p) => p.name === name)) return;
+    if (owner === undefined) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'VARIABLE_UNDECLARED',
+        messageI18nKey: 'VALIDATION_VARIABLE_UNDECLARED',
+        messageParams: { name },
+        blockId,
+      });
+      return;
+    }
     diagnostics.push({
       severity: 'error',
       code: 'VARIABLE_OUT_OF_SCOPE',
@@ -376,7 +401,9 @@ export function validateProgramAgainstConfiguration(
         visitExpr(stmt.to);
         visitExpr(stmt.step);
         visitExpr(stmt.listExpr);
+        if (stmt.varName !== undefined) loopVariables.push(stmt.varName);
         stmt.statements.forEach(visitStmt);
+        if (stmt.varName !== undefined) loopVariables.pop();
         break;
       case 'WaitStmt':
         for (const b of stmt.branches) {
@@ -388,9 +415,11 @@ export function validateProgramAgainstConfiguration(
         visitExpr(stmt.durationMs);
         break;
       case 'MathChangeStmt':
+        checkVariableScope(stmt.varName, stmt.meta.blockId);
         visitExpr(stmt.delta);
         break;
       case 'TextAppendStmt':
+        checkVariableScope(stmt.varName, stmt.meta.blockId);
         visitExpr(stmt.text);
         break;
       case 'ListSetIndexStmt':

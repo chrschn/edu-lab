@@ -11,7 +11,10 @@ export const VARIABLES_CATEGORY = 'EDU_VARIABLES';
 const GLOBAL_DECLARE = 'robGlobalVariables_declare';
 export const LOCAL_DECLARE = 'robLocalVariables_declare';
 const LOOP_BLOCKS = ['robControls_for', 'robControls_forEach'];
-const REFERENCE_BLOCKS = ['variables_get', 'variables_set'];
+/** Blocks that refer to a variable by name in their `VAR` field. */
+const REFERENCE_BLOCKS = ['variables_get', 'variables_set', 'math_change'];
+/** References removed with their variable; the others stay and get a validation warning. */
+const REMOVED_WITH_DECLARATION = ['variables_get', 'variables_set'];
 
 /** Blocks with a + field for adding variables, and what they declare. */
 const CONTAINERS: Record<string, { declaration: string; check: string; defaultName: string }> = {
@@ -91,10 +94,8 @@ export class FieldDataType extends FieldDynamicDropdown {
   }
 }
 
-/** Name of a variable reference created without one. */
-const DEFAULT_REFERENCE_NAME = 'item';
-
-/** Variable dropdown of getters and setters, offering the variables visible at its block. */
+/** Variable dropdown of references, offering the variables visible at its block. */
+// Its value is the variable's name, or '' while no variable is chosen.
 class FieldVariableName extends FieldDynamicDropdown {
   constructor() {
     super(function (this: Blockly.FieldDropdown) {
@@ -104,13 +105,19 @@ class FieldVariableName extends FieldDynamicDropdown {
       const value = this.getValue();
       // Keep a variable that is not visible here, so loading or moving never alters a program.
       if (value && !names.includes(value)) names.push(value);
-      if (names.length === 0) names.push(DEFAULT_REFERENCE_NAME);
-      return names.map((n) => [n, n]);
+      const options: Blockly.MenuOption[] = names.map((n) => [n, n]);
+      // An empty entry while no variable is chosen; Blockly needs at least one option.
+      if (!value) options.unshift(['', '']);
+      return options;
     });
   }
 
   static override fromJson(): FieldVariableName {
     return new FieldVariableName();
+  }
+
+  protected override doClassValidation_(newValue?: string): string | null {
+    return newValue ?? null;
   }
 }
 
@@ -137,9 +144,7 @@ function visibleNames(block: Blockly.Block): string[] {
   const ws = block.workspace;
   const root = block.getRootBlock();
   // A block outside the program and all functions may be moved anywhere, so offer every variable.
-  if (root.type !== 'robControls_start' && !(root.type in CONTAINERS)) {
-    return [...new Set(declaredNames(ws))];
-  }
+  if (!isInProgramOrFunction(block)) return [...new Set(declaredNames(ws))];
   const declarations = ws.getAllBlocks(true).filter((b) => b.type === GLOBAL_DECLARE);
   if (root.type !== 'robControls_start') {
     for (let p = root.getInputTargetBlock('ST'); p; p = p.getNextBlock()) declarations.push(p);
@@ -148,6 +153,22 @@ function visibleNames(block: Blockly.Block): string[] {
     if (LOOP_BLOCKS.includes(p.type)) declarations.push(p);
   }
   return [...new Set(declarations.map((b) => String(b.getFieldValue('VAR'))))];
+}
+
+/** Whether `block` is part of the program or of a function definition. */
+function isInProgramOrFunction(block: Blockly.Block): boolean {
+  const root = block.getRootBlock();
+  return root.type === 'robControls_start' || root.type in CONTAINERS;
+}
+
+/** Chooses the first visible variable for a reference without one. */
+function onReferenceChange(this: Blockly.Block, e: Blockly.Events.Abstract): void {
+  // Undo/redo restores the field with its own events.
+  if (this.isInFlyout || !e.recordUndo || getFieldString(this, 'VAR') !== '') return;
+  // A loose block may still be dropped where the variable is not visible.
+  if (!isInProgramOrFunction(this)) return;
+  const [first] = visibleNames(this);
+  if (first !== undefined) inGroupOf(e, () => this.setFieldValue(first, 'VAR'));
 }
 
 /** `name` with an increasing number suffix, if taken (case-insensitive). */
@@ -245,13 +266,15 @@ export function addDeclaration(container: Blockly.Block): Blockly.Block {
   });
 }
 
-/** Removes a declaration and all references to its variable. */
+/** Removes a declaration with the getters and setters of its variable. */
 export function removeDeclaration(block: Blockly.Block): void {
   const container = block.getSurroundParent();
   const ws = block.workspace;
   inEventGroup(() => {
     block.unplug(true);
-    for (const ref of referencesTo(ws, getFieldString(block, 'VAR'))) ref.dispose(true);
+    for (const ref of referencesTo(ws, getFieldString(block, 'VAR'))) {
+      if (REMOVED_WITH_DECLARATION.includes(ref.type)) ref.dispose(true);
+    }
     block.dispose(false);
     if (container && !container.getInputTargetBlock('ST')) {
       mutate(container, () => setDeclarationInput(container, false));
@@ -441,6 +464,7 @@ export function registerVariableBlocks(): void {
       this.setOutput(true);
       this.setColour(STANDARD_CATEGORY_COLORS.VARIABLES);
     },
+    onchange: onReferenceChange,
   };
 
   Blockly.Blocks['variables_set'] = {
@@ -456,6 +480,28 @@ export function registerVariableBlocks(): void {
         colour: STANDARD_CATEGORY_COLORS.VARIABLES,
       });
     },
+    onchange: onReferenceChange,
+  };
+
+  // Replaces Blockly's block, whose variable field holds an ID.
+  Blockly.Blocks['math_change'] = {
+    init(this: Blockly.Block) {
+      this.jsonInit({
+        message0: '%{BKY_MATH_CHANGE_TITLE}',
+        args0: [
+          { type: VARIABLE_FIELD_TYPE, name: 'VAR' },
+          { type: 'input_value', name: 'DELTA', check: 'Number' },
+        ],
+        inputsInline: true,
+        previousStatement: null,
+        nextStatement: null,
+        colour: STANDARD_CATEGORY_COLORS.MATH,
+      });
+      this.setTooltip(() =>
+        (Blockly.Msg['MATH_CHANGE_TOOLTIP'] ?? '').replace('%1', getFieldString(this, 'VAR')),
+      );
+    },
+    onchange: onReferenceChange,
   };
 }
 

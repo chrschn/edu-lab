@@ -289,7 +289,7 @@ export function parseExprBlock(block: BlocklyBlockState | NepoExpr | undefined):
       return { kind: 'MathConst', meta, constant };
     }
     case 'variables_get': {
-      return { kind: 'VarRef', meta, name: getFieldString(block, 'VAR', 'item') };
+      return { kind: 'VarRef', meta, name: getFieldString(block, 'VAR') };
     }
     case 'math_arithmetic':
     case 'logic_compare':
@@ -626,7 +626,7 @@ function parseSingleStatement(block: BlocklyBlockState): NepoStmt | null {
       return {
         kind: 'AssignStmt',
         meta,
-        varName: getFieldString(block, 'VAR', 'item'),
+        varName: getFieldString(block, 'VAR'),
         expr: parseExprBlock(getInputBlock(block, 'VALUE')),
       };
     }
@@ -753,12 +753,11 @@ function parseSingleStatement(block: BlocklyBlockState): NepoStmt | null {
         getFieldString(block, 'FLOW', 'BREAK').toUpperCase() === 'CONTINUE' ? 'CONTINUE' : 'BREAK';
       return { kind: 'FlowControlStmt', meta, mode };
     }
-    case 'math_change':
-    case 'robMath_change': {
+    case 'math_change': {
       return {
         kind: 'MathChangeStmt',
         meta,
-        varName: getFieldString(block, 'VAR', 'item'),
+        varName: getFieldString(block, 'VAR'),
         delta: parseExprBlock(getInputBlock(block, 'DELTA') ?? defaultNumConst(1)),
       };
     }
@@ -766,7 +765,7 @@ function parseSingleStatement(block: BlocklyBlockState): NepoStmt | null {
       return {
         kind: 'TextAppendStmt',
         meta,
-        varName: getFieldString(block, 'VAR', 'item'),
+        varName: getFieldString(block, 'VAR'),
         text: parseExprBlock(getInputBlock(block, 'TEXT') ?? defaultStringConst('')),
       };
     }

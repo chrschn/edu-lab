@@ -248,7 +248,20 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
     ...(Object.keys(inputs).length > 0 ? { inputs } : {}),
   };
 
-  return blockState;
+  return type === 'robMath_change' ? toMathChange(blockState) : blockState;
+}
+
+/** A legacy change block, whose variable is a getter in its `VAR` input, as one naming it. */
+function toMathChange(legacy: BlocklyBlockState): BlocklyBlockState {
+  const { VAR: variable, ...inputs } = legacy.inputs ?? {};
+  const getter = variable?.block?.type === 'variables_get' ? variable.block : undefined;
+  const name: unknown = getter?.fields?.VAR;
+  return {
+    ...legacy,
+    type: 'math_change',
+    ...(name !== undefined ? { fields: { ...legacy.fields, VAR: name } } : {}),
+    inputs,
+  };
 }
 
 function asArray(value: unknown): unknown[] {

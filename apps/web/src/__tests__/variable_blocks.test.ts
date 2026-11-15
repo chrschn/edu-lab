@@ -117,8 +117,8 @@ describe('variable declarations', () => {
     };
 
     const loop = appendToProgram(start, { type: 'robControls_for', fields: { VAR: 'i' } });
-    expect(options(setterIn(loop, 'DO'))).toEqual(['item', 'i']);
-    expect(options(setterIn(func, 'STACK'))).toEqual(['item', 'x']);
+    expect(options(setterIn(loop, 'DO'))).toEqual(['', 'item', 'i']);
+    expect(options(setterIn(func, 'STACK'))).toEqual(['', 'item', 'x']);
 
     // A loose block may be moved anywhere; one referring to an unknown variable keeps it.
     const loose = Blockly.serialization.blocks.append(
@@ -127,6 +127,52 @@ describe('variable declarations', () => {
     );
     expect(options(loose)).toEqual(['item', 'x', 'i', 'gone']);
     expect(loose.getFieldValue('VAR')).toBe('gone');
+  });
+
+  it('chooses the first visible variable, or none while there is none', async () => {
+    const { ws, start } = createWorkspace();
+    const change = appendToProgram(start, { type: 'math_change' });
+    const field = change.getField('VAR');
+    if (!(field instanceof Blockly.FieldDropdown)) throw new Error('VAR is not a dropdown');
+    await flushEvents();
+    expect(field.getValue()).toBe('');
+    expect(field.getOptions()).toEqual([['', '']]);
+    expect(toAst(ws).mainStatements[0]).toMatchObject({ kind: 'MathChangeStmt', varName: '' });
+
+    // A loose block may still be dropped where the variable is not visible.
+    const loose = Blockly.serialization.blocks.append({ type: 'math_change' }, ws);
+    addDeclaration(start);
+    await flushEvents();
+    expect(change.getFieldValue('VAR')).toBe('item');
+    expect(field.getOptions()).toEqual([['item', 'item']]);
+    expect(loose.getFieldValue('VAR')).toBe('');
+
+    // One undo removes the declaration and the choice of its variable.
+    ws.undo(false);
+    await flushEvents();
+    expect(start.getInputTargetBlock('ST')).toBeNull();
+    expect(change.getFieldValue('VAR')).toBe('');
+  });
+
+  it('changes a variable chosen by name, which follows renames', async () => {
+    const { ws, start } = createWorkspace();
+    const item = addDeclaration(start);
+    const change = appendToProgram(start, {
+      type: 'math_change',
+      fields: { VAR: 'item' },
+      inputs: { DELTA: { shadow: { type: 'math_number', fields: { NUM: 2 } } } },
+    });
+    expect(change.getField('VAR')).toBeInstanceOf(Blockly.FieldDropdown);
+    await flushEvents();
+
+    item.setFieldValue('speed', 'VAR');
+    await flushEvents();
+    expect(change.getFieldValue('VAR')).toBe('speed');
+    expect(toAst(ws).mainStatements[0]).toMatchObject({
+      kind: 'MathChangeStmt',
+      varName: 'speed',
+      delta: { kind: 'NumConst' },
+    });
   });
 
   it('renames references and keeps names unique', async () => {
@@ -153,12 +199,13 @@ describe('variable declarations', () => {
     expect(ws.getBlocksByType('variables_get', false)[0].getFieldValue('VAR')).toBe('item2');
   });
 
-  it('removes a declaration with its references, undoable in one step', async () => {
+  it('removes a declaration with its getters and setters, undoable in one step', async () => {
     const { ws, start } = createWorkspace();
     addDeclaration(start);
     await flushEvents();
     const item = start.getInputTargetBlock('ST')!;
     appendToProgram(start, { type: 'variables_set', fields: { VAR: 'item' } });
+    const change = appendToProgram(start, { type: 'math_change', fields: { VAR: 'item' } });
     await flushEvents();
     ws.clearUndo();
 
@@ -167,6 +214,9 @@ describe('variable declarations', () => {
     expect(start.getInput('ST')).toBeNull();
     expect(ws.getBlocksByType('variables_set', false)).toHaveLength(0);
     expect(toAst(ws).globalVariables).toHaveLength(0);
+    // A change block stays with its variable, which validation reports as undeclared.
+    expect(change.isDisposed()).toBe(false);
+    expect(change.getFieldValue('VAR')).toBe('item');
 
     ws.undo(false);
     await flushEvents();
