@@ -71,8 +71,8 @@ describe('component editor', () => {
     expect(port?.value).toBe('A');
     expect(optionTexts(port)).toEqual([
       ['Motor A', false],
-      ['Motor B (used by B)', true],
-      ['Motor C (used by C)', true],
+      ['Motor B (used by B)', false],
+      ['Motor C (used by C)', false],
       ['Motor D', false],
     ]);
 
@@ -103,6 +103,20 @@ describe('component editor', () => {
     choose(selects(row)[0], 'D');
     expect(useLabStore.getState().configuration.components.B?.connections).toEqual({ PORT: 'D' });
     expect(rowOf('B').className).not.toContain('edu-config-row-error');
+  });
+
+  it('lets two components swap their ports', () => {
+    useLabStore.getState().setRobotPlatform('ev3dev');
+    render();
+    choose(selects(rowOf('1'))[0], '2');
+    expect(rowOf('1').className).toContain('edu-config-row-error');
+    expect(rowOf('2').textContent).toContain('used by several components');
+
+    choose(selects(rowOf('2'))[0], '1');
+    const { components } = useLabStore.getState().configuration;
+    expect(components['1']?.connections).toEqual({ PORT: '2' });
+    expect(components['2']?.connections).toEqual({ PORT: '1' });
+    expect(container.querySelector('.edu-config-row-error')).toBeNull();
   });
 
   it('lets a drive choose only the ports of configured motors', () => {

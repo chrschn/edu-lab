@@ -70,7 +70,10 @@ interface SlotSelectProps {
   onChange: (connectorId: string) => void;
 }
 
-/** A choice of connector for one slot; connectors used elsewhere name their component. */
+/**
+ * A choice of connector for one slot. Connectors used elsewhere name their component but stay
+ * selectable, so two components can swap ports; the configuration check reports what remains.
+ */
 function SlotSelect(props: SlotSelectProps): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const { slot, value, hardware, configuration, componentName, onChange } = props;
@@ -83,7 +86,7 @@ function SlotSelect(props: SlotSelectProps): ReactElement {
       <select className="edu-input" value={value} onChange={(e) => onChange(e.target.value)}>
         {!known && <option value={value}>{value || '–'}</option>}
         {options.map(({ connector, takenBy }) => (
-          <option key={connector.id} value={connector.id} disabled={takenBy !== undefined}>
+          <option key={connector.id} value={connector.id}>
             {takenBy === undefined
               ? connectorLabel(connector, locale)
               : t(
