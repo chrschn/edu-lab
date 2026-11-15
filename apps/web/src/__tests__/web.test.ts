@@ -283,7 +283,12 @@ describe('leaving the configuration tab', () => {
     store.setSimRunning(true);
     expect(useLabStore.getState().simRunning).toBe(false);
     expect(useLabStore.getState().statusToast?.message).toBe(
-      runError(useLabStore.getState().configuration, 'en', blocksSimulationRun).message,
+      runError(
+        useLabStore.getState().configuration,
+        useLabStore.getState().manifest,
+        'en',
+        blocksSimulationRun,
+      ).message,
     );
     expect(useLabStore.getState().statusToast?.placement).toBe('center');
     expect(useLabStore.getState().statusToast?.message).not.toBe(

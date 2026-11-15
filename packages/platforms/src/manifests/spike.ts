@@ -1,11 +1,72 @@
-import type { ConfigComponentInstance, RobotPluginManifest } from '@edulab/protocol';
+import type {
+  ConfigComponentInstance,
+  HardwareCatalogue,
+  RobotPluginManifest,
+} from '@edulab/protocol';
 import {
   ALL_STANDARD_BLOCKS,
   COLOUR_PALETTES,
   DATA_TYPES,
   withColourPalette,
 } from '../common_blocks.js';
+import { builtinType, connectors, singleConnectorType } from '../hardware.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
+
+/** Ports A to F take every component; the drive names the ports of two configured motors. */
+const SPIKE_HARDWARE: HardwareCatalogue = {
+  connectors: [
+    ...connectors(['A', 'B', 'C', 'D', 'E', 'F'], (id) => `Port ${id}`, 'port', ['lpf2']),
+    {
+      id: 'LEFT',
+      label: 'Left button',
+      labelI18nKey: 'CONNECTOR_KEY_LEFT',
+      kind: 'onboard',
+      provides: ['key'],
+    },
+    {
+      id: 'RIGHT',
+      label: 'Right button',
+      labelI18nKey: 'CONNECTOR_KEY_RIGHT',
+      kind: 'onboard',
+      provides: ['key'],
+    },
+  ],
+  componentTypes: [
+    singleConnectorType('MOTOR', 'ACTION', ['lpf2'], { legacyBlockTypes: ['robConf_motor'] }),
+    {
+      type: 'DIFFERENTIALDRIVE',
+      group: 'ACTION',
+      legacyBlockTypes: ['robConf_differentialdrive'],
+      maxCount: 1,
+      slots: [
+        { key: 'MOTOR_L', references: 'MOTOR', default: 'A' },
+        { key: 'MOTOR_R', references: 'MOTOR', default: 'B' },
+      ],
+    },
+    singleConnectorType('COLOR', 'SENSORS', ['lpf2'], {
+      default: 'C',
+      legacyBlockTypes: ['robConf_colour'],
+    }),
+    singleConnectorType('ULTRASONIC', 'SENSORS', ['lpf2'], {
+      default: 'D',
+      legacyBlockTypes: ['robConf_ultrasonic'],
+    }),
+    singleConnectorType('TOUCH', 'SENSORS', ['lpf2'], {
+      default: 'F',
+      legacyBlockTypes: ['robConf_touch'],
+    }),
+    builtinType('DISPLAY', ['robConf_display']),
+    builtinType('BUZZER', ['robConf_buzzer']),
+    builtinType('GYRO', ['robConf_gyro']),
+    builtinType('RGBLED', ['robConf_rgbled']),
+    {
+      type: 'KEYS',
+      builtin: true,
+      legacyBlockTypes: ['robConf_key'],
+      slots: [{ key: 'PORT', requires: ['key'], hidden: true, legacyKeys: ['PIN1'] }],
+    },
+  ],
+};
 
 const SPIKE_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
   A: {
@@ -189,6 +250,7 @@ function buildSpikeManifest(
       'robConf_buzzer',
       'robConf_rgbled',
     ],
+    hardware: SPIKE_HARDWARE,
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.spike),
     dataTypes: DATA_TYPES.withImage,
     presetConfigurations: [

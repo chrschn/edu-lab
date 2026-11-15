@@ -13,6 +13,7 @@ import type {
   NepoStmt,
 } from '../ast/nodes.js';
 import { supportsNode } from './codegens/index.js';
+import { validateConfiguration } from './configuration_validator.js';
 
 /** Calls `fn` for every enabled expression and statement node in `value`. */
 function forEachNode(value: unknown, fn: (node: NepoExpr | NepoStmt) => void): void {
@@ -164,34 +165,6 @@ function findComponentForPortOrType(
   return comps.some((c) => upperAccepted.includes(c.componentType.toUpperCase()));
 }
 
-const DRIVE_MOTOR_SLOTS: ReadonlySet<string> = new Set(['MOTOR_L', 'MOTOR_R']);
-
-/** Errors of the configuration itself, regardless of the program; they have no block ID. */
-export function validateConfiguration(config: ConfigurationModel): ValidationDiagnostic[] {
-  const diagnostics: ValidationDiagnostic[] = [];
-  const pinToComponentNames = new Map<string, string[]>();
-  for (const comp of Object.values(config.components)) {
-    for (const [pinKey, pinVal] of Object.entries(comp.connections)) {
-      // Drive slots name the ports of configured motors instead of taking a port themselves.
-      if (!pinVal || DRIVE_MOTOR_SLOTS.has(pinKey)) continue;
-      const existing = pinToComponentNames.get(pinVal) ?? [];
-      existing.push(comp.name);
-      pinToComponentNames.set(pinVal, existing);
-    }
-  }
-  for (const [pin, names] of pinToComponentNames.entries()) {
-    if (names.length > 1) {
-      diagnostics.push({
-        severity: 'error',
-        code: 'DUPLICATE_PIN',
-        messageI18nKey: 'VALIDATION_DUPLICATE_PIN',
-        messageParams: { pin, components: names.join(', ') },
-      });
-    }
-  }
-  return diagnostics;
-}
-
 /** Validates the program against the configuration and robot, without changing it. */
 export function validateProgramAgainstConfiguration(
   program: NepoProgram,
@@ -235,7 +208,7 @@ export function validateProgramAgainstConfiguration(
     });
   }
 
-  diagnostics.push(...validateConfiguration(config));
+  diagnostics.push(...validateConfiguration(config, manifest));
 
   // Parameters are only in scope in the body of their function.
   const parameterOwners = new Map<string, string>();

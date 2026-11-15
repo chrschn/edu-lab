@@ -86,7 +86,7 @@ export const DE_MESSAGES: Record<string, string> = {
   TOOLBOX_SEARCH_CLEAR: 'Suche löschen',
   TOOLBOX_SEARCH_NO_RESULTS: 'Keine Blöcke zu „{{query}}“ gefunden.',
 
-  // Roboterauswahl
+  // Robot selection
   ROBOT_CHANGE_TITLE: 'Roboter wechseln',
   ROBOT_CHANGE_WARNING:
     'Beim Wechsel zu „{{robot}}“ werden das Programm, die Roboter-Konfiguration und die Simulation zurückgesetzt. Nicht gespeicherte Änderungen gehen verloren. Möchtest du fortfahren?',
@@ -166,7 +166,40 @@ export const DE_MESSAGES: Record<string, string> = {
   VALIDATION_MISSING_DIFF_DRIVE:
     'Dieser Fahr-Block benötigt zwei konfigurierte Antriebsmotoren (Links und Rechts) in der Roboter-Konfiguration.',
   VALIDATION_TYPE_MISMATCH: 'Ausdruck vom Typ {{expected}} erwartet, aber {{actual}} erhalten.',
-  VALIDATION_DUPLICATE_PIN: 'Pin „{{pin}}“ ist mehreren Komponenten zugewiesen ({{components}}).',
+  CONFIGURATION_ERROR_OVERLAPPING_PORTS:
+    '{{connector}} wird von mehreren Komponenten belegt: {{components}}.',
+  CONFIGURATION_ERROR_UNKNOWN_COMPONENT:
+    '„{{component}}“ kann bei diesem Roboter nicht konfiguriert werden.',
+  CONFIGURATION_ERROR_MISSING_CONNECTION: '„{{component}}“ ist nicht angeschlossen ({{slot}}).',
+  CONFIGURATION_ERROR_MISSING_PIN:
+    '„{{component}}“ ist an {{connector}} angeschlossen, den dieser Roboter nicht hat.',
+  CONFIGURATION_ERROR_CONNECTOR_WRONG:
+    '„{{component}}“ kann nicht an {{connector}} angeschlossen werden.',
+  CONFIGURATION_ERROR_REFERENCE_MISSING:
+    '„{{component}}“ verweist auf {{connector}}, an dem keine passende Komponente konfiguriert ist.',
+  CONFIGURATION_ERROR_TOO_MANY_COMPONENTS:
+    'Nur {{count}} dieser Komponenten können konfiguriert werden: {{components}}.',
+
+  // Configurable components and their connectors
+  COMPONENT_BRICKLIGHT: 'Statusleuchte',
+  COMPONENT_BUZZER: 'Summer',
+  COMPONENT_COLOR: 'Farbsensor',
+  COMPONENT_DIFFERENTIALDRIVE: 'Differentialantrieb',
+  COMPONENT_DISPLAY: 'Display',
+  COMPONENT_GYRO: 'Gyrosensor',
+  COMPONENT_INFRARED: 'Infrarotsensor',
+  COMPONENT_KEYS: 'Taste',
+  COMPONENT_MOTOR: 'Motor',
+  COMPONENT_RGBLED: 'RGB-LED',
+  COMPONENT_SPEAKER: 'Lautsprecher',
+  COMPONENT_TOUCH: 'Berührungssensor',
+  COMPONENT_ULTRASONIC: 'Ultraschallsensor',
+  CONNECTION_PORT: 'Anschluss',
+  CONNECTION_PIN: 'Pin',
+  CONNECTION_MOTOR_L: 'Linker Motor',
+  CONNECTION_MOTOR_R: 'Rechter Motor',
+  CONNECTOR_KEY_LEFT: 'Linke Taste',
+  CONNECTOR_KEY_RIGHT: 'Rechte Taste',
   VALIDATION_VARIABLE_OUT_OF_SCOPE:
     'Die Variable „{{name}}“ ist ein Parameter der Funktion „{{function}}“ und kann nur dort verwendet werden.',
   VALIDATION_RETURN_OUTSIDE_FUNCTION: 'Dieser Block kann nur in einer Funktion verwendet werden.',

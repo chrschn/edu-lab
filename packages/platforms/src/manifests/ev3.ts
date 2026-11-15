@@ -1,11 +1,42 @@
-import type { ConfigComponentInstance, RobotPluginManifest } from '@edulab/protocol';
+import type {
+  ConfigComponentInstance,
+  HardwareCatalogue,
+  RobotPluginManifest,
+} from '@edulab/protocol';
 import {
   ALL_STANDARD_BLOCKS,
   COLOUR_PALETTES,
   DATA_TYPES,
   withColourPalette,
 } from '../common_blocks.js';
+import { builtinType, connectors, singleConnectorType } from '../hardware.js';
 import { EV3_SVG_IDS } from '../svg_ids.js';
+
+/** Sensor ports 1 to 4 take only sensors, motor ports A to D only motors. */
+const EV3_HARDWARE: HardwareCatalogue = {
+  connectors: [
+    ...connectors(['1', '2', '3', '4'], (id) => `Sensor ${id}`, 'port', ['sensor']),
+    ...connectors(['A', 'B', 'C', 'D'], (id) => `Motor ${id}`, 'port', ['motor']),
+  ],
+  componentTypes: [
+    singleConnectorType('TOUCH', 'SENSORS', ['sensor'], { legacyBlockTypes: ['robBrick_touch'] }),
+    singleConnectorType('COLOR', 'SENSORS', ['sensor'], { legacyBlockTypes: ['robBrick_colour'] }),
+    singleConnectorType('ULTRASONIC', 'SENSORS', ['sensor'], {
+      legacyBlockTypes: ['robBrick_ultrasonic'],
+    }),
+    singleConnectorType('INFRARED', 'SENSORS', ['sensor'], {
+      legacyBlockTypes: ['robBrick_infrared'],
+    }),
+    singleConnectorType('GYRO', 'SENSORS', ['sensor'], { legacyBlockTypes: ['robBrick_gyro'] }),
+    singleConnectorType('MOTOR', 'ACTION', ['motor'], {
+      legacyBlockTypes: ['robBrick_motor_big', 'robBrick_motor_middle'],
+    }),
+    builtinType('DISPLAY'),
+    builtinType('SPEAKER'),
+    builtinType('BRICKLIGHT'),
+    builtinType('KEYS'),
+  ],
+};
 
 const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
   '1': {
@@ -180,6 +211,7 @@ function buildEv3Manifest(
       'robBrick_motor_big',
       'robBrick_motor_middle',
     ],
+    hardware: EV3_HARDWARE,
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.ev3),
     dataTypes: DATA_TYPES.standard,
     presetConfigurations: [

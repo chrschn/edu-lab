@@ -83,8 +83,12 @@ function ConfigurationErrorToast(): ReactElement | null {
   const locale = useLabStore((s) => s.locale);
   const activeTab = useLabStore((s) => s.activeTab);
   const configuration = useLabStore((s) => s.configuration);
+  const manifest = useLabStore((s) => s.manifest);
   const setActiveTab = useLabStore((s) => s.setActiveTab);
-  const errors = useMemo(() => validateConfiguration(configuration), [configuration]);
+  const errors = useMemo(
+    () => validateConfiguration(configuration, manifest),
+    [configuration, manifest],
+  );
   // Closing hides the toast until the errors change.
   const errorsKey = JSON.stringify(errors);
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);

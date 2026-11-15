@@ -4,3 +4,4 @@ export * from './migrator/legacy_xml_migrator.js';
 export * from './visitors/validator_visitor.js';
 export * from './visitors/stack_machine_visitor.js';
 export * from './visitors/codegens/index.js';
+export * from './visitors/configuration_validator.js';

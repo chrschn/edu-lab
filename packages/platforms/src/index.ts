@@ -6,6 +6,7 @@ export * from './availability.js';
 export * from './common_blocks.js';
 export * from './chassis_geometry.js';
 export * from './sim_backgrounds.js';
+export * from './hardware.js';
 export * from './svg_ids.js';
 export { ALL_ROBOT_PLATFORMS };
 

@@ -1,0 +1,198 @@
+import { t } from '@edulab/i18n';
+import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
+import type {
+  ConfigComponentInstance,
+  ConfigurationModel,
+  RobotPluginManifest,
+} from '@edulab/protocol';
+import {
+  canAddComponent,
+  componentTypeDef,
+  connectorOptions,
+  suggestComponent,
+} from '@edulab/protocol';
+import { describe, expect, it } from 'vitest';
+import { validateConfiguration } from '../index.js';
+
+function manifestOf(id: string): RobotPluginManifest {
+  const manifest = ALL_ROBOT_PLATFORMS.find((m) => m.id === id);
+  if (!manifest) throw new Error(`No manifest ${id}`);
+  return manifest;
+}
+
+function presetOf(manifest: RobotPluginManifest): ConfigurationModel {
+  const preset = manifest.presetConfigurations.find((p) => p.isDefault);
+  if (!preset) throw new Error(`No default preset for ${manifest.id}`);
+  return preset.configuration;
+}
+
+function component(
+  name: string,
+  componentType: string,
+  connections: Record<string, string>,
+): ConfigComponentInstance {
+  return { id: name, name, componentType, isBuiltin: false, connections, properties: {} };
+}
+
+function withComponents(
+  config: ConfigurationModel,
+  ...components: ConfigComponentInstance[]
+): ConfigurationModel {
+  const added = Object.fromEntries(components.map((c) => [c.name, c]));
+  return { ...config, components: { ...config.components, ...added } };
+}
+
+function codes(config: ConfigurationModel, manifest: RobotPluginManifest): string[] {
+  return validateConfiguration(config, manifest).map((d) => d.code);
+}
+
+describe('configuration validation', () => {
+  const ev3 = manifestOf('ev3dev');
+  const spike = manifestOf('spike');
+
+  it('accepts every preset of every robot', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      for (const preset of manifest.presetConfigurations) {
+        expect(
+          validateConfiguration(preset.configuration, manifest),
+          `${manifest.id}/${preset.id}`,
+        ).toEqual([]);
+      }
+    }
+  });
+
+  it('accepts components only on connectors of the right kind', () => {
+    const preset = presetOf(ev3);
+    expect(codes(withComponents(preset, component('A', 'MOTOR', { PORT: 'A' })), ev3)).toEqual([]);
+    expect(codes(withComponents(preset, component('M', 'MOTOR', { PORT: '1' })), ev3)).toContain(
+      'CONNECTOR_WRONG',
+    );
+    expect(codes(withComponents(preset, component('T', 'TOUCH', { PORT: 'A' })), ev3)).toContain(
+      'CONNECTOR_WRONG',
+    );
+  });
+
+  it('accepts every component type on every port of universal ports', () => {
+    const empty: ConfigurationModel = { robot: 'spike', components: {} };
+    for (const type of ['MOTOR', 'COLOR', 'ULTRASONIC', 'TOUCH']) {
+      for (const port of ['A', 'B', 'C', 'D', 'E', 'F']) {
+        expect(codes(withComponents(empty, component('X', type, { PORT: port })), spike)).toEqual(
+          [],
+        );
+      }
+    }
+  });
+
+  it('reports connectors taken twice, naming both components', () => {
+    const config = withComponents(presetOf(spike), component('E', 'COLOR', { PORT: 'C' }));
+    const overlaps = validateConfiguration(config, spike).filter(
+      (d) => d.code === 'OVERLAPPING_PORTS',
+    );
+    expect(overlaps.map((d) => d.componentNames)).toEqual([['C', 'E']]);
+  });
+
+  it('checks that a drive names the ports of configured motors', () => {
+    const preset = presetOf(spike);
+    const drive = (left: string, right: string) =>
+      withComponents(
+        preset,
+        component('_D', 'DIFFERENTIALDRIVE', { MOTOR_L: left, MOTOR_R: right }),
+      );
+    expect(codes(drive('A', 'B'), spike)).toEqual([]);
+    expect(codes(drive('A', 'E'), spike)).toEqual(['REFERENCE_MISSING']);
+    expect(codes(drive('A', 'A'), spike)).toEqual(['OVERLAPPING_PORTS']);
+    expect(
+      codes(
+        withComponents(
+          preset,
+          component('_E', 'DIFFERENTIALDRIVE', { MOTOR_L: 'A', MOTOR_R: 'B' }),
+        ),
+        spike,
+      ),
+    ).toEqual(['TOO_MANY_COMPONENTS']);
+  });
+
+  it('reports unknown types, unknown connectors, and missing connections', () => {
+    const preset = presetOf(ev3);
+    expect(codes(withComponents(preset, component('L', 'LED', { PORT: 'A' })), ev3)).toEqual([
+      'UNKNOWN_COMPONENT',
+    ]);
+    expect(codes(withComponents(preset, component('5', 'TOUCH', { PORT: '5' })), ev3)).toEqual([
+      'MISSING_PIN',
+    ]);
+    expect(codes(withComponents(preset, component('T', 'TOUCH', {})), ev3)).toEqual([
+      'MISSING_CONNECTION',
+    ]);
+  });
+
+  it('keeps components it reports', () => {
+    const config = withComponents(presetOf(ev3), component('M', 'MOTOR', { PORT: '1' }));
+    validateConfiguration(config, ev3);
+    expect(config.components.M?.connections).toEqual({ PORT: '1' });
+  });
+});
+
+describe('connection helpers', () => {
+  const ev3 = manifestOf('ev3dev');
+  const spike = manifestOf('spike');
+
+  it('suggests free connectors of the right kind, named after the connector', () => {
+    const hardware = ev3.hardware;
+    if (!hardware) throw new Error('EV3 has a hardware catalogue');
+    const preset = presetOf(ev3);
+    const motor = suggestComponent(hardware, 'MOTOR', preset);
+    expect(motor?.connections).toEqual({ PORT: 'A' });
+    expect(motor?.name).toBe('A');
+    // All four sensor ports are taken in the preset.
+    expect(suggestComponent(hardware, 'TOUCH', preset)).toBeUndefined();
+  });
+
+  it('prefers the default connector and falls back to a free one', () => {
+    const hardware = spike.hardware;
+    if (!hardware) throw new Error('Spike has a hardware catalogue');
+    const empty: ConfigurationModel = { robot: 'spike', components: {} };
+    expect(suggestComponent(hardware, 'COLOR', empty)?.connections).toEqual({ PORT: 'C' });
+    expect(suggestComponent(hardware, 'COLOR', presetOf(spike))?.connections).toEqual({
+      PORT: 'E',
+    });
+  });
+
+  it('offers connectors with the components that use them', () => {
+    const hardware = ev3.hardware;
+    const slot = hardware && componentTypeDef(hardware, 'TOUCH')?.slots[0];
+    if (!hardware || !slot) throw new Error('EV3 touch sensors have a port');
+    const options = connectorOptions(hardware, slot, presetOf(ev3), '1');
+    expect(options.map((o) => [o.connector.id, o.takenBy])).toEqual([
+      ['1', undefined],
+      ['2', '2'],
+      ['3', '3'],
+      ['4', '4'],
+    ]);
+  });
+
+  it('offers a drive only the ports of configured motors, and only once', () => {
+    const hardware = spike.hardware;
+    const drive = hardware && componentTypeDef(hardware, 'DIFFERENTIALDRIVE');
+    const slot = drive?.slots[0];
+    if (!hardware || !drive || !slot) throw new Error('Spike has a drive');
+    const options = connectorOptions(hardware, slot, presetOf(spike));
+    expect(options.map((o) => o.connector.id)).toEqual(['A', 'B']);
+    expect(canAddComponent(drive, presetOf(spike))).toBe(false);
+  });
+
+  it('names every component type, slot, and connector in English', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      for (const def of manifest.hardware?.componentTypes ?? []) {
+        expect(t(`COMPONENT_${def.type}`), manifest.id).not.toBe(`COMPONENT_${def.type}`);
+        for (const slot of def.slots) {
+          expect(t(`CONNECTION_${slot.key}`), manifest.id).not.toBe(`CONNECTION_${slot.key}`);
+        }
+      }
+      for (const connector of manifest.hardware?.connectors ?? []) {
+        if (connector.labelI18nKey) {
+          expect(t(connector.labelI18nKey), manifest.id).not.toBe(connector.labelI18nKey);
+        }
+      }
+    }
+  });
+});

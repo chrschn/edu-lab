@@ -1,0 +1,140 @@
+import type {
+  ConfigComponentInstance,
+  ConfigurationModel,
+  HardwareCatalogue,
+  RobotPluginManifest,
+  ValidationDiagnostic,
+} from '@edulab/protocol';
+import {
+  componentTypeDef,
+  connectorFits,
+  connectorsOfType,
+  findConnector,
+  occupiedConnectors,
+} from '@edulab/protocol';
+
+/** Slots that name the ports of configured motors on robots without a hardware catalogue. */
+const DRIVE_MOTOR_SLOTS: ReadonlySet<string> = new Set(['MOTOR_L', 'MOTOR_R']);
+
+function configError(
+  code: string,
+  messageI18nKey: string,
+  componentNames: string[],
+  messageParams: Record<string, string>,
+): ValidationDiagnostic {
+  return { severity: 'error', code, messageI18nKey, messageParams, componentNames };
+}
+
+function overlapError(connector: string, names: string[]): ValidationDiagnostic {
+  const unique = [...new Set(names)];
+  return configError('OVERLAPPING_PORTS', 'CONFIGURATION_ERROR_OVERLAPPING_PORTS', unique, {
+    connector,
+    components: unique.join(', '),
+  });
+}
+
+/** Errors of one component's connections against the robot's catalogue. */
+function validateComponent(
+  comp: ConfigComponentInstance,
+  config: ConfigurationModel,
+  hardware: HardwareCatalogue,
+): ValidationDiagnostic[] {
+  const def = componentTypeDef(hardware, comp.componentType);
+  const component = comp.name;
+  if (!def) {
+    return [
+      configError('UNKNOWN_COMPONENT', 'CONFIGURATION_ERROR_UNKNOWN_COMPONENT', [component], {
+        component,
+        type: comp.componentType,
+      }),
+    ];
+  }
+  const diagnostics: ValidationDiagnostic[] = [];
+  const referenced = new Set<string>();
+  for (const slot of def.slots) {
+    const id = comp.connections[slot.key];
+    const params = { component, slot: slot.key, connector: id ?? '' };
+    if (!id) {
+      diagnostics.push(
+        configError(
+          'MISSING_CONNECTION',
+          'CONFIGURATION_ERROR_MISSING_CONNECTION',
+          [component],
+          params,
+        ),
+      );
+      continue;
+    }
+    if (slot.references) {
+      if (!connectorsOfType(config, hardware, slot.references).includes(id)) {
+        diagnostics.push(
+          configError('REFERENCE_MISSING', 'CONFIGURATION_ERROR_REFERENCE_MISSING', [component], {
+            ...params,
+            type: slot.references,
+          }),
+        );
+      }
+      // Two references of one component must not name the same connector, e.g. both drive motors.
+      if (referenced.has(id)) diagnostics.push(overlapError(id, [component]));
+      referenced.add(id);
+      continue;
+    }
+    const connector = findConnector(hardware, id);
+    if (!connector) {
+      diagnostics.push(
+        configError('MISSING_PIN', 'CONFIGURATION_ERROR_MISSING_PIN', [component], params),
+      );
+    } else if (!connectorFits(slot, connector)) {
+      diagnostics.push(
+        configError('CONNECTOR_WRONG', 'CONFIGURATION_ERROR_CONNECTOR_WRONG', [component], {
+          ...params,
+          connector: connector.label,
+        }),
+      );
+    }
+  }
+  return diagnostics;
+}
+
+/** Connectors taken twice on robots without a hardware catalogue. */
+function validateWithoutCatalogue(config: ConfigurationModel): ValidationDiagnostic[] {
+  const occupied = new Map<string, string[]>();
+  for (const comp of Object.values(config.components)) {
+    for (const [key, id] of Object.entries(comp.connections)) {
+      if (!id || DRIVE_MOTOR_SLOTS.has(key)) continue;
+      occupied.set(id, [...(occupied.get(id) ?? []), comp.name]);
+    }
+  }
+  return [...occupied]
+    .filter(([, names]) => names.length > 1)
+    .map(([id, names]) => overlapError(id, names));
+}
+
+/** Errors of the configuration itself, regardless of the program; they have no block ID. */
+export function validateConfiguration(
+  config: ConfigurationModel,
+  manifest?: RobotPluginManifest,
+): ValidationDiagnostic[] {
+  const hardware = manifest?.hardware;
+  if (!hardware) return validateWithoutCatalogue(config);
+
+  const components = Object.values(config.components);
+  const diagnostics = components.flatMap((comp) => validateComponent(comp, config, hardware));
+  for (const [id, names] of occupiedConnectors(config, hardware)) {
+    if (names.length > 1) {
+      diagnostics.push(overlapError(findConnector(hardware, id)?.label ?? id, names));
+    }
+  }
+  for (const def of hardware.componentTypes) {
+    const names = components.filter((c) => c.componentType === def.type).map((c) => c.name);
+    if (def.maxCount !== undefined && names.length > def.maxCount) {
+      diagnostics.push(
+        configError('TOO_MANY_COMPONENTS', 'CONFIGURATION_ERROR_TOO_MANY_COMPONENTS', names, {
+          count: String(def.maxCount),
+          components: names.join(', '),
+        }),
+      );
+    }
+  }
+  return diagnostics;
+}

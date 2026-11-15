@@ -8,6 +8,8 @@ export const ValidationDiagnosticSchema = z.object({
   messageI18nKey: z.string(),
   messageParams: z.record(z.string(), z.string()).default({}),
   blockId: z.string().optional(),
+  /** Names of the configured components the diagnostic is about. */
+  componentNames: z.array(z.string()).optional(),
 });
 export type ValidationDiagnostic = z.infer<typeof ValidationDiagnosticSchema>;
 

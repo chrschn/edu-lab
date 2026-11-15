@@ -165,7 +165,38 @@ export const EN_MESSAGES: Record<string, string> = {
   VALIDATION_MISSING_DIFF_DRIVE:
     'Drive block requires two configured drive motors (Left and Right) in the Robot Configuration.',
   VALIDATION_TYPE_MISMATCH: 'Expected expression of type {{expected}}, but got {{actual}}.',
-  VALIDATION_DUPLICATE_PIN: 'Pin "{{pin}}" is assigned to multiple components ({{components}}).',
+  CONFIGURATION_ERROR_OVERLAPPING_PORTS:
+    '{{connector}} is used by several components: {{components}}.',
+  CONFIGURATION_ERROR_UNKNOWN_COMPONENT: '"{{component}}" cannot be configured on this robot.',
+  CONFIGURATION_ERROR_MISSING_CONNECTION: '"{{component}}" is not connected ({{slot}}).',
+  CONFIGURATION_ERROR_MISSING_PIN:
+    '"{{component}}" is connected to {{connector}}, which this robot does not have.',
+  CONFIGURATION_ERROR_CONNECTOR_WRONG: '"{{component}}" cannot be connected to {{connector}}.',
+  CONFIGURATION_ERROR_REFERENCE_MISSING:
+    '"{{component}}" refers to {{connector}}, where no matching component is configured.',
+  CONFIGURATION_ERROR_TOO_MANY_COMPONENTS:
+    'Only {{count}} of these components can be configured: {{components}}.',
+
+  // Configurable components and their connections
+  COMPONENT_BRICKLIGHT: 'Brick light',
+  COMPONENT_BUZZER: 'Buzzer',
+  COMPONENT_COLOR: 'Colour sensor',
+  COMPONENT_DIFFERENTIALDRIVE: 'Differential drive',
+  COMPONENT_DISPLAY: 'Display',
+  COMPONENT_GYRO: 'Gyro sensor',
+  COMPONENT_INFRARED: 'Infrared sensor',
+  COMPONENT_KEYS: 'Button',
+  COMPONENT_MOTOR: 'Motor',
+  COMPONENT_RGBLED: 'RGB LED',
+  COMPONENT_SPEAKER: 'Speaker',
+  COMPONENT_TOUCH: 'Touch sensor',
+  COMPONENT_ULTRASONIC: 'Ultrasonic sensor',
+  CONNECTION_PORT: 'Port',
+  CONNECTION_PIN: 'Pin',
+  CONNECTION_MOTOR_L: 'Left motor',
+  CONNECTION_MOTOR_R: 'Right motor',
+  CONNECTOR_KEY_LEFT: 'Left button',
+  CONNECTOR_KEY_RIGHT: 'Right button',
   VALIDATION_VARIABLE_OUT_OF_SCOPE:
     'Variable "{{name}}" is a parameter of function "{{function}}" and can only be used inside it.',
   VALIDATION_RETURN_OUTSIDE_FUNCTION: 'This block can only be used inside a function.',

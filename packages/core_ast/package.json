@@ -16,5 +16,8 @@
     "@edulab/protocol": "workspace:*",
     "@edulab/i18n": "workspace:*",
     "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@edulab/platforms": "workspace:*"
   }
 }

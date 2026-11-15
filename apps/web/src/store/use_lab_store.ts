@@ -218,7 +218,7 @@ let lastToastId = 0;
 /** Options of configuration error toasts: centred, until the configuration is valid. */
 const CONFIGURATION_ERROR_TOAST: ToastOptions = {
   placement: 'center',
-  closeWhen: (state) => validateConfiguration(state.configuration).length === 0,
+  closeWhen: (state) => validateConfiguration(state.configuration, state.manifest).length === 0,
 };
 
 /**
@@ -227,10 +227,11 @@ const CONFIGURATION_ERROR_TOAST: ToastOptions = {
  */
 export function runError(
   configuration: ConfigurationModel,
+  manifest: RobotPluginManifest,
   locale: string,
   blocksRun: (d: ValidationDiagnostic) => boolean,
 ): { message: string; options: ToastOptions } {
-  const configErrors = validateConfiguration(configuration);
+  const configErrors = validateConfiguration(configuration, manifest);
   if (configErrors.length === 0) {
     return {
       message: t('VALIDATION_BANNER_INVALID_PROGRAM', undefined, locale),
@@ -380,9 +381,9 @@ export const useLabStore = create<LabState>((set, get) => ({
 
   setTier: (tier) => set({ tier }),
   setActiveTab: (activeTab) => {
-    const { activeTab: current, configuration, locale, showToast } = get();
+    const { activeTab: current, configuration, manifest, locale, showToast } = get();
     if (current === 'configuration' && activeTab !== 'configuration') {
-      const errors = validateConfiguration(configuration);
+      const errors = validateConfiguration(configuration, manifest);
       if (errors.length > 0) {
         const messages = errors.map((d) => t(d.messageI18nKey, d.messageParams, locale));
         showToast(
@@ -481,6 +482,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       if (simRunning && state.diagnostics.some(blocksSimulationRun)) {
         const { message, options } = runError(
           state.configuration,
+          state.manifest,
           state.locale,
           blocksSimulationRun,
         );

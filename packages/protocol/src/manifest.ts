@@ -281,6 +281,58 @@ export type DataType = z.infer<typeof DataTypeSchema>;
 export const ExtensionIdSchema = z.enum(['nn', 'pxt']);
 export type ExtensionId = z.infer<typeof ExtensionIdSchema>;
 
+/** A socket, pin or onboard element that components are connected to. */
+export const ConnectorSchema = z.object({
+  /** Value stored in a component's connection, e.g. `'1'`, `'B'`, `'D13'`. */
+  id: z.string().min(1),
+  label: z.string().min(1),
+  /** Translated label, which takes precedence over `label`. */
+  labelI18nKey: z.string().optional(),
+  kind: z.enum(['port', 'pin', 'onboard']),
+  /** Capabilities, matched against the `requires` of connection slots. */
+  provides: z.array(z.string().min(1)).min(1),
+  /** Several components may use it, e.g. a bus. */
+  shared: z.boolean().optional(),
+});
+export type Connector = z.infer<typeof ConnectorSchema>;
+
+/** A connection of a component type, labelled `CONNECTION_<key>` in the UI. */
+export const ConnectionSlotSchema = z.object({
+  /** Key in `ConfigComponentInstance.connections`. */
+  key: z.string().min(1),
+  /** Field names of legacy configuration XML that hold this connection. */
+  legacyKeys: z.array(z.string().min(1)).optional(),
+  /** The connector must provide at least one of these. */
+  requires: z.array(z.string().min(1)).optional(),
+  /** Names the connector of a configured component of this type instead of taking one. */
+  references: z.string().min(1).optional(),
+  default: z.string().optional(),
+  /** Fixed by the hardware, so the UI does not offer a choice. */
+  hidden: z.boolean().optional(),
+});
+export type ConnectionSlot = z.infer<typeof ConnectionSlotSchema>;
+
+/** A component type that can be configured, labelled `COMPONENT_<type>` in the UI. */
+export const ComponentTypeDefSchema = z.object({
+  type: z.string().min(1),
+  /** Category under which the configuration UI lists it. */
+  group: StandardCategorySchema.optional(),
+  /** Block types of legacy configuration XML for this component. */
+  legacyBlockTypes: z.array(z.string().min(1)).optional(),
+  slots: z.array(ConnectionSlotSchema).default([]),
+  /** Part of the robot: preset configurations bring it, users can't add it. */
+  builtin: z.boolean().optional(),
+  maxCount: z.number().int().positive().optional(),
+});
+export type ComponentTypeDef = z.infer<typeof ComponentTypeDefSchema>;
+
+/** The connectors of a robot and the component types that can be connected to them. */
+export const HardwareCatalogueSchema = z.object({
+  connectors: z.array(ConnectorSchema),
+  componentTypes: z.array(ComponentTypeDefSchema),
+});
+export type HardwareCatalogue = z.infer<typeof HardwareCatalogueSchema>;
+
 /** Everything the lab knows about a robot platform. */
 export const RobotPluginManifestSchema = z.object({
   id: z.enum(ROBOT_IDS),
@@ -303,6 +355,7 @@ export const RobotPluginManifestSchema = z.object({
   robotView: RobotViewSchema.optional(),
   customCategories: z.array(CustomCategoryDefSchema).default([]),
   configBlocks: z.array(z.string()).default([]),
+  hardware: HardwareCatalogueSchema.optional(),
   programmingBlocks: z.array(BlockPlacementSchema),
   dataTypes: z.array(DataTypeSchema).min(1),
   presetConfigurations: z.array(PresetConfigurationSchema).min(1),
