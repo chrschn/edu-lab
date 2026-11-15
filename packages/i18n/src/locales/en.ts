@@ -171,6 +171,11 @@ export const EN_MESSAGES: Record<string, string> = {
   VALIDATION_RETURN_OUTSIDE_FUNCTION: 'This block can only be used inside a function.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'This block is not supported on {{robot}} yet.',
   VALIDATION_UNSUPPORTED_IN_SIMULATION: 'This block is not supported in the simulation yet.',
+  CONFIGURATION_INVALID: 'The robot configuration has errors.',
+  CONFIGURATION_INVALID_CANNOT_LEAVE: 'Fix the robot configuration before leaving it. {{errors}}',
+  CONFIGURATION_INVALID_CANNOT_RUN:
+    'The robot configuration has errors. Fix them before running the program. {{errors}}',
+  CONFIGURATION_OPEN: 'Open configuration',
   VALIDATION_BANNER_INVALID_PROGRAM:
     'This program contains errors. Fix the highlighted blocks before running it on the robot or in the simulation.',
 

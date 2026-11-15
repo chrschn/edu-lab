@@ -59,13 +59,6 @@ const IMPLICIT_SENSORS = new Set([
   'SOUND',
 ]);
 
-/** Diagnostic codes of problems that are fixed in the robot configuration. */
-export const CONFIGURATION_DIAGNOSTIC_CODES = new Set([
-  'DUPLICATE_PIN',
-  'MISSING_CONFIG_COMPONENT',
-  'MISSING_DIFF_DRIVE',
-]);
-
 /** Whether a diagnostic prevents running the program on the robot. */
 export const blocksRobotRun = (d: ValidationDiagnostic) =>
   d.severity === 'error' && d.code !== 'UNSUPPORTED_IN_SIMULATION';
@@ -172,6 +165,31 @@ function findComponentForPortOrType(
   return comps.some((c) => upperAccepted.includes(c.componentType.toUpperCase()));
 }
 
+/** Errors of the configuration itself, regardless of the program; they have no block ID. */
+export function validateConfiguration(config: ConfigurationModel): ValidationDiagnostic[] {
+  const diagnostics: ValidationDiagnostic[] = [];
+  const pinToComponentNames = new Map<string, string[]>();
+  for (const comp of Object.values(config.components)) {
+    for (const [pinKey, pinVal] of Object.entries(comp.pins)) {
+      if (!pinVal || pinKey === 'PORT') continue;
+      const existing = pinToComponentNames.get(pinVal) ?? [];
+      existing.push(comp.name);
+      pinToComponentNames.set(pinVal, existing);
+    }
+  }
+  for (const [pin, names] of pinToComponentNames.entries()) {
+    if (names.length > 1) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'DUPLICATE_PIN',
+        messageI18nKey: 'VALIDATION_DUPLICATE_PIN',
+        messageParams: { pin, components: names.join(', ') },
+      });
+    }
+  }
+  return diagnostics;
+}
+
 /** Validates the program against the configuration and robot, without changing it. */
 export function validateProgramAgainstConfiguration(
   program: NepoProgram,
@@ -215,26 +233,7 @@ export function validateProgramAgainstConfiguration(
     });
   }
 
-  // Check for duplicate pin assignments in configuration
-  const pinToComponentNames = new Map<string, string[]>();
-  for (const comp of Object.values(config.components)) {
-    for (const [pinKey, pinVal] of Object.entries(comp.pins)) {
-      if (!pinVal || pinKey === 'PORT') continue;
-      const existing = pinToComponentNames.get(pinVal) ?? [];
-      existing.push(comp.name);
-      pinToComponentNames.set(pinVal, existing);
-    }
-  }
-  for (const [pin, names] of pinToComponentNames.entries()) {
-    if (names.length > 1) {
-      diagnostics.push({
-        severity: 'error',
-        code: 'DUPLICATE_PIN',
-        messageI18nKey: 'VALIDATION_DUPLICATE_PIN',
-        messageParams: { pin, components: names.join(', ') },
-      });
-    }
-  }
+  diagnostics.push(...validateConfiguration(config));
 
   // Parameters are only in scope in the body of their function.
   const parameterOwners = new Map<string, string>();

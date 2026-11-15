@@ -2,7 +2,7 @@
 import { blocksRobotRun } from '@edulab/core-ast';
 import { WebHardwareConnectionManager } from '@edulab/hardware-web';
 import { t } from '@edulab/i18n';
-import { useLabStore } from '../store/use_lab_store.js';
+import { runError, useLabStore } from '../store/use_lab_store.js';
 
 /** The connection manager of all robot transports. */
 export const hardwareManager = new WebHardwareConnectionManager();
@@ -10,6 +10,7 @@ export const hardwareManager = new WebHardwareConnectionManager();
 /** Downloads the program for the robot and reports the outcome in a toast. */
 export function runProgramOnRobot(): void {
   const {
+    configuration,
     diagnostics,
     locale,
     manifest,
@@ -20,7 +21,8 @@ export function runProgramOnRobot(): void {
   } = useLabStore.getState();
 
   if (diagnostics.some(blocksRobotRun)) {
-    showToast('error', t('VALIDATION_BANNER_INVALID_PROGRAM', undefined, locale));
+    const { message, options } = runError(configuration, locale, blocksRobotRun);
+    showToast('error', message, options);
     return;
   }
 

@@ -173,6 +173,12 @@ export const DE_MESSAGES: Record<string, string> = {
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'Dieser Block wird auf {{robot}} noch nicht unterstützt.',
   VALIDATION_UNSUPPORTED_IN_SIMULATION:
     'Dieser Block wird in der Simulation noch nicht unterstützt.',
+  CONFIGURATION_INVALID: 'Die Roboter-Konfiguration enthält Fehler.',
+  CONFIGURATION_INVALID_CANNOT_LEAVE:
+    'Korrigiere die Roboter-Konfiguration, bevor du sie verlässt. {{errors}}',
+  CONFIGURATION_INVALID_CANNOT_RUN:
+    'Die Roboter-Konfiguration enthält Fehler. Korrigiere sie, bevor du das Programm startest. {{errors}}',
+  CONFIGURATION_OPEN: 'Konfiguration öffnen',
   VALIDATION_BANNER_INVALID_PROGRAM:
     'Dieses Programm enthält Fehler. Bitte korrigiere die markierten Blöcke, bevor du es auf dem Roboter oder in der Simulation ausführst.',
 

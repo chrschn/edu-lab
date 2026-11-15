@@ -2,10 +2,9 @@ import type { ReactElement } from 'react';
 import { BlocklyWorkspacePane } from './blockly/blockly_workspace_pane.js';
 import { RightDrawerShell } from './components/right_drawer_shell.js';
 import { RobotSelectorModal } from './components/robot_selector_modal.js';
-import { StatusToast } from './components/status_toast.js';
+import { ToastRegion } from './components/toast_region.js';
 import { SubheaderTabBar } from './components/subheader_tab_bar.js';
 import { TopNavbar } from './components/top_navbar.js';
-import { ValidationBanner } from './components/validation_banner.js';
 import { ConfigurationTab } from './configuration/configuration_tab.js';
 import { NeuralNetworkTab } from './extensions/neural_network_tab.js';
 import { SimRobotViewWindow } from './simulation/robot_view_window.js';
@@ -24,7 +23,6 @@ export function App(): ReactElement {
     <div className="edu-shell">
       <TopNavbar />
       <SubheaderTabBar />
-      <ValidationBanner />
 
       <main className="edu-main">
         <div className="edu-workspace-pane">
@@ -39,7 +37,7 @@ export function App(): ReactElement {
         <SimValuesWindow />
       </main>
 
-      <StatusToast />
+      <ToastRegion />
       <RobotSelectorModal />
     </div>
   );

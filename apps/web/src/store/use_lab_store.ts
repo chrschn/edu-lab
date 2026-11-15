@@ -5,6 +5,7 @@ import {
   generateStackMachineBytecode,
   generateTargetSourceCode,
   parseBlocklyWorkspaceToAst,
+  validateConfiguration,
   validateProgramAgainstConfiguration,
 } from '@edulab/core-ast';
 import type { LoadedPxtExtension } from '@edulab/extensions-pxt';
@@ -56,10 +57,26 @@ export interface ScreenPoint {
 /** How important a toast is, which sets its icon and whether it hides by itself. */
 export type ToastKind = 'success' | 'info' | 'warning' | 'error';
 
+/** Where a toast floats: centred, e.g. for configuration errors, or above the run buttons. */
+export type ToastPlacement = 'bottom' | 'center';
+
+/** How a toast is shown, besides its kind and message. */
+export interface ToastOptions {
+  /** Defaults to `bottom`. */
+  placement?: ToastPlacement;
+  /**
+   * Closes the toast once this holds, checked after every change of the lab's state, e.g. once
+   * the error it reports is fixed. It must not hold yet when the toast is shown.
+   */
+  closeWhen?: (state: LabState) => boolean;
+}
+
 /** A short message shown on top of the lab. */
 export interface StatusToast {
   kind: ToastKind;
   message: string;
+  placement: ToastPlacement;
+  closeWhen?: (state: LabState) => boolean;
   /** Distinguishes repeated toasts with the same message, so each one is shown anew. */
   id: number;
 }
@@ -104,6 +121,7 @@ export interface LabState {
   /** Replaces robot, configuration, extensions, program and simulation start by `shared`. */
   loadSharedProgram: (shared: SharedProgram) => void;
   setTier: (tier: 'beginner' | 'expert') => void;
+  /** Switches tabs; an invalid configuration keeps its tab open, with an error toast. */
   setActiveTab: (tab: 'program' | 'configuration' | 'nn') => void;
   setActiveDrawer: (drawer: 'sim' | 'code' | 'pxt' | 'doc' | null) => void;
   setDrawerWidthPx: (widthPx: number | null) => void;
@@ -126,7 +144,7 @@ export interface LabState {
   setSimRobotViewOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
   setSimRobotViewPosition: (position: ScreenPoint | null) => void;
   raiseFloatingWindow: (id: string) => void;
-  showToast: (kind: ToastKind, message: string) => void;
+  showToast: (kind: ToastKind, message: string, options?: ToastOptions) => void;
   dismissToast: () => void;
 }
 
@@ -197,9 +215,44 @@ function getInitialLocale(): LocaleCode {
 
 let lastToastId = 0;
 
+/** Options of configuration error toasts: centred, until the configuration is valid. */
+const CONFIGURATION_ERROR_TOAST: ToastOptions = {
+  placement: 'center',
+  closeWhen: (state) => validateConfiguration(state.configuration).length === 0,
+};
+
+/**
+ * Why the program cannot run: the configuration's errors if it has any, else the program's.
+ * @param blocksRun Whether a diagnostic prevents this kind of run (robot or simulation).
+ */
+export function runError(
+  configuration: ConfigurationModel,
+  locale: string,
+  blocksRun: (d: ValidationDiagnostic) => boolean,
+): { message: string; options: ToastOptions } {
+  const configErrors = validateConfiguration(configuration);
+  if (configErrors.length === 0) {
+    return {
+      message: t('VALIDATION_BANNER_INVALID_PROGRAM', undefined, locale),
+      options: { closeWhen: (state) => !state.diagnostics.some(blocksRun) },
+    };
+  }
+  const errors = configErrors.map((d) => t(d.messageI18nKey, d.messageParams, locale)).join(' ');
+  return {
+    message: t('CONFIGURATION_INVALID_CANNOT_RUN', { errors }, locale),
+    options: CONFIGURATION_ERROR_TOAST,
+  };
+}
+
 /** A toast with a new ID. */
-function newToast(kind: ToastKind, message: string): StatusToast {
-  return { kind, message, id: ++lastToastId };
+function newToast(kind: ToastKind, message: string, options: ToastOptions = {}): StatusToast {
+  return {
+    kind,
+    message,
+    placement: options.placement ?? 'bottom',
+    closeWhen: options.closeWhen,
+    id: ++lastToastId,
+  };
 }
 
 const initial = getInitialRobotAndPresetFromUrl();
@@ -326,7 +379,22 @@ export const useLabStore = create<LabState>((set, get) => ({
   },
 
   setTier: (tier) => set({ tier }),
-  setActiveTab: (activeTab) => set({ activeTab }),
+  setActiveTab: (activeTab) => {
+    const { activeTab: current, configuration, locale, showToast } = get();
+    if (current === 'configuration' && activeTab !== 'configuration') {
+      const errors = validateConfiguration(configuration);
+      if (errors.length > 0) {
+        const messages = errors.map((d) => t(d.messageI18nKey, d.messageParams, locale));
+        showToast(
+          'error',
+          t('CONFIGURATION_INVALID_CANNOT_LEAVE', { errors: messages.join(' ') }, locale),
+          CONFIGURATION_ERROR_TOAST,
+        );
+        return;
+      }
+    }
+    set({ activeTab });
+  },
   // Leaving the SIM drawer stops the simulated program; the next start runs it from the beginning
   setActiveDrawer: (activeDrawer) =>
     set(activeDrawer === 'sim' ? { activeDrawer } : { activeDrawer, simRunning: false }),
@@ -411,13 +479,12 @@ export const useLabStore = create<LabState>((set, get) => ({
       const simRunning = typeof running === 'function' ? running(state.simRunning) : running;
       // Like running on the robot, a program with errors cannot be started.
       if (simRunning && state.diagnostics.some(blocksSimulationRun)) {
-        return {
-          simRunning: false,
-          statusToast: newToast(
-            'error',
-            t('VALIDATION_BANNER_INVALID_PROGRAM', undefined, state.locale),
-          ),
-        };
+        const { message, options } = runError(
+          state.configuration,
+          state.locale,
+          blocksSimulationRun,
+        );
+        return { simRunning: false, statusToast: newToast('error', message, options) };
       }
       return { simRunning };
     }),
@@ -450,6 +517,11 @@ export const useLabStore = create<LabState>((set, get) => ({
         : { floatingWindowOrder: [...state.floatingWindowOrder.filter((w) => w !== id), id] },
     ),
 
-  showToast: (kind, message) => set({ statusToast: newToast(kind, message) }),
+  showToast: (kind, message, options) => set({ statusToast: newToast(kind, message, options) }),
   dismissToast: () => set({ statusToast: null }),
 }));
+
+// A toast with a close condition closes as soon as the condition holds.
+useLabStore.subscribe((state) => {
+  if (state.statusToast?.closeWhen?.(state)) useLabStore.setState({ statusToast: null });
+});

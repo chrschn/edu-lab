@@ -1,3 +1,4 @@
+import { blocksSimulationRun } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +11,7 @@ import {
   restartSimulationProgram,
   useSimTelemetry,
 } from '../simulation/simulation_engine.js';
-import { useLabStore } from '../store/use_lab_store.js';
+import { runError, useLabStore } from '../store/use_lab_store.js';
 
 /** The parts of Blockly toolbox items the tests look at. */
 interface ToolboxNode {
@@ -153,8 +154,9 @@ describe('@edulab/web dynamic toolbox builder & modular store/runner', () => {
       message: t('VALIDATION_BANNER_INVALID_PROGRAM'),
     });
 
+    // Fixing the program closes its error toast.
     store.updateWorkspaceState(previousWorkspace);
-    store.dismissToast();
+    expect(useLabStore.getState().statusToast).toBeNull();
   });
 
   it('keeps the simulation scene outside the SIM drawer and rebuilds it only on explicit reset', () => {
@@ -237,5 +239,62 @@ describe('@edulab/web dynamic toolbox builder & modular store/runner', () => {
     // Unchanged values must not replace the state object
     publishSimulationTelemetry();
     expect(useSimTelemetry.getState()).toBe(snapshot);
+  });
+});
+
+describe('leaving the configuration tab', () => {
+  it('keeps the tab open and shows an error toast while the configuration is invalid', () => {
+    const store = useLabStore.getState();
+    store.setRobotPlatform('calliope2017NoBlue');
+    const valid = useLabStore.getState().configuration;
+    store.setActiveTab('configuration');
+    store.updateConfiguration({
+      ...valid,
+      components: {
+        ...valid.components,
+        A: {
+          id: 'A',
+          name: 'A',
+          componentType: 'LED',
+          isBuiltin: false,
+          pins: { P: 'P1' },
+          properties: {},
+        },
+        B: {
+          id: 'B',
+          name: 'B',
+          componentType: 'LED',
+          isBuiltin: false,
+          pins: { P: 'P1' },
+          properties: {},
+        },
+      },
+    });
+
+    store.setActiveTab('program');
+    expect(useLabStore.getState().activeTab).toBe('configuration');
+    expect(useLabStore.getState().statusToast).toMatchObject({
+      kind: 'error',
+      placement: 'center',
+    });
+    expect(useLabStore.getState().statusToast?.message).toContain('P1');
+
+    // Running names the configuration, not the program, as the reason.
+    store.setSimRunning(true);
+    expect(useLabStore.getState().simRunning).toBe(false);
+    expect(useLabStore.getState().statusToast?.message).toBe(
+      runError(useLabStore.getState().configuration, 'en', blocksSimulationRun).message,
+    );
+    expect(useLabStore.getState().statusToast?.placement).toBe('center');
+    expect(useLabStore.getState().statusToast?.message).not.toBe(
+      t('VALIDATION_BANNER_INVALID_PROGRAM'),
+    );
+
+    // Fixing the configuration closes its error toast.
+    store.updateConfiguration(valid);
+    expect(useLabStore.getState().statusToast).toBeNull();
+    store.setActiveTab('program');
+    expect(useLabStore.getState().activeTab).toBe('program');
+    expect(useLabStore.getState().statusToast).toBeNull();
   });
 });

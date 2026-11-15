@@ -34,7 +34,7 @@ edu-lab/
 │           ├── assets/           # Bundled static assets: edu_lab_logo.svg, edu_wordmark.svg, fonts/ (self-hosted Roboto + OFL texts)
 │           ├── blockly/          # nepo_blocks.ts (block defs & dynamic toolbox) & blockly_workspace_pane.tsx
 │           ├── code/             # source_code_drawer.tsx (target code viewer & nativeCodeOverride editor)
-│           ├── components/       # TopNavbar, SubheaderTabBar, ValidationBanner, RightDrawerShell, RobotSelectorModal
+│           ├── components/       # TopNavbar, SubheaderTabBar, ToastRegion, RightDrawerShell, RobotSelectorModal
 │           ├── configuration/    # configuration_tab.tsx (presets, cloud configs, kinematics & component table)
 │           ├── extensions/       # pxt_extension_drawer.tsx (MakeCode loader UI) & neural_network_tab.tsx (xNN)
 │           ├── hardware/         # hardware_runner.ts (WebHardwareConnectionManager & Run on Robot action)
@@ -95,7 +95,7 @@ edu-lab/
    - Converts `BlocklyWorkspaceState` into `NepoProgram` AST while preserving `NepoSourceMeta` (`blockId`, `disabled`, `comment`, `collapsed`, `position`).
 3. **Non-Destructive Configuration Validation (`validateProgramAgainstConfiguration`)**:
    - If a user modifies the robot configuration so that blocks already used in the program are no longer available in the toolbox, **blocks are never deleted from the program**.
-   - Instead, validation returns `ValidationDiagnostic[]` containing the offending `blockId`. The UI displays a warning banner, attaches warning icons directly to the offending blocks via `block.setWarningText(...)`, and blocks hardware execution until resolved.
+   - Instead, validation returns `ValidationDiagnostic[]` containing the offending `blockId`. The UI attaches warnings directly to the offending blocks via `block.setWarningText(...)` and blocks running the program until they are resolved. Errors of the configuration itself (`validateConfiguration`, e.g. duplicate pins) have no block: they are shown in an error toast outside the Configuration tab, and keep the Configuration tab open when the user tries to leave it.
 4. **Target Code & Bytecode Generation**:
    - `generateTargetSourceCode(ast, config, manifest)` dispatches to `generatePythonSource`, `generateCppSource`, `generateJavaSource`, or `generateAsebaSource`.
    - `generateStackMachineBytecode(ast, config)` emits `StackMachineProgram` (`{ ops }`) using `C` opcodes (`packages/protocol/src/opcodes.ts`).
