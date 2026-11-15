@@ -1,10 +1,31 @@
 import { z } from 'zod';
 import { ConfigurationModelSchema, RobotPluginManifestSchema } from './manifest.js';
 
+/** What a validation problem is about, independent of its wording. */
+export const ValidationCodeSchema = z.enum([
+  // Program
+  'UNSUPPORTED_ON_ROBOT',
+  'UNSUPPORTED_IN_SIMULATION',
+  'VARIABLE_OUT_OF_SCOPE',
+  'MISSING_CONFIG_COMPONENT',
+  'MISSING_DIFF_DRIVE',
+  'RETURN_OUTSIDE_FUNCTION',
+  // Configuration
+  'UNKNOWN_COMPONENT',
+  'MISSING_CONNECTION',
+  'MISSING_PIN',
+  'CONNECTOR_WRONG',
+  'REFERENCE_MISSING',
+  'OVERLAPPING_PORTS',
+  'TOO_MANY_COMPONENTS',
+  'CONFLICTING_COMPONENTS',
+]);
+export type ValidationCode = z.infer<typeof ValidationCodeSchema>;
+
 /** A validation problem; with a `blockId`, the workspace shows it on that block. */
 export const ValidationDiagnosticSchema = z.object({
   severity: z.enum(['error', 'warning', 'info']),
-  code: z.string(),
+  code: ValidationCodeSchema,
   messageI18nKey: z.string(),
   messageParams: z.record(z.string(), z.string()).default({}),
   blockId: z.string().optional(),

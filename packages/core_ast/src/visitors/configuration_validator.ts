@@ -4,6 +4,7 @@ import type {
   ConfigurationModel,
   HardwareCatalogue,
   RobotPluginManifest,
+  ValidationCode,
 } from '@edulab/protocol';
 import {
   componentTypeDef,
@@ -18,7 +19,7 @@ import type { KeyedDiagnostic } from './keyed_diagnostic.js';
 const DRIVE_MOTOR_SLOTS: ReadonlySet<string> = new Set(['MOTOR_L', 'MOTOR_R']);
 
 function configError(
-  code: string,
+  code: ValidationCode,
   messageI18nKey: MessageKey,
   componentNames: string[],
   messageParams: Record<string, string>,
