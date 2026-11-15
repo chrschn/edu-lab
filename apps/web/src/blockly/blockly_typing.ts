@@ -1,5 +1,5 @@
 /** Typed access to Blockly APIs whose typings use `any` or don't match the runtime. */
-import type { BlocklyWorkspaceState } from '@edulab/core-ast';
+import type { BlocklyBlockState, BlocklyWorkspaceState } from '@edulab/core-ast';
 import * as Blockly from 'blockly';
 import type { IconName } from '../icons/icons.js';
 
@@ -12,6 +12,14 @@ export function getFieldString(block: Blockly.Block, name: string): string {
 /** Serializes the workspace; Blockly's JSON has the shape of `BlocklyWorkspaceState`. */
 export function saveWorkspaceState(ws: Blockly.Workspace): BlocklyWorkspaceState {
   return Blockly.serialization.workspaces.save(ws) as BlocklyWorkspaceState;
+}
+
+/** Serializes a block without its next blocks, and with its input blocks if asked. */
+export function saveBlockState(block: Blockly.Block, addInputBlocks: boolean): BlocklyBlockState {
+  return Blockly.serialization.blocks.save(block, {
+    addInputBlocks,
+    addNextBlocks: false,
+  }) as BlocklyBlockState;
 }
 
 /** Replaces the workspace contents with the serialized state. */

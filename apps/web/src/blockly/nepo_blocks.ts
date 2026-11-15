@@ -22,6 +22,7 @@ import {
 } from './procedure_blocks.js';
 import { registerVariableBlocks, VARIABLES_CATEGORY } from './variable_blocks.js';
 import { registerToolboxCategories, toolboxCategoryId } from './toolbox_category.js';
+import { registerTypeChecks } from './type_checks.js';
 import { categoryIcon, subcategoryIcon } from './toolbox_icons.js';
 import { getBlockDefinition, getFieldString, toolboxCategory } from './blockly_typing.js';
 
@@ -209,6 +210,7 @@ export function registerNepoBlocks(): void {
   const builtinDefs = new Map(Object.entries(Blockly.Blocks));
   registerVariableBlocks();
   registerProcedureBlocks();
+  registerTypeChecks();
   registerToolboxCategories();
 
   // The toolbox order comes from `categoryOrder` and the manifests' placements, not from here.

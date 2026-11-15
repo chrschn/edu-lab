@@ -38,6 +38,15 @@ describe('@edulab/i18n', () => {
     expect(diag).toContain('ULTRASONIC');
     expect(diag).toContain('"4"');
 
+    // Parameters that are message references are shown translated.
+    const types = {
+      expected: '%{BKY_VARIABLES_TYPE_NUMBER}',
+      actual: '%{BKY_VARIABLES_TYPE_STRING}',
+    };
+    expect(t('VALIDATION_TYPE_MISMATCH', types, 'de')).toBe(
+      'Hier wird der Typ „Zahl“ erwartet, nicht „Zeichenkette“.',
+    );
+
     registerTranslations('fr', { CUSTOM_GREETING: 'Bonjour {{name}}' });
     expect(t('CUSTOM_GREETING', { name: 'Robo' }, 'fr')).toBe('Bonjour Robo');
 

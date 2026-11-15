@@ -96,7 +96,10 @@ describe('function calls', () => {
       kind: 'MethodCallVoidStmt',
       name: 'doSomething',
     });
-    expect(ast.mainStatements[0]).toMatchObject({ args: [expect.anything()] });
+    // One argument per parameter; the empty one is a placeholder.
+    expect(ast.mainStatements[0]).toMatchObject({
+      args: [expect.anything(), { kind: 'NumConst', meta: { blockId: 'synthetic-num' } }],
+    });
   });
 
   it('renames calls with their function and keeps function names unique', async () => {

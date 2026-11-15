@@ -135,6 +135,9 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   VARIABLES_TYPE_ARRAY_STRING: 'Liste Zeichenkette',
   VARIABLES_TYPE_ARRAY_COLOUR: 'Liste Farbe',
   VARIABLES_TYPE_ARRAY_IMAGE: 'Liste Bild',
+  // Classes of types that inputs accept, in type mismatch messages.
+  VARIABLES_TYPE_PRIM: 'Zahl, logischer Wert oder Zeichenkette',
+  VARIABLES_TYPE_ARRAY: 'Liste',
 
   // Configuration Presets
   PRESET_STANDARD: 'Standard-Konfiguration',
@@ -167,7 +170,6 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Dieser Block benötigt die Hardware-Komponente „{{componentType}}“ (Port/Name „{{port}}“), die in der aktuellen Roboter-Konfiguration fehlt.',
   VALIDATION_MISSING_DIFF_DRIVE:
     'Dieser Fahr-Block benötigt zwei konfigurierte Antriebsmotoren (Links und Rechts) in der Roboter-Konfiguration.',
-  VALIDATION_TYPE_MISMATCH: 'Ausdruck vom Typ {{expected}} erwartet, aber {{actual}} erhalten.',
   CONFIGURATION_ERROR_OVERLAPPING_PORTS:
     '{{connector}} wird von mehreren Komponenten belegt: {{components}}.',
   CONFIGURATION_ERROR_UNKNOWN_COMPONENT:
@@ -318,6 +320,9 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Die Variable „{{name}}“ ist ein Parameter der Funktion „{{function}}“ und kann nur dort verwendet werden.',
   VALIDATION_VARIABLE_MISSING: 'Wähle eine Variable aus.',
   VALIDATION_VARIABLE_UNDECLARED: 'Die Variable „{{name}}“ ist nicht deklariert.',
+  VALIDATION_TYPE_MISMATCH: 'Hier wird der Typ „{{expected}}“ erwartet, nicht „{{actual}}“.',
+  VALIDATION_VARIABLE_TYPE_MISMATCH:
+    'Die Variable „{{name}}“ hat den Typ „{{actual}}“, braucht hier aber den Typ „{{expected}}“.',
   VALIDATION_RETURN_OUTSIDE_FUNCTION: 'Dieser Block kann nur in einer Funktion verwendet werden.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'Dieser Block wird auf {{robot}} noch nicht unterstützt.',
   VALIDATION_UNSUPPORTED_IN_SIMULATION:

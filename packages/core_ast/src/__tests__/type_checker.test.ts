@@ -1,0 +1,259 @@
+import { describe, expect, it } from 'vitest';
+import type { BlocklyBlockState } from '../index.js';
+import {
+  blocksRobotRun,
+  parseBlocklyWorkspaceToAst,
+  statementTypeMismatches,
+  validateProgramAgainstConfiguration,
+} from '../index.js';
+
+const num = (id: string, value = 1): BlocklyBlockState => ({
+  type: 'math_number',
+  id,
+  fields: { NUM: value },
+});
+const text = (id: string): BlocklyBlockState => ({ type: 'text', id, fields: { TEXT: 'a' } });
+const get = (id: string, name: string): BlocklyBlockState => ({
+  type: 'variables_get',
+  id,
+  fields: { VAR: name },
+});
+
+const setTo = (name: string, value: BlocklyBlockState): BlocklyBlockState => ({
+  type: 'variables_set',
+  id: `set_${name}_${value.id}`,
+  fields: { VAR: name },
+  inputs: { VALUE: { block: value } },
+});
+
+/** Global variables `n` (Number), `s` (String), `b` (Boolean) and `l` (list of numbers). */
+const GLOBALS: Array<[name: string, type: string]> = [
+  ['n', 'Number'],
+  ['s', 'String'],
+  ['b', 'Boolean'],
+  ['l', 'Array_Number'],
+];
+
+/** A program with the globals, running `statements` in order. */
+function program(statements: BlocklyBlockState[], functions: BlocklyBlockState[] = []) {
+  const chain = (blocks: BlocklyBlockState[]): BlocklyBlockState | undefined => {
+    const [first, ...rest] = blocks;
+    if (!first) return undefined;
+    const next = chain(rest);
+    return next ? { ...first, next: { block: next } } : first;
+  };
+  const declarations = chain(
+    GLOBALS.map(([name, type]) => ({
+      type: 'robGlobalVariables_declare',
+      id: `decl_${name}`,
+      fields: { VAR: name, TYPE: type },
+    })),
+  );
+  const firstStatement = chain(statements);
+  return parseBlocklyWorkspaceToAst({
+    blocks: {
+      languageVersion: 0,
+      blocks: [
+        {
+          type: 'robControls_start',
+          id: 'start',
+          extraState: { declare: true },
+          inputs: declarations ? { ST: { block: declarations } } : {},
+          ...(firstStatement ? { next: { block: firstStatement } } : {}),
+        },
+        ...functions,
+      ],
+    },
+  });
+}
+
+/** The type diagnostics of a program, as `[code, blockId, expected, actual]`. */
+function typeErrors(statements: BlocklyBlockState[], functions: BlocklyBlockState[] = []) {
+  return validateProgramAgainstConfiguration(program(statements, functions), {
+    robot: 'ev3lejosv1',
+    components: {},
+  })
+    .diagnostics.filter((d) => d.code === 'TYPE_MISMATCH' || d.code === 'VARIABLE_TYPE_MISMATCH')
+    .map((d) => [d.code, d.blockId, d.messageParams.expected, d.messageParams.actual]);
+}
+
+const type = (name: string) => `%{BKY_VARIABLES_TYPE_${name}}`;
+
+describe('type checker', () => {
+  it('accepts values of the expected types and empty inputs', () => {
+    expect(
+      typeErrors([
+        { type: 'controls_repeat_ext', id: 'r', inputs: { TIMES: { block: get('g1', 'n') } } },
+        {
+          type: 'variables_set',
+          id: 'set',
+          fields: { VAR: 's' },
+          inputs: { VALUE: { block: text('t') } },
+        },
+        { type: 'robControls_if', id: 'if', inputs: { IF0: { block: get('g2', 'b') } } },
+        { type: 'robActions_motorDiff_on', id: 'drive' },
+        setTo('s', {
+          type: 'robText_join',
+          id: 'join',
+          extraState: { itemCount: 2 },
+          inputs: { ADD0: { block: get('g3', 's') }, ADD1: { block: get('g4', 'n') } },
+        }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('reports variables used where another type is expected', () => {
+    expect(
+      typeErrors([
+        { type: 'controls_repeat_ext', id: 'r', inputs: { TIMES: { block: get('g1', 's') } } },
+        {
+          type: 'variables_set',
+          id: 'set',
+          fields: { VAR: 'n' },
+          inputs: { VALUE: { block: get('g2', 'b') } },
+        },
+        { type: 'robControls_if', id: 'if', inputs: { IF0: { block: get('g3', 'n') } } },
+        setTo('s', {
+          type: 'robText_join',
+          id: 'join',
+          extraState: { itemCount: 1 },
+          inputs: { ADD0: { block: get('g4', 'l') } },
+        }),
+      ]),
+    ).toEqual([
+      ['TYPE_MISMATCH', 'g1', type('NUMBER'), type('STRING')],
+      ['TYPE_MISMATCH', 'g2', type('NUMBER'), type('BOOLEAN')],
+      ['TYPE_MISMATCH', 'g3', type('BOOLEAN'), type('NUMBER')],
+      ['TYPE_MISMATCH', 'g4', type('PRIM'), type('ARRAY_NUMBER')],
+    ]);
+  });
+
+  it('compares values of the same type and follows the element type of lists', () => {
+    const compare = (id: string, a: BlocklyBlockState, b: BlocklyBlockState) => ({
+      type: 'robControls_if',
+      id: `if_${id}`,
+      inputs: {
+        IF0: {
+          block: {
+            type: 'logic_compare',
+            id,
+            fields: { OP: 'EQ' },
+            inputs: { A: { block: a }, B: { block: b } },
+          },
+        },
+      },
+    });
+    const item = {
+      type: 'robLists_getIndex',
+      id: 'item',
+      fields: { MODE: 'GET', WHERE: 'FROM_START' },
+      inputs: { VALUE: { block: get('g3', 'l') }, AT: { block: num('i', 0) } },
+    };
+    expect(
+      typeErrors([
+        compare('same', get('g1', 'n'), num('one')),
+        compare('mixed', get('g2', 's'), num('two')),
+        {
+          type: 'variables_set',
+          id: 'set',
+          fields: { VAR: 's' },
+          inputs: { VALUE: { block: item } },
+        },
+      ]),
+    ).toEqual([
+      ['TYPE_MISMATCH', 'two', type('STRING'), type('NUMBER')],
+      ['TYPE_MISMATCH', 'item', type('STRING'), type('NUMBER')],
+    ]);
+  });
+
+  it('checks calls, returned values and variables named in fields', () => {
+    const def: BlocklyBlockState = {
+      type: 'robProcedures_defreturn',
+      id: 'def',
+      fields: { NAME: 'half', TYPE: 'Number' },
+      extraState: { declare: true },
+      inputs: {
+        ST: {
+          block: {
+            type: 'robLocalVariables_declare',
+            id: 'p',
+            fields: { VAR: 'x', TYPE: 'Number' },
+          },
+        },
+        RETURN: { block: get('ret', 's') },
+      },
+    };
+    const call: BlocklyBlockState = {
+      type: 'robProcedures_callreturn',
+      id: 'call',
+      extraState: { name: 'half', args: [{ name: 'x', type: 'Number' }], output_type: 'Number' },
+      inputs: { ARG0: { block: text('arg') } },
+    };
+    expect(
+      typeErrors(
+        [
+          {
+            type: 'variables_set',
+            id: 'set',
+            fields: { VAR: 'b' },
+            inputs: { VALUE: { block: call } },
+          },
+          { type: 'math_change', id: 'change', fields: { VAR: 's' } },
+          { type: 'robText_append', id: 'append', fields: { VAR: 'n' } },
+        ],
+        [def],
+      ),
+    ).toEqual([
+      ['TYPE_MISMATCH', 'ret', type('NUMBER'), type('STRING')],
+      ['TYPE_MISMATCH', 'call', type('BOOLEAN'), type('NUMBER')],
+      ['TYPE_MISMATCH', 'arg', type('NUMBER'), type('STRING')],
+      ['VARIABLE_TYPE_MISMATCH', 'change', type('NUMBER'), type('STRING')],
+      ['VARIABLE_TYPE_MISMATCH', 'append', type('STRING'), type('NUMBER')],
+    ]);
+  });
+
+  it('types loop variables and checks the list of a for-each loop', () => {
+    expect(
+      typeErrors([
+        {
+          type: 'robControls_forEach',
+          id: 'each',
+          fields: { TYPE: 'STRING', VAR: 'word' },
+          inputs: {
+            LIST: { block: get('list', 'l') },
+            DO: {
+              block: {
+                type: 'variables_set',
+                id: 'set',
+                fields: { VAR: 's' },
+                inputs: { VALUE: { block: get('w', 'word') } },
+              },
+            },
+          },
+        },
+      ]),
+    ).toEqual([['TYPE_MISMATCH', 'list', type('ARRAY_STRING'), type('ARRAY_NUMBER')]]);
+  });
+
+  it('reports a mismatch as an error that blocks running', () => {
+    const { diagnostics } = validateProgramAgainstConfiguration(
+      program([{ type: 'robControls_if', id: 'if', inputs: { IF0: { block: get('g', 'n') } } }]),
+      { robot: 'ev3lejosv1', components: {} },
+    );
+    expect(diagnostics.filter(blocksRobotRun).map((d) => d.code)).toEqual(['TYPE_MISMATCH']);
+  });
+
+  it('checks a single statement in a given scope', () => {
+    const [stmt] = program([
+      { type: 'controls_repeat_ext', id: 'r', inputs: { TIMES: { block: get('g', 'x') } } },
+    ]).mainStatements;
+    const scope = (type: 'NUMBER' | 'STRING') => ({
+      variables: new Map([['x', type]]),
+      methods: new Map(),
+    });
+    expect(statementTypeMismatches(stmt, scope('NUMBER'))).toEqual([]);
+    expect(statementTypeMismatches(stmt, scope('STRING'))).toEqual([
+      { blockId: 'g', expected: 'NUMBER', actual: 'STRING' },
+    ]);
+  });
+});

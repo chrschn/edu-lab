@@ -17,10 +17,10 @@ import { getFieldString } from './blockly_typing.js';
 export const FUNCTIONS_CATEGORY = 'EDU_FUNCTIONS';
 
 const DEF_NO_RETURN = 'robProcedures_defnoreturn';
-const DEF_RETURN = 'robProcedures_defreturn';
+export const DEF_RETURN = 'robProcedures_defreturn';
 const CALL_NO_RETURN = 'robProcedures_callnoreturn';
 const CALL_RETURN = 'robProcedures_callreturn';
-const DEFINITION_TYPES = [DEF_NO_RETURN, DEF_RETURN];
+export const DEFINITION_TYPES = [DEF_NO_RETURN, DEF_RETURN];
 
 /** The signature a call keeps in its `extraState`, in the format of legacy mutations. */
 interface Signature {

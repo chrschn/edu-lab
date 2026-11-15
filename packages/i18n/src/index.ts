@@ -63,7 +63,7 @@ export function registerTranslations(locale: string, entries: Record<string, str
   Object.assign(dictionaries[norm], entries);
 }
 
-/** The translation of `key`, with its `{{param}}` placeholders filled in. */
+/** The translation of `key`, with its `{{param}}` placeholders filled in and translated. */
 export function t(
   key: string,
   params?: Record<string, string | number>,
@@ -79,7 +79,10 @@ export function t(
   }
   return raw.replace(/\{\{(\w+)\}\}/g, (_, paramName: string) => {
     const val = params[paramName];
-    return val !== undefined ? String(val) : `{{${paramName}}}`;
+    if (val === undefined) return `{{${paramName}}}`;
+    // A message reference, e.g. a type name in a diagnostic, is shown translated.
+    const key = typeof val === 'string' ? /^%\{BKY_(\w+)\}$/.exec(val)?.[1] : undefined;
+    return key ? t(key, undefined, locale) : String(val);
   });
 }
 

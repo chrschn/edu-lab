@@ -8,9 +8,9 @@ import { getFieldString } from './blockly_typing.js';
 /** Toolbox `custom` key of the dynamic Variables category. */
 export const VARIABLES_CATEGORY = 'EDU_VARIABLES';
 
-const GLOBAL_DECLARE = 'robGlobalVariables_declare';
+export const GLOBAL_DECLARE = 'robGlobalVariables_declare';
 export const LOCAL_DECLARE = 'robLocalVariables_declare';
-const LOOP_BLOCKS = ['robControls_for', 'robControls_forEach'];
+export const LOOP_BLOCKS = ['robControls_for', 'robControls_forEach'];
 /** Blocks that refer to a variable by name in their `VAR` field. */
 const REFERENCE_BLOCKS = ['variables_get', 'variables_set', 'math_change', 'robText_append'];
 /** References removed with their variable; the others stay and get a validation warning. */
@@ -38,6 +38,13 @@ const CONTAINERS: Record<string, { declaration: string; check: string; defaultNa
 const DATA_TYPE_LABEL_KEYS = (type: string) => `VARIABLES_TYPE_${type.toUpperCase()}`;
 
 let dataTypeSource: () => readonly DataType[] = () => DataTypeSchema.options;
+
+let variableFilter: (block: Blockly.Block, name: string) => boolean = () => true;
+
+/** Sets which variables a reference may choose, e.g. those of the type its input expects. */
+export function setVariableFilter(filter: (block: Blockly.Block, name: string) => boolean): void {
+  variableFilter = filter;
+}
 
 /** Sets the data types offered for variables, parameters, and return values (per robot). */
 export function setBlocklyDataTypeSource(source: () => readonly DataType[]): void {
@@ -94,14 +101,17 @@ export class FieldDataType extends FieldDynamicDropdown {
   }
 }
 
-/** Variable dropdown of references, offering the variables visible at its block. */
+/** Variable dropdown of references, offering the visible variables that fit where it is used. */
 // Its value is the variable's name, or '' while no variable is chosen.
 class FieldVariableName extends FieldDynamicDropdown {
   constructor() {
     super(function (this: Blockly.FieldDropdown) {
       const block = this.getSourceBlock();
       // Flyout blocks keep the variable they were created for.
-      const names = block && !block.isInFlyout ? visibleNames(block) : [];
+      const names =
+        block && !block.isInFlyout
+          ? visibleNames(block).filter((n) => variableFilter(block, n))
+          : [];
       const value = this.getValue();
       // Keep a variable that is not visible here, so loading or moving never alters a program.
       if (value && !names.includes(value)) names.push(value);
@@ -161,13 +171,13 @@ function isInProgramOrFunction(block: Blockly.Block): boolean {
   return root.type === 'robControls_start' || root.type in CONTAINERS;
 }
 
-/** Chooses the first visible variable for a reference without one. */
+/** Chooses the first visible variable that fits for a reference without one. */
 function onReferenceChange(this: Blockly.Block, e: Blockly.Events.Abstract): void {
   // Undo/redo restores the field with its own events.
   if (this.isInFlyout || !e.recordUndo || getFieldString(this, 'VAR') !== '') return;
   // A loose block may still be dropped where the variable is not visible.
   if (!isInProgramOrFunction(this)) return;
-  const [first] = visibleNames(this);
+  const first = visibleNames(this).find((n) => variableFilter(this, n));
   if (first !== undefined) inGroupOf(e, () => this.setFieldValue(first, 'VAR'));
 }
 
@@ -389,7 +399,7 @@ function initDeclaration(block: Blockly.Block, local: boolean): Blockly.Input {
 const DECLARATION_CHECKS = ['declarationGlobal', 'declarationLocal'];
 
 /** Connects variable declarations only to declaration connections. */
-class DeclarationConnectionChecker extends Blockly.ConnectionChecker {
+export class DeclarationConnectionChecker extends Blockly.ConnectionChecker {
   override doTypeChecks(a: Blockly.Connection, b: Blockly.Connection): boolean {
     const isDeclaration = (c: Blockly.Connection) =>
       c.getCheck()?.some((check) => DECLARATION_CHECKS.includes(check)) ?? false;

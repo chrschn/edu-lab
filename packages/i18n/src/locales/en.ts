@@ -133,6 +133,9 @@ export const EN_MESSAGES = {
   VARIABLES_TYPE_ARRAY_STRING: 'List String',
   VARIABLES_TYPE_ARRAY_COLOUR: 'List Colour',
   VARIABLES_TYPE_ARRAY_IMAGE: 'List Image',
+  // Classes of types that inputs accept, in type mismatch messages.
+  VARIABLES_TYPE_PRIM: 'Number, Boolean or String',
+  VARIABLES_TYPE_ARRAY: 'List',
 
   // Configuration Presets
   PRESET_STANDARD: 'Standard Configuration',
@@ -165,7 +168,6 @@ export const EN_MESSAGES = {
     'Block requires hardware component "{{componentType}}" (port/name "{{port}}"), which is not present in the current Robot Configuration.',
   VALIDATION_MISSING_DIFF_DRIVE:
     'Drive block requires two configured drive motors (Left and Right) in the Robot Configuration.',
-  VALIDATION_TYPE_MISMATCH: 'Expected expression of type {{expected}}, but got {{actual}}.',
   CONFIGURATION_ERROR_OVERLAPPING_PORTS:
     '{{connector}} is used by several components: {{components}}.',
   CONFIGURATION_ERROR_UNKNOWN_COMPONENT: '"{{component}}" cannot be configured on this robot.',
@@ -313,6 +315,9 @@ export const EN_MESSAGES = {
     'Variable "{{name}}" is a parameter of function "{{function}}" and can only be used inside it.',
   VALIDATION_VARIABLE_MISSING: 'Choose a variable.',
   VALIDATION_VARIABLE_UNDECLARED: 'Variable "{{name}}" is not declared.',
+  VALIDATION_TYPE_MISMATCH: 'Expected type "{{expected}}" here, not "{{actual}}".',
+  VALIDATION_VARIABLE_TYPE_MISMATCH:
+    'Variable "{{name}}" has type "{{actual}}", but type "{{expected}}" is needed here.',
   VALIDATION_RETURN_OUTSIDE_FUNCTION: 'This block can only be used inside a function.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'This block is not supported on {{robot}} yet.',
   VALIDATION_UNSUPPORTED_IN_SIMULATION: 'This block is not supported in the simulation yet.',

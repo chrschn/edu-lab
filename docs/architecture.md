@@ -51,7 +51,7 @@ edu-lab/
     │       ├── ast/nodes.ts      # Discriminated-union AST (NepoProgram, NepoStmt, NepoExpr, NepoSourceMeta)
     │       ├── parser/blockly_json_to_ast.ts # Blockly v11+ serialized workspace JSON -> NepoProgram AST
     │       ├── migrator/legacy_xml_migrator.ts # Legacy <export>/<block_set> XML -> Blockly v11+ JSON + ConfigurationModel
-    │       └── visitors/         # validator_visitor.ts, configuration_validator.ts, stack_machine_visitor.ts, codegens/{python,cpp,java,aseba}_visitor.ts
+    │       └── visitors/         # validator_visitor.ts, type_checker.ts, configuration_validator.ts, stack_machine_visitor.ts, codegens/{python,cpp,java,aseba}_visitor.ts
     ├── platforms/                # All 31 robot manifests, preset configs, SVG anchor contracts, & validate:svg
     │   ├── assets/               # robot_chassis/ (top views), robot_views/ (front views), backgrounds/
     │   ├── scripts/validate_svg.ts # Build-time verifier matching svg_ids.ts against SVG files
@@ -100,6 +100,7 @@ edu-lab/
 3. **Non-Destructive Configuration Validation (`validateProgramAgainstConfiguration`)**:
    - If a user modifies the robot configuration so that blocks already used in the program are no longer available in the toolbox, **blocks are never deleted from the program**.
    - Instead, validation returns `ValidationDiagnostic[]` containing the offending `blockId`. The UI attaches warnings directly to the offending blocks via `block.setWarningText(...)` and blocks running the program until they are resolved. Errors of the configuration itself (`validateConfiguration`, e.g. a motor on a sensor port or a port taken twice) have no block but name their components in `componentNames`: the Configuration tab marks those rows, an error toast shows them outside the tab, and they keep the tab open when the user tries to leave it.
+   - **Types** (`packages/core_ast/src/visitors/type_checker.ts`): `inferExprType` gives the type of each expression (`ANY` when unknown), and the checker knows the types each input accepts (one type, `PRIM` for Number, Boolean or String, or `ARRAY` for any list), following the legacy type checker. The validator reports a value of another type as a `TYPE_MISMATCH` error, and a change or append block with a variable of the wrong type as `VARIABLE_TYPE_MISMATCH`. In the editor, `apps/web/src/blockly/type_checks.ts` runs the same rules on the block being dragged and its target block, so a block that doesn't fit is refused. This happens only while dragging: loading a program and changing a variable's type never unplug a block, and the validator reports the mismatch instead. The variable dropdowns offer only variables of a fitting type.
 4. **Target Code & Bytecode Generation**:
    - `generateTargetSourceCode(ast, config, manifest)` dispatches to `generatePythonSource`, `generateCppSource`, `generateJavaSource`, or `generateAsebaSource`.
    - `generateStackMachineBytecode(ast, config)` emits `StackMachineProgram` (`{ ops }`) using `C` opcodes (`packages/protocol/src/opcodes.ts`).

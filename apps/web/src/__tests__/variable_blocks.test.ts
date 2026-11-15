@@ -146,7 +146,8 @@ describe('variable declarations', () => {
     expect(append.getFieldValue('VAR')).toBe('');
     addDeclaration(start);
     await flushEvents();
-    expect([change.getFieldValue('VAR'), append.getFieldValue('VAR')]).toEqual(['item', 'item']);
+    // Only the change block takes the new Number variable.
+    expect([change.getFieldValue('VAR'), append.getFieldValue('VAR')]).toEqual(['item', '']);
     expect(field.getOptions()).toEqual([['item', 'item']]);
     expect(loose.getFieldValue('VAR')).toBe('');
 
@@ -154,7 +155,17 @@ describe('variable declarations', () => {
     ws.undo(false);
     await flushEvents();
     expect(start.getInputTargetBlock('ST')).toBeNull();
-    expect([change.getFieldValue('VAR'), append.getFieldValue('VAR')]).toEqual(['', '']);
+    expect(change.getFieldValue('VAR')).toBe('');
+  });
+
+  it('chooses only variables of the type a change or append block needs', async () => {
+    const { start } = createWorkspace();
+    const change = appendToProgram(start, { type: 'math_change' });
+    const append = appendToProgram(start, { type: 'robText_append' });
+    const text = addDeclaration(start);
+    text.setFieldValue('String', 'TYPE');
+    await flushEvents();
+    expect([change.getFieldValue('VAR'), append.getFieldValue('VAR')]).toEqual(['', 'item']);
   });
 
   it('changes and appends to a variable chosen by name, which follows renames', async () => {

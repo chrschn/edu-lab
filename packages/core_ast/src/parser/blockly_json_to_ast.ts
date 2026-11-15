@@ -116,7 +116,8 @@ function getExtraStateString(block: BlocklyBlockState, key: string, fallback: st
   return isScalar(val) ? String(val) : fallback;
 }
 
-function normalizeDataType(raw: string | undefined): NepoDataType {
+/** The AST data type of a Blockly or legacy type name, e.g. `Array_Number`. */
+export function normalizeDataType(raw: string | undefined): NepoDataType {
   switch ((raw ?? 'NUMBER').toUpperCase()) {
     case 'NUMBER':
     case 'NUMERIC':
@@ -187,6 +188,21 @@ const PREDEFINED_5X5_IMAGES: Record<string, number[][]> = {
     [9, 0, 0, 0, 9],
   ],
 };
+
+/** The arguments of a call, one per parameter of its signature, empty ones as placeholders. */
+function parseCallArgs(block: BlocklyBlockState): NepoExpr[] {
+  const signatureArgs = block.extraState?.args;
+  if (Array.isArray(signatureArgs)) {
+    return signatureArgs.map((_, i) => parseExprBlock(getInputBlock(block, `ARG${i}`)));
+  }
+  // Calls without a signature take their connected arguments.
+  const args: NepoExpr[] = [];
+  for (let i = 0; i < 16; i++) {
+    const argBlock = getInputBlock(block, `ARG${i}`);
+    if (argBlock) args.push(parseExprBlock(argBlock));
+  }
+  return args;
+}
 
 function defaultNumConst(value = 0): NepoExpr {
   return {
@@ -476,13 +492,7 @@ export function parseExprBlock(block: BlocklyBlockState | NepoExpr | undefined):
     }
     case 'robProcedures_callreturn': {
       const name = getExtraStateString(block, 'name', getFieldString(block, 'NAME', 'func'));
-      const args: NepoExpr[] = [];
-      for (let i = 0; i < 16; i++) {
-        const argBlock = getInputBlock(block, `ARG${i}`);
-        if (argBlock) {
-          args.push(parseExprBlock(argBlock));
-        }
-      }
+      const args = parseCallArgs(block);
       return {
         kind: 'MethodCallExpr',
         meta,
@@ -1064,13 +1074,7 @@ function parseSingleStatement(block: BlocklyBlockState): NepoStmt | null {
     // Procedure Calls & Returns
     case 'robProcedures_callnoreturn': {
       const name = getExtraStateString(block, 'name', getFieldString(block, 'NAME', 'func'));
-      const args: NepoExpr[] = [];
-      for (let i = 0; i < 16; i++) {
-        const argBlock = getInputBlock(block, `ARG${i}`);
-        if (argBlock) {
-          args.push(parseExprBlock(argBlock));
-        }
-      }
+      const args = parseCallArgs(block);
       return { kind: 'MethodCallVoidStmt', meta, name, args };
     }
     case 'robProcedures_ifreturn': {

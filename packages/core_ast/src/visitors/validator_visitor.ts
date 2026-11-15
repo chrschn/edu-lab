@@ -16,6 +16,31 @@ import type {
 import { supportsNode } from './codegens/index.js';
 import { validateConfiguration } from './configuration_validator.js';
 import type { KeyedDiagnostic } from './keyed_diagnostic.js';
+import { checkProgramTypes } from './type_checker.js';
+import type { ExpectedType, TypeMismatch } from './type_checker.js';
+
+/** A type name as a message reference, which messages show translated. */
+const typeLabel = (type: ExpectedType) => `%{BKY_VARIABLES_TYPE_${type}}`;
+
+/** The error of a block whose type does not fit where it is used. */
+function typeMismatchDiagnostic(mismatch: TypeMismatch): KeyedDiagnostic {
+  const types = { expected: typeLabel(mismatch.expected), actual: typeLabel(mismatch.actual) };
+  return mismatch.variable === undefined
+    ? {
+        severity: 'error',
+        code: 'TYPE_MISMATCH',
+        messageI18nKey: 'VALIDATION_TYPE_MISMATCH',
+        messageParams: types,
+        blockId: mismatch.blockId,
+      }
+    : {
+        severity: 'error',
+        code: 'VARIABLE_TYPE_MISMATCH',
+        messageI18nKey: 'VALIDATION_VARIABLE_TYPE_MISMATCH',
+        messageParams: { ...types, name: mismatch.variable },
+        blockId: mismatch.blockId,
+      };
+}
 
 /** Calls `fn` for every enabled expression and statement node in `value`. */
 function forEachNode(value: unknown, fn: (node: NepoExpr | NepoStmt) => void): void {
@@ -212,6 +237,7 @@ export function validateProgramAgainstConfiguration(
   }
 
   diagnostics.push(...validateConfiguration(config, manifest));
+  diagnostics.push(...checkProgramTypes(program).map(typeMismatchDiagnostic));
 
   // Parameters are only in scope in the body of their function.
   const parameterOwners = new Map<string, string>();
