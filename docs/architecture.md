@@ -41,7 +41,7 @@ edu-lab/
 │           ├── icons/            # icons.ts (inlined SVG paths: Material Symbols + own icons) & icon.tsx (<Icon>)
 │           ├── simulation/       # simulation_engine.ts (scene + stepping, mounted in App), simulation_drawer.tsx & canvas_renderer.ts
 │           ├── store/use_lab_store.ts  # Zustand store (workspace, config, presets, URL params, diagnostics, UI state)
-│           └── styles/           # Global theme: tokens.css (category colors), base.css (reset), primitives.css (shared .edu-* UI)
+│           └── styles/           # Global theme: tokens.css (palette), base.css (reset), primitives.css (shared .edu-* UI)
 │                                 # (component-specific rules live in a co-located <component>.css next to each .tsx)
 └── packages/
     ├── protocol/                 # Zero-dep Zod schemas: RobotPluginManifest, BlockPlacement, PresetConfiguration, C opcodes; connections.ts (hardware catalogue helpers)

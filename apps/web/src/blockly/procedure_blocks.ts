@@ -1,6 +1,6 @@
 /** Function definitions, calls, and returns. */
-import { STANDARD_CATEGORY_COLORS } from '@edulab/protocol';
 import * as Blockly from 'blockly';
+import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import {
   containerExtraState,
   FieldDataType,

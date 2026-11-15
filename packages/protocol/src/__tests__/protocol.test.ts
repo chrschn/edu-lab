@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BlockPlacementSchema, C, CategoryIdSchema, STANDARD_CATEGORY_COLORS } from '../index.js';
+import { BlockPlacementSchema, C, CategoryIdSchema } from '../index.js';
 
 describe('@edulab/protocol', () => {
   it('validates standard and custom extension categories and single-level subcategory placements', () => {
@@ -14,7 +14,6 @@ describe('@edulab/protocol', () => {
       availabilityRule: { kind: 'always' },
     });
     expect(placement.subcategory).toBe('DRIVE');
-    expect(STANDARD_CATEGORY_COLORS.ACTION).toBe('#F29400');
     expect(C.DRIVE_ACTION).toBe('DriveAction');
   });
 });

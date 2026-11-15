@@ -12,8 +12,9 @@ import type {
   RobotPluginManifest,
   StandardCategory,
 } from '@edulab/protocol';
-import { C, STANDARD_CATEGORY_COLORS, StandardCategorySchema, isOfType } from '@edulab/protocol';
+import { C, StandardCategorySchema, isOfType } from '@edulab/protocol';
 import * as Blockly from 'blockly';
+import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import {
   FUNCTIONS_CATEGORY,
   registerProcedureBlocks,

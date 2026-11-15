@@ -24,24 +24,6 @@ export type StandardCategory = z.infer<typeof StandardCategorySchema>;
 export const CategoryIdSchema = z.union([StandardCategorySchema, z.string().min(1)]);
 export type CategoryId = z.infer<typeof CategoryIdSchema>;
 
-/** Colours of the standard categories. */
-export const STANDARD_CATEGORY_COLORS: Record<StandardCategory, string> = {
-  ACTION: '#F29400',
-  SENSORS: '#8FA402',
-  CONTROL: '#EB6A0A',
-  LOGIC: '#33B8CA',
-  MATH: '#005A94',
-  TEXT: '#BACC1E',
-  LISTS: '#39378B',
-  COLOUR: '#EBC300',
-  VARIABLES: '#9085BA',
-  FUNCTIONS: '#179C7D',
-  MESSAGES: '#E4003B',
-  NETWORK: '#DF01D7',
-  PIN: '#8FA402',
-  NN: '#DF01D7',
-};
-
 /** A category defined by a robot or extension. */
 export const CustomCategoryDefSchema = z.object({
   id: z.string().min(1),

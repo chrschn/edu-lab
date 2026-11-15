@@ -1,7 +1,8 @@
 /** Variable declarations (globals and parameters) and the blocks that refer to them. */
 import type { DataType } from '@edulab/protocol';
-import { DataTypeSchema, STANDARD_CATEGORY_COLORS } from '@edulab/protocol';
+import { DataTypeSchema } from '@edulab/protocol';
 import * as Blockly from 'blockly';
+import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import { getFieldString } from './blockly_typing.js';
 
 /** Toolbox `custom` key of the dynamic Variables category. */

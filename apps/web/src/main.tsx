@@ -5,7 +5,10 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/primitives.css';
 import { setPlatformAvailability } from '@edulab/platforms';
+import { applyCategoryColourTokens } from './blockly/category_colours.js';
 import { loadPlatformConfig } from './platform_config.js';
+
+applyCategoryColourTokens();
 
 loadPlatformConfig()
   .then(async (config) => {

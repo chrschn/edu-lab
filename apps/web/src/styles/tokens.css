@@ -1,4 +1,4 @@
-/* Design tokens: the lab's palette and the Blockly category colours. */
+/* Design tokens: the lab's palette. */
 :root {
   /* Brand */
   --edu-teal: #33b8ca;
@@ -63,19 +63,7 @@
   --edu-code-bg: #1e272c;
   --edu-code-text: #eceff1;
 
-  /* Blockly category colours */
-  --edu-action: #f29400;
-  --edu-sensors: #8fa402;
-  --edu-control: #eb6a0a;
-  --edu-logic: #33b8ca;
-  --edu-math: #005a94;
-  --edu-text-cat: #bacc1e;
-  --edu-lists: #39378b;
-  --edu-colour: #ebc300;
-  --edu-variables: #9085ba;
-  --edu-functions: #179c7d;
-  --edu-messages: #e4003b;
-  --edu-nn: #df01d7;
+  /* Blockly category colours: --edu-block-<category>, set at startup from category_colours.ts. */
 }
 
 /* Short screens (small laptops): tighter spacing, so the coding area keeps its height. */
