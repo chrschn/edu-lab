@@ -99,6 +99,36 @@ describe('variable declarations', () => {
     ]);
   });
 
+  it('offers the variables visible at a getter or setter in its dropdown', () => {
+    const { ws, start, func } = createWorkspace();
+    addDeclaration(start);
+    addDeclaration(func);
+    const options = (block: Blockly.Block) => {
+      const field = block.getField('VAR');
+      if (!(field instanceof Blockly.FieldDropdown)) throw new Error('VAR is not a dropdown');
+      return field.getOptions().map((option) => option[1]);
+    };
+
+    const setterIn = (parent: Blockly.Block, input: string) => {
+      const setter = Blockly.serialization.blocks.append({ type: 'variables_set' }, ws);
+      const previous = setter.previousConnection;
+      if (previous) parent.getInput(input)?.connection?.connect(previous);
+      return setter;
+    };
+
+    const loop = appendToProgram(start, { type: 'robControls_for', fields: { VAR: 'i' } });
+    expect(options(setterIn(loop, 'DO'))).toEqual(['item', 'i']);
+    expect(options(setterIn(func, 'STACK'))).toEqual(['item', 'x']);
+
+    // A loose block may be moved anywhere; one referring to an unknown variable keeps it.
+    const loose = Blockly.serialization.blocks.append(
+      { type: 'variables_get', fields: { VAR: 'gone' } },
+      ws,
+    );
+    expect(options(loose)).toEqual(['item', 'x', 'i', 'gone']);
+    expect(loose.getFieldValue('VAR')).toBe('gone');
+  });
+
   it('renames references and keeps names unique', async () => {
     const { ws, start } = createWorkspace();
     const item = addDeclaration(start);

@@ -67,8 +67,19 @@ const MINUS_ICON = svgIcon(
   'M18 10h-12c-1.104 0-2 .896-2 2s.896 2 2 2h12c1.104 0 2-.896 2-2s-.896-2-2-2z',
 );
 
+/** Dropdown whose options are generated on every use and which accepts any non-empty value. */
+class FieldDynamicDropdown extends Blockly.FieldDropdown {
+  override getOptions(): Blockly.MenuOption[] {
+    return super.getOptions(false);
+  }
+
+  protected override doClassValidation_(newValue?: string): string | null {
+    return newValue || null;
+  }
+}
+
 /** Data type dropdown offering the robot's data types. */
-export class FieldDataType extends Blockly.FieldDropdown {
+export class FieldDataType extends FieldDynamicDropdown {
   constructor() {
     super(function (this: Blockly.FieldDropdown) {
       const types: string[] = [...dataTypeSource()];
@@ -78,15 +89,33 @@ export class FieldDataType extends Blockly.FieldDropdown {
       return types.map((t) => [Blockly.Msg[DATA_TYPE_LABEL_KEYS(t)] || t, t]);
     });
   }
+}
 
-  override getOptions(): Blockly.MenuOption[] {
-    return super.getOptions(false);
+/** Name of a variable reference created without one. */
+const DEFAULT_REFERENCE_NAME = 'item';
+
+/** Variable dropdown of getters and setters, offering the variables visible at its block. */
+class FieldVariableName extends FieldDynamicDropdown {
+  constructor() {
+    super(function (this: Blockly.FieldDropdown) {
+      const block = this.getSourceBlock();
+      // Flyout blocks keep the variable they were created for.
+      const names = block && !block.isInFlyout ? visibleNames(block) : [];
+      const value = this.getValue();
+      // Keep a variable that is not visible here, so loading or moving never alters a program.
+      if (value && !names.includes(value)) names.push(value);
+      if (names.length === 0) names.push(DEFAULT_REFERENCE_NAME);
+      return names.map((n) => [n, n]);
+    });
   }
 
-  protected override doClassValidation_(newValue?: string): string | null {
-    return newValue || null;
+  static override fromJson(): FieldVariableName {
+    return new FieldVariableName();
   }
 }
+
+/** JSON field type of {@link FieldVariableName}. */
+const VARIABLE_FIELD_TYPE = 'field_edu_variable';
 
 export function validateName(name: string): string | null {
   const stripped = name.replace(/\s+/g, '');
@@ -101,6 +130,24 @@ function declaredNames(ws: Blockly.Workspace, exclude?: Blockly.Block): string[]
     ...blocks.filter((b) => b.type === LOCAL_DECLARE),
     ...blocks.filter((b) => LOOP_BLOCKS.includes(b.type)),
   ].map((b) => String(b.getFieldValue('VAR')));
+}
+
+/** Names of the variables visible at `block`: globals, its function's parameters, loop variables. */
+function visibleNames(block: Blockly.Block): string[] {
+  const ws = block.workspace;
+  const root = block.getRootBlock();
+  // A block outside the program and all functions may be moved anywhere, so offer every variable.
+  if (root.type !== 'robControls_start' && !(root.type in CONTAINERS)) {
+    return [...new Set(declaredNames(ws))];
+  }
+  const declarations = ws.getAllBlocks(true).filter((b) => b.type === GLOBAL_DECLARE);
+  if (root.type !== 'robControls_start') {
+    for (let p = root.getInputTargetBlock('ST'); p; p = p.getNextBlock()) declarations.push(p);
+  }
+  for (let p = block.getSurroundParent(); p; p = p.getSurroundParent()) {
+    if (LOOP_BLOCKS.includes(p.type)) declarations.push(p);
+  }
+  return [...new Set(declarations.map((b) => String(b.getFieldValue('VAR'))))];
 }
 
 /** `name` with an increasing number suffix, if taken (case-insensitive). */
@@ -379,11 +426,18 @@ export function registerVariableBlocks(): void {
     onchange: onDeclarationChange,
   };
 
+  Blockly.registry.register(
+    Blockly.registry.Type.FIELD,
+    VARIABLE_FIELD_TYPE,
+    FieldVariableName,
+    true,
+  );
+
   // Replace Blockly's built-in variable blocks, which refer to variables by ID. Ours refer to them
   // by name, which is unique across the workspace.
   Blockly.Blocks['variables_get'] = {
     init(this: Blockly.Block) {
-      this.appendDummyInput().appendField(new Blockly.FieldLabelSerializable('item'), 'VAR');
+      this.appendDummyInput().appendField(new FieldVariableName() as Blockly.Field, 'VAR');
       this.setOutput(true);
       this.setColour(STANDARD_CATEGORY_COLORS.VARIABLES);
     },
@@ -394,7 +448,7 @@ export function registerVariableBlocks(): void {
       this.jsonInit({
         message0: '%{BKY_VARIABLES_SET}',
         args0: [
-          { type: 'field_label_serializable', name: 'VAR', text: 'item' },
+          { type: VARIABLE_FIELD_TYPE, name: 'VAR' },
           { type: 'input_value', name: 'VALUE' },
         ],
         previousStatement: null,
