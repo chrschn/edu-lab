@@ -1,5 +1,60 @@
-import type { ConfigComponentInstance, RobotPluginManifest } from '@edulab/protocol';
+import type {
+  ConfigComponentInstance,
+  HardwareCatalogue,
+  RobotPluginManifest,
+} from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
+import { builtinType, connectors, onboardConnectors, singleConnectorType } from '../hardware.js';
+
+/** The Bionics4Education kit has a built-in LED and servo ports 1 to 4. */
+const FESTO_V1_HARDWARE: HardwareCatalogue = {
+  connectors: [
+    ...connectors(['1', '2', '3', '4'], (id) => `Servo ${id}`, 'port', ['servo']),
+    ...onboardConnectors([['LED_BUILTIN', 'Built-in LED', 'CONNECTOR_LED_BUILTIN']], ['led']),
+  ],
+  componentTypes: [
+    singleConnectorType('LED', 'ACTION', ['led'], {
+      default: 'LED_BUILTIN',
+      legacyBlockTypes: ['robConf_led'],
+      legacyKeys: ['INPUT'],
+    }),
+    singleConnectorType('SERVO', 'ACTION', ['servo'], {
+      default: '1',
+      legacyBlockTypes: ['robConf_servo'],
+      legacyKeys: ['PULSE'],
+    }),
+  ],
+};
+
+/** The Bionic Flower has its LEDs, stepper motor and light sensor built in, and two touch pads. */
+const FESTO_FLOWER_HARDWARE: HardwareCatalogue = {
+  connectors: onboardConnectors(
+    [
+      ['PAD1', 'Touch pad 1', 'CONNECTOR_PAD1'],
+      ['PAD2', 'Touch pad 2', 'CONNECTOR_PAD2'],
+    ],
+    ['pad'],
+  ),
+  componentTypes: [
+    singleConnectorType('TOUCH', 'SENSORS', ['pad'], {
+      default: 'PAD1',
+      legacyBlockTypes: ['robConf_touch'],
+      legacyKeys: ['TOUCHED'],
+    }),
+    builtinType('RGBLED', ['robConf_rgbled']),
+    builtinType('MOTOR', ['robConf_stepmotor']),
+    builtinType('LIGHT', ['robConf_light']),
+  ],
+};
+
+/** The Bionics Kit V2 has servo sockets S1 to S4 and a built-in LED strip. */
+const FESTO_V2_HARDWARE: HardwareCatalogue = {
+  connectors: connectors(['S1', 'S2', 'S3', 'S4'], (id) => `Servo ${id}`, 'port', ['servo']),
+  componentTypes: [
+    singleConnectorType('SERVO', 'ACTION', ['servo'], { legacyBlockTypes: ['robConf_servo'] }),
+    builtinType('RGBLED', ['robConf_rgbled']),
+  ],
+};
 
 /** All Festo boards are ESP32-based and flashed the same way; they differ in their components. */
 function buildFestoManifest(
@@ -54,6 +109,7 @@ function buildFestoManifest(
   switch (id) {
     case 'festobionic':
       manifest.configBlocks = ['robConf_led', 'robConf_servo'];
+      manifest.hardware = FESTO_V1_HARDWARE;
       components.L = {
         id: 'led_l',
         name: 'L',
@@ -78,12 +134,13 @@ function buildFestoManifest(
         'robConf_touch',
         'robConf_light',
       ];
+      manifest.hardware = FESTO_FLOWER_HARDWARE;
       components.R = {
         id: 'flower_rgb',
         name: 'R',
         componentType: 'RGBLED',
         isBuiltin: true,
-        connections: { PORT: '16' },
+        connections: {},
         properties: {},
       };
       components.S = {
@@ -108,6 +165,7 @@ function buildFestoManifest(
         'robConf_digitalin',
         'robConf_analogin',
       ];
+      manifest.hardware = FESTO_V2_HARDWARE;
       preset.name = 'Festo Bionics Kit V2';
       preset.nameI18nKey = 'PRESET_FESTO_V2';
       components.R = {
@@ -115,7 +173,7 @@ function buildFestoManifest(
         name: 'R',
         componentType: 'RGBLED',
         isBuiltin: true,
-        connections: { PORT: '13' },
+        connections: {},
         properties: { LED_COUNT: 5 },
       };
       components.S1 = {

@@ -1,6 +1,43 @@
-import type { RobotPluginManifest } from '@edulab/protocol';
+import type { HardwareCatalogue, RobotPluginManifest } from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
+import { builtinType, connectors, singleConnectorType } from '../hardware.js';
+
+/** Ports 1 to 4 take every mBot module, motor ports M1 and M2 only motors. */
+const MBOT_HARDWARE: HardwareCatalogue = {
+  connectors: [
+    ...connectors(
+      ['1', '2', '3', '4'],
+      (id) => `Port ${id}`,
+      'port',
+      ['rj25'],
+      (id) => `PORT_${id}`,
+    ),
+    ...connectors(
+      ['M1', 'M2'],
+      (id) => `Motor ${id}`,
+      'port',
+      ['motor'],
+      (id) => id,
+    ),
+  ],
+  componentTypes: [
+    singleConnectorType('MOTOR', 'ACTION', ['motor'], {
+      legacyBlockTypes: ['robBrick_motor_geared', 'robBrick_motor_big'],
+    }),
+    singleConnectorType('LEDMATRIX', 'ACTION', ['rj25'], {
+      legacyBlockTypes: ['robBrick_led_matrix'],
+    }),
+    singleConnectorType('ULTRASONIC', 'SENSORS', ['rj25'], {
+      legacyBlockTypes: ['robBrick_ultrasonic'],
+    }),
+    singleConnectorType('INFRARED', 'SENSORS', ['rj25'], {
+      legacyBlockTypes: ['robBrick_infrared'],
+    }),
+    singleConnectorType('LIGHT', 'SENSORS', ['rj25'], { legacyBlockTypes: ['robBrick_light'] }),
+    builtinType('KEYS'),
+  ],
+};
 
 export const MBOT_PLATFORMS: RobotPluginManifest[] = [
   {
@@ -37,6 +74,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
       'robBrick_infrared',
       'robBrick_motor_big',
     ],
+    hardware: MBOT_HARDWARE,
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.withImage,
     presetConfigurations: [

@@ -3,10 +3,11 @@ import type {
   ComponentTypeDef,
   ConfigComponentInstance,
   ConfigurationModel,
+  ConnectionSlot,
   HardwareCatalogue,
   RobotId,
 } from '@edulab/protocol';
-import { DEFAULT_ROBOT_ID, isRobotId } from '@edulab/protocol';
+import { connectorFits, DEFAULT_ROBOT_ID, isRobotId } from '@edulab/protocol';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../parser/blockly_json_to_ast.js';
 import type { NeuralNetworkDefinition } from '../ast/nodes.js';
 
@@ -334,6 +335,22 @@ function legacyTypeDef(
   return hardware?.componentTypes.find((def) => def.legacyBlockTypes?.includes(blockType));
 }
 
+/** The connector ID of a legacy value: a fitting connector with that ID or legacy name. */
+function legacyConnectorId(
+  hardware: HardwareCatalogue,
+  slot: ConnectionSlot,
+  value: string,
+): string {
+  const fitting = slot.references
+    ? hardware.connectors
+    : hardware.connectors.filter((connector) => connectorFits(slot, connector));
+  return (
+    fitting.find((connector) => connector.id === value)?.id ??
+    fitting.find((connector) => connector.legacyIds?.includes(value))?.id ??
+    value
+  );
+}
+
 /** Converts a legacy configuration `<block_set>` (`robConf_*` or `robBrick_*` blocks). */
 export function convertConfigBlockSetXml(
   blockSetEl: SimpleXmlElement,
@@ -523,7 +540,8 @@ function extractRobConfComponent(
     } else if (def) {
       // With a catalogue, every field that is no connection of the type is a property.
       const slot = def.slots.find((sl) => sl.key === fName || sl.legacyKeys?.includes(fName));
-      if (slot) connections[slot.key] = f.text.trim();
+      if (slot && hardware)
+        connections[slot.key] = legacyConnectorId(hardware, slot, f.text.trim());
       else properties[fName] = f.text.trim();
     } else if (LEGACY_SINGLE_CONNECTION_FIELDS.has(fName)) {
       connections.PORT = f.text.trim();
@@ -532,6 +550,11 @@ function extractRobConfComponent(
     } else {
       properties[fName] = f.text.trim();
     }
+  }
+
+  // Connections fixed by the hardware take their connector, whatever the legacy XML says.
+  for (const slot of def?.slots ?? []) {
+    if (slot.hidden && slot.default !== undefined) connections[slot.key] = slot.default;
   }
 
   components[name] = {

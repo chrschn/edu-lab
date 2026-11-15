@@ -1,4 +1,5 @@
 import type {
+  ComponentTypeDef,
   ConfigComponentInstance,
   HardwareCatalogue,
   RobotPluginManifest,
@@ -12,26 +13,9 @@ import {
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
 
-/** Ports A to F take every component; the drive names the ports of two configured motors. */
-const SPIKE_HARDWARE: HardwareCatalogue = {
-  connectors: [
-    ...connectors(['A', 'B', 'C', 'D', 'E', 'F'], (id) => `Port ${id}`, 'port', ['lpf2']),
-    {
-      id: 'LEFT',
-      label: 'Left button',
-      labelI18nKey: 'CONNECTOR_KEY_LEFT',
-      kind: 'onboard',
-      provides: ['key'],
-    },
-    {
-      id: 'RIGHT',
-      label: 'Right button',
-      labelI18nKey: 'CONNECTOR_KEY_RIGHT',
-      kind: 'onboard',
-      provides: ['key'],
-    },
-  ],
-  componentTypes: [
+/** Motor, sensor and hub component types of SPIKE-like robots, on ports that take every component. */
+function lpf2ComponentTypes(): ComponentTypeDef[] {
+  return [
     singleConnectorType('MOTOR', 'ACTION', ['lpf2'], { legacyBlockTypes: ['robConf_motor'] }),
     {
       type: 'DIFFERENTIALDRIVE',
@@ -59,12 +43,51 @@ const SPIKE_HARDWARE: HardwareCatalogue = {
     builtinType('BUZZER', ['robConf_buzzer']),
     builtinType('GYRO', ['robConf_gyro']),
     builtinType('RGBLED', ['robConf_rgbled']),
+  ];
+}
+
+/** Ports A to F take every component; the drive names the ports of two configured motors. */
+const SPIKE_HARDWARE: HardwareCatalogue = {
+  connectors: [
+    ...connectors(['A', 'B', 'C', 'D', 'E', 'F'], (id) => `Port ${id}`, 'port', ['lpf2']),
+    {
+      id: 'LEFT',
+      label: 'Left button',
+      labelI18nKey: 'CONNECTOR_KEY_LEFT',
+      kind: 'onboard',
+      provides: ['key'],
+    },
+    {
+      id: 'RIGHT',
+      label: 'Right button',
+      labelI18nKey: 'CONNECTOR_KEY_RIGHT',
+      kind: 'onboard',
+      provides: ['key'],
+    },
+  ],
+  componentTypes: [
+    ...lpf2ComponentTypes(),
     {
       type: 'KEYS',
       builtin: true,
       legacyBlockTypes: ['robConf_key'],
       slots: [{ key: 'PORT', requires: ['key'], hidden: true, legacyKeys: ['PIN1'] }],
     },
+  ],
+};
+
+/** The RoboCupJunior robot has two more ports and an inductive sensor. */
+const RCJ_HARDWARE: HardwareCatalogue = {
+  connectors: connectors(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], (id) => `Port ${id}`, 'port', [
+    'lpf2',
+  ]),
+  componentTypes: [
+    ...lpf2ComponentTypes(),
+    singleConnectorType('INDUCTIVE', 'SENSORS', ['lpf2'], {
+      default: 'G',
+      legacyBlockTypes: ['robConf_inductive'],
+    }),
+    builtinType('KEYS'),
   ],
 };
 
@@ -327,6 +350,7 @@ export const SPIKE_PLATFORMS: RobotPluginManifest[] = [
       'robConf_infrared',
       'robConf_compass',
     ],
+    hardware: RCJ_HARDWARE,
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.rcj),
     dataTypes: DATA_TYPES.standard,
     presetConfigurations: [

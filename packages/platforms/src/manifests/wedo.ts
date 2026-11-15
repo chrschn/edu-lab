@@ -1,10 +1,34 @@
-import type { RobotPluginManifest } from '@edulab/protocol';
+import type { HardwareCatalogue, RobotPluginManifest } from '@edulab/protocol';
 import {
   ALL_STANDARD_BLOCKS,
   COLOUR_PALETTES,
   DATA_TYPES,
   withColourPalette,
 } from '../common_blocks.js';
+import { builtinType, connectors, singleConnectorType } from '../hardware.js';
+
+/** Connectors 1 and 2 of the hub take every external component. */
+const WEDO_HARDWARE: HardwareCatalogue = {
+  connectors: connectors(['1', '2'], (id) => `Connector ${id}`, 'port', ['wedo']),
+  componentTypes: [
+    singleConnectorType('MOTOR', 'ACTION', ['wedo'], {
+      legacyBlockTypes: ['robConf_motor'],
+      legacyKeys: ['CONNECTOR'],
+    }),
+    singleConnectorType('INFRARED', 'SENSORS', ['wedo'], {
+      legacyBlockTypes: ['robConf_infrared'],
+      legacyKeys: ['CONNECTOR'],
+    }),
+    singleConnectorType('GYRO', 'SENSORS', ['wedo'], {
+      legacyBlockTypes: ['robConf_gyro'],
+      legacyKeys: ['CONNECTOR'],
+    }),
+    builtinType('WEDO', ['robBrick_WeDo-Brick', 'robConf_wedo']),
+    builtinType('KEYS', ['robConf_key']),
+    builtinType('RGBLED', ['robConf_rgbled']),
+    builtinType('BUZZER', ['robConf_buzzer']),
+  ],
+};
 
 export const WEDO_PLATFORMS: RobotPluginManifest[] = [
   {
@@ -41,6 +65,7 @@ export const WEDO_PLATFORMS: RobotPluginManifest[] = [
       'robConf_rgbled',
       'robConf_buzzer',
     ],
+    hardware: WEDO_HARDWARE,
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.wedo),
     dataTypes: DATA_TYPES.wedo,
     presetConfigurations: [

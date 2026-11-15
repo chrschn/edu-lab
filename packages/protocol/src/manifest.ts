@@ -332,6 +332,8 @@ export type ComponentTypeDef = z.infer<typeof ComponentTypeDefSchema>;
 export const HardwareCatalogueSchema = z.object({
   connectors: z.array(ConnectorSchema),
   componentTypes: z.array(ComponentTypeDefSchema),
+  /** Component types that can't all be configured at once, e.g. because they share a timer. */
+  conflicts: z.array(z.array(z.string().min(1)).min(2)).optional(),
 });
 export type HardwareCatalogue = z.infer<typeof HardwareCatalogueSchema>;
 

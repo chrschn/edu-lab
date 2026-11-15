@@ -1,5 +1,7 @@
 import type {
   ConfigComponentInstance,
+  Connector,
+  HardwareCatalogue,
   PresetConfiguration,
   RobotId,
   RobotPluginManifest,
@@ -8,9 +10,143 @@ import type {
   RobotViewMatrix,
 } from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
+import {
+  AB_BUTTONS,
+  builtinType,
+  connectors,
+  onboardConnectors,
+  onboardKeysType,
+  singleConnectorType,
+} from '../hardware.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS, STATIONARY_BOARD_SVG_IDS } from '../svg_ids.js';
 
 type CalliopeId = 'calliope2017NoBlue' | 'calliope2017' | 'calliope2016' | 'calliopev3';
+
+/** Pins as `[id, label]`; the analog ones can also be read and written as analog values. */
+const CALLIOPE_PINS: ReadonlyArray<readonly [string, string]> = [
+  ['0', 'P0'],
+  ['1', 'P1'],
+  ['2', 'P2'],
+  ['3', 'P3'],
+  ['4', 'A0'],
+  ['5', 'A1'],
+  ...['04', '05', '06', '07', '08', '09', '10', '11', '12', '16', '17', '18', '19'].map(
+    (n): [string, string] => [`C${n}`, `C${n}`],
+  ),
+];
+const CALLIOPE_ANALOG_PINS = ['1', '2', '5', 'C04', 'C05', 'C06', 'C16', 'C17'];
+
+function calliopeHardware(id: CalliopeId): HardwareCatalogue {
+  const pins = CALLIOPE_PINS.map(
+    ([pin, label]): Connector => ({
+      id: pin,
+      label,
+      kind: 'pin',
+      provides: CALLIOPE_ANALOG_PINS.includes(pin) ? ['digital', 'analog'] : ['digital'],
+    }),
+  );
+  // A1 is the Grove socket; legacy XML named it 1 for some sensors.
+  const a1 = pins.find((pin) => pin.id === '5');
+  if (a1) Object.assign(a1, { provides: [...a1.provides, 'grove'], legacyIds: ['1'] });
+  const v3 = id === 'calliopev3';
+  return {
+    connectors: [
+      ...pins,
+      ...connectors(['A', 'B'], (port) => `Motor ${port}`, 'port', ['motor']),
+      ...onboardConnectors(v3 ? [...AB_BUTTONS, ['LOGO', 'Logo', 'CONNECTOR_LOGO']] : AB_BUTTONS, [
+        'key',
+      ]),
+      // Connectors of the Calli:bot, under the names programs use for them.
+      ...onboardConnectors(
+        [
+          ['MOTOR_L', 'Calli:bot left motor', 'CONNECTOR_CALLIBOT_MOTOR_L'],
+          ['MOTOR_R', 'Calli:bot right motor', 'CONNECTOR_CALLIBOT_MOTOR_R'],
+        ],
+        ['callibot-motor'],
+      ),
+      {
+        id: 'U',
+        label: 'Calli:bot ultrasonic sensor',
+        labelI18nKey: 'CONNECTOR_CALLIBOT_ULTRASONIC',
+        kind: 'onboard',
+        provides: ['callibot-ultrasonic'],
+        legacyIds: ['ULTRASONIC'],
+      },
+      ...(['L', 'R'] as const).map(
+        (side): Connector => ({
+          id: `IR_${side}`,
+          label: `Calli:bot ${side === 'L' ? 'left' : 'right'} line sensor`,
+          labelI18nKey: `CONNECTOR_CALLIBOT_IR_${side}`,
+          kind: 'onboard',
+          provides: ['callibot-infrared'],
+          legacyIds: [`INFRARED_${side}`],
+        }),
+      ),
+    ],
+    componentTypes: [
+      singleConnectorType('MOTOR', 'ACTION', ['motor', 'callibot-motor'], {
+        legacyBlockTypes: ['robConf_motor', 'robConf_motorc'],
+        legacyKeys: ['PIN1'],
+      }),
+      singleConnectorType('SERVO', 'ACTION', ['analog'], {
+        legacyBlockTypes: ['robConf_servo'],
+        legacyKeys: ['PIN1'],
+      }),
+      // Legacy names: DIGITALIN and ANALOGIN write a pin, DIGITALOUT and ANALOGOUT read one.
+      singleConnectorType('DIGITALIN', 'ACTION', ['digital'], {
+        legacyBlockTypes: ['robConf_digitalin'],
+        legacyKeys: ['PIN1'],
+      }),
+      singleConnectorType('ANALOGIN', 'ACTION', ['analog'], {
+        legacyBlockTypes: ['robConf_analogin'],
+        legacyKeys: ['PIN1'],
+      }),
+      {
+        type: 'CALLIBOT',
+        group: 'ACTION',
+        legacyBlockTypes: ['robConf_callibot2', 'robConf_callibot'],
+        maxCount: 1,
+        slots: [],
+      },
+      singleConnectorType('ULTRASONIC', 'SENSORS', ['grove', 'callibot-ultrasonic'], {
+        default: '5',
+        legacyBlockTypes: ['robConf_ultrasonic', 'robConf_ultrasonicc'],
+        legacyKeys: ['PIN1'],
+      }),
+      singleConnectorType('INFRARED', 'SENSORS', ['callibot-infrared'], {
+        legacyBlockTypes: ['robConf_infrared'],
+      }),
+      singleConnectorType('DIGITALOUT', 'SENSORS', ['digital'], {
+        legacyBlockTypes: ['robConf_digitalout'],
+        legacyKeys: ['PIN1'],
+      }),
+      singleConnectorType('ANALOGOUT', 'SENSORS', ['analog'], {
+        legacyBlockTypes: ['robConf_analogout'],
+        legacyKeys: ['PIN1'],
+      }),
+      onboardKeysType(['robConf_key']),
+      ...(v3
+        ? [
+            {
+              type: 'TOUCH',
+              builtin: true,
+              legacyBlockTypes: ['robConf_logotouch'],
+              slots: [{ key: 'PORT', requires: ['key'], hidden: true, default: 'LOGO' }],
+            },
+          ]
+        : []),
+      builtinType('DISPLAY'),
+      builtinType('LIGHT', ['robConf_light']),
+      builtinType('TEMPERATURE', ['robConf_temperature']),
+      builtinType('BUZZER', ['robConf_buzzer']),
+      builtinType('RGBLED', ['robConf_rgbledh', 'robConf_rgbled', 'robConf_rgbLedhp']),
+      builtinType('GYRO', ['robConf_gyro']),
+      builtinType('COMPASS', ['robConf_compass']),
+      builtinType('ACCELEROMETER', ['robConf_accelerometer']),
+      builtinType('SOUND', ['robConf_sound']),
+    ],
+  };
+}
 
 function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance> {
   return {
@@ -283,6 +419,7 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
       'robConf_digitalin',
       'robConf_analogin',
     ],
+    hardware: calliopeHardware(id),
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.withImage,
     presetConfigurations: [],

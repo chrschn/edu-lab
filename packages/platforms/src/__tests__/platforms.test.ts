@@ -319,3 +319,53 @@ describe('platform availability', () => {
     expect(parsed.success).toBe(false);
   });
 });
+
+describe('hardware catalogues', () => {
+  it('describe the hardware of every robot whose configuration can be edited', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      expect(manifest.hardware !== undefined, manifest.id).toBe(
+        manifest.configurationStyle !== 'fixed',
+      );
+    }
+  });
+
+  it('give connectors with the same ID different capabilities', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      const byId = new Map<string, string[]>();
+      for (const connector of manifest.hardware?.connectors ?? []) {
+        const provided = byId.get(connector.id) ?? [];
+        for (const capability of connector.provides) {
+          expect(provided, `${manifest.id}: ${connector.id} ${capability}`).not.toContain(
+            capability,
+          );
+        }
+        byId.set(connector.id, [...provided, ...connector.provides]);
+      }
+    }
+  });
+
+  it('default slots to connectors that fit them', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      const connectors = manifest.hardware?.connectors ?? [];
+      for (const def of manifest.hardware?.componentTypes ?? []) {
+        for (const slot of def.slots) {
+          if (slot.default === undefined || slot.references) continue;
+          const fits = connectors.some(
+            (c) =>
+              c.id === slot.default && (slot.requires ?? []).some((r) => c.provides.includes(r)),
+          );
+          expect(fits, `${manifest.id}: ${def.type}.${slot.key}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('map each legacy block type to one component type', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      const legacy = (manifest.hardware?.componentTypes ?? []).flatMap(
+        (def) => def.legacyBlockTypes ?? [],
+      );
+      expect(new Set(legacy).size, manifest.id).toBe(legacy.length);
+    }
+  });
+});

@@ -9,8 +9,8 @@ import {
   componentTypeDef,
   connectorFits,
   connectorsOfType,
-  findConnector,
   occupiedConnectors,
+  resolveConnector,
 } from '@edulab/protocol';
 
 /** Slots that name the ports of configured motors on robots without a hardware catalogue. */
@@ -66,7 +66,8 @@ function validateComponent(
       continue;
     }
     if (slot.references) {
-      if (!connectorsOfType(config, hardware, slot.references).includes(id)) {
+      const targets = connectorsOfType(config, hardware, slot.references);
+      if (!targets.some((connector) => connector.id === id)) {
         diagnostics.push(
           configError('REFERENCE_MISSING', 'CONFIGURATION_ERROR_REFERENCE_MISSING', [component], {
             ...params,
@@ -79,7 +80,7 @@ function validateComponent(
       referenced.add(id);
       continue;
     }
-    const connector = findConnector(hardware, id);
+    const connector = resolveConnector(hardware, id, slot);
     if (!connector) {
       diagnostics.push(
         configError('MISSING_PIN', 'CONFIGURATION_ERROR_MISSING_PIN', [component], params),
@@ -120,9 +121,10 @@ export function validateConfiguration(
 
   const components = Object.values(config.components);
   const diagnostics = components.flatMap((comp) => validateComponent(comp, config, hardware));
-  for (const [id, names] of occupiedConnectors(config, hardware)) {
+  for (const [connector, names] of occupiedConnectors(config, hardware)) {
     if (names.length > 1) {
-      diagnostics.push(overlapError(findConnector(hardware, id)?.label ?? id, names));
+      const label = typeof connector === 'string' ? connector : connector.label;
+      diagnostics.push(overlapError(label, names));
     }
   }
   for (const def of hardware.componentTypes) {
@@ -131,6 +133,17 @@ export function validateConfiguration(
       diagnostics.push(
         configError('TOO_MANY_COMPONENTS', 'CONFIGURATION_ERROR_TOO_MANY_COMPONENTS', names, {
           count: String(def.maxCount),
+          components: names.join(', '),
+        }),
+      );
+    }
+  }
+  for (const types of hardware.conflicts ?? []) {
+    const groups = types.map((type) => components.filter((c) => c.componentType === type));
+    if (groups.every((group) => group.length > 0)) {
+      const names = groups.flat().map((c) => c.name);
+      diagnostics.push(
+        configError('CONFLICTING_COMPONENTS', 'CONFIGURATION_ERROR_CONFLICTING_COMPONENTS', names, {
           components: names.join(', '),
         }),
       );

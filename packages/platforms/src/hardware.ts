@@ -42,3 +42,33 @@ export function singleConnectorType(
 export function builtinType(type: string, legacyBlockTypes?: string[]): ComponentTypeDef {
   return { type, builtin: true, legacyBlockTypes, slots: [] };
 }
+
+/** Onboard elements such as buttons, as `[id, label, label key]`. */
+export function onboardConnectors(
+  elements: ReadonlyArray<readonly [string, string, string]>,
+  provides: string[],
+): Connector[] {
+  return elements.map(([id, label, labelI18nKey]) => ({
+    id,
+    label,
+    labelI18nKey,
+    kind: 'onboard',
+    provides,
+  }));
+}
+
+/** Buttons A and B of micro:bit-like boards. */
+export const AB_BUTTONS: ReadonlyArray<readonly [string, string, string]> = [
+  ['A', 'Button A', 'CONNECTOR_KEY_A'],
+  ['B', 'Button B', 'CONNECTOR_KEY_B'],
+];
+
+/** Built-in buttons, each on its onboard element. */
+export function onboardKeysType(legacyBlockTypes?: string[]): ComponentTypeDef {
+  return {
+    type: 'KEYS',
+    builtin: true,
+    legacyBlockTypes,
+    slots: [{ key: 'PORT', requires: ['key'], hidden: true, legacyKeys: ['PIN1'] }],
+  };
+}

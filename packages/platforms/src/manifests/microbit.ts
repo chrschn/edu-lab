@@ -1,11 +1,202 @@
-import type { ConfigComponentInstance, RobotPluginManifest } from '@edulab/protocol';
+import type {
+  ComponentTypeDef,
+  ConfigComponentInstance,
+  Connector,
+  HardwareCatalogue,
+  RobotPluginManifest,
+} from '@edulab/protocol';
 import {
   ALL_STANDARD_BLOCKS,
   COLOUR_PALETTES,
   DATA_TYPES,
   withColourPalette,
 } from '../common_blocks.js';
+import {
+  AB_BUTTONS,
+  builtinType,
+  connectors,
+  onboardConnectors,
+  onboardKeysType,
+  singleConnectorType,
+} from '../hardware.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS, STATIONARY_BOARD_SVG_IDS } from '../svg_ids.js';
+
+/** Edge connector pins as `[id, label]`, and the ones with analog capabilities. */
+function pinConnectors(
+  pins: ReadonlyArray<readonly [string, string]>,
+  analog: readonly string[],
+): Connector[] {
+  return pins.map(([id, label]) => ({
+    id,
+    label,
+    kind: 'pin',
+    provides: analog.includes(id) ? ['digital', 'analog'] : ['digital'],
+  }));
+}
+
+/** Components on edge connector pins; legacy DIGITALIN and ANALOGIN write, the others read. */
+function pinComponentTypes(): ComponentTypeDef[] {
+  const pinType = (type: string, group: 'ACTION' | 'SENSORS', requires: string) =>
+    singleConnectorType(type, group, [requires], {
+      legacyBlockTypes: [`robConf_${type.toLowerCase()}`],
+      legacyKeys: ['PIN1'],
+    });
+  return [
+    pinType('DIGITALIN', 'ACTION', 'digital'),
+    pinType('ANALOGIN', 'ACTION', 'analog'),
+    pinType('DIGITALOUT', 'SENSORS', 'digital'),
+    pinType('ANALOGOUT', 'SENSORS', 'analog'),
+  ];
+}
+
+const MICROBIT_PINS: Array<[string, string]> = [
+  ...Array.from({ length: 17 }, (_, n) => n),
+  19,
+  20,
+].map((n) => [String(n), `P${n}`]);
+
+function microbitHardware(v2: boolean): HardwareCatalogue {
+  return {
+    connectors: [
+      ...pinConnectors(MICROBIT_PINS, ['0', '1', '2', '3', '4', '10']),
+      ...onboardConnectors(v2 ? [...AB_BUTTONS, ['LOGO', 'Logo', 'CONNECTOR_LOGO']] : AB_BUTTONS, [
+        'key',
+      ]),
+    ],
+    componentTypes: [
+      ...pinComponentTypes(),
+      onboardKeysType(['robConf_key']),
+      // The V1 has no speaker; its buzzer is connected to pin 0.
+      v2
+        ? builtinType('BUZZER', ['robConf_buzzer'])
+        : {
+            type: 'BUZZER',
+            group: 'ACTION',
+            legacyBlockTypes: ['robConf_buzzer'],
+            maxCount: 1,
+            slots: [{ key: 'PORT', requires: ['digital'], hidden: true, default: '0' }],
+          },
+      ...(v2
+        ? [
+            builtinType('SOUND', ['robConf_sound']),
+            {
+              type: 'TOUCH',
+              builtin: true,
+              legacyBlockTypes: ['robConf_logotouch'],
+              slots: [{ key: 'PORT', requires: ['key'], hidden: true, default: 'LOGO' }],
+            },
+          ]
+        : []),
+      builtinType('DISPLAY'),
+      builtinType('LIGHT', ['robConf_light']),
+      builtinType('TEMPERATURE', ['robConf_temperature']),
+      builtinType('GYRO', ['robConf_gyro']),
+      builtinType('COMPASS', ['robConf_compass']),
+      builtinType('ACCELEROMETER', ['robConf_accelerometer']),
+    ],
+  };
+}
+
+/** The Joy-Car has sockets for its motors, sensors, servos and LEDs, and free micro:bit pins. */
+const JOYCAR_HARDWARE: HardwareCatalogue = {
+  connectors: [
+    ...pinConnectors(
+      [
+        ...['P0', 'P1', 'P8', 'P2', 'P12', 'P13', 'P14', 'P15', 'P16'].map(
+          (pin): [string, string] => [pin, pin],
+        ),
+        ['P19', 'SCL'],
+        ['P20', 'SDA'],
+      ],
+      ['P0', 'P1', 'P2'],
+    ),
+    ...connectors(
+      ['MOT_L', 'MOT_R'],
+      (id) => `Motor ${id === 'MOT_L' ? 'left' : 'right'}`,
+      'port',
+      ['joycar-motor'],
+    ),
+    ...connectors(['SERVO1', 'SERVO2'], (id) => `Servo ${id.slice(-1)}`, 'port', ['servo']),
+    ...onboardConnectors(
+      [['US', 'Ultrasonic socket', 'CONNECTOR_JOYCAR_ULTRASONIC']],
+      ['joycar-ultrasonic'],
+    ),
+    // Sensor positions; legacy XML names the line trackers left and right differently.
+    ...(
+      [
+        ['L', 'Left line sensor', 'CONNECTOR_JOYCAR_IR_L', 'LINE_TRK_L'],
+        ['R', 'Right line sensor', 'CONNECTOR_JOYCAR_IR_R', 'LINE_TRK_R'],
+        ['LINE_TRK_M', 'Middle line sensor', 'CONNECTOR_JOYCAR_IR_M', undefined],
+        ['OBSTCL_L', 'Left obstacle sensor', 'CONNECTOR_JOYCAR_OBSTACLE_L', undefined],
+        ['OBSTCL_R', 'Right obstacle sensor', 'CONNECTOR_JOYCAR_OBSTACLE_R', undefined],
+      ] as const
+    ).map(
+      ([id, label, labelI18nKey, legacyId]): Connector => ({
+        id,
+        label,
+        labelI18nKey,
+        kind: 'onboard',
+        provides: ['joycar-infrared'],
+        legacyIds: legacyId ? [legacyId] : undefined,
+      }),
+    ),
+    ...onboardConnectors(
+      [
+        ['B0', 'Front left LED', 'CONNECTOR_JOYCAR_LED_FL'],
+        ['B2', 'Front right LED', 'CONNECTOR_JOYCAR_LED_FR'],
+        ['B4', 'Rear left LED', 'CONNECTOR_JOYCAR_LED_RL'],
+        ['B6', 'Rear right LED', 'CONNECTOR_JOYCAR_LED_RR'],
+      ],
+      ['joycar-rgbled'],
+    ),
+    ...onboardConnectors(AB_BUTTONS, ['key']),
+  ],
+  componentTypes: [
+    {
+      type: 'DIFFERENTIALDRIVE',
+      group: 'ACTION',
+      builtin: true,
+      legacyBlockTypes: ['robConf_differentialdrive'],
+      maxCount: 1,
+      slots: [
+        { key: 'MOTOR_L', references: 'MOTOR', default: 'MOT_L' },
+        { key: 'MOTOR_R', references: 'MOTOR', default: 'MOT_R' },
+      ],
+    },
+    singleConnectorType('MOTOR', 'ACTION', ['joycar-motor'], {
+      legacyBlockTypes: ['robConf_motor'],
+    }),
+    singleConnectorType('SERVO', 'ACTION', ['servo'], { legacyBlockTypes: ['robConf_servo'] }),
+    singleConnectorType('RGBLED', 'ACTION', ['joycar-rgbled'], {
+      legacyBlockTypes: ['robConf_rgbled'],
+    }),
+    {
+      type: 'ULTRASONIC',
+      builtin: true,
+      legacyBlockTypes: ['robConf_ultrasonic'],
+      slots: [{ key: 'PORT', requires: ['joycar-ultrasonic'], hidden: true, default: 'US' }],
+    },
+    {
+      ...singleConnectorType('INFRARED', 'SENSORS', ['joycar-infrared'], {
+        legacyBlockTypes: ['robConf_infrared', 'robConf_line'],
+        legacyKeys: ['BRICK_PORT'],
+      }),
+      builtin: true,
+    },
+    ...pinComponentTypes(),
+    onboardKeysType(['robConf_key']),
+    builtinType('BUZZER', ['robConf_buzzer']),
+    builtinType('ENCODER', ['robConf_encoder']),
+    builtinType('DISPLAY'),
+    builtinType('LIGHT', ['robConf_light']),
+    builtinType('TEMPERATURE', ['robConf_temperature']),
+    builtinType('COMPASS', ['robConf_compass']),
+    builtinType('ACCELEROMETER', ['robConf_accelerometer']),
+    builtinType('SOUND', ['robConf_sound']),
+    builtinType('LOGOTOUCH', ['robConf_logotouch']),
+    builtinType('I2C_BUS', ['robConf_i2c_bus']),
+  ],
+};
 
 function buildMicrobitManifest(
   id: 'microbit' | 'microbitv2',
@@ -141,6 +332,7 @@ function buildMicrobitManifest(
       'robConf_digitalin',
       'robConf_analogin',
     ],
+    hardware: microbitHardware(id === 'microbitv2'),
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.microbit,
     presetConfigurations: [
@@ -217,6 +409,7 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
       'robConf_buzzer',
       'robConf_servo',
     ],
+    hardware: JOYCAR_HARDWARE,
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.bright),
     dataTypes: DATA_TYPES.withImage,
     presetConfigurations: [
@@ -245,6 +438,22 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
               componentType: 'KEYS',
               isBuiltin: true,
               connections: { PORT: 'B' },
+              properties: {},
+            },
+            ML: {
+              id: 'jc_motor_l',
+              name: 'ML',
+              componentType: 'MOTOR',
+              isBuiltin: true,
+              connections: { PORT: 'MOT_L' },
+              properties: {},
+            },
+            MR: {
+              id: 'jc_motor_r',
+              name: 'MR',
+              componentType: 'MOTOR',
+              isBuiltin: true,
+              connections: { PORT: 'MOT_R' },
               properties: {},
             },
             _D: {

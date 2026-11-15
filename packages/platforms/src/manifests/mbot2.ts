@@ -1,10 +1,78 @@
-import type { RobotPluginManifest } from '@edulab/protocol';
+import type { HardwareCatalogue, RobotPluginManifest } from '@edulab/protocol';
 import {
   ALL_STANDARD_BLOCKS,
   COLOUR_PALETTES,
   DATA_TYPES,
   withColourPalette,
 } from '../common_blocks.js';
+import {
+  AB_BUTTONS,
+  builtinType,
+  connectors,
+  onboardConnectors,
+  onboardKeysType,
+  singleConnectorType,
+} from '../hardware.js';
+
+/** The encoder motors sit on EM1 and EM2; mBuild modules are chained on the mBuild port. */
+const MBOT2_HARDWARE: HardwareCatalogue = {
+  connectors: [
+    ...connectors(['EM1', 'EM2'], (id) => `Motor ${id}`, 'port', ['encoder-motor']),
+    ...onboardConnectors(
+      [
+        ...AB_BUTTONS,
+        ['UP', 'Joystick up', 'CONNECTOR_JOYSTICK_UP'],
+        ['DOWN', 'Joystick down', 'CONNECTOR_JOYSTICK_DOWN'],
+        ['LEFT', 'Joystick left', 'CONNECTOR_JOYSTICK_LEFT'],
+        ['RIGHT', 'Joystick right', 'CONNECTOR_JOYSTICK_RIGHT'],
+        ['CENTER', 'Joystick pressed', 'CONNECTOR_JOYSTICK_CENTER'],
+      ],
+      ['key'],
+    ),
+  ],
+  componentTypes: [
+    {
+      ...singleConnectorType('ENCODER', 'ACTION', ['encoder-motor'], {
+        legacyBlockTypes: ['robConf_encoder'],
+        legacyKeys: ['PORT1'],
+      }),
+      builtin: true,
+    },
+    {
+      type: 'DIFFERENTIALDRIVE',
+      group: 'ACTION',
+      builtin: true,
+      legacyBlockTypes: ['robConf_differentialdrive'],
+      maxCount: 1,
+      slots: [
+        { key: 'MOTOR_L', references: 'ENCODER', default: 'EM1' },
+        { key: 'MOTOR_R', references: 'ENCODER', default: 'EM2' },
+      ],
+    },
+    {
+      type: 'ULTRASONIC',
+      group: 'SENSORS',
+      legacyBlockTypes: ['robBrick_mbuild_ultrasonic2', 'robConf_ultrasonic2'],
+      slots: [],
+    },
+    {
+      type: 'QUADRGB',
+      group: 'SENSORS',
+      legacyBlockTypes: ['robBrick_mbuild_quadrgb', 'robConf_quadrgb'],
+      slots: [],
+    },
+    builtinType('MBUILD', ['robConf_mbuild_port']),
+    builtinType('DISPLAY', ['robConf_lcd']),
+    builtinType('RGBLED', ['robConf_rgbled']),
+    builtinType('BUZZER', ['robConf_buzzer']),
+    builtinType('SOUND', ['robConf_sound']),
+    builtinType('LIGHT', ['robConf_light']),
+    builtinType('GYRO', ['robConf_gyro']),
+    builtinType('ACCELEROMETER', ['robConf_accelerometer']),
+    builtinType('JOYSTICK', ['robConf_joystick']),
+    onboardKeysType(['robConf_key']),
+  ],
+};
 
 export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
   {
@@ -46,6 +114,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
       'robConf_light',
       'robConf_gyro',
     ],
+    hardware: MBOT2_HARDWARE,
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.bright),
     dataTypes: DATA_TYPES.standard,
     presetConfigurations: [
@@ -81,7 +150,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'UP',
               componentType: 'KEYS',
               isBuiltin: true,
-              connections: {},
+              connections: { PORT: 'UP' },
               properties: {},
             },
             DOWN: {
@@ -89,7 +158,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'DOWN',
               componentType: 'KEYS',
               isBuiltin: true,
-              connections: {},
+              connections: { PORT: 'DOWN' },
               properties: {},
             },
             LEFT: {
@@ -97,7 +166,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'LEFT',
               componentType: 'KEYS',
               isBuiltin: true,
-              connections: {},
+              connections: { PORT: 'LEFT' },
               properties: {},
             },
             RIGHT: {
@@ -105,7 +174,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'RIGHT',
               componentType: 'KEYS',
               isBuiltin: true,
-              connections: {},
+              connections: { PORT: 'RIGHT' },
               properties: {},
             },
             CENTER: {
@@ -113,7 +182,23 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'CENTER',
               componentType: 'KEYS',
               isBuiltin: true,
-              connections: {},
+              connections: { PORT: 'CENTER' },
+              properties: {},
+            },
+            L: {
+              id: 'mb2_enc_l',
+              name: 'L',
+              componentType: 'ENCODER',
+              isBuiltin: true,
+              connections: { PORT: 'EM1' },
+              properties: {},
+            },
+            R: {
+              id: 'mb2_enc_r',
+              name: 'R',
+              componentType: 'ENCODER',
+              isBuiltin: true,
+              connections: { PORT: 'EM2' },
               properties: {},
             },
             _D: {
@@ -137,7 +222,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'U',
               componentType: 'ULTRASONIC',
               isBuiltin: false,
-              connections: { PORT: '1' },
+              connections: {},
               properties: {},
             },
           },

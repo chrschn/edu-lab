@@ -15,36 +15,57 @@ export function componentTypeDef(
   return hardware.componentTypes.find((def) => def.type === type);
 }
 
-export function findConnector(hardware: HardwareCatalogue, id: string): Connector | undefined {
-  return hardware.connectors.find((connector) => connector.id === id);
-}
-
 /** Whether a connector provides something the slot requires. */
 export function connectorFits(slot: ConnectionSlot, connector: Connector): boolean {
   return (slot.requires ?? []).some((capability) => connector.provides.includes(capability));
 }
 
-/** The connectors a component takes, as `[slot key, connector ID]`; references take none. */
+/**
+ * The connector an ID names in a slot. Connectors with different capabilities may share an ID,
+ * e.g. button A and motor port A, so the one that fits the slot wins.
+ */
+export function resolveConnector(
+  hardware: HardwareCatalogue,
+  id: string,
+  slot?: ConnectionSlot,
+): Connector | undefined {
+  const candidates = hardware.connectors.filter((connector) => connector.id === id);
+  return (slot && candidates.find((connector) => connectorFits(slot, connector))) ?? candidates[0];
+}
+
+/** A connection of a component that takes a connector; `connector` is unset for unknown IDs. */
+export interface TakenConnection {
+  key: string;
+  id: string;
+  connector?: Connector;
+}
+
+/** The connections of a component that take a connector; references take none. */
 export function takenConnections(
   comp: ConfigComponentInstance,
   hardware: HardwareCatalogue,
-): Array<[string, string]> {
+): TakenConnection[] {
   const slots = componentTypeDef(hardware, comp.componentType)?.slots ?? [];
-  return Object.entries(comp.connections).filter(
-    ([key, id]) => id !== '' && !slots.find((slot) => slot.key === key)?.references,
-  );
+  const taken: TakenConnection[] = [];
+  for (const [key, id] of Object.entries(comp.connections)) {
+    const slot = slots.find((s) => s.key === key);
+    if (id === '' || slot?.references) continue;
+    taken.push({ key, id, connector: resolveConnector(hardware, id, slot) });
+  }
+  return taken;
 }
 
-/** The names of the components that take each connector, except shared connectors. */
+/** The names of the components that take each connector (or unknown ID), except shared ones. */
 export function occupiedConnectors(
   config: ConfigurationModel,
   hardware: HardwareCatalogue,
-): Map<string, string[]> {
-  const occupied = new Map<string, string[]>();
+): Map<Connector | string, string[]> {
+  const occupied = new Map<Connector | string, string[]>();
   for (const comp of Object.values(config.components)) {
-    for (const [, id] of takenConnections(comp, hardware)) {
-      if (findConnector(hardware, id)?.shared) continue;
-      occupied.set(id, [...(occupied.get(id) ?? []), comp.name]);
+    for (const { id, connector } of takenConnections(comp, hardware)) {
+      if (connector?.shared) continue;
+      const key = connector ?? id;
+      occupied.set(key, [...(occupied.get(key) ?? []), comp.name]);
     }
   }
   return occupied;
@@ -55,10 +76,11 @@ export function connectorsOfType(
   config: ConfigurationModel,
   hardware: HardwareCatalogue,
   type: string,
-): string[] {
+): Connector[] {
   return Object.values(config.components)
     .filter((comp) => comp.componentType === type)
-    .flatMap((comp) => takenConnections(comp, hardware).map(([, id]) => id));
+    .flatMap((comp) => takenConnections(comp, hardware))
+    .flatMap(({ connector }) => (connector ? [connector] : []));
 }
 
 /** A connector a slot can use; `takenBy` names another component that uses it. */
@@ -76,9 +98,9 @@ export function connectorOptions(
 ): ConnectorOption[] {
   const { references } = slot;
   if (references) {
-    const ids = connectorsOfType(config, hardware, references);
+    const referenced = connectorsOfType(config, hardware, references);
     return hardware.connectors
-      .filter((connector) => ids.includes(connector.id))
+      .filter((connector) => referenced.includes(connector))
       .map((connector) => ({ connector }));
   }
   const occupied = occupiedConnectors(config, hardware);
@@ -86,7 +108,7 @@ export function connectorOptions(
     .filter((connector) => connectorFits(slot, connector))
     .map((connector) => ({
       connector,
-      takenBy: occupied.get(connector.id)?.find((name) => name !== componentName),
+      takenBy: occupied.get(connector)?.find((name) => name !== componentName),
     }));
 }
 
@@ -108,15 +130,15 @@ export function suggestComponent(
   if (!def) return undefined;
   const connections: Record<string, string> = {};
   // Slots of the new component must not share a connector with each other either.
-  const picked = new Set<string>();
+  const picked = new Set<Connector>();
   for (const slot of def.slots) {
     const free = connectorOptions(hardware, slot, config).filter(
-      (option) => !option.takenBy && !picked.has(option.connector.id),
+      (option) => !option.takenBy && !picked.has(option.connector),
     );
     const pick = free.find((option) => option.connector.id === slot.default) ?? free[0];
     if (!pick) return undefined;
     connections[slot.key] = pick.connector.id;
-    if (!pick.connector.shared) picked.add(pick.connector.id);
+    if (!pick.connector.shared) picked.add(pick.connector);
   }
   const names = new Set(Object.values(config.components).map((comp) => comp.name));
   for (const key of Object.keys(config.components)) names.add(key);

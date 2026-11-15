@@ -10,6 +10,7 @@ import {
   canAddComponent,
   componentTypeDef,
   connectorOptions,
+  isRobotId,
   suggestComponent,
 } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
@@ -199,12 +200,24 @@ describe('connection helpers', () => {
 });
 
 describe('legacy configurations', () => {
-  const fixture = (name: string): string =>
-    fs.readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+  const fixtures = new URL('./fixtures/legacy_configurations/', import.meta.url);
+  const fixture = (robot: string): string =>
+    fs.readFileSync(new URL(`${robot}.xml`, fixtures), 'utf8');
+
+  it('migrates the legacy default configuration of every robot without errors', () => {
+    const robots = fs.readdirSync(fixtures).map((file) => file.replace(/\.xml$/, ''));
+    expect(robots.length).toBeGreaterThan(15);
+    for (const robot of robots) {
+      const manifest = manifestOf(robot);
+      if (!isRobotId(robot)) throw new Error(`No robot ${robot}`);
+      const { configuration } = migrateLegacyXml(fixture(robot), robot);
+      expect(validateConfiguration(configuration, manifest), robot).toEqual([]);
+    }
+  });
 
   it('migrates the legacy SPIKE default with the catalogue', () => {
     const spike = manifestOf('spike');
-    const { configuration } = migrateLegacyXml(fixture('legacy_spike_configuration.xml'), 'spike');
+    const { configuration } = migrateLegacyXml(fixture('spike'), 'spike');
     const { components } = configuration;
     expect(components.MA?.connections).toEqual({ PORT: 'A' });
     expect(components.F?.componentType).toBe('COLOR');
@@ -219,12 +232,44 @@ describe('legacy configurations', () => {
 
   it('migrates the legacy EV3 default with the catalogue', () => {
     const ev3 = manifestOf('ev3dev');
-    const { configuration } = migrateLegacyXml(fixture('legacy_ev3_configuration.xml'), 'ev3dev');
+    const { configuration } = migrateLegacyXml(fixture('ev3dev'), 'ev3dev');
     const { components } = configuration;
     expect(Object.keys(components).sort()).toEqual(['1', '2', '3', '4', 'B', 'C']);
     expect(components['3']?.componentType).toBe('COLOR');
     expect(components.B?.connections).toEqual({ PORT: 'B' });
     expect(components.B?.properties.MOTOR_DRIVE).toBe('RIGHT');
     expect(validateConfiguration(configuration, ev3)).toEqual([]);
+  });
+});
+
+describe('connectors with the same ID', () => {
+  it('resolve to the connector that fits the slot', () => {
+    const calliope = manifestOf('calliope2017');
+    const preset = presetOf(calliope);
+    const motor = component('MA', 'MOTOR', { PORT: 'A' });
+    // Button A and motor port A are different connectors.
+    expect(codes(withComponents(preset, motor), calliope)).toEqual([]);
+    const legacy = migrateLegacyXml(
+      `<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="calliope" xmlversion="3.1">
+  <instance x="0" y="0">
+    <block id="u" type="robConf_ultrasonic"><field name="NAME">U</field><field name="PIN1">1</field></block>
+  </instance>
+</block_set>`,
+      'calliope2017',
+    ).configuration;
+    // Legacy XML stored A1 as 1 for this sensor.
+    expect(legacy.components.U?.connections).toEqual({ PORT: '5' });
+  });
+
+  it('reports the timer conflict of the Uno', () => {
+    const uno = manifestOf('uno');
+    const config = withComponents(
+      { robot: 'uno', components: {} },
+      component('B', 'BUZZER', { PORT: '5' }),
+      component('S', 'SERVO', { PORT: '8' }),
+      component('I', 'INFRARED', { PORT: '11' }),
+    );
+    expect(codes(config, uno)).toEqual(['CONFLICTING_COMPONENTS']);
+    expect(codes(config, manifestOf('mega'))).toEqual([]);
   });
 });

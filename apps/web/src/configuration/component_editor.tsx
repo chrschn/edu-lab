@@ -14,7 +14,7 @@ import {
   canAddComponent,
   componentTypeDef,
   connectorOptions,
-  findConnector,
+  resolveConnector,
   suggestComponent,
 } from '@edulab/protocol';
 import { useMemo, useState } from 'react';
@@ -49,7 +49,10 @@ function connectionText(
   if (entries.length === 0) return t('CONFIGURATION_ONBOARD', undefined, locale);
   return entries
     .map(([key, id]) => {
-      const connector = hardware && findConnector(hardware, id);
+      const slot =
+        hardware &&
+        componentTypeDef(hardware, comp.componentType)?.slots.find((s) => s.key === key);
+      const connector = hardware && resolveConnector(hardware, id, slot);
       const label = connector ? connectorLabel(connector, locale) : id;
       return entries.length === 1
         ? label
