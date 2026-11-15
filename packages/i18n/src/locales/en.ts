@@ -418,6 +418,9 @@ export const EN_MESSAGES = {
   VARIABLES_TITLE: 'variable',
   // Name of new global variables. Must be a valid name: an ASCII letter, then ASCII letters, digits, _ or $.
   VARIABLES_DEFAULT_NAME: 'item',
+  // Default texts of toolbox blocks; the leading space makes joining both read "Hello world".
+  DEFAULT_TEXT_HELLO: 'Hello',
+  DEFAULT_TEXT_WORLD: ' world',
   WAIT: 'wait ms',
   WAIT_UNTIL: 'wait until',
   SENSOR_KEY_ANY: 'any',

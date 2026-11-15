@@ -1,8 +1,12 @@
+import type { MessageKey } from '@edulab/i18n';
 import type { BlockPlacement, DataType } from '@edulab/protocol';
 
 // Shadow blocks for `BlockPlacement.defaultInputs`.
 const num = (value: number) => ({ shadow: { type: 'math_number', fields: { NUM: value } } });
-const text = (value: string) => ({ shadow: { type: 'text', fields: { TEXT: value } } });
+// A Blockly message reference, which the toolbox replaces with the text in the UI language.
+const text = (key: MessageKey) => ({
+  shadow: { type: 'text', fields: { TEXT: `%{BKY_${key}}` } },
+});
 const colour = (hex: string) => ({ shadow: { type: 'robColour_picker', fields: { COLOUR: hex } } });
 
 /** Preset colours of the COLOUR toolbox category per robot family. */
@@ -276,18 +280,21 @@ export const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     tier: 'beginner',
     category: 'MATH',
     availabilityRule: { kind: 'always' },
+    defaultInputs: { A: num(1), B: num(1) },
   },
   {
     blockType: 'math_single',
     tier: 'expert',
     category: 'MATH',
     availabilityRule: { kind: 'always' },
+    defaultInputs: { NUM: num(9) },
   },
   {
     blockType: 'math_trig',
     tier: 'expert',
     category: 'MATH',
     availabilityRule: { kind: 'always' },
+    defaultInputs: { NUM: num(45) },
   },
   {
     blockType: 'math_constant',
@@ -300,12 +307,14 @@ export const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     tier: 'expert',
     category: 'MATH',
     availabilityRule: { kind: 'always' },
+    defaultInputs: { NUMBER_TO_CHECK: num(0) },
   },
   {
     blockType: 'math_change',
     tier: 'expert',
     category: 'MATH',
     availabilityRule: { kind: 'always' },
+    defaultInputs: { DELTA: num(1) },
   },
   {
     blockType: 'math_round',
@@ -324,6 +333,7 @@ export const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     tier: 'expert',
     category: 'MATH',
     availabilityRule: { kind: 'always' },
+    defaultInputs: { DIVIDEND: num(64), DIVISOR: num(10) },
   },
   {
     blockType: 'math_constrain',
@@ -358,12 +368,14 @@ export const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     tier: 'expert',
     category: 'TEXT',
     availabilityRule: { kind: 'always' },
+    defaultInputs: { ADD0: text('DEFAULT_TEXT_HELLO'), ADD1: text('DEFAULT_TEXT_WORLD') },
   },
   {
     blockType: 'robText_append',
     tier: 'expert',
     category: 'TEXT',
     availabilityRule: { kind: 'always' },
+    defaultInputs: { TEXT: text('DEFAULT_TEXT_WORLD') },
   },
 
   // LISTS
@@ -404,12 +416,14 @@ export const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     tier: 'expert',
     category: 'LISTS',
     availabilityRule: { kind: 'always' },
+    defaultInputs: { AT: num(0) },
   },
   {
     blockType: 'robLists_setIndex',
     tier: 'expert',
     category: 'LISTS',
     availabilityRule: { kind: 'always' },
+    defaultInputs: { AT: num(0) },
   },
 
   // COLOUR
@@ -471,6 +485,7 @@ export const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     tier: 'beginner',
     category: 'NN',
     availabilityRule: { kind: 'requiresExtension', extensionId: 'nn' },
+    defaultInputs: { VALUE: num(0) },
   },
   {
     blockType: 'robSensors_get_outputneuron_val',
@@ -483,12 +498,14 @@ export const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     tier: 'expert',
     category: 'NN',
     availabilityRule: { kind: 'requiresExtension', extensionId: 'nn' },
+    defaultInputs: { VALUE: num(0) },
   },
   {
     blockType: 'robActions_set_bias',
     tier: 'expert',
     category: 'NN',
     availabilityRule: { kind: 'requiresExtension', extensionId: 'nn' },
+    defaultInputs: { VALUE: num(0) },
   },
   {
     blockType: 'robSensors_get_weight',
@@ -644,7 +661,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       componentTypes: ['DISPLAY', 'LEDMATRIX', 'LCD'],
       minCount: 1,
     },
-    defaultInputs: { OUT: text('Hallo') },
+    defaultInputs: { OUT: text('DEFAULT_TEXT_HELLO') },
   },
   {
     blockType: 'robActions_display_picture_new',
@@ -752,7 +769,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     category: 'ACTION',
     subcategory: 'DISPLAY',
     availabilityRule: { kind: 'always' },
-    defaultInputs: { OUT: text('Hallo') },
+    defaultInputs: { OUT: text('DEFAULT_TEXT_HELLO') },
   },
 
   // SENSORS (Configuration-driven!)

@@ -425,6 +425,9 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   VARIABLES_TITLE: 'Variable',
   // Name of new global variables. Must be a valid name: an ASCII letter, then ASCII letters, digits, _ or $.
   VARIABLES_DEFAULT_NAME: 'Element',
+  // Default texts of toolbox blocks; the leading space makes joining both read "Hallo Welt".
+  DEFAULT_TEXT_HELLO: 'Hallo',
+  DEFAULT_TEXT_WORLD: ' Welt',
   WAIT: 'Warte ms',
   WAIT_UNTIL: 'Warte bis',
   SENSOR_KEY_ANY: 'beliebig',

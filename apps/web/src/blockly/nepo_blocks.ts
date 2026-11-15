@@ -1128,14 +1128,34 @@ export function registerMakeCodeExtensionBlocksInBlockly(ext: LoadedPxtExtension
   }
 }
 
-/** Toolbox entry for a placement, including its defaults. */
-function toolboxBlock(p: BlockPlacement): Blockly.utils.toolbox.BlockInfo {
+/** `value` with every string that is a whole message reference (`%{BKY_KEY}`) translated. */
+function translateMessageReferences(value: unknown, locale: string): unknown {
+  if (typeof value === 'string') {
+    const key = /^%\{BKY_(\w+)\}$/.exec(value)?.[1];
+    return key ? t(key, undefined, locale) : value;
+  }
+  if (Array.isArray(value)) return value.map((v) => translateMessageReferences(v, locale));
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, translateMessageReferences(v, locale)]),
+    );
+  }
+  return value;
+}
+
+/** Toolbox entry for a placement, including its defaults in the UI language. */
+function toolboxBlock(p: BlockPlacement, locale: string): Blockly.utils.toolbox.BlockInfo {
   return {
     kind: 'block',
     type: p.blockType,
-    ...(p.defaultFields && { fields: p.defaultFields }),
+    ...(p.defaultFields && {
+      fields: translateMessageReferences(p.defaultFields, locale) as Record<string, unknown>,
+    }),
     ...(p.defaultInputs && {
-      inputs: p.defaultInputs as Blockly.utils.toolbox.BlockInfo['inputs'],
+      inputs: translateMessageReferences(
+        p.defaultInputs,
+        locale,
+      ) as Blockly.utils.toolbox.BlockInfo['inputs'],
     }),
   };
 }
@@ -1206,7 +1226,7 @@ export function buildDynamicBlocklyToolbox(
       );
     } else if (catId === 'FUNCTIONS') {
       // Generated when opened as well, with a call per defined function below these blocks.
-      setFunctionToolboxBlocks(inCat.map(toolboxBlock));
+      setFunctionToolboxBlocks(inCat.map((b) => toolboxBlock(b, locale)));
       contents.push(
         toolboxCategory({ name, colour, eduIcon, toolboxitemid, custom: FUNCTIONS_CATEGORY }),
       );
@@ -1233,12 +1253,12 @@ export function buildDynamicBlocklyToolbox(
             colour,
             eduIcon: subcategoryIcon(subName, catId),
             toolboxitemid: toolboxCategoryId(catId, subName),
-            contents: subBlocks.map(toolboxBlock),
+            contents: subBlocks.map((b) => toolboxBlock(b, locale)),
           }),
         );
       }
       for (const b of topLevel) {
-        subContents.push(toolboxBlock(b));
+        subContents.push(toolboxBlock(b, locale));
       }
 
       contents.push(
@@ -1251,7 +1271,7 @@ export function buildDynamicBlocklyToolbox(
           colour,
           eduIcon,
           toolboxitemid,
-          contents: inCat.map(toolboxBlock),
+          contents: inCat.map((b) => toolboxBlock(b, locale)),
         }),
       );
     }

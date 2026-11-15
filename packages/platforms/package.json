@@ -15,6 +15,7 @@
     "generate:svg": "tsx scripts/generate_chassis_geometry.ts"
   },
   "dependencies": {
+    "@edulab/i18n": "workspace:*",
     "@edulab/protocol": "workspace:*",
     "zod": "^3.24.1"
   },
