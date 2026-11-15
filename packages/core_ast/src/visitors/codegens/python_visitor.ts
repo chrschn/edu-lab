@@ -666,7 +666,7 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
               add(`motor${motorPort}.set_degrees_counted(0)`);
               break;
             case 'mbot2':
-              add(`mbot2.EM_reset_angle("${componentProperty(port, 'PORT1') ?? port}")`);
+              add(`mbot2.EM_reset_angle("${componentProperty(port, 'PORT') ?? port}")`);
               break;
             case 'ev3dev':
               add(`hal.resetMotorTacho('${port}')`);
