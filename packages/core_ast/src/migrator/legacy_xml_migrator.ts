@@ -1,4 +1,11 @@
-import type { ConfigurationModel, ConfigComponentInstance, RobotId } from '@edulab/protocol';
+import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
+import type {
+  ComponentTypeDef,
+  ConfigComponentInstance,
+  ConfigurationModel,
+  HardwareCatalogue,
+  RobotId,
+} from '@edulab/protocol';
 import { DEFAULT_ROBOT_ID, isRobotId } from '@edulab/protocol';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../parser/blockly_json_to_ast.js';
 import type { NeuralNetworkDefinition } from '../ast/nodes.js';
@@ -314,12 +321,26 @@ function toRobotId(robot: string | undefined, fallback: RobotId): RobotId {
   return isRobotId(robot) ? robot : fallback;
 }
 
+/** The hardware catalogue of a robot, also of robots the deployment hides. */
+function hardwareOf(robot: RobotId): HardwareCatalogue | undefined {
+  return ALL_ROBOT_PLATFORMS.find((manifest) => manifest.id === robot)?.hardware;
+}
+
+/** The component type of a legacy configuration block. */
+function legacyTypeDef(
+  hardware: HardwareCatalogue | undefined,
+  blockType: string,
+): ComponentTypeDef | undefined {
+  return hardware?.componentTypes.find((def) => def.legacyBlockTypes?.includes(blockType));
+}
+
 /** Converts a legacy configuration `<block_set>` (`robConf_*` or `robBrick_*` blocks). */
 export function convertConfigBlockSetXml(
   blockSetEl: SimpleXmlElement,
   fallbackRobot: RobotId = DEFAULT_ROBOT_ID,
 ): ConfigurationModel {
   const robot = toRobotId(blockSetEl.attrs.robottype, fallbackRobot);
+  const hardware = hardwareOf(robot);
   const components: Record<string, ConfigComponentInstance> = {};
   let wheelDiameterCm: number | undefined;
   let trackWidthCm: number | undefined;
@@ -348,24 +369,25 @@ export function convertConfigBlockSetXml(
         }
         for (const valEl of findChildren(blockEl, 'value')) {
           const portRaw = valEl.attrs.name || '';
-          // Strip leading 'S' or 'M' port prefix used in EV3 (`S1` -> `1`, `MB` -> `B`)
+          const connector = hardware?.connectors.find((c) => c.legacyIds?.includes(portRaw));
+          // Without a catalogue, strip the EV3 prefixes (`S1` -> `1`, `MB` -> `B`).
           const normalizedPort =
-            portRaw.startsWith('S') && /^S\d+$/.test(portRaw)
-              ? portRaw.slice(1)
-              : portRaw.startsWith('M') && /^M[A-D]$/.test(portRaw)
-                ? portRaw.slice(1)
-                : portRaw;
+            connector?.id ??
+            (/^S\d+$/.test(portRaw) || /^M[A-D]$/.test(portRaw) ? portRaw.slice(1) : portRaw);
 
           const subBlock = findChild(valEl, 'block');
           if (!subBlock) continue;
 
+          const def = legacyTypeDef(hardware, subBlock.attrs.type || '');
           const subType = (subBlock.attrs.type || '').replace(/^robBrick_/, '').toUpperCase();
           const normalizedType =
-            subType === 'COLOUR'
+            def?.type ??
+            (subType === 'COLOUR'
               ? 'COLOR'
               : subType === 'MOTOR_BIG' || subType === 'MOTOR_MIDDLE'
                 ? 'MOTOR'
-                : subType;
+                : subType);
+          const slotKey = def?.slots.find((slot) => !slot.references)?.key ?? 'PORT';
 
           const props: Record<string, string | number | boolean> = {};
           for (const f of findChildren(subBlock, 'field')) {
@@ -379,7 +401,7 @@ export function convertConfigBlockSetXml(
             name: normalizedPort,
             componentType: normalizedType,
             isBuiltin: false,
-            connections: { PORT: normalizedPort },
+            connections: { [slotKey]: normalizedPort },
             properties: props,
           };
         }
@@ -387,10 +409,20 @@ export function convertConfigBlockSetXml(
       }
 
       // Case 2: `robConf_*` block (including composite `robConf_callibot2`)
-      extractRobConfComponent(blockEl, bId, bType, isBuiltin, { x, y }, components, (wd, tw) => {
-        if (wd !== undefined) wheelDiameterCm = wd;
-        if (tw !== undefined) trackWidthCm = tw;
-      });
+      const position = { x, y };
+      extractRobConfComponent(
+        blockEl,
+        bId,
+        bType,
+        isBuiltin,
+        position,
+        components,
+        hardware,
+        (wd, tw) => {
+          if (wd !== undefined) wheelDiameterCm = wd;
+          if (tw !== undefined) trackWidthCm = tw;
+        },
+      );
     }
   }
 
@@ -402,7 +434,7 @@ export function convertConfigBlockSetXml(
   };
 }
 
-/** Legacy fields of components with one connector, which EDU Lab stores as `PORT`. */
+/** Legacy fields of components with one connector, stored as `PORT` on robots without a catalogue. */
 const LEGACY_SINGLE_CONNECTION_FIELDS: ReadonlySet<string> = new Set([
   'PORT',
   'PIN1',
@@ -418,7 +450,7 @@ const LEGACY_SINGLE_CONNECTION_FIELDS: ReadonlySet<string> = new Set([
   'TOUCHED',
 ]);
 
-/** Legacy fields of components with several connectors, stored under the same key. */
+/** Legacy fields of components with several connectors on robots without a catalogue. */
 const LEGACY_CONNECTION_FIELDS: ReadonlySet<string> = new Set([
   'TRIG',
   'ECHO',
@@ -456,17 +488,20 @@ function extractRobConfComponent(
   isBuiltin: boolean,
   position: { x: number; y: number },
   components: Record<string, ConfigComponentInstance>,
+  hardware: HardwareCatalogue | undefined,
   onDriveGeometry: (wheelDiam?: number, trackW?: number) => void,
 ): void {
+  const def = legacyTypeDef(hardware, bType);
   const rawType = bType.replace(/^(robConf_|mbedConf_)/, '').toUpperCase();
   const componentType =
-    rawType === 'COLOUR'
+    def?.type ??
+    (rawType === 'COLOUR'
       ? 'COLOR'
       : rawType === 'RGBLEDH'
         ? 'RGBLED'
         : rawType === 'KEY'
           ? 'KEYS'
-          : rawType;
+          : rawType);
 
   let name = bId;
   const connections: Record<string, string> = {};
@@ -485,6 +520,11 @@ function extractRobConfComponent(
       const tw = Number(f.text);
       if (Number.isFinite(tw)) onDriveGeometry(undefined, tw);
       properties[fName] = tw;
+    } else if (def) {
+      // With a catalogue, every field that is no connection of the type is a property.
+      const slot = def.slots.find((sl) => sl.key === fName || sl.legacyKeys?.includes(fName));
+      if (slot) connections[slot.key] = f.text.trim();
+      else properties[fName] = f.text.trim();
     } else if (LEGACY_SINGLE_CONNECTION_FIELDS.has(fName)) {
       connections.PORT = f.text.trim();
     } else if (LEGACY_CONNECTION_FIELDS.has(fName)) {
@@ -516,6 +556,7 @@ function extractRobConfComponent(
           false,
           position,
           components,
+          hardware,
           onDriveGeometry,
         );
         // Check if there is a chained `<block>` sibling in the statement

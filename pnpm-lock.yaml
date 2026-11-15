@@ -157,16 +157,15 @@ importers:
       '@edulab/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@edulab/platforms':
+        specifier: workspace:*
+        version: link:../platforms
       '@edulab/protocol':
         specifier: workspace:*
         version: link:../protocol
       zod:
         specifier: ^3.24.1
         version: 3.25.67
-    devDependencies:
-      '@edulab/platforms':
-        specifier: workspace:*
-        version: link:../platforms
 
   packages/extensions_pxt:
     dependencies:

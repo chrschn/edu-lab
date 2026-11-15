@@ -1,3 +1,4 @@
+import * as fs from 'node:fs';
 import { t } from '@edulab/i18n';
 import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
 import type {
@@ -12,7 +13,7 @@ import {
   suggestComponent,
 } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
-import { validateConfiguration } from '../index.js';
+import { migrateLegacyXml, validateConfiguration } from '../index.js';
 
 function manifestOf(id: string): RobotPluginManifest {
   const manifest = ALL_ROBOT_PLATFORMS.find((m) => m.id === id);
@@ -194,5 +195,36 @@ describe('connection helpers', () => {
         }
       }
     }
+  });
+});
+
+describe('legacy configurations', () => {
+  const fixture = (name: string): string =>
+    fs.readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+
+  it('migrates the legacy SPIKE default with the catalogue', () => {
+    const spike = manifestOf('spike');
+    const { configuration } = migrateLegacyXml(fixture('legacy_spike_configuration.xml'), 'spike');
+    const { components } = configuration;
+    expect(components.MA?.connections).toEqual({ PORT: 'A' });
+    expect(components.F?.componentType).toBe('COLOR');
+    expect(components.L?.connections).toEqual({ PORT: 'LEFT' });
+    expect(components._D?.connections).toEqual({ MOTOR_L: 'A', MOTOR_R: 'B' });
+    expect(components._D?.properties).toEqual({
+      BRICK_WHEEL_DIAMETER: '5.6',
+      BRICK_TRACK_WIDTH: '11.5',
+    });
+    expect(validateConfiguration(configuration, spike)).toEqual([]);
+  });
+
+  it('migrates the legacy EV3 default with the catalogue', () => {
+    const ev3 = manifestOf('ev3dev');
+    const { configuration } = migrateLegacyXml(fixture('legacy_ev3_configuration.xml'), 'ev3dev');
+    const { components } = configuration;
+    expect(Object.keys(components).sort()).toEqual(['1', '2', '3', '4', 'B', 'C']);
+    expect(components['3']?.componentType).toBe('COLOR');
+    expect(components.B?.connections).toEqual({ PORT: 'B' });
+    expect(components.B?.properties.MOTOR_DRIVE).toBe('RIGHT');
+    expect(validateConfiguration(configuration, ev3)).toEqual([]);
   });
 });

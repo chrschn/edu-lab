@@ -6,8 +6,15 @@ export function connectors(
   label: (id: string) => string,
   kind: Connector['kind'],
   provides: string[],
+  legacyId?: (id: string) => string,
 ): Connector[] {
-  return ids.map((id) => ({ id, label: label(id), kind, provides }));
+  return ids.map((id) => ({
+    id,
+    label: label(id),
+    kind,
+    provides,
+    legacyIds: legacyId && [legacyId(id)],
+  }));
 }
 
 interface SingleConnectorOptions {

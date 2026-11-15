@@ -15,8 +15,20 @@ import { EV3_SVG_IDS } from '../svg_ids.js';
 /** Sensor ports 1 to 4 take only sensors, motor ports A to D only motors. */
 const EV3_HARDWARE: HardwareCatalogue = {
   connectors: [
-    ...connectors(['1', '2', '3', '4'], (id) => `Sensor ${id}`, 'port', ['sensor']),
-    ...connectors(['A', 'B', 'C', 'D'], (id) => `Motor ${id}`, 'port', ['motor']),
+    ...connectors(
+      ['1', '2', '3', '4'],
+      (id) => `Sensor ${id}`,
+      'port',
+      ['sensor'],
+      (id) => `S${id}`,
+    ),
+    ...connectors(
+      ['A', 'B', 'C', 'D'],
+      (id) => `Motor ${id}`,
+      'port',
+      ['motor'],
+      (id) => `M${id}`,
+    ),
   ],
   componentTypes: [
     singleConnectorType('TOUCH', 'SENSORS', ['sensor'], { legacyBlockTypes: ['robBrick_touch'] }),

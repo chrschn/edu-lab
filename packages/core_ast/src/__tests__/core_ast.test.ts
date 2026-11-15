@@ -264,7 +264,8 @@ describe('@edulab/core-ast', () => {
 </block_set>`).configuration;
     expect(calliope.components.A?.connections).toEqual({ PORT: 'A' });
 
-    const ev3 = migrateLegacyXml(`
+    const ev3 = migrateLegacyXml(
+      `
 <block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="ev3" xmlversion="3.1">
   <instance x="0" y="0">
     <block id="brick" type="robBrick_EV3-Brick">
@@ -272,7 +273,10 @@ describe('@edulab/core-ast', () => {
       <value name="MB"><block id="m" type="robBrick_motor_big"/></value>
     </block>
   </instance>
-</block_set>`).configuration;
+</block_set>`,
+      'ev3dev',
+    ).configuration;
+    expect(ev3.components['1']?.componentType).toBe('TOUCH');
     expect(ev3.components['1']?.connections).toEqual({ PORT: '1' });
     expect(ev3.components.B?.connections).toEqual({ PORT: 'B' });
   });

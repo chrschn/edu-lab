@@ -293,6 +293,8 @@ export const ConnectorSchema = z.object({
   provides: z.array(z.string().min(1)).min(1),
   /** Several components may use it, e.g. a bus. */
   shared: z.boolean().optional(),
+  /** Names of the connector in legacy configuration XML, e.g. the brick input `S1`. */
+  legacyIds: z.array(z.string().min(1)).optional(),
 });
 export type Connector = z.infer<typeof ConnectorSchema>;
 
