@@ -1,4 +1,4 @@
-import type { HardwareCatalogue, RobotPluginManifest } from '@edulab/protocol';
+import type { ConnectionKey, HardwareCatalogue, RobotPluginManifest } from '@edulab/protocol';
 import {
   ALL_STANDARD_BLOCKS,
   COLOUR_PALETTES,
@@ -10,6 +10,7 @@ import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
 
 const TXT4_INPUTS = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7', 'I8'];
 const TXT4_MOTORS = ['M1', 'M2', 'M3', 'M4'];
+const OMNIDRIVE_KEYS: ConnectionKey[] = ['MOTOR_FL', 'MOTOR_FR', 'MOTOR_RL', 'MOTOR_RR'];
 
 /** Inputs I1 to I8 take sensors, outputs O1 to O8 lamps, M1 to M4 motors, C1 to C4 encoders. */
 const TXT4_HARDWARE: HardwareCatalogue = {
@@ -45,8 +46,8 @@ const TXT4_HARDWARE: HardwareCatalogue = {
       group: 'ACTION',
       legacyBlockTypes: ['robConf_omnidrive'],
       maxCount: 1,
-      slots: ['FL', 'FR', 'RL', 'RR'].map((wheel, i) => ({
-        key: `MOTOR_${wheel}`,
+      slots: OMNIDRIVE_KEYS.map((key, i) => ({
+        key,
         references: 'MOTOR',
         default: TXT4_MOTORS[i],
       })),

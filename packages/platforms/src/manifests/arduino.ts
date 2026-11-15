@@ -1,5 +1,8 @@
 import type {
+  Capability,
+  ComponentType,
   ComponentTypeDef,
+  ConnectionKey,
   Connector,
   HardwareCatalogue,
   RobotPluginManifest,
@@ -57,10 +60,10 @@ function arduinoConnectors(board: ArduinoBoard): Connector[] {
 
 /** A component on named pins, as `[slot key, legacy field, default pin]`; `''` for none. */
 function pinType(
-  type: string,
+  type: ComponentType,
   group: StandardCategory,
-  requires: string[],
-  slots: Array<[string, string | undefined, string]>,
+  requires: Capability[],
+  slots: Array<[ConnectionKey, string | undefined, string]>,
   legacyBlockTypes: string[],
 ): ComponentTypeDef {
   return {
@@ -78,9 +81,9 @@ function pinType(
 
 /** The external components of the legacy Arduino configuration, and the I2C displays. */
 function arduinoComponentTypes(): ComponentTypeDef[] {
-  const digital = ['digital'];
-  const analog = ['analog'];
-  const led = ['digital', 'led-builtin'];
+  const digital: Capability[] = ['digital'];
+  const analog: Capability[] = ['analog'];
+  const led: Capability[] = ['digital', 'led-builtin'];
   return [
     pinType('LED', 'ACTION', led, [['PORT', 'INPUT', 'LED_BUILTIN']], ['robConf_led']),
     pinType(

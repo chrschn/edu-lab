@@ -186,11 +186,7 @@ export function generateJavaSource(
   const isRegulated = (port: string) => {
     const comp =
       config.components[port] ?? Object.values(config.components).find((c) => c.name === port);
-    return (
-      String(
-        comp?.properties['MOTOR_REGULATION'] ?? comp?.connections['MOTOR_REGULATION'] ?? 'TRUE',
-      ) === 'TRUE'
-    );
+    return String(comp?.properties['MOTOR_REGULATION'] ?? 'TRUE') === 'TRUE';
   };
   /** Index of a list position. */
   const listIndex = (list: string, position: string, index: NepoExpr | undefined) => {

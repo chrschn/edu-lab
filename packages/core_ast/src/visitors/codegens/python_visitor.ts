@@ -1,4 +1,5 @@
-import type { ConfigurationModel } from '@edulab/protocol';
+import type { ConfigurationModel, ConnectionKey } from '@edulab/protocol';
+import { isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import { neuralNetworkLayers } from './neural_network.js';
 import {
@@ -65,14 +66,14 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
       lines.push('stopwatch = StopWatch()');
       for (const comp of Object.values(config.components)) {
         const port = comp.connections.PORT || comp.name;
-        const ct = comp.componentType.toUpperCase();
-        if (ct === 'MOTOR' && /^[A-F]$/.test(port)) {
+        if (!/^[A-F]$/.test(port)) continue;
+        if (isOfType(comp, ['MOTOR'])) {
           lines.push(`motor_${port} = Motor(Port.${port})`);
-        } else if (ct === 'ULTRASONIC' && /^[A-F]$/.test(port)) {
+        } else if (isOfType(comp, ['ULTRASONIC'])) {
           lines.push(`ultrasonic_${port} = UltrasonicSensor(Port.${port})`);
-        } else if ((ct === 'COLOR' || ct === 'COLOUR') && /^[A-F]$/.test(port)) {
+        } else if (isOfType(comp, ['COLOR'])) {
           lines.push(`color_${port} = ColorSensor(Port.${port})`);
-        } else if (ct === 'TOUCH' && /^[A-F]$/.test(port)) {
+        } else if (isOfType(comp, ['TOUCH'])) {
           lines.push(`touch_${port} = ForceSensor(Port.${port})`);
         }
       }
@@ -172,13 +173,10 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
     return name;
   };
 
-  /** Property of a configured component, e.g. its `PORT`. */
-  const componentProperty = (name: string, key: string): string | undefined => {
-    const comp =
-      config.components[name] ?? Object.values(config.components).find((c) => c.name === name);
-    const value = comp?.connections[key] ?? comp?.properties[key];
-    return value === undefined ? undefined : String(value);
-  };
+  /** Connector of a configured component, e.g. its `PORT`. */
+  const componentConnection = (name: string, key: ConnectionKey): string | undefined =>
+    (config.components[name] ?? Object.values(config.components).find((c) => c.name === name))
+      ?.connections[key];
 
   /** Fills `${arg}` placeholders of a MakeCode extension code template. */
   const fillTemplate = (
@@ -657,7 +655,7 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
               break;
           }
         } else if (stmt.sensorType === 'ENCODER') {
-          const motorPort = componentProperty(port, 'PORT') ?? port;
+          const motorPort = componentConnection(port, 'PORT') ?? port;
           switch (robot) {
             case 'spikePybricks':
               add(`motor_${motorPort}.reset_angle(0)`);
@@ -666,7 +664,7 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
               add(`motor${motorPort}.set_degrees_counted(0)`);
               break;
             case 'mbot2':
-              add(`mbot2.EM_reset_angle("${componentProperty(port, 'PORT') ?? port}")`);
+              add(`mbot2.EM_reset_angle("${componentConnection(port, 'PORT') ?? port}")`);
               break;
             case 'ev3dev':
               add(`hal.resetMotorTacho('${port}')`);
@@ -758,11 +756,11 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
         break;
       case 'PinWriteActionStmt': {
         const value = emitExpr(stmt.value);
-        const pin = componentProperty(stmt.pin, 'PORT') ?? stmt.pin;
+        const pin = componentConnection(stmt.pin, 'PORT') ?? stmt.pin;
         const write = `write_${stmt.mode === 'DIGITAL' ? 'digital' : 'analog'}(${value})`;
         switch (robot) {
           case 'robotino': {
-            const input = componentProperty(stmt.pin, 'PORT') ?? `DI${stmt.pin}`;
+            const input = componentConnection(stmt.pin, 'PORT') ?? `DI${stmt.pin}`;
             add(`${useHelper('setDigitalPin')}(${input.substring(2)}, ${value})`);
             break;
           }

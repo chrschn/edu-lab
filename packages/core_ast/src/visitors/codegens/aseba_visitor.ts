@@ -1,5 +1,5 @@
 import type { ConfigurationModel, RobotId } from '@edulab/protocol';
-import { C } from '@edulab/protocol';
+import { C, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import type { UnsupportedNode } from './unsupported.js';
 
@@ -81,9 +81,7 @@ export function generateAsebaSource(program: NepoProgram, config: ConfigurationM
   lines.push('<node nodeId="1" name="thymio-II">');
   lines.push('var _state = 0');
 
-  const keys = Object.values(config.components).filter(
-    (c) => c.componentType.toUpperCase() === 'KEYS',
-  );
+  const keys = Object.values(config.components).filter((c) => isOfType(c, ['KEYS']));
 
   /** Whether the button `port` is pressed; the configured pin names it. */
   function buttonPressed(port: string): string {

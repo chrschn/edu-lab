@@ -1,11 +1,12 @@
 import type {
   ChassisSvgAsset,
+  ComponentType,
   ConfigurationModel,
   RobotPluginManifest,
   StackMachineProgram,
   SvgAnchorContract,
 } from '@edulab/protocol';
-import { C } from '@edulab/protocol';
+import { C, isOfType } from '@edulab/protocol';
 import type { ChassisGeometry, SimBackground } from '@edulab/platforms';
 import { assignSensorElements, resolveChassis, unusedSensorElementIds } from '@edulab/platforms';
 import type { InterpreterOptions, SimDriveTrain } from '../vm/interpreter.js';
@@ -227,7 +228,7 @@ export interface SimRobotInstance {
 }
 
 /** Component types of buttons, which the program reads as `keys` sensor. */
-const KEY_COMPONENT_TYPES = ['KEYS', 'KEY', 'BUTTON'];
+const KEY_COMPONENT_TYPES: readonly ComponentType[] = ['KEYS'];
 
 function interpreterOptions(manifest: RobotPluginManifest): InterpreterOptions {
   return { matrixDisplay: !!manifest.robotView?.matrix };
@@ -454,7 +455,7 @@ export class SimulationScene {
   private updateKeySensors(robot: SimRobotInstance): void {
     const ports = new Set(robot.pressedKeys);
     for (const comp of Object.values(robot.configuration.components)) {
-      if (KEY_COMPONENT_TYPES.includes(comp.componentType.toUpperCase())) ports.add(comp.name);
+      if (isOfType(comp, KEY_COMPONENT_TYPES)) ports.add(comp.name);
     }
     for (const port of ports) {
       setSensorValues(robot.interpreter.hardwareState, port, C.KEYS, {
@@ -711,7 +712,7 @@ export class SimulationScene {
 
     // Encoders of the configured motors, under the port names the program uses.
     for (const comp of Object.values(robot.configuration.components)) {
-      if (comp.componentType.toUpperCase() !== 'MOTOR') continue;
+      if (!isOfType(comp, ['MOTOR'])) continue;
       const port = comp.connections.PORT || comp.name;
       const degree = state.motors[port.toLowerCase()]?.angle ?? 0;
       setSensorValues(state, port, 'encoder', {

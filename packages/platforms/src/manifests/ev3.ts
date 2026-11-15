@@ -40,6 +40,10 @@ const EV3_HARDWARE: HardwareCatalogue = {
       legacyBlockTypes: ['robBrick_infrared'],
     }),
     singleConnectorType('GYRO', 'SENSORS', ['sensor'], { legacyBlockTypes: ['robBrick_gyro'] }),
+    singleConnectorType('SOUND', 'SENSORS', ['sensor'], { legacyBlockTypes: ['robBrick_sound'] }),
+    singleConnectorType('COMPASS', 'SENSORS', ['sensor'], {
+      legacyBlockTypes: ['robBrick_compass'],
+    }),
     singleConnectorType('MOTOR', 'ACTION', ['motor'], {
       legacyBlockTypes: ['robBrick_motor_big', 'robBrick_motor_middle'],
     }),

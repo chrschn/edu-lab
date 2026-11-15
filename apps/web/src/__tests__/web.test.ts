@@ -257,7 +257,7 @@ describe('leaving the configuration tab', () => {
           name: 'A',
           componentType: 'LED',
           isBuiltin: false,
-          connections: { P: 'P1' },
+          connections: { PORT: 'P1' },
           properties: {},
         },
         B: {
@@ -265,7 +265,7 @@ describe('leaving the configuration tab', () => {
           name: 'B',
           componentType: 'LED',
           isBuiltin: false,
-          connections: { P: 'P1' },
+          connections: { PORT: 'P1' },
           properties: {},
         },
       },

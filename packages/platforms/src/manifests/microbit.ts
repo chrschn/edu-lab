@@ -1,4 +1,6 @@
 import type {
+  Capability,
+  ComponentType,
   ComponentTypeDef,
   ConfigComponentInstance,
   Connector,
@@ -13,6 +15,7 @@ import {
 } from '../common_blocks.js';
 import {
   AB_BUTTONS,
+  LOGO_TOUCH_TYPE,
   builtinType,
   connectors,
   onboardConnectors,
@@ -36,7 +39,7 @@ function pinConnectors(
 
 /** Components on edge connector pins; legacy DIGITALIN and ANALOGIN write, the others read. */
 function pinComponentTypes(): ComponentTypeDef[] {
-  const pinType = (type: string, group: 'ACTION' | 'SENSORS', requires: string) =>
+  const pinType = (type: ComponentType, group: 'ACTION' | 'SENSORS', requires: Capability) =>
     singleConnectorType(type, group, [requires], {
       legacyBlockTypes: [`robConf_${type.toLowerCase()}`],
       legacyKeys: ['PIN1'],
@@ -55,6 +58,15 @@ const MICROBIT_PINS: Array<[string, string]> = [
   20,
 ].map((n) => [String(n), `P${n}`]);
 
+/** The buzzer of the V1, connected to pin 0. */
+const PIN0_BUZZER_TYPE: ComponentTypeDef = {
+  type: 'BUZZER',
+  group: 'ACTION',
+  legacyBlockTypes: ['robConf_buzzer'],
+  maxCount: 1,
+  slots: [{ key: 'PORT', requires: ['digital'], hidden: true, default: '0' }],
+};
+
 function microbitHardware(v2: boolean): HardwareCatalogue {
   return {
     connectors: [
@@ -67,26 +79,8 @@ function microbitHardware(v2: boolean): HardwareCatalogue {
       ...pinComponentTypes(),
       onboardKeysType(['robConf_key']),
       // The V1 has no speaker; its buzzer is connected to pin 0.
-      v2
-        ? builtinType('BUZZER', ['robConf_buzzer'])
-        : {
-            type: 'BUZZER',
-            group: 'ACTION',
-            legacyBlockTypes: ['robConf_buzzer'],
-            maxCount: 1,
-            slots: [{ key: 'PORT', requires: ['digital'], hidden: true, default: '0' }],
-          },
-      ...(v2
-        ? [
-            builtinType('SOUND', ['robConf_sound']),
-            {
-              type: 'TOUCH',
-              builtin: true,
-              legacyBlockTypes: ['robConf_logotouch'],
-              slots: [{ key: 'PORT', requires: ['key'], hidden: true, default: 'LOGO' }],
-            },
-          ]
-        : []),
+      v2 ? builtinType('BUZZER', ['robConf_buzzer']) : PIN0_BUZZER_TYPE,
+      ...(v2 ? [builtinType('SOUND', ['robConf_sound']), LOGO_TOUCH_TYPE] : []),
       builtinType('DISPLAY'),
       builtinType('LIGHT', ['robConf_light']),
       builtinType('TEMPERATURE', ['robConf_temperature']),

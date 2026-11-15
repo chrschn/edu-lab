@@ -1,7 +1,15 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { ROBOT_IDS, RobotPluginManifestSchema } from '@edulab/protocol';
+import {
+  CapabilitySchema,
+  ComponentTypeSchema,
+  ConnectionKeySchema,
+  isComponentType,
+  ROBOT_IDS,
+  RobotPluginManifestSchema,
+  StandardCategorySchema,
+} from '@edulab/protocol';
 import { PlatformAvailabilityConfigSchema } from '@edulab/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
 import { measureChassisSvg } from '../../scripts/svg_geometry.js';
@@ -320,6 +328,19 @@ describe('platform availability', () => {
   });
 });
 
+describe('programming blocks', () => {
+  it('belong to standard categories or the custom categories of their robot', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      const custom = new Set(manifest.customCategories.map((c) => c.id));
+      for (const placement of manifest.programmingBlocks) {
+        const { category } = placement;
+        const known = StandardCategorySchema.safeParse(category).success || custom.has(category);
+        expect(known, `${manifest.id}: ${placement.blockType} in ${category}`).toBe(true);
+      }
+    }
+  });
+});
+
 describe('hardware catalogues', () => {
   it('describe the hardware of every robot whose configuration can be edited', () => {
     for (const manifest of ALL_ROBOT_PLATFORMS) {
@@ -355,6 +376,33 @@ describe('hardware catalogues', () => {
               c.id === slot.default && (slot.requires ?? []).some((r) => c.provides.includes(r)),
           );
           expect(fits, `${manifest.id}: ${def.type}.${slot.key}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('use every component type, capability, and connection key', () => {
+    const defs = ALL_ROBOT_PLATFORMS.flatMap((m) => m.hardware?.componentTypes ?? []);
+    const slots = defs.flatMap((def) => def.slots);
+    const provided = new Set(
+      ALL_ROBOT_PLATFORMS.flatMap((m) => m.hardware?.connectors ?? []).flatMap((c) => c.provides),
+    );
+    const required = new Set(slots.flatMap((slot) => slot.requires ?? []));
+    const types = new Set(defs.map((def) => def.type));
+    const keys = new Set(slots.map((slot) => slot.key));
+    for (const type of ComponentTypeSchema.options) expect(types, type).toContain(type);
+    for (const capability of CapabilitySchema.options) {
+      expect(provided, capability).toContain(capability);
+      expect(required, capability).toContain(capability);
+    }
+    for (const key of ConnectionKeySchema.options) expect(keys, key).toContain(key);
+  });
+
+  it('give the built-in components of fixed robots known types', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS.filter((m) => m.configurationStyle === 'fixed')) {
+      for (const preset of manifest.presetConfigurations) {
+        for (const comp of Object.values(preset.configuration.components)) {
+          expect(isComponentType(comp.componentType), `${manifest.id}: ${comp.name}`).toBe(true);
         }
       }
     }

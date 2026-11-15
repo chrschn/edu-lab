@@ -592,7 +592,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     subcategory: 'MOVE',
     availabilityRule: {
       kind: 'requiresComponent',
-      componentTypes: ['MOTOR', 'ENCODER', 'SERVO', 'SERVOMOTOR'],
+      componentTypes: ['MOTOR', 'ENCODER', 'SERVO'],
       minCount: 1,
     },
     defaultInputs: { POWER: num(30) },
@@ -604,7 +604,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     subcategory: 'MOVE',
     availabilityRule: {
       kind: 'requiresComponent',
-      componentTypes: ['MOTOR', 'ENCODER', 'SERVO', 'SERVOMOTOR'],
+      componentTypes: ['MOTOR', 'ENCODER', 'SERVO'],
       minCount: 1,
     },
     defaultInputs: { POWER: num(30), VALUE: num(1) },
@@ -627,7 +627,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     subcategory: 'MOVE',
     availabilityRule: {
       kind: 'requiresComponent',
-      componentTypes: ['SERVO', 'SERVOMOTOR'],
+      componentTypes: ['SERVO'],
       minCount: 1,
     },
     defaultInputs: { POWER: num(90) },
@@ -641,7 +641,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     subcategory: 'DISPLAY',
     availabilityRule: {
       kind: 'requiresComponent',
-      componentTypes: ['DISPLAY', 'LEDMATRIX', 'LCD', 'OLED'],
+      componentTypes: ['DISPLAY', 'LEDMATRIX', 'LCD'],
       minCount: 1,
     },
     defaultInputs: { OUT: text('Hallo') },
@@ -664,7 +664,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     subcategory: 'DISPLAY',
     availabilityRule: {
       kind: 'requiresComponent',
-      componentTypes: ['DISPLAY', 'LEDMATRIX', 'LCD', 'OLED'],
+      componentTypes: ['DISPLAY', 'LEDMATRIX', 'LCD'],
       minCount: 1,
     },
   },
@@ -741,7 +741,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     subcategory: 'PIN',
     availabilityRule: {
       kind: 'requiresComponent',
-      componentTypes: ['DIGITALIN', 'ANALOGIN', 'PIN'],
+      componentTypes: ['DIGITALIN', 'ANALOGIN'],
       minCount: 1,
     },
     defaultInputs: { VALUE: num(1) },
@@ -772,7 +772,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     category: 'SENSORS',
     availabilityRule: {
       kind: 'requiresComponent',
-      componentTypes: ['COLOR', 'COLOUR', 'OPTICAL'],
+      componentTypes: ['COLOR', 'OPTICAL'],
       minCount: 1,
     },
   },
@@ -792,7 +792,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     category: 'SENSORS',
     availabilityRule: {
       kind: 'requiresComponent',
-      componentTypes: ['INFRARED', 'LINE'],
+      componentTypes: ['INFRARED'],
       minCount: 1,
     },
   },
@@ -812,7 +812,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     category: 'SENSORS',
     availabilityRule: {
       kind: 'requiresComponent',
-      componentTypes: ['KEYS', 'KEY', 'BUTTON'],
+      componentTypes: ['KEYS'],
       minCount: 1,
     },
   },

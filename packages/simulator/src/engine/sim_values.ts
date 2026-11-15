@@ -1,4 +1,5 @@
-import { C, INTERNAL_VARIABLE_PREFIX } from '@edulab/protocol';
+import type { ComponentType } from '@edulab/protocol';
+import { C, INTERNAL_VARIABLE_PREFIX, isComponentType } from '@edulab/protocol';
 import type { SensorValue, SimSensorType } from '../vm/interpreter.js';
 import { readSensorValue } from '../vm/interpreter.js';
 import { paletteColorNames } from './ground_color.js';
@@ -69,20 +70,16 @@ const SENSOR_MODES: Readonly<Record<SimSensorType, ReadonlyArray<[SimSensorMode,
   };
 
 /** Simulated sensor type of a configured component type, if the scene simulates it. */
-const SENSOR_TYPE_OF_COMPONENT: Readonly<Record<string, SimSensorType>> = {
+const SENSOR_TYPE_OF_COMPONENT: Readonly<Partial<Record<ComponentType, SimSensorType>>> = {
   ULTRASONIC: C.ULTRASONIC,
   COLOR: C.COLOR,
-  COLOUR: C.COLOR,
   INFRARED: C.INFRARED,
-  LINE: C.INFRARED,
   TOUCH: C.TOUCH,
   GYRO: C.GYRO,
   COMPASS: C.COMPASS,
   ODOMETRY: C.ODOMETRY,
   MOTOR: C.ENCODER_SENSOR_SAMPLE,
   KEYS: C.KEYS,
-  KEY: C.KEYS,
-  BUTTON: C.KEYS,
 };
 
 /** Readings of the configured sensors of `robot` the scene simulates, in configuration order. */
@@ -90,7 +87,8 @@ function sensorReadouts(robot: SimRobotInstance): SimSensorReadout[] {
   const { sensors } = robot.interpreter.hardwareState;
   const readouts: SimSensorReadout[] = [];
   for (const comp of Object.values(robot.configuration.components)) {
-    const sensorType = SENSOR_TYPE_OF_COMPONENT[comp.componentType.toUpperCase()];
+    const type = comp.componentType;
+    const sensorType = isComponentType(type) ? SENSOR_TYPE_OF_COMPONENT[type] : undefined;
     if (!sensorType) continue;
     const port = comp.connections.PORT || comp.name;
     // Robot-wide sensors like the gyro are kept without a port.

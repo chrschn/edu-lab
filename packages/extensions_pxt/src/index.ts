@@ -5,7 +5,12 @@ import type {
   RobotId,
   RobotPluginManifest,
 } from '@edulab/protocol';
-import { BlockAvailabilityRuleSchema, CategoryIdSchema, ROBOT_IDS } from '@edulab/protocol';
+import {
+  BlockAvailabilityRuleSchema,
+  CategoryIdSchema,
+  ComponentTypeSchema,
+  ROBOT_IDS,
+} from '@edulab/protocol';
 import { z } from 'zod';
 
 /** The `pxt.json` of a MakeCode package. */
@@ -31,7 +36,7 @@ export const ExtensionOverlaySchema = z.object({
   configComponent: z
     .object({
       blockType: z.string().min(1),
-      componentType: z.string().min(1),
+      componentType: ComponentTypeSchema,
       pins: z.array(z.string()).default([]),
     })
     .optional(),

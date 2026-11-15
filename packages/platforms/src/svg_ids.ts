@@ -1,4 +1,5 @@
 import type { ConfigurationModel, SvgAnchorContract } from '@edulab/protocol';
+import { isComponentType } from '@edulab/protocol';
 
 /**
  * Element ID contracts of the chassis SVGs, whose IDs must all exist in the SVG. Every chassis SVG
@@ -128,9 +129,8 @@ export function assignSensorElements(
 ): SensorElementAssignment[] {
   const byType = new Map<string, string[]>();
   for (const comp of Object.values(config.components)) {
-    const ct = comp.componentType.toUpperCase();
-    const type = ct === 'COLOUR' ? 'COLOR' : ct === 'LINE' ? 'INFRARED' : ct;
-    if (contract.sensorMounts[type]) {
+    const type = comp.componentType;
+    if (isComponentType(type) && contract.sensorMounts[type]) {
       byType.set(type, [...(byType.get(type) ?? []), comp.connections.PORT || comp.name]);
     }
   }

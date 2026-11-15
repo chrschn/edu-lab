@@ -15,9 +15,6 @@ import {
 } from '@edulab/protocol';
 import type { KeyedDiagnostic } from './keyed_diagnostic.js';
 
-/** Slots that name the ports of configured motors on robots without a hardware catalogue. */
-const DRIVE_MOTOR_SLOTS: ReadonlySet<string> = new Set(['MOTOR_L', 'MOTOR_R']);
-
 function configError(
   code: ValidationCode,
   messageI18nKey: MessageKey,
@@ -99,27 +96,14 @@ function validateComponent(
   return diagnostics;
 }
 
-/** Connectors taken twice on robots without a hardware catalogue. */
-function validateWithoutCatalogue(config: ConfigurationModel): KeyedDiagnostic[] {
-  const occupied = new Map<string, string[]>();
-  for (const comp of Object.values(config.components)) {
-    for (const [key, id] of Object.entries(comp.connections)) {
-      if (!id || DRIVE_MOTOR_SLOTS.has(key)) continue;
-      occupied.set(id, [...(occupied.get(id) ?? []), comp.name]);
-    }
-  }
-  return [...occupied]
-    .filter(([, names]) => names.length > 1)
-    .map(([id, names]) => overlapError(id, names));
-}
-
 /** Errors of the configuration itself, regardless of the program; they have no block ID. */
 export function validateConfiguration(
   config: ConfigurationModel,
   manifest?: RobotPluginManifest,
 ): KeyedDiagnostic[] {
   const hardware = manifest?.hardware;
-  if (!hardware) return validateWithoutCatalogue(config);
+  // Only fixed configurations have no catalogue, and they can't be changed.
+  if (!hardware) return [];
 
   const components = Object.values(config.components);
   const diagnostics = components.flatMap((comp) => validateComponent(comp, config, hardware));

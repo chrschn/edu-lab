@@ -7,11 +7,12 @@ import { t } from '@edulab/i18n';
 import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
 import type {
   BlockPlacement,
+  ComponentType,
   ConfigurationModel,
   RobotPluginManifest,
   StandardCategory,
 } from '@edulab/protocol';
-import { C, STANDARD_CATEGORY_COLORS, StandardCategorySchema } from '@edulab/protocol';
+import { C, STANDARD_CATEGORY_COLORS, StandardCategorySchema, isOfType } from '@edulab/protocol';
 import * as Blockly from 'blockly';
 import {
   FUNCTIONS_CATEGORY,
@@ -37,7 +38,12 @@ const NO_PORT = 'NO_PORT';
 /** Options of a component port field: a sensor type, or the component types of an actor. */
 interface ComponentPortOptions {
   sensorType?: string;
-  componentTypes?: string[];
+  componentTypes?: readonly ComponentType[];
+}
+
+/** A dropdown argument of the configured components of the types, e.g. the motors. */
+function componentPortArg(name: string, componentTypes: readonly ComponentType[]) {
+  return { type: 'field_component_port', name, componentTypes };
 }
 
 /** Dropdown of the names of the configured components that a block can use. */
@@ -67,7 +73,7 @@ class FieldComponentPort extends Blockly.FieldDropdown {
     if (!block || !config) return [NO_PORT];
     if (componentTypes) {
       const names = Object.values(config.components)
-        .filter((c) => componentTypes.includes(c.componentType.toUpperCase()))
+        .filter((c) => isOfType(c, componentTypes))
         .map((c) => c.name);
       return names.length ? names : [NO_PORT];
     }
@@ -344,11 +350,7 @@ export function registerNepoBlocks(): void {
       type: 'robActions_motor_on',
       message0: '%{BKY_ACTION_MOTOR} %1 %{BKY_ON} %{BKY_MOTOR_SPEED} %2',
       args0: [
-        {
-          type: 'field_component_port',
-          name: 'MOTORPORT',
-          componentTypes: ['MOTOR', 'ENCODER', 'SERVO', 'SERVOMOTOR'],
-        },
+        componentPortArg('MOTORPORT', ['MOTOR', 'ENCODER', 'SERVO']),
         { type: 'input_value', name: 'POWER', check: 'Number' },
       ],
       previousStatement: null,
@@ -359,11 +361,7 @@ export function registerNepoBlocks(): void {
       type: 'robActions_motor_on_for',
       message0: '%{BKY_ACTION_MOTOR} %1 %{BKY_ON} %{BKY_MOTOR_SPEED} %2 %{BKY_FOR} %3 %4',
       args0: [
-        {
-          type: 'field_component_port',
-          name: 'MOTORPORT',
-          componentTypes: ['MOTOR', 'ENCODER', 'SERVO', 'SERVOMOTOR'],
-        },
+        componentPortArg('MOTORPORT', ['MOTOR', 'ENCODER', 'SERVO']),
         { type: 'input_value', name: 'POWER', check: 'Number' },
         {
           type: 'field_dropdown',
@@ -382,9 +380,7 @@ export function registerNepoBlocks(): void {
     {
       type: 'robActions_motor_stop',
       message0: '%{BKY_MOTOR_STOP} %{BKY_ACTION_MOTOR} %1',
-      args0: [
-        { type: 'field_component_port', name: 'MOTORPORT', componentTypes: ['MOTOR', 'ENCODER'] },
-      ],
+      args0: [componentPortArg('MOTORPORT', ['MOTOR', 'ENCODER'])],
       previousStatement: null,
       nextStatement: null,
       colour: STANDARD_CATEGORY_COLORS.ACTION,
@@ -393,11 +389,7 @@ export function registerNepoBlocks(): void {
       type: 'robActions_servo_on_for_ardu',
       message0: '%{BKY_SET} %{BKY_ACTION_SERVO} %1 %{BKY_TO} ° %2',
       args0: [
-        {
-          type: 'field_component_port',
-          name: 'MOTORPORT',
-          componentTypes: ['SERVO', 'SERVOMOTOR'],
-        },
+        componentPortArg('MOTORPORT', ['SERVO']),
         { type: 'input_value', name: 'POWER', check: 'Number' },
       ],
       previousStatement: null,
@@ -566,11 +558,7 @@ export function registerNepoBlocks(): void {
             ['%{BKY_MODE_ANALOG}', 'ANALOG'],
           ],
         },
-        {
-          type: 'field_component_port',
-          name: 'PIN',
-          componentTypes: ['DIGITALIN', 'ANALOGIN', 'PIN'],
-        },
+        componentPortArg('PIN', ['DIGITALIN', 'ANALOGIN']),
         { type: 'input_value', name: 'VALUE', check: 'Number' },
       ],
       previousStatement: null,

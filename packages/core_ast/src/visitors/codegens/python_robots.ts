@@ -1,6 +1,6 @@
 /** Robot-specific parts of the Python generator: block support, constants, and helpers. */
 import type { ConfigurationModel, RobotId } from '@edulab/protocol';
-import { C, EDISON_ROBOTS, isRobotIn, MBED_PYTHON_ROBOTS } from '@edulab/protocol';
+import { C, EDISON_ROBOTS, isOfType, isRobotIn, MBED_PYTHON_ROBOTS } from '@edulab/protocol';
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
 
 /** Melodies of the MicroPython `music` module. */
@@ -228,9 +228,7 @@ export function pythonButtonPressed(
 ): string | undefined {
   const buttons = PYTHON_BUTTONS[robot];
   if (!buttons) return undefined;
-  const keys = Object.values(config.components).filter(
-    (c) => c.componentType.toUpperCase() === 'KEYS',
-  );
+  const keys = Object.values(config.components).filter((c) => isOfType(c, ['KEYS']));
   const read = (name: string) =>
     buttons.read(name, keys.find((c) => c.name === name)?.connections.PORT ?? name);
   if (port !== C.ANY) return read(port);

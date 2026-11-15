@@ -52,6 +52,141 @@ export const CustomCategoryDefSchema = z.object({
 });
 export type CustomCategoryDef = z.infer<typeof CustomCategoryDefSchema>;
 
+/** Capabilities of connectors, matched against what connection slots require. */
+export const CapabilitySchema = z.enum([
+  'ai',
+  'analog',
+  'callibot-infrared',
+  'callibot-motor',
+  'callibot-ultrasonic',
+  'counter',
+  'di',
+  'digital',
+  'dq',
+  'encoder',
+  'encoder-motor',
+  'grove',
+  'input',
+  'joycar-infrared',
+  'joycar-motor',
+  'joycar-rgbled',
+  'joycar-ultrasonic',
+  'key',
+  'led',
+  'led-builtin',
+  'lpf2',
+  'motor',
+  'output',
+  'pad',
+  'pwm',
+  'rj25',
+  'sensor',
+  'servo',
+  'usb',
+  'wedo',
+]);
+export type Capability = z.infer<typeof CapabilitySchema>;
+
+/** Component types that robots can configure. */
+export const ComponentTypeSchema = z.enum([
+  'ACCELEROMETER',
+  'ANALOGIN',
+  'ANALOGOUT',
+  'APDS9960',
+  'BALLDETECTOR',
+  'BRICKLIGHT',
+  'BUZZER',
+  'CALLIBOT',
+  'CAMERA',
+  'COLOR',
+  'COLORDETECTOR',
+  'COMPASS',
+  'DIFFERENTIALDRIVE',
+  'DIGITALIN',
+  'DIGITALOUT',
+  'DISPLAY',
+  'DROP',
+  'ENCODER',
+  'ENVIRONMENTAL',
+  'GESTURE',
+  'GYRO',
+  'HTS221',
+  'HUMIDITY',
+  'I2C_BUS',
+  'IMU',
+  'INDUCTIVE',
+  'INFRARED',
+  'JOYSTICK',
+  'KEYS',
+  'LCD',
+  'LCDI2C',
+  'LED',
+  'LEDMATRIX',
+  'LIGHT',
+  'LINEDETECTOR',
+  'LOGOTOUCH',
+  'LPS22HB',
+  'LSM9DS1',
+  'MBUILD',
+  'MOISTURE',
+  'MOTION',
+  'MOTIONDETECTOR',
+  'MOTOR',
+  'ODOMETRY',
+  'OLEDSSD1306I2C',
+  'OMNIDRIVE',
+  'OPTICAL',
+  'PHOTOTRANSISTOR',
+  'POTENTIOMETER',
+  'PULSE',
+  'QUADRGB',
+  'RELAY',
+  'RFID',
+  'RGBLED',
+  'SERVO',
+  'SOUND',
+  'SPEAKER',
+  'STEPMOTOR',
+  'TEMPERATURE',
+  'TOUCH',
+  'ULTRASONIC',
+  'WEDO',
+]);
+export type ComponentType = z.infer<typeof ComponentTypeSchema>;
+
+/** Keys of the connections of a component, e.g. `PORT` or `TRIG` and `ECHO`. */
+export const ConnectionKeySchema = z.enum([
+  'BK',
+  'BLUE',
+  'D4',
+  'D5',
+  'D6',
+  'D7',
+  'E',
+  'ECHO',
+  'GREEN',
+  'IN1',
+  'IN2',
+  'IN3',
+  'IN4',
+  'MOTOR_FL',
+  'MOTOR_FR',
+  'MOTOR_L',
+  'MOTOR_R',
+  'MOTOR_RL',
+  'MOTOR_RR',
+  'PORT',
+  'PORTL',
+  'PORTR',
+  'RED',
+  'RS',
+  'RST',
+  'SDA',
+  'TRIG',
+  'WH',
+]);
+export type ConnectionKey = z.infer<typeof ConnectionKeySchema>;
+
 /** When a block is offered in the toolbox and valid in a program. */
 export const BlockAvailabilityRuleSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -59,12 +194,12 @@ export const BlockAvailabilityRuleSchema = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal('requiresComponent'),
-    componentTypes: z.array(z.string()).min(1),
+    componentTypes: z.array(ComponentTypeSchema).min(1),
     minCount: z.number().int().positive().default(1),
   }),
   z.object({
     kind: z.literal('requiresDifferentialDrive'),
-    leftRightMotorTypes: z.array(z.string()).min(1),
+    leftRightMotorTypes: z.array(ComponentTypeSchema).min(1),
   }),
   z.object({
     kind: z.literal('requiresExtension'),
@@ -89,9 +224,10 @@ export type BlockPlacement = z.infer<typeof BlockPlacementSchema>;
 export const ConfigComponentInstanceSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
+  /** Not a `ComponentType`: legacy XML may contain unknown types, which are kept and reported. */
   componentType: z.string().min(1),
   isBuiltin: z.boolean().default(false),
-  connections: z.record(z.string(), z.string()).default({}),
+  connections: z.record(ConnectionKeySchema, z.string()).default({}),
   properties: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
   position: z.object({ x: z.number(), y: z.number() }).optional(),
 });
@@ -123,7 +259,7 @@ export const SvgAnchorContractSchema = z.object({
   /** The SVG elements to show, by component type and number of configured sensors. */
   sensorMounts: z
     .record(
-      z.string(),
+      ComponentTypeSchema,
       z.object({
         candidates: z.array(z.string()).min(1),
         cardinalityMap: z.record(z.string(), z.array(z.string())),
@@ -290,7 +426,7 @@ export const ConnectorSchema = z.object({
   labelI18nKey: z.string().optional(),
   kind: z.enum(['port', 'pin', 'onboard']),
   /** Capabilities, matched against the `requires` of connection slots. */
-  provides: z.array(z.string().min(1)).min(1),
+  provides: z.array(CapabilitySchema).min(1),
   /** Several components may use it, e.g. a bus. */
   shared: z.boolean().optional(),
   /** Names of the connector in legacy configuration XML, e.g. the brick input `S1`. */
@@ -301,13 +437,13 @@ export type Connector = z.infer<typeof ConnectorSchema>;
 /** A connection of a component type, labelled `CONNECTION_<key>` in the UI. */
 export const ConnectionSlotSchema = z.object({
   /** Key in `ConfigComponentInstance.connections`. */
-  key: z.string().min(1),
+  key: ConnectionKeySchema,
   /** Field names of legacy configuration XML that hold this connection. */
   legacyKeys: z.array(z.string().min(1)).optional(),
   /** The connector must provide at least one of these. */
-  requires: z.array(z.string().min(1)).optional(),
+  requires: z.array(CapabilitySchema).optional(),
   /** Names the connector of a configured component of this type instead of taking one. */
-  references: z.string().min(1).optional(),
+  references: ComponentTypeSchema.optional(),
   default: z.string().optional(),
   /** Fixed by the hardware, so the UI does not offer a choice. */
   hidden: z.boolean().optional(),
@@ -316,7 +452,7 @@ export type ConnectionSlot = z.infer<typeof ConnectionSlotSchema>;
 
 /** A component type that can be configured, labelled `COMPONENT_<type>` in the UI. */
 export const ComponentTypeDefSchema = z.object({
-  type: z.string().min(1),
+  type: ComponentTypeSchema,
   /** Category under which the configuration UI lists it. */
   group: StandardCategorySchema.optional(),
   /** Block types of legacy configuration XML for this component. */

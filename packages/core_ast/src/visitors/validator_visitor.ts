@@ -1,10 +1,11 @@
 import type {
   BlockPlacement,
+  ComponentType,
   ConfigurationModel,
   RobotPluginManifest,
   ValidationDiagnostic,
 } from '@edulab/protocol';
-import { C } from '@edulab/protocol';
+import { C, isComponentType, isOfType } from '@edulab/protocol';
 import type {
   NepoExpr,
   NepoMethodDecl,
@@ -70,28 +71,42 @@ export const blocksSimulationRun = (d: ValidationDiagnostic) =>
   d.severity === 'error' && d.code !== 'UNSUPPORTED_ON_ROBOT';
 
 /** Configuration component types that can serve each sensor type. */
-export const SENSOR_COMPONENT_TYPES: Record<string, string[]> = {
+export const SENSOR_COMPONENT_TYPES: Record<string, readonly ComponentType[]> = {
   ULTRASONIC: ['ULTRASONIC'],
-  COLOR: ['COLOR', 'COLOUR', 'HTCOLOUR', 'OPTICAL'],
-  TOUCH: ['TOUCH', 'BUMPER'],
+  COLOR: ['COLOR', 'OPTICAL'],
+  TOUCH: ['TOUCH'],
   GYRO: ['GYRO', 'ACCELEROMETER', 'IMU'],
   COMPASS: ['COMPASS', 'IMU'],
-  INFRARED: ['INFRARED', 'IRSEEKER', 'LINE'],
-  LIGHT: ['LIGHT', 'COLOR', 'COLOUR'],
-  SOUND: ['SOUND', 'MICROPHONE'],
+  INFRARED: ['INFRARED'],
+  LIGHT: ['LIGHT', 'COLOR'],
+  SOUND: ['SOUND'],
   ENCODER: ['ENCODER', 'MOTOR', 'DIFFERENTIALDRIVE'],
-  KEYS: ['KEYS', 'KEY', 'BUTTON'],
-  TEMPERATURE: ['TEMPERATURE', 'TEMP'],
+  KEYS: ['KEYS'],
+  TEMPERATURE: ['TEMPERATURE'],
   ODOMETRY: ['ODOMETRY', 'OMNIDRIVE'],
   OPTICAL: ['OPTICAL', 'COLOR'],
   LED: ['LED', 'RGBLED'],
 };
 
+/** Parts that a Calli:bot provides without being configured separately. */
+const CALLIBOT_PARTS: readonly ComponentType[] = [
+  'MOTOR',
+  'RGBLED',
+  'LED',
+  'ULTRASONIC',
+  'INFRARED',
+];
+
+/** The component types that can serve the sensor type. */
+function sensorComponentTypes(sensorType: string): readonly ComponentType[] {
+  return SENSOR_COMPONENT_TYPES[sensorType] ?? (isComponentType(sensorType) ? [sensorType] : []);
+}
+
 /** Names of the configured components that can serve as port for the sensor type. */
 export function getSensorPortNames(config: ConfigurationModel, sensorType: string): string[] {
-  const accepted = SENSOR_COMPONENT_TYPES[sensorType] ?? [sensorType];
+  const accepted = sensorComponentTypes(sensorType);
   const names = Object.values(config.components)
-    .filter((c) => accepted.includes(c.componentType.toUpperCase()))
+    .filter((c) => isOfType(c, accepted))
     .map((c) => c.name);
   return accepted === SENSOR_COMPONENT_TYPES.KEYS && names.length > 1 ? [...names, C.ANY] : names;
 }
@@ -104,18 +119,10 @@ function hasDifferentialDriveInConfig(
     return manifest.kinematics === 'differential';
   }
   const comps = Object.values(config.components);
-  if (
-    comps.some((c) =>
-      ['DIFFERENTIALDRIVE', 'CALLIBOT', 'CALLIBOT2', 'JOYCAR', 'MBOT'].includes(
-        c.componentType.toUpperCase(),
-      ),
-    )
-  ) {
+  if (comps.some((c) => isOfType(c, ['DIFFERENTIALDRIVE', 'CALLIBOT']))) {
     return true;
   }
-  const motors = comps.filter((c) =>
-    ['MOTOR', 'ENCODER', 'MOTOR_BIG', 'MOTOR_MIDDLE'].includes(c.componentType.toUpperCase()),
-  );
+  const motors = comps.filter((c) => isOfType(c, ['MOTOR', 'ENCODER']));
   if (motors.length < 2) {
     return false;
   }
@@ -131,39 +138,34 @@ function hasDifferentialDriveInConfig(
 function findComponentForPortOrType(
   config: ConfigurationModel,
   port: string | undefined,
-  acceptedTypes: string[],
+  acceptedTypes: readonly ComponentType[],
   manifest?: RobotPluginManifest,
 ): boolean {
   if (manifest?.configurationStyle === 'fixed') {
     return true;
   }
   const comps = Object.values(config.components);
-  const upperAccepted = acceptedTypes.map((t) => t.toUpperCase());
 
-  if (port === C.ANY && upperAccepted.includes('KEYS')) {
+  if (port === C.ANY && acceptedTypes.includes('KEYS')) {
     return getSensorPortNames(config, 'KEYS').includes(C.ANY);
   }
   if (port && port !== 'NO_PORT' && port !== '') {
     const byName =
       config.components[port] ?? comps.find((c) => c.name === port || c.connections.PORT === port);
-    if (byName && upperAccepted.includes(byName.componentType.toUpperCase())) {
+    if (byName && isOfType(byName, acceptedTypes)) {
       return true;
     }
     // Check if a composite chassis (like Calli:bot 2) provides this component
     if (
-      comps.some((c) =>
-        ['CALLIBOT', 'CALLIBOT2', 'DIFFERENTIALDRIVE'].includes(c.componentType.toUpperCase()),
-      ) &&
-      upperAccepted.some((t) =>
-        ['MOTOR', 'RGBLED', 'LED', 'ULTRASONIC', 'INFRARED', 'LINE'].includes(t),
-      )
+      comps.some((c) => isOfType(c, ['CALLIBOT', 'DIFFERENTIALDRIVE'])) &&
+      acceptedTypes.some((t) => CALLIBOT_PARTS.includes(t))
     ) {
       return true;
     }
     return false;
   }
 
-  return comps.some((c) => upperAccepted.includes(c.componentType.toUpperCase()));
+  return comps.some((c) => isOfType(c, acceptedTypes));
 }
 
 /** Validates the program against the configuration and robot, without changing it. */
@@ -295,12 +297,7 @@ export function validateProgramAgainstConfiguration(
         usedHardware.usedPins.push({ pin: expr.pin, direction: 'IN', mode: expr.mode });
         if (
           manifest?.configurationStyle === 'new-visual' &&
-          !findComponentForPortOrType(
-            config,
-            expr.pin,
-            ['DIGITALIN', 'ANALOGIN', 'PIN', 'SENSOR'],
-            manifest,
-          )
+          !findComponentForPortOrType(config, expr.pin, ['DIGITALIN', 'ANALOGIN'], manifest)
         ) {
           // Only warn if the platform requires explicit pin configuration blocks
           const hasAnyPinBlocks = manifest.configBlocks.some(
@@ -328,7 +325,7 @@ export function validateProgramAgainstConfiguration(
           mode: expr.mode,
         });
 
-        const accepted = SENSOR_COMPONENT_TYPES[expr.sensorType] ?? [expr.sensorType];
+        const accepted = sensorComponentTypes(expr.sensorType);
         const found = findComponentForPortOrType(config, expr.port, accepted, manifest);
         if (!found && !(expr.port === 'NO_PORT' && IMPLICIT_SENSORS.has(expr.sensorType))) {
           diagnostics.push({
@@ -461,9 +458,9 @@ export function validateProgramAgainstConfiguration(
         visitExpr(stmt.durationValue);
         const actorType = stmt.isServo ? 'SERVO' : 'MOTOR';
         usedHardware.usedActors.push({ port: stmt.port, actorType });
-        const accepted = stmt.isServo
-          ? ['SERVO', 'SERVOMOTOR', 'MOTOR']
-          : ['MOTOR', 'ENCODER', 'SERVOMOTOR', 'SERVO', 'CALLIBOT', 'DIFFERENTIALDRIVE'];
+        const accepted: readonly ComponentType[] = stmt.isServo
+          ? ['SERVO', 'MOTOR']
+          : ['MOTOR', 'ENCODER', 'SERVO', 'CALLIBOT', 'DIFFERENTIALDRIVE'];
         if (!findComponentForPortOrType(config, stmt.port, accepted, manifest)) {
           diagnostics.push({
             severity: 'error',
@@ -650,23 +647,13 @@ export function filterToolboxPlacements(
       case 'requiresDifferentialDrive':
         return hasDifferentialDriveInConfig(config, manifest);
       case 'requiresComponent': {
-        const upperRequired = rule.componentTypes.map((t) => t.toUpperCase());
-        const matchingCount = comps.filter((c) => {
-          const ct = c.componentType.toUpperCase();
-          if (upperRequired.includes(ct)) {
-            return true;
-          }
-          // Composite Calli:bot 2 chassis provides MOTOR, RGBLED, ULTRASONIC, INFRARED
-          if (
-            (ct === 'CALLIBOT' || ct === 'CALLIBOT2') &&
-            upperRequired.some((r) =>
-              ['MOTOR', 'RGBLED', 'LED', 'ULTRASONIC', 'INFRARED'].includes(r),
-            )
-          ) {
-            return true;
-          }
-          return false;
-        }).length;
+        const providesPart = rule.componentTypes.some((t) => CALLIBOT_PARTS.includes(t));
+        const matchingCount = comps.filter(
+          (c) =>
+            isOfType(c, rule.componentTypes) ||
+            // A Calli:bot chassis provides its parts.
+            (providesPart && isOfType(c, ['CALLIBOT'])),
+        ).length;
         return matchingCount >= rule.minCount;
       }
     }

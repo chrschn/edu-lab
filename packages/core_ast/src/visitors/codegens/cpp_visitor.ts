@@ -1,5 +1,5 @@
 import type { ConfigurationModel, RobotId } from '@edulab/protocol';
-import { C, CALLIOPE_CPP_ROBOTS, isRobotIn } from '@edulab/protocol';
+import { C, CALLIOPE_CPP_ROBOTS, isOfType, isRobotIn } from '@edulab/protocol';
 import type {
   NepoDataType,
   NepoExpr,
@@ -51,9 +51,7 @@ function cppButtonPressed(
 ): string | undefined {
   const buttons = CPP_BUTTONS[robot];
   if (!buttons) return undefined;
-  const keys = Object.values(config.components).filter(
-    (c) => c.componentType.toUpperCase() === 'KEYS',
-  );
+  const keys = Object.values(config.components).filter((c) => isOfType(c, ['KEYS']));
   const read = (name: string) =>
     buttons.read(name, keys.find((c) => c.name === name)?.connections.PORT ?? name);
   if (port !== C.ANY) return read(port);
@@ -174,10 +172,7 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
     lines.push('// Festo Bionics Kit V2 onboard 5x WS2812 RGB LEDs on GPIO 13');
     lines.push('Adafruit_NeoPixel _rgbled_R(5, 13, NEO_GRB + NEO_KHZ800);');
     for (const comp of Object.values(config.components)) {
-      if (
-        comp.componentType.toUpperCase() === 'SERVO' ||
-        comp.componentType.toUpperCase() === 'MOTOR'
-      ) {
+      if (isOfType(comp, ['SERVO', 'MOTOR'])) {
         lines.push(`Servo _servo_${comp.name};`);
       }
     }
@@ -191,10 +186,7 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
       lines.push('Adafruit_NeoPixel _rgbled_R(5, 16, NEO_GRB + NEO_KHZ800);');
     }
     for (const comp of Object.values(config.components)) {
-      if (
-        comp.componentType.toUpperCase() === 'SERVO' ||
-        comp.componentType.toUpperCase() === 'MOTOR'
-      ) {
+      if (isOfType(comp, ['SERVO', 'MOTOR'])) {
         lines.push(`Servo _servo_${comp.name};`);
       }
     }
@@ -216,7 +208,7 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
   const componentProperty = (name: string, key: string): string | undefined => {
     const comp =
       config.components[name] ?? Object.values(config.components).find((c) => c.name === name);
-    const value = comp?.connections[key] ?? comp?.properties[key];
+    const value = comp?.properties[key];
     return value === undefined ? undefined : String(value);
   };
 
@@ -820,10 +812,7 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
       lines.push('    _rgbled_R.clear();');
       lines.push('    _rgbled_R.show();');
       for (const comp of Object.values(config.components)) {
-        if (
-          comp.componentType.toUpperCase() === 'SERVO' ||
-          comp.componentType.toUpperCase() === 'MOTOR'
-        ) {
+        if (isOfType(comp, ['SERVO', 'MOTOR'])) {
           const rawPin = comp.connections.PORT || comp.name;
           const gpio = FESTO_V2_SERVO_PIN_MAP[rawPin] || rawPin;
           lines.push(`    _servo_${comp.name}.attach(${gpio});`);
@@ -835,10 +824,7 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
         lines.push('    _rgbled_R.show();');
       }
       for (const comp of Object.values(config.components)) {
-        if (
-          comp.componentType.toUpperCase() === 'SERVO' ||
-          comp.componentType.toUpperCase() === 'MOTOR'
-        ) {
+        if (isOfType(comp, ['SERVO', 'MOTOR'])) {
           const pin = comp.connections.PORT || '25';
           lines.push(`    _servo_${comp.name}.attach(${pin});`);
         }

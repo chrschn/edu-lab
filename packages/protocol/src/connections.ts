@@ -1,4 +1,5 @@
 import type {
+  ComponentType,
   ComponentTypeDef,
   ConfigComponentInstance,
   ConfigurationModel,
@@ -6,6 +7,17 @@ import type {
   Connector,
   HardwareCatalogue,
 } from './manifest.js';
+import { ComponentTypeSchema } from './manifest.js';
+
+/** Whether a stored component type is one that robots can configure. */
+export function isComponentType(type: string): type is ComponentType {
+  return ComponentTypeSchema.safeParse(type).success;
+}
+
+/** Whether the component is of one of the types. */
+export function isOfType(comp: ConfigComponentInstance, types: readonly ComponentType[]): boolean {
+  return types.some((type) => type === comp.componentType);
+}
 
 /** The definition of a component type, if the robot offers it. */
 export function componentTypeDef(

@@ -74,6 +74,18 @@ describe('configuration validation', () => {
     );
   });
 
+  it('accepts sound and compass sensors on the sensor ports of the EV3', () => {
+    const preset = presetOf(ev3);
+    const { '1': _touch, ...others } = preset.components;
+    const freed: ConfigurationModel = { ...preset, components: others };
+    for (const type of ['SOUND', 'COMPASS']) {
+      expect(codes(withComponents(freed, component('1', type, { PORT: '1' })), ev3)).toEqual([]);
+      expect(codes(withComponents(freed, component('1', type, { PORT: 'A' })), ev3)).toContain(
+        'CONNECTOR_WRONG',
+      );
+    }
+  });
+
   it('accepts every component type on every port of universal ports', () => {
     const empty: ConfigurationModel = { robot: 'spike', components: {} };
     for (const type of ['MOTOR', 'COLOR', 'ULTRASONIC', 'TOUCH']) {
@@ -190,10 +202,22 @@ describe('connection helpers', () => {
           expect(t(`CONNECTION_${slot.key}`), manifest.id).not.toBe(`CONNECTION_${slot.key}`);
         }
       }
-      for (const connector of manifest.hardware?.connectors ?? []) {
-        if (connector.labelI18nKey) {
-          expect(t(connector.labelI18nKey), manifest.id).not.toBe(connector.labelI18nKey);
-        }
+    }
+  });
+
+  it('translates every message key of every manifest into English', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      const keys = [
+        ...manifest.transports.map((transport) => transport.labelI18nKey),
+        ...manifest.customCategories.map((category) => category.nameI18nKey),
+        ...manifest.presetConfigurations.flatMap((preset) => [
+          preset.nameI18nKey,
+          preset.descriptionI18nKey,
+        ]),
+        ...(manifest.hardware?.connectors ?? []).map((connector) => connector.labelI18nKey),
+      ];
+      for (const key of keys) {
+        if (key !== undefined) expect(t(key), manifest.id).not.toBe(key);
       }
     }
   });
@@ -228,6 +252,15 @@ describe('legacy configurations', () => {
       BRICK_TRACK_WIDTH: '11.5',
     });
     expect(validateConfiguration(configuration, spike)).toEqual([]);
+  });
+
+  it('keeps and reports legacy components of unknown types', () => {
+    const ev3 = manifestOf('ev3dev');
+    const xml = fixture('ev3dev').replace('robBrick_touch', 'robBrick_htcolour');
+    const { configuration } = migrateLegacyXml(xml, 'ev3dev');
+    expect(configuration.components['1']?.componentType).toBe('HTCOLOUR');
+    expect(configuration.components['1']?.connections).toEqual({ PORT: '1' });
+    expect(codes(configuration, ev3)).toEqual(['UNKNOWN_COMPONENT']);
   });
 
   it('migrates the legacy EV3 default with the catalogue', () => {

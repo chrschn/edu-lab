@@ -35,6 +35,10 @@ describe('block localization', () => {
   beforeAll(() => registerNepoBlocks());
   afterAll(() => setBlocklyLocale('en'));
 
+  it('defines every block that a robot offers', () => {
+    expect(BLOCK_TYPES.filter((type) => !Blockly.Blocks[type])).toEqual([]);
+  });
+
   it.each(SUPPORTED_LOCALES.map((l) => l.code))(
     'resolves every message reference of every block in %s',
     async (locale) => {

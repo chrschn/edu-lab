@@ -1,11 +1,17 @@
-import type { ComponentTypeDef, Connector, StandardCategory } from '@edulab/protocol';
+import type {
+  Capability,
+  ComponentType,
+  ComponentTypeDef,
+  Connector,
+  StandardCategory,
+} from '@edulab/protocol';
 
 /** Connectors of one kind with the same capabilities, e.g. the sensor ports 1 to 4. */
 export function connectors(
   ids: readonly string[],
   label: (id: string) => string,
   kind: Connector['kind'],
-  provides: string[],
+  provides: Capability[],
   legacyId?: (id: string) => string,
 ): Connector[] {
   return ids.map((id) => ({
@@ -25,9 +31,9 @@ interface SingleConnectorOptions {
 
 /** A component type that takes one connector, stored as `PORT`. */
 export function singleConnectorType(
-  type: string,
+  type: ComponentType,
   group: StandardCategory,
-  requires: string[],
+  requires: Capability[],
   options: SingleConnectorOptions = {},
 ): ComponentTypeDef {
   return {
@@ -39,14 +45,14 @@ export function singleConnectorType(
 }
 
 /** A component type that is part of the robot and has no connections to choose. */
-export function builtinType(type: string, legacyBlockTypes?: string[]): ComponentTypeDef {
+export function builtinType(type: ComponentType, legacyBlockTypes?: string[]): ComponentTypeDef {
   return { type, builtin: true, legacyBlockTypes, slots: [] };
 }
 
 /** Onboard elements such as buttons, as `[id, label, label key]`. */
 export function onboardConnectors(
   elements: ReadonlyArray<readonly [string, string, string]>,
-  provides: string[],
+  provides: Capability[],
 ): Connector[] {
   return elements.map(([id, label, labelI18nKey]) => ({
     id,
@@ -72,3 +78,11 @@ export function onboardKeysType(legacyBlockTypes?: string[]): ComponentTypeDef {
     slots: [{ key: 'PORT', requires: ['key'], hidden: true, legacyKeys: ['PIN1'] }],
   };
 }
+
+/** The touch-sensitive logo of the micro:bit V2 and Calliope V3. */
+export const LOGO_TOUCH_TYPE: ComponentTypeDef = {
+  type: 'TOUCH',
+  builtin: true,
+  legacyBlockTypes: ['robConf_logotouch'],
+  slots: [{ key: 'PORT', requires: ['key'], hidden: true, default: 'LOGO' }],
+};

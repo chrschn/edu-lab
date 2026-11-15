@@ -12,6 +12,7 @@ import type {
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import {
   AB_BUTTONS,
+  LOGO_TOUCH_TYPE,
   builtinType,
   connectors,
   onboardConnectors,
@@ -125,16 +126,7 @@ function calliopeHardware(id: CalliopeId): HardwareCatalogue {
         legacyKeys: ['PIN1'],
       }),
       onboardKeysType(['robConf_key']),
-      ...(v3
-        ? [
-            {
-              type: 'TOUCH',
-              builtin: true,
-              legacyBlockTypes: ['robConf_logotouch'],
-              slots: [{ key: 'PORT', requires: ['key'], hidden: true, default: 'LOGO' }],
-            },
-          ]
-        : []),
+      ...(v3 ? [LOGO_TOUCH_TYPE] : []),
       builtinType('DISPLAY'),
       builtinType('LIGHT', ['robConf_light']),
       builtinType('TEMPERATURE', ['robConf_temperature']),

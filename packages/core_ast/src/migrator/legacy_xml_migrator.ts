@@ -387,23 +387,14 @@ export function convertConfigBlockSetXml(
         for (const valEl of findChildren(blockEl, 'value')) {
           const portRaw = valEl.attrs.name || '';
           const connector = hardware?.connectors.find((c) => c.legacyIds?.includes(portRaw));
-          // Without a catalogue, strip the EV3 prefixes (`S1` -> `1`, `MB` -> `B`).
-          const normalizedPort =
-            connector?.id ??
-            (/^S\d+$/.test(portRaw) || /^M[A-D]$/.test(portRaw) ? portRaw.slice(1) : portRaw);
+          const normalizedPort = connector?.id ?? portRaw;
 
           const subBlock = findChild(valEl, 'block');
           if (!subBlock) continue;
 
           const def = legacyTypeDef(hardware, subBlock.attrs.type || '');
-          const subType = (subBlock.attrs.type || '').replace(/^robBrick_/, '').toUpperCase();
           const normalizedType =
-            def?.type ??
-            (subType === 'COLOUR'
-              ? 'COLOR'
-              : subType === 'MOTOR_BIG' || subType === 'MOTOR_MIDDLE'
-                ? 'MOTOR'
-                : subType);
+            def?.type ?? (subBlock.attrs.type || '').replace(/^robBrick_/, '').toUpperCase();
           const slotKey = def?.slots.find((slot) => !slot.references)?.key ?? 'PORT';
 
           const props: Record<string, string | number | boolean> = {};
@@ -451,53 +442,6 @@ export function convertConfigBlockSetXml(
   };
 }
 
-/** Legacy fields of components with one connector, stored as `PORT` on robots without a catalogue. */
-const LEGACY_SINGLE_CONNECTION_FIELDS: ReadonlySet<string> = new Set([
-  'PORT',
-  'PIN1',
-  'PORT1',
-  'INPUT',
-  'OUTPUT',
-  'CONNECTOR',
-  'PULSE',
-  'S',
-  '+',
-  'IN',
-  'STEP1',
-  'TOUCHED',
-]);
-
-/** Legacy fields of components with several connectors on robots without a catalogue. */
-const LEGACY_CONNECTION_FIELDS: ReadonlySet<string> = new Set([
-  'TRIG',
-  'ECHO',
-  'RED',
-  'GREEN',
-  'BLUE',
-  'IN1',
-  'IN2',
-  'IN3',
-  'IN4',
-  'RS',
-  'E',
-  'D4',
-  'D5',
-  'D6',
-  'D7',
-  'RST',
-  'SDA',
-  'PORTL',
-  'PORTR',
-  'BK',
-  'WH',
-  'MOTOR_L',
-  'MOTOR_R',
-  'MOTOR_FL',
-  'MOTOR_FR',
-  'MOTOR_RL',
-  'MOTOR_RR',
-]);
-
 function extractRobConfComponent(
   blockEl: SimpleXmlElement,
   bId: string,
@@ -509,19 +453,11 @@ function extractRobConfComponent(
   onDriveGeometry: (wheelDiam?: number, trackW?: number) => void,
 ): void {
   const def = legacyTypeDef(hardware, bType);
-  const rawType = bType.replace(/^(robConf_|mbedConf_)/, '').toUpperCase();
-  const componentType =
-    def?.type ??
-    (rawType === 'COLOUR'
-      ? 'COLOR'
-      : rawType === 'RGBLEDH'
-        ? 'RGBLED'
-        : rawType === 'KEY'
-          ? 'KEYS'
-          : rawType);
+  // Unknown types are kept, and the validator reports them.
+  const componentType = def?.type ?? bType.replace(/^(robConf_|mbedConf_)/, '').toUpperCase();
 
   let name = bId;
-  const connections: Record<string, string> = {};
+  const connections: ConfigComponentInstance['connections'] = {};
   const properties: Record<string, string | number | boolean> = {};
 
   for (const f of findChildren(blockEl, 'field')) {
@@ -537,18 +473,12 @@ function extractRobConfComponent(
       const tw = Number(f.text);
       if (Number.isFinite(tw)) onDriveGeometry(undefined, tw);
       properties[fName] = tw;
-    } else if (def) {
-      // With a catalogue, every field that is no connection of the type is a property.
-      const slot = def.slots.find((sl) => sl.key === fName || sl.legacyKeys?.includes(fName));
+    } else {
+      // Every field that is no connection of the type, or of an unknown type, is a property.
+      const slot = def?.slots.find((sl) => sl.key === fName || sl.legacyKeys?.includes(fName));
       if (slot && hardware)
         connections[slot.key] = legacyConnectorId(hardware, slot, f.text.trim());
       else properties[fName] = f.text.trim();
-    } else if (LEGACY_SINGLE_CONNECTION_FIELDS.has(fName)) {
-      connections.PORT = f.text.trim();
-    } else if (LEGACY_CONNECTION_FIELDS.has(fName)) {
-      connections[fName] = f.text.trim();
-    } else {
-      properties[fName] = f.text.trim();
     }
   }
 
