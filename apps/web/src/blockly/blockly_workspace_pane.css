@@ -226,6 +226,11 @@
   color: var(--edu-text-secondary);
 }
 
+/* The hint disappears as soon as the field takes input. */
+.edu-toolbox-search-input:focus::placeholder {
+  color: transparent;
+}
+
 /* The clear button below replaces the browser's own. */
 .edu-toolbox-search-input::-webkit-search-cancel-button {
   appearance: none;
