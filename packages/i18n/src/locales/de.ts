@@ -331,6 +331,7 @@ export const DE_MESSAGES: Record<string, string> = {
   // those of the legacy lab's Blockly.Msg; Blockly's own messages (blockly/msg/<locale>) cover
   // the rest.
   ACTION_SERIAL_PRINT: 'Zeige auf Serial Monitor',
+  ACTION_MOTOR: 'Motor',
   ACTION_SERVO: 'Servomotor',
   BRICKLIGHT_COLOR: 'Farbe',
   BRICKLIGHT_DOUBLE_FLASH: 'doppel blinkend',
@@ -373,7 +374,6 @@ export const DE_MESSAGES: Record<string, string> = {
   MOTOR_DRIVE: 'Fahre',
   MOTOR_FOREWARD: 'vorwärts',
   MOTOR_LEFT: 'links',
-  MOTOR_PORT: 'Motor Port',
   MOTOR_RIGHT: 'rechts',
   MOTOR_ROTATION: 'Umdrehungen',
   MOTOR_SPEED: 'Tempo %',

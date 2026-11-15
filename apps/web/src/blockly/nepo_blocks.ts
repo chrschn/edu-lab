@@ -34,29 +34,47 @@ export function setBlocklyConfigurationSource(source: () => ConfigurationModel |
 
 const NO_PORT = 'NO_PORT';
 
-/** Dropdown of the configured components matching a sensor type. */
-class FieldSensorPort extends Blockly.FieldDropdown {
-  private readonly sensorType: string | undefined;
+/** Options of a component port field: a sensor type, or the component types of an actor. */
+interface ComponentPortOptions {
+  sensorType?: string;
+  componentTypes?: string[];
+}
 
-  constructor(sensorType?: string) {
+/** Dropdown of the names of the configured components that a block can use. */
+class FieldComponentPort extends Blockly.FieldDropdown {
+  // Unset while the dropdown's constructor already asks for the options.
+  private readonly portSpec: ComponentPortOptions | undefined;
+
+  constructor(options: ComponentPortOptions) {
     super(function (this: Blockly.FieldDropdown) {
-      return (this as FieldSensorPort).portOptions();
+      return (this as FieldComponentPort).portOptions();
     });
-    this.sensorType = sensorType;
+    this.portSpec = options;
   }
 
-  static override fromJson(options: Blockly.FieldDropdownFromJsonConfig & { sensorType?: string }) {
-    return new FieldSensorPort(options.sensorType);
+  static override fromJson(options: Blockly.FieldDropdownFromJsonConfig & ComponentPortOptions) {
+    return new FieldComponentPort({
+      sensorType: options.sensorType,
+      componentTypes: options.componentTypes,
+    });
   }
 
-  /** Configured ports for the sensor type, or `NO_PORT` if there is none. */
+  /** Names of the matching configured components, or `NO_PORT` if there is none. */
   configuredPorts(): string[] {
     const block = this.getSourceBlock();
     const config = configurationSource();
+    const componentTypes = this.portSpec?.componentTypes;
+    if (!block || !config) return [NO_PORT];
+    if (componentTypes) {
+      const names = Object.values(config.components)
+        .filter((c) => componentTypes.includes(c.componentType.toUpperCase()))
+        .map((c) => c.name);
+      return names.length ? names : [NO_PORT];
+    }
     // `robSensors_getSample` selects the sensor type with its `SENSORTYPE` field.
     const sensorType =
-      this.sensorType ?? (block ? getFieldString(block, 'SENSORTYPE').split('_')[0] : '');
-    const ports = block && config && sensorType ? getSensorPortNames(config, sensorType) : [];
+      this.portSpec?.sensorType ?? getFieldString(block, 'SENSORTYPE').split('_')[0];
+    const ports = sensorType ? getSensorPortNames(config, sensorType) : [];
     return ports.length ? ports : [NO_PORT];
   }
 
@@ -131,7 +149,7 @@ function syncSensorCompare(this: Blockly.Block, e: Blockly.Events.Abstract): voi
   change.group ||= Blockly.utils.idGenerator.genUid();
   Blockly.Events.setGroup(change.group);
   try {
-    const portField = this.getField('SENSORPORT') as FieldSensorPort;
+    const portField = this.getField('SENSORPORT') as FieldComponentPort;
     portField.setValue(portField.configuredPorts()[0]);
     if (!compare || !connectionB) return;
     compare.setFieldValue(defaults.op, 'OP');
@@ -178,8 +196,8 @@ export function registerNepoBlocks(): void {
   if (blocksRegistered) return;
   blocksRegistered = true;
   registerFieldColour();
-  if (!Blockly.registry.hasItem(Blockly.registry.Type.FIELD, 'field_sensor_port')) {
-    Blockly.fieldRegistry.register('field_sensor_port', FieldSensorPort);
+  if (!Blockly.registry.hasItem(Blockly.registry.Type.FIELD, 'field_component_port')) {
+    Blockly.fieldRegistry.register('field_component_port', FieldComponentPort);
   }
   const builtinDefs = new Map(Object.entries(Blockly.Blocks));
   registerVariableBlocks();
@@ -324,9 +342,13 @@ export function registerNepoBlocks(): void {
     // ACTION > MOVE blocks
     {
       type: 'robActions_motor_on',
-      message0: '%{BKY_MOTOR_PORT} %1 %{BKY_ON} %{BKY_MOTOR_SPEED} %2',
+      message0: '%{BKY_ACTION_MOTOR} %1 %{BKY_ON} %{BKY_MOTOR_SPEED} %2',
       args0: [
-        { type: 'field_input', name: 'MOTORPORT', text: 'A' },
+        {
+          type: 'field_component_port',
+          name: 'MOTORPORT',
+          componentTypes: ['MOTOR', 'ENCODER', 'SERVO', 'SERVOMOTOR'],
+        },
         { type: 'input_value', name: 'POWER', check: 'Number' },
       ],
       previousStatement: null,
@@ -335,9 +357,13 @@ export function registerNepoBlocks(): void {
     },
     {
       type: 'robActions_motor_on_for',
-      message0: '%{BKY_MOTOR_PORT} %1 %{BKY_ON} %{BKY_MOTOR_SPEED} %2 %{BKY_FOR} %3 %4',
+      message0: '%{BKY_ACTION_MOTOR} %1 %{BKY_ON} %{BKY_MOTOR_SPEED} %2 %{BKY_FOR} %3 %4',
       args0: [
-        { type: 'field_input', name: 'MOTORPORT', text: 'A' },
+        {
+          type: 'field_component_port',
+          name: 'MOTORPORT',
+          componentTypes: ['MOTOR', 'ENCODER', 'SERVO', 'SERVOMOTOR'],
+        },
         { type: 'input_value', name: 'POWER', check: 'Number' },
         {
           type: 'field_dropdown',
@@ -355,8 +381,10 @@ export function registerNepoBlocks(): void {
     },
     {
       type: 'robActions_motor_stop',
-      message0: '%{BKY_MOTOR_STOP} %{BKY_MOTOR_PORT} %1',
-      args0: [{ type: 'field_input', name: 'MOTORPORT', text: 'A' }],
+      message0: '%{BKY_MOTOR_STOP} %{BKY_ACTION_MOTOR} %1',
+      args0: [
+        { type: 'field_component_port', name: 'MOTORPORT', componentTypes: ['MOTOR', 'ENCODER'] },
+      ],
       previousStatement: null,
       nextStatement: null,
       colour: STANDARD_CATEGORY_COLORS.ACTION,
@@ -365,7 +393,11 @@ export function registerNepoBlocks(): void {
       type: 'robActions_servo_on_for_ardu',
       message0: '%{BKY_SET} %{BKY_ACTION_SERVO} %1 %{BKY_TO} ° %2',
       args0: [
-        { type: 'field_input', name: 'MOTORPORT', text: 'S1' },
+        {
+          type: 'field_component_port',
+          name: 'MOTORPORT',
+          componentTypes: ['SERVO', 'SERVOMOTOR'],
+        },
         { type: 'input_value', name: 'POWER', check: 'Number' },
       ],
       previousStatement: null,
@@ -419,7 +451,7 @@ export function registerNepoBlocks(): void {
       type: 'robActions_led_on',
       message0: '%{BKY_LED_ON} %1 %{BKY_BRICKLIGHT_COLOR} %2',
       args0: [
-        { type: 'field_sensor_port', name: 'ACTORPORT', sensorType: 'LED' },
+        { type: 'field_component_port', name: 'ACTORPORT', sensorType: 'LED' },
         { type: 'input_value', name: 'COLOR' },
       ],
       previousStatement: null,
@@ -429,7 +461,7 @@ export function registerNepoBlocks(): void {
     {
       type: 'robActions_led_off',
       message0: '%{BKY_LED_OFF} %1',
-      args0: [{ type: 'field_sensor_port', name: 'ACTORPORT', sensorType: 'LED' }],
+      args0: [{ type: 'field_component_port', name: 'ACTORPORT', sensorType: 'LED' }],
       previousStatement: null,
       nextStatement: null,
       colour: STANDARD_CATEGORY_COLORS.ACTION,
@@ -534,7 +566,11 @@ export function registerNepoBlocks(): void {
             ['%{BKY_MODE_ANALOG}', 'ANALOG'],
           ],
         },
-        { type: 'field_input', name: 'PIN', text: '0' },
+        {
+          type: 'field_component_port',
+          name: 'PIN',
+          componentTypes: ['DIGITALIN', 'ANALOGIN', 'PIN'],
+        },
         { type: 'input_value', name: 'VALUE', check: 'Number' },
       ],
       previousStatement: null,
@@ -554,7 +590,7 @@ export function registerNepoBlocks(): void {
             ['%{BKY_MODE_PRESENCE}', 'PRESENCE'],
           ],
         },
-        { type: 'field_sensor_port', name: 'SENSORPORT', sensorType: 'ULTRASONIC' },
+        { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'ULTRASONIC' },
       ],
       output: 'Number',
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
@@ -571,7 +607,7 @@ export function registerNepoBlocks(): void {
             ['%{BKY_MODE_LIGHT} %', 'LIGHT'],
           ],
         },
-        { type: 'field_sensor_port', name: 'SENSORPORT', sensorType: 'COLOR' },
+        { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'COLOR' },
       ],
       output: null,
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
@@ -579,7 +615,7 @@ export function registerNepoBlocks(): void {
     {
       type: 'robSensors_touch_getSample',
       message0: '%{BKY_SENSOR_IS} %{BKY_SENSOR_TOUCH} %1 %{BKY_SENSOR_IS_PRESSED}',
-      args0: [{ type: 'field_sensor_port', name: 'SENSORPORT', sensorType: 'TOUCH' }],
+      args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'TOUCH' }],
       output: 'Boolean',
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
     },
@@ -595,7 +631,7 @@ export function registerNepoBlocks(): void {
             ['%{BKY_MODE_DISTANCE}', 'DISTANCE'],
           ],
         },
-        { type: 'field_sensor_port', name: 'SENSORPORT', sensorType: 'INFRARED' },
+        { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'INFRARED' },
       ],
       output: 'Number',
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
@@ -603,14 +639,14 @@ export function registerNepoBlocks(): void {
     {
       type: 'robSensors_light_getSample',
       message0: '%{BKY_SENSOR_GET} %{BKY_MODE_LIGHT} % %{BKY_SENSOR_LIGHT} %1',
-      args0: [{ type: 'field_sensor_port', name: 'SENSORPORT', sensorType: 'LIGHT' }],
+      args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'LIGHT' }],
       output: 'Number',
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
     },
     {
       type: 'robSensors_key_getSample',
       message0: '%{BKY_SENSOR_IS} %{BKY_SENSOR_KEY} %1 %{BKY_SENSOR_IS_PRESSED}',
-      args0: [{ type: 'field_sensor_port', name: 'SENSORPORT', sensorType: 'KEYS' }],
+      args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'KEYS' }],
       output: 'Boolean',
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
     },
@@ -626,7 +662,7 @@ export function registerNepoBlocks(): void {
             ['%{BKY_MODE_RATE} °/s', 'RATE'],
           ],
         },
-        { type: 'field_sensor_port', name: 'SENSORPORT', sensorType: 'GYRO' },
+        { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'GYRO' },
       ],
       output: 'Number',
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
@@ -634,21 +670,21 @@ export function registerNepoBlocks(): void {
     {
       type: 'robSensors_compass_getSample',
       message0: '%{BKY_SENSOR_GET} %{BKY_MODE_ANGLE} ° %{BKY_SENSOR_COMPASS} %1',
-      args0: [{ type: 'field_sensor_port', name: 'SENSORPORT', sensorType: 'COMPASS' }],
+      args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'COMPASS' }],
       output: 'Number',
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
     },
     {
       type: 'robSensors_temperature_getSample',
       message0: '%{BKY_SENSOR_GET} %{BKY_MODE_TEMPERATURE} °C %{BKY_SENSOR_TEMPERATURE} %1',
-      args0: [{ type: 'field_sensor_port', name: 'SENSORPORT', sensorType: 'TEMPERATURE' }],
+      args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'TEMPERATURE' }],
       output: 'Number',
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
     },
     {
       type: 'robSensors_sound_getSample',
       message0: '%{BKY_SENSOR_GET} %{BKY_MODE_SOUND} % %{BKY_SENSOR_SOUND} %1',
-      args0: [{ type: 'field_sensor_port', name: 'SENSORPORT', sensorType: 'SOUND' }],
+      args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'SOUND' }],
       output: 'Number',
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
     },
@@ -664,7 +700,7 @@ export function registerNepoBlocks(): void {
             ['%{BKY_MODE_ROTATION}', 'ROTATIONS'],
           ],
         },
-        { type: 'field_sensor_port', name: 'SENSORPORT', sensorType: 'ENCODER' },
+        { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'ENCODER' },
       ],
       output: 'Number',
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
@@ -716,7 +752,7 @@ export function registerNepoBlocks(): void {
             ['%{BKY_SENSOR_LIGHT} %{BKY_MODE_LIGHT}', 'LIGHT_LIGHT'],
           ],
         },
-        { type: 'field_sensor_port', name: 'SENSORPORT' },
+        { type: 'field_component_port', name: 'SENSORPORT' },
       ],
       output: null,
       colour: STANDARD_CATEGORY_COLORS.SENSORS,

@@ -128,3 +128,31 @@ describe('sensor port dropdown', () => {
     );
   });
 });
+
+describe('actuator port dropdown', () => {
+  beforeAll(() => registerNepoBlocks());
+
+  const options = (block: Blockly.Block, field: string) =>
+    (block.getField(field) as Blockly.FieldDropdown).getOptions().map(([, value]) => value);
+
+  it('offers the names of the configured motors', () => {
+    setBlocklyConfigurationSource(() => presetOf('ev3lejosv1'));
+    const ws = new Blockly.Workspace();
+    const motor = ws.newBlock('robActions_motor_on');
+    expect(options(motor, 'MOTORPORT')).toEqual(['B', 'C']);
+    expect(motor.getFieldValue('MOTORPORT')).toBe('B');
+    expect(options(ws.newBlock('robActions_motor_stop'), 'MOTORPORT')).toEqual(['B', 'C']);
+  });
+
+  it('offers servos to the servo block and pins to the pin block', () => {
+    setBlocklyConfigurationSource(() => presetOf('festobionicv2'));
+    const ws = new Blockly.Workspace();
+    expect(options(ws.newBlock('robActions_servo_on_for_ardu'), 'MOTORPORT')).toEqual([
+      'S1',
+      'S2',
+      'S3',
+      'S4',
+    ]);
+    expect(ws.newBlock('robActions_write_pin').getFieldValue('PIN')).toBe('NO_PORT');
+  });
+});
