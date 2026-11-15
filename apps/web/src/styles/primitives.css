@@ -143,6 +143,16 @@
   filter: brightness(0.92);
 }
 
+/* Secondary: next to a primary action, e.g. sharing next to running. */
+.edu-fab-btn.secondary {
+  background: var(--edu-surface);
+  color: var(--edu-teal);
+}
+
+.edu-fab-btn.secondary:hover {
+  background: var(--edu-surface-hover);
+}
+
 /* Icon-only variant: a 48px circle; put the label in `title` / `aria-label`. */
 .edu-fab-btn.icon {
   width: 48px;

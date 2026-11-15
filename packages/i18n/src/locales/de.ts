@@ -54,6 +54,15 @@ export const DE_MESSAGES: Record<string, string> = {
   SIM_VALUES_MODE_DEGREE: 'Grad',
   MENU_RUN_ON_ROBOT: 'Auf Roboter starten',
   MENU_STOP_ROBOT: 'Roboter stoppen',
+  MENU_SHARE_PROGRAM: 'Programm als Link teilen',
+  SHARE_LINK_COPIED: 'Link zum Programm in die Zwischenablage kopiert.',
+  SHARE_LINK_COPIED_LONG:
+    'Link zum Programm in die Zwischenablage kopiert. Mit {{length}} Zeichen wird er von manchen E-Mail- oder Chat-Apps eventuell abgeschnitten.',
+  SHARE_LINK_COPY_FAILED: 'Der Link konnte nicht in die Zwischenablage kopiert werden.',
+  SHARE_LINK_BACKGROUND_MISSING:
+    'Der Simulationshintergrund „{{background}}“ des geteilten Programms ist nicht verfügbar, daher wird der Standardhintergrund verwendet.',
+  SHARE_LINK_INVALID:
+    'Das geteilte Programm konnte nicht geladen werden: Der Link ist unvollständig oder ungültig.',
   MENU_SHOW_CODE: 'Quellcode',
   MENU_SIMULATION: 'Simulation',
   MENU_DOCUMENTATION: 'Dokumentation',

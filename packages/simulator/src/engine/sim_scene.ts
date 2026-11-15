@@ -163,6 +163,9 @@ export type ObstacleCorner = 0 | 1 | 2 | 3;
 
 const OBSTACLE_CORNERS: readonly ObstacleCorner[] = [0, 1, 2, 3];
 
+/** Fill color of obstacles. */
+export const DEFAULT_OBSTACLE_COLOR = '#33B8CA';
+
 /** Smallest width and height an obstacle can be resized to, in cm. */
 export const MIN_OBSTACLE_SIZE_CM = 4;
 
@@ -320,7 +323,7 @@ export class SimulationScene {
   width = 320;
   height = 200;
   obstacles: SimObstacle[] = [
-    { id: 'obs-1', x: 192, y: 72, width: 36, height: 36, color: '#33B8CA' },
+    { id: 'obs-1', x: 192, y: 72, width: 36, height: 36, color: DEFAULT_OBSTACLE_COLOR },
   ];
   robots: SimRobotInstance[] = [];
   /** Reads the background image, which color and line sensors see. */
@@ -342,13 +345,13 @@ export class SimulationScene {
         y: Math.max(0, this.height - (this.width * 2) / 9),
         width: size,
         height: size,
-        color: '#33B8CA',
+        color: DEFAULT_OBSTACLE_COLOR,
       },
     ];
   }
 
   /** Where robots start unless a pose is given. */
-  private defaultRobotPose(): SimRobotPose {
+  defaultRobotPose(): SimRobotPose {
     return this.background
       ? { x: BACKGROUND_START_CM, y: BACKGROUND_START_CM, thetaRad: 0 }
       : { x: 56, y: 100, thetaRad: 0 };

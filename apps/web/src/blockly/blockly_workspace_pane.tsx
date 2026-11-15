@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { runProgramOnRobot, stopProgramOnRobot } from '../hardware/hardware_runner.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
+import { shareProgramLink } from '../share/share_button.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './blockly_workspace_pane.css';
 import {
@@ -360,6 +361,14 @@ export function BlocklyWorkspacePane(): ReactElement {
           toolboxHeaderHost,
         )}
       <div ref={robotFabBarRef} className="edu-fab-bar robot">
+        <button
+          className="edu-fab-btn icon secondary"
+          onClick={() => void shareProgramLink()}
+          title={t('MENU_SHARE_PROGRAM', undefined, locale)}
+          aria-label={t('MENU_SHARE_PROGRAM', undefined, locale)}
+        >
+          <Icon name="share" />
+        </button>
         <button
           className="edu-fab-btn icon"
           onClick={runProgramOnRobot}

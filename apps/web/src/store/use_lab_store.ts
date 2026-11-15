@@ -23,12 +23,15 @@ import type {
   ConfigurationModel,
   ExtensionId,
   RobotPluginManifest,
+  SharedProgram,
+  SharedSimLayout,
   StackMachineProgram,
   ValidationDiagnostic,
 } from '@edulab/protocol';
 import { create } from 'zustand';
 import { loadLabLocale } from '../blockly/blockly_locale.js';
 import { registerMakeCodeExtensionBlocksInBlockly } from '../blockly/nepo_blocks.js';
+import { restoreBlockIds } from '../share/shared_blocks.js';
 
 const DEFAULT_START_WORKSPACE: BlocklyWorkspaceState = {
   blocks: {
@@ -73,6 +76,8 @@ export interface LabState {
   showRobotModal: boolean;
   simRunning: boolean;
   simBackgroundIndex: number;
+  /** Where the robot and obstacles start, from a share link; null for the defaults. */
+  simStartLayout: Omit<SharedSimLayout, 'background'> | null;
   simPenDown: boolean;
   simValuesOpen: boolean;
   simValuesPosition: ScreenPoint | null;
@@ -85,6 +90,8 @@ export interface LabState {
   /** Loads the language and switches to it. */
   setLocale: (locale: LocaleCode) => Promise<void>;
   setRobotPlatform: (robotId: string, presetName?: string) => void;
+  /** Replaces robot, configuration, extensions, program and simulation start by `shared`. */
+  loadSharedProgram: (shared: SharedProgram) => void;
   setTier: (tier: 'beginner' | 'expert') => void;
   setActiveTab: (tab: 'program' | 'configuration' | 'nn') => void;
   setActiveDrawer: (drawer: 'sim' | 'code' | 'pxt' | 'doc' | null) => void;
@@ -208,6 +215,7 @@ export const useLabStore = create<LabState>((set, get) => ({
   showRobotModal: false,
   simRunning: false,
   simBackgroundIndex: 0,
+  simStartLayout: null,
   simPenDown: false,
   simValuesOpen: false,
   simValuesPosition: null,
@@ -254,6 +262,47 @@ export const useLabStore = create<LabState>((set, get) => ({
       activeDrawer: null,
       simRunning: false,
       simBackgroundIndex: 0,
+      simStartLayout: null,
+      ...artifacts,
+    }));
+  },
+
+  loadSharedProgram: (shared) => {
+    get().setRobotPlatform(shared.robot, shared.preset);
+    const { manifest } = get();
+    // A configuration of another robot, e.g. from an edited link, is ignored.
+    const configuration =
+      shared.configuration?.robot === manifest.id
+        ? structuredClone(shared.configuration)
+        : get().configuration;
+    const workspaceState = restoreBlockIds(shared.program);
+    const artifacts = computeArtifacts(workspaceState, configuration, manifest, get().programName);
+    const { background, robotPose, obstacles } = shared.sim ?? {};
+    const backgroundIndex = background
+      ? simBackgroundsFor(manifest).findIndex((bg) => bg.id === background)
+      : 0;
+    // Without its background, the default one is used, and the poses placed on it are dropped.
+    const missingBackground = backgroundIndex < 0 ? background : undefined;
+    set((state) => ({
+      configuration,
+      workspaceState,
+      workspaceRevision: state.workspaceRevision + 1,
+      activeExtensions: [
+        ...new Set([
+          ...state.activeExtensions,
+          ...(shared.extensions ?? []).filter((ext) => manifest.supportedExtensions.includes(ext)),
+        ]),
+      ],
+      simBackgroundIndex: Math.max(0, backgroundIndex),
+      simStartLayout:
+        !missingBackground && (robotPose || obstacles) ? { robotPose, obstacles } : null,
+      ...(missingBackground && {
+        statusToast: t(
+          'SHARE_LINK_BACKGROUND_MISSING',
+          { background: missingBackground },
+          state.locale,
+        ),
+      }),
       ...artifacts,
     }));
   },
@@ -355,6 +404,8 @@ export const useLabStore = create<LabState>((set, get) => ({
     set((state) => ({
       simRunning: false,
       simBackgroundIndex: (state.simBackgroundIndex + 1) % simBackgroundsFor(state.manifest).length,
+      // The shared start fits only the background it was made for.
+      simStartLayout: null,
     })),
   toggleSimPen: () => set((state) => ({ simPenDown: !state.simPenDown })),
   setSimValuesOpen: (open) =>

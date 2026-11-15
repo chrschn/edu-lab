@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app.js';
 import { loadLabLocale } from './blockly/blockly_locale.js';
+import { loadSharedProgramFromUrl } from './share/share_link.js';
 import { useLabStore } from './store/use_lab_store.js';
 
 function mount(): void {
@@ -23,5 +24,6 @@ export async function startApp(): Promise<void> {
     // English is bundled.
     useLabStore.setState({ locale: 'en' });
   }
+  await loadSharedProgramFromUrl();
   mount();
 }

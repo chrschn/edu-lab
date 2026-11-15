@@ -1,0 +1,133 @@
+/** Share links: the program, robot, configuration and simulation start, in the URL fragment. */
+import { t } from '@edulab/i18n';
+import { getPresetConfiguration, simBackgroundsFor } from '@edulab/platforms';
+import type { SharedProgram, SharedSimLayout, SharedSimRect } from '@edulab/protocol';
+import { SharedProgramSchema } from '@edulab/protocol';
+import { SimulationScene } from '@edulab/simulator';
+import { stripBlockIds } from './shared_blocks.js';
+import { getSimulationScene } from '../simulation/simulation_engine.js';
+import { useLabStore } from '../store/use_lab_store.js';
+
+/** The URL fragment key of a shared program. */
+const SHARE_HASH_KEY = 'share';
+
+/** Links longer than this may be cut off by email and chat apps. */
+export const LONG_SHARE_LINK_LENGTH = 8192;
+
+/** Rounds `value` to 0.1, which is precise enough for cm in the scene. */
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+/** The simulation start of the current scene: its background, and poses that differ from the default. */
+function currentSimLayout(): SharedSimLayout | undefined {
+  const { manifest, simBackgroundIndex } = useLabStore.getState();
+  const backgrounds = simBackgroundsFor(manifest);
+  const background = backgrounds[simBackgroundIndex % backgrounds.length];
+  const scene = getSimulationScene();
+  const defaults = new SimulationScene(background);
+  const layout: SharedSimLayout = {};
+
+  // Always by ID, even the default one, so a reordered or removed background is noticed on load.
+  if (background) layout.background = background.id;
+  const pose = scene.robots[0]?.pose;
+  const defaultPose = defaults.defaultRobotPose();
+  if (
+    pose &&
+    (round1(pose.x) !== round1(defaultPose.x) ||
+      round1(pose.y) !== round1(defaultPose.y) ||
+      Math.round(pose.thetaRad * 1000) !== Math.round(defaultPose.thetaRad * 1000))
+  ) {
+    layout.robotPose = {
+      x: round1(pose.x),
+      y: round1(pose.y),
+      thetaRad: Math.round(pose.thetaRad * 1000) / 1000,
+    };
+  }
+  const rect = (o: SharedSimRect): SharedSimRect => ({
+    x: round1(o.x),
+    y: round1(o.y),
+    width: round1(o.width),
+    height: round1(o.height),
+  });
+  const obstacles = scene.obstacles.map(rect);
+  if (JSON.stringify(obstacles) !== JSON.stringify(defaults.obstacles.map(rect))) {
+    layout.obstacles = obstacles;
+  }
+  return Object.keys(layout).length > 0 ? layout : undefined;
+}
+
+/** The current program, robot, configuration and simulation start. */
+export function currentSharedProgram(): SharedProgram {
+  const { manifest, configuration, activeExtensions, workspaceState } = useLabStore.getState();
+  const preset = getPresetConfiguration(manifest.id, configuration.presetId);
+  const shared: SharedProgram = {
+    v: 1,
+    robot: manifest.id,
+    program: stripBlockIds(workspaceState),
+  };
+  if (configuration.presetId) shared.preset = configuration.presetId;
+  if (JSON.stringify(configuration) !== JSON.stringify(preset.configuration)) {
+    shared.configuration = configuration;
+  }
+  const builtin = manifest.builtinExtensions ?? [];
+  const extensions = manifest.supportedExtensions.filter(
+    (ext) => activeExtensions.includes(ext) && !builtin.includes(ext),
+  );
+  if (extensions.length > 0) shared.extensions = extensions;
+  const sim = currentSimLayout();
+  if (sim) shared.sim = sim;
+  return shared;
+}
+
+/** Returns `shared` compressed and base64url-encoded. */
+export async function encodeSharedProgram(shared: SharedProgram): Promise<string> {
+  const json = new TextEncoder().encode(JSON.stringify(shared));
+  const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** Returns the program encoded in `text`, or null if it is not a valid shared program. */
+export async function decodeSharedProgram(text: string): Promise<SharedProgram | null> {
+  try {
+    const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const json: unknown = JSON.parse(await new Response(stream).text());
+    const parsed = SharedProgramSchema.safeParse(json);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A link to the lab that opens the current program. */
+export async function createShareLink(): Promise<string> {
+  const url = new URL(window.location.href);
+  // The robot and configuration come from the shared program.
+  url.searchParams.delete('loadSystem');
+  url.searchParams.delete('loadConfig');
+  url.hash = `${SHARE_HASH_KEY}=${await encodeSharedProgram(currentSharedProgram())}`;
+  return url.toString();
+}
+
+/** Loads the program of a share link in the URL, and removes it from the URL. */
+export async function loadSharedProgramFromUrl(): Promise<void> {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const encoded = params.get(SHARE_HASH_KEY);
+  if (!encoded) return;
+  const shared = await decodeSharedProgram(encoded);
+  // Reloading the page keeps the user's edits instead of loading the link again.
+  const url = new URL(window.location.href);
+  url.hash = '';
+  window.history.replaceState(window.history.state, '', url);
+  if (shared) {
+    useLabStore.getState().loadSharedProgram(shared);
+  } else {
+    const { locale, setStatusToast } = useLabStore.getState();
+    setStatusToast(t('SHARE_LINK_INVALID', undefined, locale));
+  }
+}

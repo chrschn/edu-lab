@@ -1,6 +1,8 @@
 /** Simulation engine: owns the {@link SimulationScene} and advances it in time. */
 import { simBackgroundsFor } from '@edulab/platforms';
-import { SimulationScene } from '@edulab/simulator';
+import type { SharedSimRect } from '@edulab/protocol';
+import type { SimObstacle } from '@edulab/simulator';
+import { DEFAULT_OBSTACLE_COLOR, SimulationScene } from '@edulab/simulator';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { useLabStore } from '../store/use_lab_store.js';
@@ -41,9 +43,23 @@ export function publishSimulationTelemetry(): void {
   }
 }
 
+/** Whether the point is inside `scene`. */
+function insideScene(scene: SimulationScene, x: number, y: number): boolean {
+  return x >= 0 && y >= 0 && x <= scene.width && y <= scene.height;
+}
+
+/** The obstacles of a shared start; those outside the scene are left out. */
+function startObstacles(scene: SimulationScene, rects: readonly SharedSimRect[]): SimObstacle[] {
+  return rects
+    .filter(
+      (r) => insideScene(scene, r.x, r.y) && insideScene(scene, r.x + r.width, r.y + r.height),
+    )
+    .map((r, i) => ({ ...r, id: `obs-${i + 1}`, color: DEFAULT_OBSTACLE_COLOR }));
+}
+
 /** Builds a new scene from the store; with `preservePose`, robots and obstacles stay put. */
 function rebuildSimulationScene(preservePose: boolean): void {
-  const { manifest, configuration, simBytecode, simBackgroundIndex, simPenDown } =
+  const { manifest, configuration, simBytecode, simBackgroundIndex, simPenDown, simStartLayout } =
     useLabStore.getState();
   const backgrounds = simBackgroundsFor(manifest);
   const previousRobot = preservePose ? currentScene.robots[0] : undefined;
@@ -51,12 +67,19 @@ function rebuildSimulationScene(preservePose: boolean): void {
   attachBackgroundSampler(scene);
   if (preservePose) {
     scene.obstacles = currentScene.obstacles.map((obs) => ({ ...obs }));
+  } else if (simStartLayout?.obstacles) {
+    scene.obstacles = startObstacles(scene, simStartLayout.obstacles);
   }
+  const startPose = simStartLayout?.robotPose;
   const robot = scene.addRobot({
     manifest,
     configuration,
     bytecode: simBytecode,
-    initialPose: previousRobot ? { ...previousRobot.pose } : undefined,
+    initialPose: previousRobot
+      ? { ...previousRobot.pose }
+      : startPose && insideScene(scene, startPose.x, startPose.y)
+        ? { ...startPose }
+        : undefined,
   });
   if (previousRobot) {
     robot.trail = previousRobot.trail.map((line) => [...line]);
@@ -85,12 +108,13 @@ export function useSimulationEngine(): void {
   const simRunning = useLabStore((s) => s.simRunning);
   const simBackgroundIndex = useLabStore((s) => s.simBackgroundIndex);
   const simPenDown = useLabStore((s) => s.simPenDown);
+  const simStartLayout = useLabStore((s) => s.simStartLayout);
 
-  // A new robot or background resets the scene.
+  // A new robot, background or start layout resets the scene.
   useEffect(() => {
     useLabStore.getState().setSimRunning(false);
     rebuildSimulationScene(false);
-  }, [manifest, simBackgroundIndex]);
+  }, [manifest, simBackgroundIndex, simStartLayout]);
 
   // A new configuration or program rebuilds it, keeping the robot where it is.
   useEffect(() => {

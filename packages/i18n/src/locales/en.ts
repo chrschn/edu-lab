@@ -54,6 +54,14 @@ export const EN_MESSAGES: Record<string, string> = {
   SIM_VALUES_MODE_DEGREE: 'degree',
   MENU_RUN_ON_ROBOT: 'Run on robot',
   MENU_STOP_ROBOT: 'Stop the robot',
+  MENU_SHARE_PROGRAM: 'Share program as link',
+  SHARE_LINK_COPIED: 'Link to the program copied to the clipboard.',
+  SHARE_LINK_COPIED_LONG:
+    'Link to the program copied to the clipboard. With {{length}} characters, it may be cut off by some email or chat apps.',
+  SHARE_LINK_COPY_FAILED: 'The link could not be copied to the clipboard.',
+  SHARE_LINK_BACKGROUND_MISSING:
+    'The simulation background "{{background}}" of the shared program is not available, so the default background is used.',
+  SHARE_LINK_INVALID: 'The shared program could not be loaded: the link is incomplete or invalid.',
   MENU_SHOW_CODE: 'Source Code',
   MENU_SIMULATION: 'Simulation',
   MENU_DOCUMENTATION: 'Documentation',
