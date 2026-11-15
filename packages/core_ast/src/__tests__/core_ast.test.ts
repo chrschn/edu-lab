@@ -231,6 +231,52 @@ describe('@edulab/core-ast', () => {
     ]);
   });
 
+  it('stores legacy pin and port fields as connections', () => {
+    const arduino = migrateLegacyXml(`
+<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="uno" xmlversion="3.1">
+  <instance x="0" y="0">
+    <block id="u" type="robConf_ultrasonic">
+      <field name="NAME">U</field><field name="TRIG">7</field><field name="ECHO">6</field>
+    </block>
+  </instance>
+  <instance x="0" y="0">
+    <block id="s" type="robConf_servo">
+      <field name="NAME">S</field><field name="PULSE">8</field>
+    </block>
+  </instance>
+  <instance x="0" y="0">
+    <block id="d" type="robConf_digitalout">
+      <field name="NAME">D</field><field name="OUTPUT">2</field>
+      <field name="PIN_PULL">PIN_PULL_UP</field>
+    </block>
+  </instance>
+</block_set>`).configuration;
+    expect(arduino.components.U?.connections).toEqual({ TRIG: '7', ECHO: '6' });
+    expect(arduino.components.S?.connections).toEqual({ PORT: '8' });
+    expect(arduino.components.D?.connections).toEqual({ PORT: '2' });
+    expect(arduino.components.D?.properties).toEqual({ PIN_PULL: 'PIN_PULL_UP' });
+
+    const calliope = migrateLegacyXml(`
+<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="calliope" xmlversion="3.1">
+  <instance x="0" y="0">
+    <block id="k" type="robConf_key"><field name="NAME">A</field><field name="PIN1">A</field></block>
+  </instance>
+</block_set>`).configuration;
+    expect(calliope.components.A?.connections).toEqual({ PORT: 'A' });
+
+    const ev3 = migrateLegacyXml(`
+<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="ev3" xmlversion="3.1">
+  <instance x="0" y="0">
+    <block id="brick" type="robBrick_EV3-Brick">
+      <value name="S1"><block id="t" type="robBrick_touch"/></value>
+      <value name="MB"><block id="m" type="robBrick_motor_big"/></value>
+    </block>
+  </instance>
+</block_set>`).configuration;
+    expect(ev3.components['1']?.connections).toEqual({ PORT: '1' });
+    expect(ev3.components.B?.connections).toEqual({ PORT: 'B' });
+  });
+
   it('generates StackMachine bytecode and Festo Bionics Kit V2 (festobionicv2) ESP32 C++ code', () => {
     const { programWorkspace, configuration } = migrateLegacyXml(sampleLegacyExportXml);
     const ast = parseBlocklyWorkspaceToAst(programWorkspace);
@@ -275,7 +321,7 @@ describe('@edulab/core-ast', () => {
           name: 'S1',
           componentType: 'SERVO',
           isBuiltin: true,
-          pins: { PIN1: 'S1' },
+          connections: { PORT: 'S1' },
           properties: {},
         },
         R: {
@@ -283,7 +329,7 @@ describe('@edulab/core-ast', () => {
           name: 'R',
           componentType: 'RGBLED',
           isBuiltin: true,
-          pins: { PIN1: '13' },
+          connections: { PORT: '13' },
           properties: {},
         },
       },

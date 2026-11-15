@@ -49,7 +49,7 @@ describe('@edulab/simulator', () => {
           name: '1',
           componentType: 'ULTRASONIC',
           isBuiltin: false,
-          pins: { PORT: '1' },
+          connections: { PORT: '1' },
           properties: {},
         },
       },

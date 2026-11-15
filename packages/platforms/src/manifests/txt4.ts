@@ -58,7 +58,7 @@ export const TXT4_PLATFORMS: RobotPluginManifest[] = [
               name: 'LEFT',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             RIGHT: {
@@ -66,7 +66,7 @@ export const TXT4_PLATFORMS: RobotPluginManifest[] = [
               name: 'RIGHT',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             _D: {
@@ -74,7 +74,7 @@ export const TXT4_PLATFORMS: RobotPluginManifest[] = [
               name: '_D',
               componentType: 'DIFFERENTIALDRIVE',
               isBuiltin: false,
-              pins: { MOTOR_L: 'M1', MOTOR_R: 'M2' },
+              connections: { MOTOR_L: 'M1', MOTOR_R: 'M2' },
               properties: {},
             },
             M1: {
@@ -82,7 +82,7 @@ export const TXT4_PLATFORMS: RobotPluginManifest[] = [
               name: 'M1',
               componentType: 'MOTOR',
               isBuiltin: false,
-              pins: { PORT: 'M1' },
+              connections: { PORT: 'M1' },
               properties: { MOTOR_DRIVE: 'LEFT' },
             },
             M2: {
@@ -90,7 +90,7 @@ export const TXT4_PLATFORMS: RobotPluginManifest[] = [
               name: 'M2',
               componentType: 'MOTOR',
               isBuiltin: false,
-              pins: { PORT: 'M2' },
+              connections: { PORT: 'M2' },
               properties: { MOTOR_DRIVE: 'RIGHT' },
             },
             U: {
@@ -98,7 +98,7 @@ export const TXT4_PLATFORMS: RobotPluginManifest[] = [
               name: 'U',
               componentType: 'ULTRASONIC',
               isBuiltin: false,
-              pins: { PORT: 'I3' },
+              connections: { PORT: 'I3' },
               properties: {},
             },
           },

@@ -66,7 +66,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
               name: 'BUTTON_FORWARD',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: { PIN1: 'FORWARD' },
+              connections: { PORT: 'FORWARD' },
               properties: {},
             },
             BUTTON_BACKWARD: {
@@ -74,7 +74,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
               name: 'BUTTON_BACKWARD',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: { PIN1: 'BACKWARD' },
+              connections: { PORT: 'BACKWARD' },
               properties: {},
             },
             BUTTON_LEFT: {
@@ -82,7 +82,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
               name: 'BUTTON_LEFT',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: { PIN1: 'LEFT' },
+              connections: { PORT: 'LEFT' },
               properties: {},
             },
             BUTTON_RIGHT: {
@@ -90,7 +90,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
               name: 'BUTTON_RIGHT',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: { PIN1: 'RIGHT' },
+              connections: { PORT: 'RIGHT' },
               properties: {},
             },
             BUTTON_CENTER: {
@@ -98,7 +98,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
               name: 'BUTTON_CENTER',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: { PIN1: 'CENTER' },
+              connections: { PORT: 'CENTER' },
               properties: {},
             },
             _D: {
@@ -106,7 +106,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
               name: '_D',
               componentType: 'DIFFERENTIALDRIVE',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             IR: {
@@ -114,7 +114,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
               name: 'IR',
               componentType: 'INFRARED',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             R: {
@@ -122,7 +122,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
               name: 'R',
               componentType: 'RGBLED',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             B: {
@@ -130,7 +130,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
               name: 'B',
               componentType: 'BUZZER',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             LEFT: {
@@ -138,7 +138,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
               name: 'LEFT',
               componentType: 'MOTOR',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             RIGHT: {
@@ -146,7 +146,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
               name: 'RIGHT',
               componentType: 'MOTOR',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
           },

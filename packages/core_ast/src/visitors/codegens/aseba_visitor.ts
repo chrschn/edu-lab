@@ -88,7 +88,7 @@ export function generateAsebaSource(program: NepoProgram, config: ConfigurationM
   /** Whether the button `port` is pressed; the configured pin names it. */
   function buttonPressed(port: string): string {
     const read = (name: string) =>
-      `(button.${(keys.find((c) => c.name === name)?.pins.PIN1 ?? name).toLowerCase()} == 1)`;
+      `(button.${(keys.find((c) => c.name === name)?.connections.PORT ?? name).toLowerCase()} == 1)`;
     return port === C.ANY ? `(${keys.map((c) => read(c.name)).join(' or ')})` : read(port);
   }
 

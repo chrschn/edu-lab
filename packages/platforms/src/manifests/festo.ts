@@ -59,7 +59,7 @@ function buildFestoManifest(
         name: 'L',
         componentType: 'LED',
         isBuiltin: true,
-        pins: { INPUT: 'LED_BUILTIN' },
+        connections: { PORT: 'LED_BUILTIN' },
         properties: {},
       };
       components.S = {
@@ -67,7 +67,7 @@ function buildFestoManifest(
         name: 'S',
         componentType: 'SERVO',
         isBuiltin: false,
-        pins: { PIN1: '1' },
+        connections: { PORT: '1' },
         properties: {},
       };
       break;
@@ -83,7 +83,7 @@ function buildFestoManifest(
         name: 'R',
         componentType: 'RGBLED',
         isBuiltin: true,
-        pins: { PIN1: '16' },
+        connections: { PORT: '16' },
         properties: {},
       };
       components.S = {
@@ -91,7 +91,7 @@ function buildFestoManifest(
         name: 'S',
         componentType: 'MOTOR',
         isBuiltin: true,
-        pins: {},
+        connections: {},
         properties: {},
       };
       break;
@@ -115,7 +115,7 @@ function buildFestoManifest(
         name: 'R',
         componentType: 'RGBLED',
         isBuiltin: true,
-        pins: { PIN1: '13' },
+        connections: { PORT: '13' },
         properties: { LED_COUNT: 5 },
       };
       components.S1 = {
@@ -123,7 +123,7 @@ function buildFestoManifest(
         name: 'S1',
         componentType: 'SERVO',
         isBuiltin: false,
-        pins: { PIN1: '14', PORT: 'S1' },
+        connections: { PORT: 'S1' },
         properties: {},
       };
       components.S2 = {
@@ -131,7 +131,7 @@ function buildFestoManifest(
         name: 'S2',
         componentType: 'SERVO',
         isBuiltin: false,
-        pins: { PIN1: '27', PORT: 'S2' },
+        connections: { PORT: 'S2' },
         properties: {},
       };
       components.S3 = {
@@ -139,7 +139,7 @@ function buildFestoManifest(
         name: 'S3',
         componentType: 'SERVO',
         isBuiltin: false,
-        pins: { PIN1: '26', PORT: 'S3' },
+        connections: { PORT: 'S3' },
         properties: {},
       };
       components.S4 = {
@@ -147,7 +147,7 @@ function buildFestoManifest(
         name: 'S4',
         componentType: 'SERVO',
         isBuiltin: false,
-        pins: { PIN1: '25', PORT: 'S4' },
+        connections: { PORT: 'S4' },
         properties: {},
       };
       break;

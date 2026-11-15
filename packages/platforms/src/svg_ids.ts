@@ -131,7 +131,7 @@ export function assignSensorElements(
     const ct = comp.componentType.toUpperCase();
     const type = ct === 'COLOUR' ? 'COLOR' : ct === 'LINE' ? 'INFRARED' : ct;
     if (contract.sensorMounts[type]) {
-      byType.set(type, [...(byType.get(type) ?? []), comp.pins.PORT || comp.name]);
+      byType.set(type, [...(byType.get(type) ?? []), comp.connections.PORT || comp.name]);
     }
   }
 

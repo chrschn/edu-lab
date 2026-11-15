@@ -64,7 +64,7 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
       lines.push('hub = PrimeHub()');
       lines.push('stopwatch = StopWatch()');
       for (const comp of Object.values(config.components)) {
-        const port = comp.pins.PORT || comp.name;
+        const port = comp.connections.PORT || comp.name;
         const ct = comp.componentType.toUpperCase();
         if (ct === 'MOTOR' && /^[A-F]$/.test(port)) {
           lines.push(`motor_${port} = Motor(Port.${port})`);
@@ -176,7 +176,7 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
   const componentProperty = (name: string, key: string): string | undefined => {
     const comp =
       config.components[name] ?? Object.values(config.components).find((c) => c.name === name);
-    const value = comp?.pins[key] ?? comp?.properties[key];
+    const value = comp?.connections[key] ?? comp?.properties[key];
     return value === undefined ? undefined : String(value);
   };
 
@@ -758,22 +758,22 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
         break;
       case 'PinWriteActionStmt': {
         const value = emitExpr(stmt.value);
-        const pin1 = componentProperty(stmt.pin, 'PIN1') ?? stmt.pin;
+        const pin = componentProperty(stmt.pin, 'PORT') ?? stmt.pin;
         const write = `write_${stmt.mode === 'DIGITAL' ? 'digital' : 'analog'}(${value})`;
         switch (robot) {
           case 'robotino': {
-            const input = componentProperty(stmt.pin, 'INPUT') ?? `DI${stmt.pin}`;
+            const input = componentProperty(stmt.pin, 'PORT') ?? `DI${stmt.pin}`;
             add(`${useHelper('setDigitalPin')}(${input.substring(2)}, ${value})`);
             break;
           }
           case 'calliopev3':
-            add(`${CALLIOPE_V3_PINS[pin1] ?? `pin${pin1}`}.${write}`);
+            add(`${CALLIOPE_V3_PINS[pin] ?? `pin${pin}`}.${write}`);
             break;
           case 'joycar':
-            add(`pin${pin1.replace(/\D+/g, '')}.${write}`);
+            add(`pin${pin.replace(/\D+/g, '')}.${write}`);
             break;
           default:
-            add(`pin${pin1}.${write}`);
+            add(`pin${pin}.${write}`);
             break;
         }
         break;

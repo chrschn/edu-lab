@@ -55,7 +55,7 @@ function cppButtonPressed(
     (c) => c.componentType.toUpperCase() === 'KEYS',
   );
   const read = (name: string) =>
-    buttons.read(name, keys.find((c) => c.name === name)?.pins.PIN1 ?? name);
+    buttons.read(name, keys.find((c) => c.name === name)?.connections.PORT ?? name);
   if (port !== C.ANY) return read(port);
   return buttons.any ?? `(${keys.map((c) => read(c.name)).join(' || ')})`;
 }
@@ -216,7 +216,7 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
   const componentProperty = (name: string, key: string): string | undefined => {
     const comp =
       config.components[name] ?? Object.values(config.components).find((c) => c.name === name);
-    const value = comp?.pins[key] ?? comp?.properties[key];
+    const value = comp?.connections[key] ?? comp?.properties[key];
     return value === undefined ? undefined : String(value);
   };
 
@@ -824,7 +824,7 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
           comp.componentType.toUpperCase() === 'SERVO' ||
           comp.componentType.toUpperCase() === 'MOTOR'
         ) {
-          const rawPin = comp.pins.PIN1 || comp.pins.PORT || comp.name;
+          const rawPin = comp.connections.PORT || comp.name;
           const gpio = FESTO_V2_SERVO_PIN_MAP[rawPin] || rawPin;
           lines.push(`    _servo_${comp.name}.attach(${gpio});`);
         }
@@ -839,7 +839,7 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
           comp.componentType.toUpperCase() === 'SERVO' ||
           comp.componentType.toUpperCase() === 'MOTOR'
         ) {
-          const pin = comp.pins.PIN1 || comp.pins.PORT || '25';
+          const pin = comp.connections.PORT || '25';
           lines.push(`    _servo_${comp.name}.attach(${pin});`);
         }
       }

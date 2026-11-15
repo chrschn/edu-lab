@@ -30,9 +30,9 @@ function python(
   const config = {
     robot,
     components: Object.fromEntries(
-      Object.entries(components).map(([name, pins]) => [
+      Object.entries(components).map(([name, connections]) => [
         name,
-        { id: name, name, componentType: 'X', isBuiltin: false, pins, properties: {} },
+        { id: name, name, componentType: 'X', isBuiltin: false, connections, properties: {} },
       ]),
     ),
   };
@@ -133,7 +133,7 @@ describe('Python generator', () => {
           },
         ],
         {
-          P: { PIN1: 'C16' },
+          P: { PORT: 'C16' },
         },
       ),
     ).toContain('pin_A1_RX.write_analog(7)');

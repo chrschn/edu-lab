@@ -12,7 +12,7 @@ function buildEdisonManifest(
       name: '_D',
       componentType: 'DIFFERENTIALDRIVE',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     IR: {
@@ -20,16 +20,23 @@ function buildEdisonManifest(
       name: 'IR',
       componentType: 'INFRARED',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
-    L: { id: 'ed_led', name: 'L', componentType: 'LED', isBuiltin: true, pins: {}, properties: {} },
+    L: {
+      id: 'ed_led',
+      name: 'L',
+      componentType: 'LED',
+      isBuiltin: true,
+      connections: {},
+      properties: {},
+    },
     B: {
       id: 'ed_buz',
       name: 'B',
       componentType: 'BUZZER',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     PLAY: {
@@ -37,7 +44,7 @@ function buildEdisonManifest(
       name: 'PLAY',
       componentType: 'KEYS',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     REC: {
@@ -45,7 +52,7 @@ function buildEdisonManifest(
       name: 'REC',
       componentType: 'KEYS',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     LLIGHT: {
@@ -53,7 +60,7 @@ function buildEdisonManifest(
       name: 'LLIGHT',
       componentType: 'LIGHT',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     RLIGHT: {
@@ -61,7 +68,7 @@ function buildEdisonManifest(
       name: 'RLIGHT',
       componentType: 'LIGHT',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     LINETRACKER: {
@@ -69,7 +76,7 @@ function buildEdisonManifest(
       name: 'LINETRACKER',
       componentType: 'LIGHT',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     SOUND: {
@@ -77,7 +84,7 @@ function buildEdisonManifest(
       name: 'SOUND',
       componentType: 'SOUND',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     LMOTOR: {
@@ -85,7 +92,7 @@ function buildEdisonManifest(
       name: 'LMOTOR',
       componentType: 'MOTOR',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     RMOTOR: {
@@ -93,7 +100,7 @@ function buildEdisonManifest(
       name: 'RMOTOR',
       componentType: 'MOTOR',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
   };

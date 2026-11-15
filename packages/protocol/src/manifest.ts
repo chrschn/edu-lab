@@ -91,7 +91,7 @@ export const ConfigComponentInstanceSchema = z.object({
   name: z.string().min(1),
   componentType: z.string().min(1),
   isBuiltin: z.boolean().default(false),
-  pins: z.record(z.string(), z.string()).default({}),
+  connections: z.record(z.string(), z.string()).default({}),
   properties: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
   position: z.object({ x: z.number(), y: z.number() }).optional(),
 });

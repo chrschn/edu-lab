@@ -172,7 +172,7 @@ export function ConfigurationTab(): ReactElement {
                 name: newCompName.trim(),
                 componentType: newCompType,
                 isBuiltin: false,
-                pins: { PORT: newCompPin.trim(), PIN1: newCompPin.trim() },
+                connections: { PORT: newCompPin.trim() },
                 properties: {},
               });
             }}
@@ -200,7 +200,7 @@ export function ConfigurationTab(): ReactElement {
                 </td>
                 <td>{comp.componentType}</td>
                 <td>
-                  {Object.entries(comp.pins)
+                  {Object.entries(comp.connections)
                     .map(([k, v]) => `${k}=${v}`)
                     .join(', ') || 'Onboard'}
                 </td>

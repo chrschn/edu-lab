@@ -143,8 +143,7 @@ function findComponentForPortOrType(
   }
   if (port && port !== 'NO_PORT' && port !== '') {
     const byName =
-      config.components[port] ??
-      comps.find((c) => c.name === port || c.pins.PORT === port || c.pins.PIN1 === port);
+      config.components[port] ?? comps.find((c) => c.name === port || c.connections.PORT === port);
     if (byName && upperAccepted.includes(byName.componentType.toUpperCase())) {
       return true;
     }
@@ -165,13 +164,16 @@ function findComponentForPortOrType(
   return comps.some((c) => upperAccepted.includes(c.componentType.toUpperCase()));
 }
 
+const DRIVE_MOTOR_SLOTS: ReadonlySet<string> = new Set(['MOTOR_L', 'MOTOR_R']);
+
 /** Errors of the configuration itself, regardless of the program; they have no block ID. */
 export function validateConfiguration(config: ConfigurationModel): ValidationDiagnostic[] {
   const diagnostics: ValidationDiagnostic[] = [];
   const pinToComponentNames = new Map<string, string[]>();
   for (const comp of Object.values(config.components)) {
-    for (const [pinKey, pinVal] of Object.entries(comp.pins)) {
-      if (!pinVal || pinKey === 'PORT') continue;
+    for (const [pinKey, pinVal] of Object.entries(comp.connections)) {
+      // Drive slots name the ports of configured motors instead of taking a port themselves.
+      if (!pinVal || DRIVE_MOTOR_SLOTS.has(pinKey)) continue;
       const existing = pinToComponentNames.get(pinVal) ?? [];
       existing.push(comp.name);
       pinToComponentNames.set(pinVal, existing);

@@ -13,7 +13,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: '1',
     componentType: 'TOUCH',
     isBuiltin: false,
-    pins: { PORT: '1' },
+    connections: { PORT: '1' },
     properties: {},
   },
   '2': {
@@ -21,7 +21,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: '2',
     componentType: 'GYRO',
     isBuiltin: false,
-    pins: { PORT: '2' },
+    connections: { PORT: '2' },
     properties: {},
   },
   '3': {
@@ -29,7 +29,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: '3',
     componentType: 'COLOR',
     isBuiltin: false,
-    pins: { PORT: '3' },
+    connections: { PORT: '3' },
     properties: {},
   },
   '4': {
@@ -37,7 +37,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: '4',
     componentType: 'ULTRASONIC',
     isBuiltin: false,
-    pins: { PORT: '4' },
+    connections: { PORT: '4' },
     properties: {},
   },
   B: {
@@ -45,7 +45,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'B',
     componentType: 'MOTOR',
     isBuiltin: false,
-    pins: { PORT: 'B' },
+    connections: { PORT: 'B' },
     properties: { MOTOR_DRIVE: 'RIGHT', MOTOR_REGULATION: 'TRUE' },
   },
   C: {
@@ -53,7 +53,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'C',
     componentType: 'MOTOR',
     isBuiltin: false,
-    pins: { PORT: 'C' },
+    connections: { PORT: 'C' },
     properties: { MOTOR_DRIVE: 'LEFT', MOTOR_REGULATION: 'TRUE' },
   },
   _D: {
@@ -61,7 +61,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: '_D',
     componentType: 'DISPLAY',
     isBuiltin: true,
-    pins: {},
+    connections: {},
     properties: {},
   },
   _B: {
@@ -69,7 +69,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: '_B',
     componentType: 'SPEAKER',
     isBuiltin: true,
-    pins: {},
+    connections: {},
     properties: {},
   },
   _L: {
@@ -77,7 +77,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: '_L',
     componentType: 'BRICKLIGHT',
     isBuiltin: true,
-    pins: {},
+    connections: {},
     properties: {},
   },
   ENTER: {
@@ -85,7 +85,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'ENTER',
     componentType: 'KEYS',
     isBuiltin: true,
-    pins: {},
+    connections: {},
     properties: {},
   },
   UP: {
@@ -93,7 +93,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'UP',
     componentType: 'KEYS',
     isBuiltin: true,
-    pins: {},
+    connections: {},
     properties: {},
   },
   DOWN: {
@@ -101,7 +101,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'DOWN',
     componentType: 'KEYS',
     isBuiltin: true,
-    pins: {},
+    connections: {},
     properties: {},
   },
   LEFT: {
@@ -109,7 +109,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'LEFT',
     componentType: 'KEYS',
     isBuiltin: true,
-    pins: {},
+    connections: {},
     properties: {},
   },
   RIGHT: {
@@ -117,7 +117,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'RIGHT',
     componentType: 'KEYS',
     isBuiltin: true,
-    pins: {},
+    connections: {},
     properties: {},
   },
   ESCAPE: {
@@ -125,7 +125,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'ESCAPE',
     componentType: 'KEYS',
     isBuiltin: true,
-    pins: {},
+    connections: {},
     properties: {},
   },
 };

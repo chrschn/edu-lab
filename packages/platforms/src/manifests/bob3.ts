@@ -15,7 +15,7 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
       name: 'EYE_1',
       componentType: 'RGBLED',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     EYE_2: {
@@ -23,7 +23,7 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
       name: 'EYE_2',
       componentType: 'RGBLED',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     IR: {
@@ -31,7 +31,7 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
       name: 'IR',
       componentType: 'INFRARED',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _T: {
@@ -39,7 +39,7 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
       name: '_T',
       componentType: 'TEMPERATURE',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
   };
@@ -104,7 +104,7 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
       name: 'EAR_1',
       componentType: 'TOUCH',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     };
     components.EAR_2 = {
@@ -112,7 +112,7 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
       name: 'EAR_2',
       componentType: 'TOUCH',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     };
   } else {
@@ -121,7 +121,7 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
       name: 'ARM_1',
       componentType: 'TOUCH',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     };
     components.ARM_2 = {
@@ -129,7 +129,7 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
       name: 'ARM_2',
       componentType: 'TOUCH',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     };
   }

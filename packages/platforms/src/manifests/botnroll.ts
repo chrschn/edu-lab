@@ -54,7 +54,7 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
               name: 'LEFT',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             ENTER: {
@@ -62,7 +62,7 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
               name: 'ENTER',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             RIGHT: {
@@ -70,7 +70,7 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
               name: 'RIGHT',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             A: {
@@ -78,7 +78,7 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
               name: 'A',
               componentType: 'MOTOR',
               isBuiltin: true,
-              pins: { PORT: 'A' },
+              connections: { PORT: 'A' },
               properties: { MOTOR_DRIVE: 'LEFT' },
             },
             B: {
@@ -86,7 +86,7 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
               name: 'B',
               componentType: 'MOTOR',
               isBuiltin: true,
-              pins: { PORT: 'B' },
+              connections: { PORT: 'B' },
               properties: { MOTOR_DRIVE: 'RIGHT' },
             },
             LCD: {
@@ -94,7 +94,7 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
               name: 'LCD',
               componentType: 'DISPLAY',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
           },

@@ -58,7 +58,7 @@ export const WEDO_PLATFORMS: RobotPluginManifest[] = [
               name: 'W',
               componentType: 'WEDO',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             M: {
@@ -66,7 +66,7 @@ export const WEDO_PLATFORMS: RobotPluginManifest[] = [
               name: 'M',
               componentType: 'MOTOR',
               isBuiltin: false,
-              pins: { PORT: '1' },
+              connections: { PORT: '1' },
               properties: {},
             },
             I: {
@@ -74,7 +74,7 @@ export const WEDO_PLATFORMS: RobotPluginManifest[] = [
               name: 'I',
               componentType: 'INFRARED',
               isBuiltin: false,
-              pins: { PORT: '2' },
+              connections: { PORT: '2' },
               properties: {},
             },
             R: {
@@ -82,7 +82,7 @@ export const WEDO_PLATFORMS: RobotPluginManifest[] = [
               name: 'R',
               componentType: 'RGBLED',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             B: {
@@ -90,7 +90,7 @@ export const WEDO_PLATFORMS: RobotPluginManifest[] = [
               name: 'B',
               componentType: 'BUZZER',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
           },

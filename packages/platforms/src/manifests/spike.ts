@@ -13,7 +13,7 @@ const SPIKE_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'A',
     componentType: 'MOTOR',
     isBuiltin: false,
-    pins: { PORT: 'A' },
+    connections: { PORT: 'A' },
     properties: { MOTOR_DRIVE: 'LEFT' },
   },
   B: {
@@ -21,7 +21,7 @@ const SPIKE_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'B',
     componentType: 'MOTOR',
     isBuiltin: false,
-    pins: { PORT: 'B' },
+    connections: { PORT: 'B' },
     properties: { MOTOR_DRIVE: 'RIGHT' },
   },
   _D: {
@@ -29,7 +29,7 @@ const SPIKE_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: '_D',
     componentType: 'DIFFERENTIALDRIVE',
     isBuiltin: false,
-    pins: { MOTOR_L: 'A', MOTOR_R: 'B' },
+    connections: { MOTOR_L: 'A', MOTOR_R: 'B' },
     properties: {},
   },
   C: {
@@ -37,7 +37,7 @@ const SPIKE_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'C',
     componentType: 'COLOR',
     isBuiltin: false,
-    pins: { PORT: 'C' },
+    connections: { PORT: 'C' },
     properties: {},
   },
   D: {
@@ -45,7 +45,7 @@ const SPIKE_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'D',
     componentType: 'ULTRASONIC',
     isBuiltin: false,
-    pins: { PORT: 'D' },
+    connections: { PORT: 'D' },
     properties: {},
   },
   F: {
@@ -53,7 +53,7 @@ const SPIKE_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: 'F',
     componentType: 'TOUCH',
     isBuiltin: false,
-    pins: { PORT: 'F' },
+    connections: { PORT: 'F' },
     properties: {},
   },
   _M: {
@@ -61,11 +61,25 @@ const SPIKE_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     name: '_M',
     componentType: 'DISPLAY',
     isBuiltin: true,
-    pins: {},
+    connections: {},
     properties: {},
   },
-  _B: { id: 'buz', name: '_B', componentType: 'BUZZER', isBuiltin: true, pins: {}, properties: {} },
-  _G: { id: 'gyr', name: '_G', componentType: 'GYRO', isBuiltin: true, pins: {}, properties: {} },
+  _B: {
+    id: 'buz',
+    name: '_B',
+    componentType: 'BUZZER',
+    isBuiltin: true,
+    connections: {},
+    properties: {},
+  },
+  _G: {
+    id: 'gyr',
+    name: '_G',
+    componentType: 'GYRO',
+    isBuiltin: true,
+    connections: {},
+    properties: {},
+  },
 };
 
 const SPIKE_HUB_KEYS: Record<string, ConfigComponentInstance> = {
@@ -74,7 +88,7 @@ const SPIKE_HUB_KEYS: Record<string, ConfigComponentInstance> = {
     name: 'L',
     componentType: 'KEYS',
     isBuiltin: true,
-    pins: { PIN1: 'LEFT' },
+    connections: { PORT: 'LEFT' },
     properties: {},
   },
   R: {
@@ -82,7 +96,7 @@ const SPIKE_HUB_KEYS: Record<string, ConfigComponentInstance> = {
     name: 'R',
     componentType: 'KEYS',
     isBuiltin: true,
-    pins: { PIN1: 'RIGHT' },
+    connections: { PORT: 'RIGHT' },
     properties: {},
   },
 };
@@ -94,7 +108,7 @@ const RCJ_KEYS: Record<string, ConfigComponentInstance> = {
     name: 'LEFT',
     componentType: 'KEYS',
     isBuiltin: true,
-    pins: {},
+    connections: {},
     properties: {},
   },
   RIGHT: {
@@ -102,7 +116,7 @@ const RCJ_KEYS: Record<string, ConfigComponentInstance> = {
     name: 'RIGHT',
     componentType: 'KEYS',
     isBuiltin: true,
-    pins: {},
+    connections: {},
     properties: {},
   },
 };

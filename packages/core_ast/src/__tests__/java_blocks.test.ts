@@ -27,7 +27,7 @@ const motor = (name: string, regulated: boolean) => ({
   name,
   componentType: 'MOTOR',
   isBuiltin: false,
-  pins: { PORT: name },
+  connections: { PORT: name },
   properties: { MOTOR_REGULATION: regulated ? 'TRUE' : 'FALSE' },
 });
 

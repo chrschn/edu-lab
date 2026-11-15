@@ -51,7 +51,7 @@ export const EDISON_TUNES: Record<string, [number, string]> = {
   '4': [55, 'c4d4e4f4g2g2a4a4a4a4g2R2a4a4a4a4g2f4f4f4e2e2g4g4g4g4c1z'],
 };
 
-/** Calliope mini V3 pin objects per configured `PIN1`. */
+/** Calliope mini V3 pin objects per configured `PORT`. */
 export const CALLIOPE_V3_PINS: Record<string, string> = {
   '0': 'pin0',
   '1': 'pin1',
@@ -232,7 +232,7 @@ export function pythonButtonPressed(
     (c) => c.componentType.toUpperCase() === 'KEYS',
   );
   const read = (name: string) =>
-    buttons.read(name, keys.find((c) => c.name === name)?.pins.PIN1 ?? name);
+    buttons.read(name, keys.find((c) => c.name === name)?.connections.PORT ?? name);
   if (port !== C.ANY) return read(port);
   return buttons.any ?? `(${keys.map((c) => read(c.name)).join(' or ')})`;
 }

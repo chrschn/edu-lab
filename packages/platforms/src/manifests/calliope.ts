@@ -19,7 +19,7 @@ function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance>
       name: 'A',
       componentType: 'KEYS',
       isBuiltin: true,
-      pins: { PIN1: 'A' },
+      connections: { PORT: 'A' },
       properties: {},
     },
     B: {
@@ -27,7 +27,7 @@ function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance>
       name: 'B',
       componentType: 'KEYS',
       isBuiltin: true,
-      pins: { PIN1: 'B' },
+      connections: { PORT: 'B' },
       properties: {},
     },
     _D: {
@@ -35,7 +35,7 @@ function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance>
       name: '_D',
       componentType: 'DISPLAY',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _L: {
@@ -43,7 +43,7 @@ function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance>
       name: '_L',
       componentType: 'LIGHT',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _T: {
@@ -51,7 +51,7 @@ function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance>
       name: '_T',
       componentType: 'TEMPERATURE',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _B: {
@@ -59,7 +59,7 @@ function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance>
       name: '_B',
       componentType: 'BUZZER',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _R: {
@@ -67,7 +67,7 @@ function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance>
       name: '_R',
       componentType: 'RGBLED',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: { LED_COUNT: 1 },
     },
     _G: {
@@ -75,7 +75,7 @@ function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance>
       name: '_G',
       componentType: 'GYRO',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _C: {
@@ -83,7 +83,7 @@ function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance>
       name: '_C',
       componentType: 'COMPASS',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _A: {
@@ -91,7 +91,7 @@ function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance>
       name: '_A',
       componentType: 'ACCELEROMETER',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _S: {
@@ -99,7 +99,7 @@ function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance>
       name: '_S',
       componentType: 'SOUND',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
   };
@@ -116,7 +116,7 @@ function createCalliopePresets(
       name: 'C',
       componentType: 'CALLIBOT',
       isBuiltin: false,
-      pins: {},
+      connections: {},
       properties: {},
     },
     M_L: {
@@ -124,7 +124,7 @@ function createCalliopePresets(
       name: 'M_L',
       componentType: 'MOTOR',
       isBuiltin: false,
-      pins: { PORT: 'MOTOR_L' },
+      connections: { PORT: 'MOTOR_L' },
       properties: { MOTOR_DRIVE: 'LEFT' },
     },
     M_R: {
@@ -132,7 +132,7 @@ function createCalliopePresets(
       name: 'M_R',
       componentType: 'MOTOR',
       isBuiltin: false,
-      pins: { PORT: 'MOTOR_R' },
+      connections: { PORT: 'MOTOR_R' },
       properties: { MOTOR_DRIVE: 'RIGHT' },
     },
     U: {
@@ -140,7 +140,7 @@ function createCalliopePresets(
       name: 'U',
       componentType: 'ULTRASONIC',
       isBuiltin: false,
-      pins: { PORT: 'U' },
+      connections: { PORT: 'U' },
       properties: {},
     },
     IR_L: {
@@ -148,7 +148,7 @@ function createCalliopePresets(
       name: 'IR_L',
       componentType: 'INFRARED',
       isBuiltin: false,
-      pins: { PORT: 'IR_L' },
+      connections: { PORT: 'IR_L' },
       properties: {},
     },
     IR_R: {
@@ -156,7 +156,7 @@ function createCalliopePresets(
       name: 'IR_R',
       componentType: 'INFRARED',
       isBuiltin: false,
-      pins: { PORT: 'IR_R' },
+      connections: { PORT: 'IR_R' },
       properties: {},
     },
   };
@@ -299,7 +299,7 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
       name: 'LOGO',
       componentType: 'TOUCH',
       isBuiltin: true,
-      pins: { PIN1: 'LOGO' },
+      connections: { PORT: 'LOGO' },
       properties: {},
     };
   }

@@ -134,7 +134,7 @@ export function resolveDriveTrain(
   };
   for (const comp of Object.values(config.components)) {
     const side = String(comp.properties.MOTOR_DRIVE ?? '').toUpperCase();
-    const port = (comp.pins.PORT || comp.name).toLowerCase();
+    const port = (comp.connections.PORT || comp.name).toLowerCase();
     if (side === 'LEFT') driveTrain.leftPort = port;
     else if (side === 'RIGHT') driveTrain.rightPort = port;
   }
@@ -712,7 +712,7 @@ export class SimulationScene {
     // Encoders of the configured motors, under the port names the program uses.
     for (const comp of Object.values(robot.configuration.components)) {
       if (comp.componentType.toUpperCase() !== 'MOTOR') continue;
-      const port = comp.pins.PORT || comp.name;
+      const port = comp.connections.PORT || comp.name;
       const degree = state.motors[port.toLowerCase()]?.angle ?? 0;
       setSensorValues(state, port, 'encoder', {
         degree,

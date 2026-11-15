@@ -56,7 +56,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
               name: 'BUTTON',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             M1: {
@@ -64,7 +64,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
               name: 'M1',
               componentType: 'MOTOR',
               isBuiltin: true,
-              pins: { PORT: 'M1' },
+              connections: { PORT: 'M1' },
               properties: { MOTOR_DRIVE: 'LEFT' },
             },
             M2: {
@@ -72,7 +72,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
               name: 'M2',
               componentType: 'MOTOR',
               isBuiltin: true,
-              pins: { PORT: 'M2' },
+              connections: { PORT: 'M2' },
               properties: { MOTOR_DRIVE: 'RIGHT' },
             },
             '3': {
@@ -80,7 +80,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
               name: '3',
               componentType: 'ULTRASONIC',
               isBuiltin: false,
-              pins: { PORT: '3' },
+              connections: { PORT: '3' },
               properties: {},
             },
             '2': {
@@ -88,7 +88,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
               name: '2',
               componentType: 'INFRARED',
               isBuiltin: false,
-              pins: { PORT: '2' },
+              connections: { PORT: '2' },
               properties: {},
             },
           },

@@ -17,7 +17,7 @@ function buildMicrobitManifest(
       name: 'A',
       componentType: 'KEYS',
       isBuiltin: true,
-      pins: { PIN1: 'A' },
+      connections: { PORT: 'A' },
       properties: {},
     },
     B: {
@@ -25,7 +25,7 @@ function buildMicrobitManifest(
       name: 'B',
       componentType: 'KEYS',
       isBuiltin: true,
-      pins: { PIN1: 'B' },
+      connections: { PORT: 'B' },
       properties: {},
     },
     _D: {
@@ -33,7 +33,7 @@ function buildMicrobitManifest(
       name: '_D',
       componentType: 'DISPLAY',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _L: {
@@ -41,7 +41,7 @@ function buildMicrobitManifest(
       name: '_L',
       componentType: 'LIGHT',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _T: {
@@ -49,7 +49,7 @@ function buildMicrobitManifest(
       name: '_T',
       componentType: 'TEMPERATURE',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _G: {
@@ -57,7 +57,7 @@ function buildMicrobitManifest(
       name: '_G',
       componentType: 'GYRO',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _C: {
@@ -65,7 +65,7 @@ function buildMicrobitManifest(
       name: '_C',
       componentType: 'COMPASS',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
     _A: {
@@ -73,7 +73,7 @@ function buildMicrobitManifest(
       name: '_A',
       componentType: 'ACCELEROMETER',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     },
   };
@@ -164,7 +164,7 @@ function buildMicrobitManifest(
       name: '_B',
       componentType: 'BUZZER',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     };
     components._S = {
@@ -172,7 +172,7 @@ function buildMicrobitManifest(
       name: '_S',
       componentType: 'SOUND',
       isBuiltin: true,
-      pins: {},
+      connections: {},
       properties: {},
     };
   }
@@ -236,7 +236,7 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
               name: 'A',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: { PIN1: 'A' },
+              connections: { PORT: 'A' },
               properties: {},
             },
             B: {
@@ -244,7 +244,7 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
               name: 'B',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: { PIN1: 'B' },
+              connections: { PORT: 'B' },
               properties: {},
             },
             _D: {
@@ -252,7 +252,7 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
               name: '_D',
               componentType: 'DIFFERENTIALDRIVE',
               isBuiltin: true,
-              pins: { MOTOR_L: 'MOT_L', MOTOR_R: 'MOT_R' },
+              connections: { MOTOR_L: 'MOT_L', MOTOR_R: 'MOT_R' },
               properties: {},
             },
             U: {
@@ -260,7 +260,7 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
               name: 'U',
               componentType: 'ULTRASONIC',
               isBuiltin: true,
-              pins: { PORT: 'US' },
+              connections: { PORT: 'US' },
               properties: {},
             },
             IR_L: {
@@ -268,7 +268,7 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
               name: 'IR_L',
               componentType: 'INFRARED',
               isBuiltin: true,
-              pins: { PORT: 'L' },
+              connections: { PORT: 'L' },
               properties: {},
             },
             IR_R: {
@@ -276,7 +276,7 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
               name: 'IR_R',
               componentType: 'INFRARED',
               isBuiltin: true,
-              pins: { PORT: 'R' },
+              connections: { PORT: 'R' },
               properties: {},
             },
             _B: {
@@ -284,7 +284,7 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
               name: '_B',
               componentType: 'BUZZER',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
           },

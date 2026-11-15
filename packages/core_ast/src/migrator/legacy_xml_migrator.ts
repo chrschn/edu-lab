@@ -379,7 +379,7 @@ export function convertConfigBlockSetXml(
             name: normalizedPort,
             componentType: normalizedType,
             isBuiltin: false,
-            pins: { PORT: normalizedPort },
+            connections: { PORT: normalizedPort },
             properties: props,
           };
         }
@@ -402,6 +402,53 @@ export function convertConfigBlockSetXml(
   };
 }
 
+/** Legacy fields of components with one connector, which EDU Lab stores as `PORT`. */
+const LEGACY_SINGLE_CONNECTION_FIELDS: ReadonlySet<string> = new Set([
+  'PORT',
+  'PIN1',
+  'PORT1',
+  'INPUT',
+  'OUTPUT',
+  'CONNECTOR',
+  'PULSE',
+  'S',
+  '+',
+  'IN',
+  'STEP1',
+  'TOUCHED',
+]);
+
+/** Legacy fields of components with several connectors, stored under the same key. */
+const LEGACY_CONNECTION_FIELDS: ReadonlySet<string> = new Set([
+  'TRIG',
+  'ECHO',
+  'RED',
+  'GREEN',
+  'BLUE',
+  'IN1',
+  'IN2',
+  'IN3',
+  'IN4',
+  'RS',
+  'E',
+  'D4',
+  'D5',
+  'D6',
+  'D7',
+  'RST',
+  'SDA',
+  'PORTL',
+  'PORTR',
+  'BK',
+  'WH',
+  'MOTOR_L',
+  'MOTOR_R',
+  'MOTOR_FL',
+  'MOTOR_FR',
+  'MOTOR_RL',
+  'MOTOR_RR',
+]);
+
 function extractRobConfComponent(
   blockEl: SimpleXmlElement,
   bId: string,
@@ -422,7 +469,7 @@ function extractRobConfComponent(
           : rawType;
 
   let name = bId;
-  const pins: Record<string, string> = {};
+  const connections: Record<string, string> = {};
   const properties: Record<string, string | number | boolean> = {};
 
   for (const f of findChildren(blockEl, 'field')) {
@@ -438,13 +485,10 @@ function extractRobConfComponent(
       const tw = Number(f.text);
       if (Number.isFinite(tw)) onDriveGeometry(undefined, tw);
       properties[fName] = tw;
-    } else if (
-      fName.startsWith('PIN') ||
-      fName === 'PORT' ||
-      fName === 'MOTOR_L' ||
-      fName === 'MOTOR_R'
-    ) {
-      pins[fName] = f.text.trim();
+    } else if (LEGACY_SINGLE_CONNECTION_FIELDS.has(fName)) {
+      connections.PORT = f.text.trim();
+    } else if (LEGACY_CONNECTION_FIELDS.has(fName)) {
+      connections[fName] = f.text.trim();
     } else {
       properties[fName] = f.text.trim();
     }
@@ -455,7 +499,7 @@ function extractRobConfComponent(
     name,
     componentType,
     isBuiltin,
-    pins,
+    connections,
     properties,
     position,
   };

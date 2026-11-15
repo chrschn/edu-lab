@@ -65,7 +65,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'A',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: { PIN1: 'A' },
+              connections: { PORT: 'A' },
               properties: {},
             },
             B: {
@@ -73,7 +73,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'B',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: { PIN1: 'B' },
+              connections: { PORT: 'B' },
               properties: {},
             },
             UP: {
@@ -81,7 +81,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'UP',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             DOWN: {
@@ -89,7 +89,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'DOWN',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             LEFT: {
@@ -97,7 +97,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'LEFT',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             RIGHT: {
@@ -105,7 +105,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'RIGHT',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             CENTER: {
@@ -113,7 +113,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'CENTER',
               componentType: 'KEYS',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             _D: {
@@ -121,7 +121,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: '_D',
               componentType: 'DIFFERENTIALDRIVE',
               isBuiltin: true,
-              pins: { MOTOR_L: 'EM1', MOTOR_R: 'EM2' },
+              connections: { MOTOR_L: 'EM1', MOTOR_R: 'EM2' },
               properties: {},
             },
             _LCD: {
@@ -129,7 +129,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: '_LCD',
               componentType: 'DISPLAY',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             U: {
@@ -137,7 +137,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
               name: 'U',
               componentType: 'ULTRASONIC',
               isBuiltin: false,
-              pins: { PORT: '1' },
+              connections: { PORT: '1' },
               properties: {},
             },
           },

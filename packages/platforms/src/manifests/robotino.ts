@@ -51,7 +51,7 @@ export const ROBOTINO_PLATFORMS: RobotPluginManifest[] = [
               name: '_O',
               componentType: 'OMNIDRIVE',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             _OD: {
@@ -59,7 +59,7 @@ export const ROBOTINO_PLATFORMS: RobotPluginManifest[] = [
               name: '_OD',
               componentType: 'ODOMETRY',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             _T: {
@@ -67,7 +67,7 @@ export const ROBOTINO_PLATFORMS: RobotPluginManifest[] = [
               name: '_T',
               componentType: 'TOUCH',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
             _IR: {
@@ -75,7 +75,7 @@ export const ROBOTINO_PLATFORMS: RobotPluginManifest[] = [
               name: '_IR',
               componentType: 'INFRARED',
               isBuiltin: true,
-              pins: {},
+              connections: {},
               properties: {},
             },
           },

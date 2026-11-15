@@ -92,7 +92,7 @@ function sensorReadouts(robot: SimRobotInstance): SimSensorReadout[] {
   for (const comp of Object.values(robot.configuration.components)) {
     const sensorType = SENSOR_TYPE_OF_COMPONENT[comp.componentType.toUpperCase()];
     if (!sensorType) continue;
-    const port = comp.pins.PORT || comp.name;
+    const port = comp.connections.PORT || comp.name;
     // Robot-wide sensors like the gyro are kept without a port.
     const sensor = sensors[port]?.[sensorType] ?? sensors.NO_PORT?.[sensorType];
     if (!sensor) continue;

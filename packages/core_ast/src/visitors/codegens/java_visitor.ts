@@ -187,8 +187,9 @@ export function generateJavaSource(
     const comp =
       config.components[port] ?? Object.values(config.components).find((c) => c.name === port);
     return (
-      String(comp?.properties['MOTOR_REGULATION'] ?? comp?.pins['MOTOR_REGULATION'] ?? 'TRUE') ===
-      'TRUE'
+      String(
+        comp?.properties['MOTOR_REGULATION'] ?? comp?.connections['MOTOR_REGULATION'] ?? 'TRUE',
+      ) === 'TRUE'
     );
   };
   /** Index of a list position. */
