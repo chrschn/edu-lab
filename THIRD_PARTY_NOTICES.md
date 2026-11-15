@@ -29,6 +29,11 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
     images
   - `packages/i18n/src/locales/`: block texts and their translations, from the Blockly fork's
     `msg/js/<locale>.js` (extracted by `packages/i18n/scripts/extract_legacy_locales.ts`)
+  - `packages/platforms/src/manifests/`: the hardware catalogues (connectors, their pins and
+    ports, and the connections of each component type), from the Blockly fork's
+    `blocks/robConfigDefinitions.js` and `blocks/robBrick.js`
+  - `packages/core_ast/src/__tests__/fixtures/legacy_configurations/`: the default robot
+    configurations, from the Open Roberta Lab's `configuration.default.xml` files
   - Code throughout the repository that ports the Open Roberta Lab's behavior, such as block
     definitions, code generators, the simulation, and robot protocols
 - **Changes:** the assets are adapted (e.g. resized, cleaned up, or given element IDs), the

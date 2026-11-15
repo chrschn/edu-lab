@@ -35,7 +35,7 @@ edu-lab/
 │           ├── blockly/          # nepo_blocks.ts (block defs & dynamic toolbox) & blockly_workspace_pane.tsx
 │           ├── code/             # source_code_drawer.tsx (target code viewer & nativeCodeOverride editor)
 │           ├── components/       # TopNavbar, SubheaderTabBar, ToastRegion, RightDrawerShell, RobotSelectorModal
-│           ├── configuration/    # configuration_tab.tsx (presets, cloud configs, kinematics & component table)
+│           ├── configuration/    # configuration_tab.tsx (presets, cloud configs, kinematics), component_editor.tsx (components & connections)
 │           ├── extensions/       # pxt_extension_drawer.tsx (MakeCode loader UI) & neural_network_tab.tsx (xNN)
 │           ├── hardware/         # hardware_runner.ts (WebHardwareConnectionManager & Run on Robot action)
 │           ├── icons/            # icons.ts (inlined SVG paths: Material Symbols + own icons) & icon.tsx (<Icon>)
@@ -44,14 +44,14 @@ edu-lab/
 │           └── styles/           # Global theme: tokens.css (category colors), base.css (reset), primitives.css (shared .edu-* UI)
 │                                 # (component-specific rules live in a co-located <component>.css next to each .tsx)
 └── packages/
-    ├── protocol/                 # Zero-dep Zod schemas: RobotPluginManifest, BlockPlacement, PresetConfiguration, C opcodes
+    ├── protocol/                 # Zero-dep Zod schemas: RobotPluginManifest, BlockPlacement, PresetConfiguration, C opcodes; connections.ts (hardware catalogue helpers)
     ├── i18n/                     # Flat JSON translation dictionaries (en, de, etc.), t(), applyToBlocklyMsg()
     ├── core_ast/                 # Isomorphic compiler core:
     │   └── src/
     │       ├── ast/nodes.ts      # Discriminated-union AST (NepoProgram, NepoStmt, NepoExpr, NepoSourceMeta)
     │       ├── parser/blockly_json_to_ast.ts # Blockly v11+ serialized workspace JSON -> NepoProgram AST
     │       ├── migrator/legacy_xml_migrator.ts # Legacy <export>/<block_set> XML -> Blockly v11+ JSON + ConfigurationModel
-    │       └── visitors/         # validator_visitor.ts, stack_machine_visitor.ts, codegens/{python,cpp,java,aseba}_visitor.ts
+    │       └── visitors/         # validator_visitor.ts, configuration_validator.ts, stack_machine_visitor.ts, codegens/{python,cpp,java,aseba}_visitor.ts
     ├── platforms/                # All 31 robot manifests, preset configs, SVG anchor contracts, & validate:svg
     │   ├── assets/               # robot_chassis/ (top views), robot_views/ (front views), backgrounds/
     │   ├── scripts/validate_svg.ts # Build-time verifier matching svg_ids.ts against SVG files
@@ -71,7 +71,11 @@ edu-lab/
    - In `1 (Beginner)` mode, only `beginner` blocks are shown flat inside their category. In `2 (Advanced)` mode, both `beginner` and `expert` blocks are shown, grouped into single-level subcategory flyouts where `subcategory` is defined.
 3. **Configuration-Driven Toolbox Filtering**:
    - `filterToolboxPlacements(manifest, config, tier, activeExtensions)` (`packages/core_ast/src/visitors/validator_visitor.ts`) dynamically hides blocks whose `availabilityRule` (`requiresComponent` or `requiresDifferentialDrive`) is not satisfied by `config.components`. Built-in board components (`isBuiltin: true` or `availabilityRule: { kind: 'always' }`) always remain visible.
-4. **Pre-Defined & Cloud-Saved Configurations + URL Parameters**:
+4. **Hardware Catalogues & Connections**:
+   - A manifest's `hardware` lists the robot's `connectors` (ports, pins, and onboard elements such as buttons, each with the capabilities it `provides`) and the `componentTypes` that can be configured. Each component type has connection `slots` that require capabilities, so the catalogue alone decides where a component fits: EV3 sensor ports provide `sensor` and motor ports `motor`, while every SPIKE port provides `lpf2`, which all its component types require. Robots with `configurationStyle: 'fixed'` have no catalogue. Builders shared across families are in `packages/platforms/src/hardware.ts`.
+   - A component stores one connector ID per slot in `connections`; a single connection is always `PORT`, whether the robot calls it a pin or a port. A slot with `references` takes no connector but names the connector of a configured component, e.g. a drive's `MOTOR_L` names a motor's port. Connectors with different capabilities may share an ID (Calliope button A and motor port A); `resolveConnector` picks the one that fits the slot.
+   - `packages/protocol/src/connections.ts` resolves connectors, lists the free ones that fit a slot (`connectorOptions`), and suggests new components; the configuration tab offers only those. `validateConfiguration` (`packages/core_ast/src/visitors/configuration_validator.ts`) reports unknown types, unknown or unfitting connectors, missing connections, connectors taken twice, dangling references, `maxCount`, and the `conflicts` of a catalogue. The legacy migrator maps legacy block types, field names, and values to the catalogue by `legacyBlockTypes`, `legacyKeys`, and `legacyIds`.
+5. **Pre-Defined & Cloud-Saved Configurations + URL Parameters**:
    - Each manifest defines `presetConfigurations` (e.g., `standard`, `callibot2` with custom `chassis: { file: 'callibot2.svg', … }`, `festo_v2`). Logged-in users can also save custom configurations in the cloud (`/api/configurations`).
    - Opening `?loadSystem=<robotId>&loadConfig=<configName>` automatically switches to `<robotId>` and loads the matching preset or user configuration. This works for hidden platforms too, but not for disabled ones (see below).
    - `#share=<data>` opens a shared program (`apps/web/src/share/`): the share button next to the run button copies a link with the robot, the preset, the configuration if it differs from the preset, extra extensions, the simulation start (background, robot pose, obstacles) if changed, and the program without block IDs, as deflate-compressed, base64url-encoded JSON (`SharedProgramSchema` in `packages/protocol`). The link also names the robot and preset in `loadSystem` and `loadConfig`. It is loaded before the app mounts, then removed from the URL; `loadSystem` and `loadConfig` are set to the loaded robot and preset, so a reload keeps them, but not the shared program.
@@ -95,7 +99,7 @@ edu-lab/
    - Converts `BlocklyWorkspaceState` into `NepoProgram` AST while preserving `NepoSourceMeta` (`blockId`, `disabled`, `comment`, `collapsed`, `position`).
 3. **Non-Destructive Configuration Validation (`validateProgramAgainstConfiguration`)**:
    - If a user modifies the robot configuration so that blocks already used in the program are no longer available in the toolbox, **blocks are never deleted from the program**.
-   - Instead, validation returns `ValidationDiagnostic[]` containing the offending `blockId`. The UI attaches warnings directly to the offending blocks via `block.setWarningText(...)` and blocks running the program until they are resolved. Errors of the configuration itself (`validateConfiguration`, e.g. duplicate pins) have no block: they are shown in an error toast outside the Configuration tab, and keep the Configuration tab open when the user tries to leave it.
+   - Instead, validation returns `ValidationDiagnostic[]` containing the offending `blockId`. The UI attaches warnings directly to the offending blocks via `block.setWarningText(...)` and blocks running the program until they are resolved. Errors of the configuration itself (`validateConfiguration`, e.g. a motor on a sensor port or a port taken twice) have no block but name their components in `componentNames`: the Configuration tab marks those rows, an error toast shows them outside the tab, and they keep the tab open when the user tries to leave it.
 4. **Target Code & Bytecode Generation**:
    - `generateTargetSourceCode(ast, config, manifest)` dispatches to `generatePythonSource`, `generateCppSource`, `generateJavaSource`, or `generateAsebaSource`.
    - `generateStackMachineBytecode(ast, config)` emits `StackMachineProgram` (`{ ops }`) using `C` opcodes (`packages/protocol/src/opcodes.ts`).
