@@ -2,6 +2,7 @@ import { t } from '@edulab/i18n';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { useLabStore } from '../store/use_lab_store.js';
+import { ComponentEditor } from './component_editor.js';
 import './configuration_tab.css';
 
 /** Configuration tab: presets, drive geometry, and the components of the robot. */
@@ -12,13 +13,8 @@ export function ConfigurationTab(): ReactElement {
   const savedCloudConfigurations = useLabStore((s) => s.savedCloudConfigurations);
   const selectPresetConfiguration = useLabStore((s) => s.selectPresetConfiguration);
   const updateConfiguration = useLabStore((s) => s.updateConfiguration);
-  const addConfigComponent = useLabStore((s) => s.addConfigComponent);
-  const removeConfigComponent = useLabStore((s) => s.removeConfigComponent);
   const saveCurrentConfigurationAs = useLabStore((s) => s.saveCurrentConfigurationAs);
 
-  const [newCompType, setNewCompType] = useState('MOTOR');
-  const [newCompName, setNewCompName] = useState('M1');
-  const [newCompPin, setNewCompPin] = useState('1');
   const [newConfigSaveName, setNewConfigSaveName] = useState('');
 
   return (
@@ -120,106 +116,7 @@ export function ConfigurationTab(): ReactElement {
         </div>
       </div>
 
-      {/* Right Column: Configured Components & Dynamic Toolbox Preview */}
-      <div className="edu-card">
-        <h3 className="edu-card-title">Active Hardware Components ({manifest.displayName})</h3>
-
-        {/* Add Component Control */}
-        <div className="edu-config-add-bar">
-          <label className="edu-field">
-            Component Type
-            <select
-              className="edu-input"
-              value={newCompType}
-              onChange={(e) => setNewCompType(e.target.value)}
-            >
-              <option value="MOTOR">Motor</option>
-              <option value="SERVO">Servo Motor</option>
-              <option value="DIFFERENTIALDRIVE">Differential Drive</option>
-              <option value="ULTRASONIC">Ultrasonic Sensor</option>
-              <option value="COLOR">Colour Sensor</option>
-              <option value="INFRARED">Infrared / Line Sensor</option>
-              <option value="TOUCH">Touch Sensor</option>
-              <option value="LED">LED</option>
-              <option value="RGBLED">RGB LED</option>
-              <option value="BUZZER">Buzzer</option>
-            </select>
-          </label>
-          <label className="edu-field">
-            Port / Name
-            <input
-              type="text"
-              className="edu-input"
-              value={newCompName}
-              onChange={(e) => setNewCompName(e.target.value)}
-            />
-          </label>
-          <label className="edu-field">
-            Pin / Port ID
-            <input
-              type="text"
-              className="edu-input"
-              value={newCompPin}
-              onChange={(e) => setNewCompPin(e.target.value)}
-            />
-          </label>
-          <button
-            className="edu-tier-btn active"
-            onClick={() => {
-              if (!newCompName.trim()) return;
-              addConfigComponent({
-                id: `custom_${Date.now()}`,
-                name: newCompName.trim(),
-                componentType: newCompType,
-                isBuiltin: false,
-                connections: { PORT: newCompPin.trim() },
-                properties: {},
-              });
-            }}
-          >
-            + Add Component
-          </button>
-        </div>
-
-        {/* Component Table */}
-        <table className="edu-table">
-          <thead>
-            <tr>
-              <th>Name / Port</th>
-              <th>Component Type</th>
-              <th>Pins / Wiring</th>
-              <th>Origin</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {Object.values(configuration.components).map((comp) => (
-              <tr key={comp.name}>
-                <td>
-                  <strong>{comp.name}</strong>
-                </td>
-                <td>{comp.componentType}</td>
-                <td>
-                  {Object.entries(comp.connections)
-                    .map(([k, v]) => `${k}=${v}`)
-                    .join(', ') || 'Onboard'}
-                </td>
-                <td>{comp.isBuiltin ? 'Built-in Board' : 'External / Removable'}</td>
-                <td>
-                  {!comp.isBuiltin && (
-                    <button
-                      className="edu-btn-danger"
-                      onClick={() => removeConfigComponent(comp.name)}
-                    >
-                      Remove
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ComponentEditor />
     </div>
   );
 }

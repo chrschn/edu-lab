@@ -177,6 +177,16 @@ export const EN_MESSAGES: Record<string, string> = {
   CONFIGURATION_ERROR_TOO_MANY_COMPONENTS:
     'Only {{count}} of these components can be configured: {{components}}.',
 
+  CONFIGURATION_COMPONENTS: 'Components of {{robot}}',
+  CONFIGURATION_COMPONENT: 'Component',
+  CONFIGURATION_NAME: 'Name',
+  CONFIGURATION_CONNECTION: 'Connection',
+  CONFIGURATION_ONBOARD: 'Onboard',
+  CONFIGURATION_ADD: 'Add',
+  CONFIGURATION_REMOVE: 'Remove',
+  CONFIGURATION_CONNECTOR_TAKEN: '{{connector}} (used by {{component}})',
+  CONFIGURATION_NO_FREE_CONNECTOR: 'No free connector left for this component.',
+  CONFIGURATION_NAME_TAKEN: 'The name "{{name}}" is already used.',
   // Configurable components and their connections
   COMPONENT_BRICKLIGHT: 'Brick light',
   COMPONENT_BUZZER: 'Buzzer',

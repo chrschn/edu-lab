@@ -131,6 +131,7 @@ export interface LabState {
   updateConfiguration: (config: ConfigurationModel) => void;
   addConfigComponent: (comp: ConfigComponentInstance) => void;
   removeConfigComponent: (name: string) => void;
+  setComponentConnection: (name: string, slotKey: string, connectorId: string) => void;
   saveCurrentConfigurationAs: (name: string) => void;
   updateWorkspaceState: (ws: BlocklyWorkspaceState) => void;
   setNativeCodeOverride: (code: string | null) => void;
@@ -454,6 +455,19 @@ export const useLabStore = create<LabState>((set, get) => ({
     get().updateConfiguration({
       ...configuration,
       components: nextComponents,
+    });
+  },
+
+  setComponentConnection: (name, slotKey, connectorId) => {
+    const { configuration } = get();
+    const comp = configuration.components[name];
+    if (!comp) return;
+    get().updateConfiguration({
+      ...configuration,
+      components: {
+        ...configuration.components,
+        [name]: { ...comp, connections: { ...comp.connections, [slotKey]: connectorId } },
+      },
     });
   },
 

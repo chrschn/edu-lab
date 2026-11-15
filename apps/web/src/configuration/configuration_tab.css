@@ -63,18 +63,3 @@
 .edu-config-save-row .edu-input {
   flex: 1;
 }
-
-/* Add-component control */
-.edu-config-add-bar {
-  display: flex;
-  gap: 8px;
-  align-items: flex-end;
-  margin-bottom: 16px;
-  padding: 12px;
-  background: var(--edu-surface-muted);
-  border-radius: 6px;
-}
-
-.edu-config-add-bar input.edu-input {
-  width: 80px;
-}

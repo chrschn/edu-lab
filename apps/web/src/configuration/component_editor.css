@@ -1,0 +1,37 @@
+/* Add-component control */
+.edu-config-add-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--edu-surface-muted);
+  border-radius: 6px;
+}
+
+.edu-config-add-bar .edu-config-name {
+  width: 80px;
+}
+
+/* Connector choices of one component */
+.edu-config-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edu-config-slot .edu-input {
+  min-width: 120px;
+}
+
+/* Components with configuration errors */
+.edu-config-row-error td:first-child {
+  box-shadow: inset 3px 0 0 var(--edu-danger);
+}
+
+.edu-config-error {
+  margin-top: 4px;
+  color: var(--edu-danger);
+  font-size: 12px;
+}
