@@ -1,4 +1,6 @@
-export const DE_MESSAGES: Record<string, string> = {
+import type { MessageKey } from './en.js';
+
+export const DE_MESSAGES: Record<MessageKey, string> = {
   // Navigation & Top Bar
   MENU_EDIT: 'Bearbeiten',
   MENU_ROBOT: 'Roboter',

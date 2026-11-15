@@ -1,9 +1,9 @@
+import type { MessageKey } from '@edulab/i18n';
 import type {
   ConfigComponentInstance,
   ConfigurationModel,
   HardwareCatalogue,
   RobotPluginManifest,
-  ValidationDiagnostic,
 } from '@edulab/protocol';
 import {
   componentTypeDef,
@@ -12,20 +12,21 @@ import {
   occupiedConnectors,
   resolveConnector,
 } from '@edulab/protocol';
+import type { KeyedDiagnostic } from './keyed_diagnostic.js';
 
 /** Slots that name the ports of configured motors on robots without a hardware catalogue. */
 const DRIVE_MOTOR_SLOTS: ReadonlySet<string> = new Set(['MOTOR_L', 'MOTOR_R']);
 
 function configError(
   code: string,
-  messageI18nKey: string,
+  messageI18nKey: MessageKey,
   componentNames: string[],
   messageParams: Record<string, string>,
-): ValidationDiagnostic {
+): KeyedDiagnostic {
   return { severity: 'error', code, messageI18nKey, messageParams, componentNames };
 }
 
-function overlapError(connector: string, names: string[]): ValidationDiagnostic {
+function overlapError(connector: string, names: string[]): KeyedDiagnostic {
   const unique = [...new Set(names)];
   return configError('OVERLAPPING_PORTS', 'CONFIGURATION_ERROR_OVERLAPPING_PORTS', unique, {
     connector,
@@ -38,7 +39,7 @@ function validateComponent(
   comp: ConfigComponentInstance,
   config: ConfigurationModel,
   hardware: HardwareCatalogue,
-): ValidationDiagnostic[] {
+): KeyedDiagnostic[] {
   const def = componentTypeDef(hardware, comp.componentType);
   const component = comp.name;
   if (!def) {
@@ -49,7 +50,7 @@ function validateComponent(
       }),
     ];
   }
-  const diagnostics: ValidationDiagnostic[] = [];
+  const diagnostics: KeyedDiagnostic[] = [];
   const referenced = new Set<string>();
   for (const slot of def.slots) {
     const id = comp.connections[slot.key];
@@ -98,7 +99,7 @@ function validateComponent(
 }
 
 /** Connectors taken twice on robots without a hardware catalogue. */
-function validateWithoutCatalogue(config: ConfigurationModel): ValidationDiagnostic[] {
+function validateWithoutCatalogue(config: ConfigurationModel): KeyedDiagnostic[] {
   const occupied = new Map<string, string[]>();
   for (const comp of Object.values(config.components)) {
     for (const [key, id] of Object.entries(comp.connections)) {
@@ -115,7 +116,7 @@ function validateWithoutCatalogue(config: ConfigurationModel): ValidationDiagnos
 export function validateConfiguration(
   config: ConfigurationModel,
   manifest?: RobotPluginManifest,
-): ValidationDiagnostic[] {
+): KeyedDiagnostic[] {
   const hardware = manifest?.hardware;
   if (!hardware) return validateWithoutCatalogue(config);
 

@@ -103,3 +103,4 @@ export function applyToBlocklyMsg(locale: string, blocklyMsgTarget: Record<strin
 }
 
 export { EN_MESSAGES };
+export type { MessageKey } from './locales/en.js';

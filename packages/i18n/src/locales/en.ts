@@ -1,4 +1,5 @@
-export const EN_MESSAGES: Record<string, string> = {
+/** English messages; their keys define {@link MessageKey}. */
+export const EN_MESSAGES = {
   // Navigation & Top Bar
   MENU_EDIT: 'Edit',
   MENU_ROBOT: 'Robot',
@@ -421,4 +422,7 @@ export const EN_MESSAGES: Record<string, string> = {
   WAIT_UNTIL: 'wait until',
   SENSOR_KEY_ANY: 'any',
   PROCEDURES_DEF_TITLE: 'function',
-};
+} satisfies Record<string, string>;
+
+/** The key of a translated message. */
+export type MessageKey = keyof typeof EN_MESSAGES;

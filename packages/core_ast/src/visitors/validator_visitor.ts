@@ -14,6 +14,7 @@ import type {
 } from '../ast/nodes.js';
 import { supportsNode } from './codegens/index.js';
 import { validateConfiguration } from './configuration_validator.js';
+import type { KeyedDiagnostic } from './keyed_diagnostic.js';
 
 /** Calls `fn` for every enabled expression and statement node in `value`. */
 function forEachNode(value: unknown, fn: (node: NepoExpr | NepoStmt) => void): void {
@@ -171,7 +172,7 @@ export function validateProgramAgainstConfiguration(
   config: ConfigurationModel,
   manifest?: RobotPluginManifest,
 ): ValidationResult {
-  const diagnostics: ValidationDiagnostic[] = [];
+  const diagnostics: KeyedDiagnostic[] = [];
   const usedHardware: UsedHardwareSummary = {
     usedSensors: [],
     usedActors: [],
