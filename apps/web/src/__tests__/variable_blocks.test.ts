@@ -139,11 +139,14 @@ describe('variable declarations', () => {
     expect(field.getOptions()).toEqual([['', '']]);
     expect(toAst(ws).mainStatements[0]).toMatchObject({ kind: 'MathChangeStmt', varName: '' });
 
+    const append = appendToProgram(start, { type: 'robText_append' });
     // A loose block may still be dropped where the variable is not visible.
     const loose = Blockly.serialization.blocks.append({ type: 'math_change' }, ws);
+    await flushEvents();
+    expect(append.getFieldValue('VAR')).toBe('');
     addDeclaration(start);
     await flushEvents();
-    expect(change.getFieldValue('VAR')).toBe('item');
+    expect([change.getFieldValue('VAR'), append.getFieldValue('VAR')]).toEqual(['item', 'item']);
     expect(field.getOptions()).toEqual([['item', 'item']]);
     expect(loose.getFieldValue('VAR')).toBe('');
 
@@ -151,28 +154,34 @@ describe('variable declarations', () => {
     ws.undo(false);
     await flushEvents();
     expect(start.getInputTargetBlock('ST')).toBeNull();
-    expect(change.getFieldValue('VAR')).toBe('');
+    expect([change.getFieldValue('VAR'), append.getFieldValue('VAR')]).toEqual(['', '']);
   });
 
-  it('changes a variable chosen by name, which follows renames', async () => {
+  it('changes and appends to a variable chosen by name, which follows renames', async () => {
     const { ws, start } = createWorkspace();
     const item = addDeclaration(start);
+    const append = appendToProgram(start, {
+      type: 'robText_append',
+      fields: { VAR: 'item' },
+      inputs: { TEXT: { shadow: { type: 'text', fields: { TEXT: '!' } } } },
+    });
     const change = appendToProgram(start, {
       type: 'math_change',
       fields: { VAR: 'item' },
       inputs: { DELTA: { shadow: { type: 'math_number', fields: { NUM: 2 } } } },
     });
-    expect(change.getField('VAR')).toBeInstanceOf(Blockly.FieldDropdown);
+    for (const block of [change, append]) {
+      expect(block.getField('VAR')).toBeInstanceOf(Blockly.FieldDropdown);
+    }
     await flushEvents();
 
     item.setFieldValue('speed', 'VAR');
     await flushEvents();
-    expect(change.getFieldValue('VAR')).toBe('speed');
-    expect(toAst(ws).mainStatements[0]).toMatchObject({
-      kind: 'MathChangeStmt',
-      varName: 'speed',
-      delta: { kind: 'NumConst' },
-    });
+    expect([change.getFieldValue('VAR'), append.getFieldValue('VAR')]).toEqual(['speed', 'speed']);
+    expect(toAst(ws).mainStatements).toMatchObject([
+      { kind: 'MathChangeStmt', varName: 'speed', delta: { kind: 'NumConst' } },
+      { kind: 'TextAppendStmt', varName: 'speed' },
+    ]);
   });
 
   it('renames references and keeps names unique', async () => {
@@ -206,6 +215,7 @@ describe('variable declarations', () => {
     const item = start.getInputTargetBlock('ST')!;
     appendToProgram(start, { type: 'variables_set', fields: { VAR: 'item' } });
     const change = appendToProgram(start, { type: 'math_change', fields: { VAR: 'item' } });
+    const append = appendToProgram(start, { type: 'robText_append', fields: { VAR: 'item' } });
     await flushEvents();
     ws.clearUndo();
 
@@ -214,9 +224,11 @@ describe('variable declarations', () => {
     expect(start.getInput('ST')).toBeNull();
     expect(ws.getBlocksByType('variables_set', false)).toHaveLength(0);
     expect(toAst(ws).globalVariables).toHaveLength(0);
-    // A change block stays with its variable, which validation reports as undeclared.
-    expect(change.isDisposed()).toBe(false);
-    expect(change.getFieldValue('VAR')).toBe('item');
+    // Change and append blocks stay with their variable, which validation reports as undeclared.
+    for (const block of [change, append]) {
+      expect(block.isDisposed()).toBe(false);
+      expect(block.getFieldValue('VAR')).toBe('item');
+    }
 
     ws.undo(false);
     await flushEvents();

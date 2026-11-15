@@ -12,7 +12,7 @@ const GLOBAL_DECLARE = 'robGlobalVariables_declare';
 export const LOCAL_DECLARE = 'robLocalVariables_declare';
 const LOOP_BLOCKS = ['robControls_for', 'robControls_forEach'];
 /** Blocks that refer to a variable by name in their `VAR` field. */
-const REFERENCE_BLOCKS = ['variables_get', 'variables_set', 'math_change'];
+const REFERENCE_BLOCKS = ['variables_get', 'variables_set', 'math_change', 'robText_append'];
 /** References removed with their variable; the others stay and get a validation warning. */
 const REMOVED_WITH_DECLARATION = ['variables_get', 'variables_set'];
 
@@ -500,6 +500,22 @@ export function registerVariableBlocks(): void {
       this.setTooltip(() =>
         (Blockly.Msg['MATH_CHANGE_TOOLTIP'] ?? '').replace('%1', getFieldString(this, 'VAR')),
       );
+    },
+    onchange: onReferenceChange,
+  };
+
+  Blockly.Blocks['robText_append'] = {
+    init(this: Blockly.Block) {
+      this.jsonInit({
+        message0: '%{BKY_TEXT_APPEND_TITLE}',
+        args0: [
+          { type: VARIABLE_FIELD_TYPE, name: 'VAR' },
+          { type: 'input_value', name: 'TEXT' },
+        ],
+        previousStatement: null,
+        nextStatement: null,
+        colour: STANDARD_CATEGORY_COLORS.TEXT,
+      });
     },
     onchange: onReferenceChange,
   };

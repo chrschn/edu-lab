@@ -292,7 +292,7 @@ describe('@edulab/core-ast', () => {
     ]);
   });
 
-  it('names the variable of a legacy change block in a field', () => {
+  it('names the variable of legacy change and append blocks in a field', () => {
     const { programWorkspace } = migrateLegacyXml(`
 <block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="ev3lejosv1" xmlversion="3.1">
   <instance x="0" y="0">
@@ -301,6 +301,10 @@ describe('@edulab/core-ast', () => {
       <value name="VAR"><block id="get" type="variables_get"><field name="VAR">n</field></block></value>
       <value name="DELTA"><block id="d" type="math_number"><field name="NUM">2</field></block></value>
     </block>
+    <block id="append" type="robText_append">
+      <value name="VAR"><block id="get2" type="variables_get"><field name="VAR">s</field></block></value>
+      <value name="TEXT"><block id="t" type="text"><field name="TEXT">!</field></block></value>
+    </block>
   </instance>
 </block_set>`);
     const change = programWorkspace.blocks.blocks[0]?.next?.block;
@@ -308,12 +312,15 @@ describe('@edulab/core-ast', () => {
     expect(change?.fields?.VAR).toBe('n');
     expect(Object.keys(change?.inputs ?? {})).toEqual(['DELTA']);
 
-    const [statement] = parseBlocklyWorkspaceToAst(programWorkspace).mainStatements;
-    expect(statement).toMatchObject({
-      kind: 'MathChangeStmt',
-      varName: 'n',
-      delta: { kind: 'NumConst' },
-    });
+    const append = change?.next?.block;
+    expect(append?.type).toBe('robText_append');
+    expect(append?.fields?.VAR).toBe('s');
+    expect(Object.keys(append?.inputs ?? {})).toEqual(['TEXT']);
+
+    expect(parseBlocklyWorkspaceToAst(programWorkspace).mainStatements).toMatchObject([
+      { kind: 'MathChangeStmt', varName: 'n', delta: { kind: 'NumConst' } },
+      { kind: 'TextAppendStmt', varName: 's' },
+    ]);
   });
 
   it('stores legacy pin and port fields as connections', () => {

@@ -248,17 +248,28 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
     ...(Object.keys(inputs).length > 0 ? { inputs } : {}),
   };
 
-  return type === 'robMath_change' ? toMathChange(blockState) : blockState;
+  const variableFieldType = VARIABLE_INPUT_BLOCKS[type];
+  return variableFieldType ? withVariableField(blockState, variableFieldType) : blockState;
 }
 
-/** A legacy change block, whose variable is a getter in its `VAR` input, as one naming it. */
-function toMathChange(legacy: BlocklyBlockState): BlocklyBlockState {
+/** Blocks that name their variable in a `VAR` field, where legacy ones have a getter input. */
+type VariableFieldBlock = 'math_change' | 'robText_append';
+
+/** Legacy blocks with a variable getter in their `VAR` input, and the type naming it instead. */
+// Keyed by string, since it is looked up with block types from legacy XML.
+const VARIABLE_INPUT_BLOCKS: Partial<Record<string, VariableFieldBlock>> = {
+  robMath_change: 'math_change',
+  robText_append: 'robText_append',
+};
+
+/** `legacy` as a block of `type`, which names the variable of its `VAR` input in a field. */
+function withVariableField(legacy: BlocklyBlockState, type: VariableFieldBlock): BlocklyBlockState {
   const { VAR: variable, ...inputs } = legacy.inputs ?? {};
   const getter = variable?.block?.type === 'variables_get' ? variable.block : undefined;
   const name: unknown = getter?.fields?.VAR;
   return {
     ...legacy,
-    type: 'math_change',
+    type,
     ...(name !== undefined ? { fields: { ...legacy.fields, VAR: name } } : {}),
     inputs,
   };

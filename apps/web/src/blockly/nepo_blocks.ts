@@ -855,17 +855,6 @@ export function registerNepoBlocks(): void {
       output: 'String',
       colour: STANDARD_CATEGORY_COLORS.TEXT,
     },
-    {
-      type: 'robText_append',
-      message0: '%{BKY_TEXT_APPEND_TITLE}',
-      args0: [
-        { type: 'field_input', name: 'VAR', text: 'item' },
-        { type: 'input_value', name: 'TEXT' },
-      ],
-      previousStatement: null,
-      nextStatement: null,
-      colour: STANDARD_CATEGORY_COLORS.TEXT,
-    },
     // LISTS blocks
     {
       type: 'robLists_create_with',
