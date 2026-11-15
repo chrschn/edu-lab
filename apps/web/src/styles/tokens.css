@@ -32,7 +32,16 @@
 
   /* Status */
   --edu-danger: #e4003b;
+  --edu-danger-text: #721c24;
   --edu-stop: #e0533d;
+  --edu-warning: #ffb300;
+  --edu-warning-surface: #fff3cd;
+
+  /* Toast: a dark card that stands out on the light workspace */
+  --edu-toast-bg: #263238;
+  --edu-toast-text: #eceff1;
+  --edu-toast-muted: #b0bec5;
+  --edu-toast-hover: rgba(255, 255, 255, 0.12);
 
   /* Shape */
   --edu-radius-sm: 6px;

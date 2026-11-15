@@ -53,6 +53,17 @@ export interface ScreenPoint {
   y: number;
 }
 
+/** How important a toast is, which sets its icon and whether it hides by itself. */
+export type ToastKind = 'success' | 'info' | 'warning' | 'error';
+
+/** A short message shown on top of the lab. */
+export interface StatusToast {
+  kind: ToastKind;
+  message: string;
+  /** Distinguishes repeated toasts with the same message, so each one is shown anew. */
+  id: number;
+}
+
 export interface LabState {
   locale: LocaleCode;
   robotId: string;
@@ -85,7 +96,7 @@ export interface LabState {
   simRobotViewOpen: boolean;
   simRobotViewPosition: ScreenPoint | null;
   floatingWindowOrder: string[];
-  statusToast: string | null;
+  statusToast: StatusToast | null;
 
   /** Loads the language and switches to it. */
   setLocale: (locale: LocaleCode) => Promise<void>;
@@ -115,7 +126,8 @@ export interface LabState {
   setSimRobotViewOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
   setSimRobotViewPosition: (position: ScreenPoint | null) => void;
   raiseFloatingWindow: (id: string) => void;
-  setStatusToast: (toast: string | null) => void;
+  showToast: (kind: ToastKind, message: string) => void;
+  dismissToast: () => void;
 }
 
 /** Compiles the workspace into diagnostics, source code, and simulator bytecode. */
@@ -183,6 +195,13 @@ function getInitialLocale(): LocaleCode {
   return 'en';
 }
 
+let lastToastId = 0;
+
+/** A toast with a new ID. */
+function newToast(kind: ToastKind, message: string): StatusToast {
+  return { kind, message, id: ++lastToastId };
+}
+
 const initial = getInitialRobotAndPresetFromUrl();
 const initialLocale = getInitialLocale();
 let requestedLocale: LocaleCode = initialLocale;
@@ -237,7 +256,7 @@ export const useLabStore = create<LabState>((set, get) => ({
       if (requestedLocale !== locale) return;
       // The language stays, and a toast tells why.
       const name = SUPPORTED_LOCALES.find((l) => l.code === locale)?.nativeName ?? locale;
-      set({ statusToast: t('LOCALE_LOAD_FAILED', { language: name }, get().locale) });
+      get().showToast('error', t('LOCALE_LOAD_FAILED', { language: name }, get().locale));
     }
   },
 
@@ -296,15 +315,14 @@ export const useLabStore = create<LabState>((set, get) => ({
       simBackgroundIndex: Math.max(0, backgroundIndex),
       simStartLayout:
         !missingBackground && (robotPose || obstacles) ? { robotPose, obstacles } : null,
-      ...(missingBackground && {
-        statusToast: t(
-          'SHARE_LINK_BACKGROUND_MISSING',
-          { background: missingBackground },
-          state.locale,
-        ),
-      }),
       ...artifacts,
     }));
+    if (missingBackground) {
+      get().showToast(
+        'warning',
+        t('SHARE_LINK_BACKGROUND_MISSING', { background: missingBackground }, get().locale),
+      );
+    }
   },
 
   setTier: (tier) => set({ tier }),
@@ -395,7 +413,10 @@ export const useLabStore = create<LabState>((set, get) => ({
       if (simRunning && state.diagnostics.some(blocksSimulationRun)) {
         return {
           simRunning: false,
-          statusToast: t('VALIDATION_BANNER_INVALID_PROGRAM', undefined, state.locale),
+          statusToast: newToast(
+            'error',
+            t('VALIDATION_BANNER_INVALID_PROGRAM', undefined, state.locale),
+          ),
         };
       }
       return { simRunning };
@@ -429,5 +450,6 @@ export const useLabStore = create<LabState>((set, get) => ({
         : { floatingWindowOrder: [...state.floatingWindowOrder.filter((w) => w !== id), id] },
     ),
 
-  setStatusToast: (statusToast) => set({ statusToast }),
+  showToast: (kind, message) => set({ statusToast: newToast(kind, message) }),
+  dismissToast: () => set({ statusToast: null }),
 }));

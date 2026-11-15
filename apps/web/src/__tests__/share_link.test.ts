@@ -118,6 +118,7 @@ describe('share links', () => {
     const loaded = useLabStore.getState();
     expect(loaded.simBackgroundIndex).toBe(0);
     expect(loaded.simStartLayout).toBeNull();
-    expect(loaded.statusToast).toContain('no_such_background');
+    expect(loaded.statusToast).toMatchObject({ kind: 'warning' });
+    expect(loaded.statusToast?.message).toContain('no_such_background');
   });
 });

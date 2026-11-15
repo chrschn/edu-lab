@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { BlocklyWorkspacePane } from './blockly/blockly_workspace_pane.js';
 import { RightDrawerShell } from './components/right_drawer_shell.js';
 import { RobotSelectorModal } from './components/robot_selector_modal.js';
+import { StatusToast } from './components/status_toast.js';
 import { SubheaderTabBar } from './components/subheader_tab_bar.js';
 import { TopNavbar } from './components/top_navbar.js';
 import { ValidationBanner } from './components/validation_banner.js';
@@ -38,6 +39,7 @@ export function App(): ReactElement {
         <SimValuesWindow />
       </main>
 
+      <StatusToast />
       <RobotSelectorModal />
     </div>
   );

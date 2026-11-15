@@ -98,15 +98,16 @@ describe('@edulab/web dynamic toolbox builder & modular store/runner', () => {
     store.setShowRobotModal(false);
 
     runProgramOnRobot();
-    expect(useLabStore.getState().statusToast).toContain('NEPOprog.hex');
-    store.setStatusToast(null);
+    expect(useLabStore.getState().statusToast).toMatchObject({ kind: 'success' });
+    expect(useLabStore.getState().statusToast?.message).toContain('NEPOprog.hex');
+    store.dismissToast();
   });
 
   it('refuses to run a program with errors on the robot and in the simulation', () => {
     const store = useLabStore.getState();
     const previousWorkspace = store.workspaceState;
     store.setSimRunning(false);
-    store.setStatusToast(null);
+    store.dismissToast();
     // A parameter of a function, set in the main program.
     store.updateWorkspaceState({
       blocks: {
@@ -140,14 +141,20 @@ describe('@edulab/web dynamic toolbox builder & modular store/runner', () => {
 
     store.setSimRunning(true);
     expect(useLabStore.getState().simRunning).toBe(false);
-    expect(useLabStore.getState().statusToast).toBe(t('VALIDATION_BANNER_INVALID_PROGRAM'));
+    expect(useLabStore.getState().statusToast).toMatchObject({
+      kind: 'error',
+      message: t('VALIDATION_BANNER_INVALID_PROGRAM'),
+    });
 
-    store.setStatusToast(null);
+    store.dismissToast();
     runProgramOnRobot();
-    expect(useLabStore.getState().statusToast).toBe(t('VALIDATION_BANNER_INVALID_PROGRAM'));
+    expect(useLabStore.getState().statusToast).toMatchObject({
+      kind: 'error',
+      message: t('VALIDATION_BANNER_INVALID_PROGRAM'),
+    });
 
     store.updateWorkspaceState(previousWorkspace);
-    store.setStatusToast(null);
+    store.dismissToast();
   });
 
   it('keeps the simulation scene outside the SIM drawer and rebuilds it only on explicit reset', () => {

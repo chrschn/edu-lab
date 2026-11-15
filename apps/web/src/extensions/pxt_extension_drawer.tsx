@@ -1,3 +1,4 @@
+import { t } from '@edulab/i18n';
 import type { ReactElement } from 'react';
 import { useLabStore } from '../store/use_lab_store.js';
 import './pxt_extension_drawer.css';
@@ -6,7 +7,6 @@ import './pxt_extension_drawer.css';
 export function PxtExtensionDrawer(): ReactElement {
   const loadedPxtExtensions = useLabStore((s) => s.loadedPxtExtensions);
   const loadMakeCodeExtension = useLabStore((s) => s.loadMakeCodeExtension);
-  const setStatusToast = useLabStore((s) => s.setStatusToast);
 
   const handleLoadSampleMakeCodeExtension = () => {
     const ext = loadMakeCodeExtension({
@@ -42,8 +42,14 @@ namespace callibot2 {
 }
 `,
     });
-    setStatusToast(
-      `Loaded MakeCode extension "${ext.name}" v${ext.version} (${ext.blocks.length} blocks)`,
+    const { locale, showToast } = useLabStore.getState();
+    showToast(
+      'success',
+      t(
+        'PXT_EXTENSION_LOADED',
+        { name: ext.name, version: ext.version, count: ext.blocks.length },
+        locale,
+      ),
     );
   };
 

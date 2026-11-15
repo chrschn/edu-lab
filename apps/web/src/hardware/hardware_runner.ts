@@ -7,7 +7,7 @@ import { useLabStore } from '../store/use_lab_store.js';
 /** The connection manager of all robot transports. */
 export const hardwareManager = new WebHardwareConnectionManager();
 
-/** Sends the program to the robot and reports the outcome in the status toast. */
+/** Downloads the program for the robot and reports the outcome in a toast. */
 export function runProgramOnRobot(): void {
   const {
     diagnostics,
@@ -16,29 +16,30 @@ export function runProgramOnRobot(): void {
     programName,
     nativeCodeOverride,
     generatedSourceCode,
-    setStatusToast,
+    showToast,
   } = useLabStore.getState();
 
   if (diagnostics.some(blocksRobotRun)) {
-    setStatusToast(t('VALIDATION_BANNER_INVALID_PROGRAM', undefined, locale));
+    showToast('error', t('VALIDATION_BANNER_INVALID_PROGRAM', undefined, locale));
     return;
   }
 
-  const primaryTransport = manifest.transports[0];
   hardwareManager.triggerBrowserFileDownload({
     programName,
     // Code edited by hand in the CODE drawer takes precedence.
     sourceCode: nativeCodeOverride ?? generatedSourceCode,
     binaryExtension: manifest.binaryExtension,
   });
-  setStatusToast(
-    `${manifest.displayName}: ${t(primaryTransport.labelI18nKey, undefined, locale)} (${programName}.${manifest.binaryExtension})`,
+  const file = `${programName}.${manifest.binaryExtension}`;
+  showToast(
+    'success',
+    t('ROBOT_PROGRAM_DOWNLOADED', { robot: manifest.displayName, file }, locale),
   );
 }
 
 /** Stops the program on the robot, if its transport supports that. */
 export function stopProgramOnRobot(): void {
-  const { locale, manifest, setStatusToast } = useLabStore.getState();
+  const { locale, manifest, showToast } = useLabStore.getState();
   if (!manifest.transports[0]?.supportsInterrupt) return;
-  setStatusToast(`${manifest.displayName}: ${t('MENU_STOP_ROBOT', undefined, locale)}`);
+  showToast('info', `${manifest.displayName}: ${t('MENU_STOP_ROBOT', undefined, locale)}`);
 }

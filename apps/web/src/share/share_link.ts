@@ -127,7 +127,7 @@ export async function loadSharedProgramFromUrl(): Promise<void> {
   if (shared) {
     useLabStore.getState().loadSharedProgram(shared);
   } else {
-    const { locale, setStatusToast } = useLabStore.getState();
-    setStatusToast(t('SHARE_LINK_INVALID', undefined, locale));
+    const { locale, showToast } = useLabStore.getState();
+    showToast('error', t('SHARE_LINK_INVALID', undefined, locale));
   }
 }

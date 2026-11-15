@@ -54,6 +54,9 @@ export const DE_MESSAGES: Record<string, string> = {
   SIM_VALUES_MODE_DEGREE: 'Grad',
   MENU_RUN_ON_ROBOT: 'Auf Roboter starten',
   MENU_STOP_ROBOT: 'Roboter stoppen',
+  ROBOT_PROGRAM_DOWNLOADED: 'Programm für {{robot}} als {{file}} heruntergeladen.',
+  PXT_EXTENSION_LOADED: 'MakeCode-Erweiterung „{{name}}“ v{{version}} geladen ({{count}} Blöcke).',
+  TOAST_CLOSE: 'Meldung schließen',
   MENU_SHARE_PROGRAM: 'Programm als Link teilen',
   SHARE_LINK_COPIED: 'Link zum Programm in die Zwischenablage kopiert.',
   SHARE_LINK_COPIED_LONG:
