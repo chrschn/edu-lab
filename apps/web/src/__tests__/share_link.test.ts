@@ -3,9 +3,11 @@ import { getRequiredPlatformManifest, simBackgroundsFor } from '@edulab/platform
 import type { SharedProgram } from '@edulab/protocol';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
+  createShareLink,
   currentSharedProgram,
   decodeSharedProgram,
   encodeSharedProgram,
+  loadSharedProgramFromUrl,
 } from '../share/share_link.js';
 import { restoreBlockIds, stripBlockIds } from '../share/shared_blocks.js';
 import { getSimulationScene, resetSimulationScene } from '../simulation/simulation_engine.js';
@@ -120,5 +122,43 @@ describe('share links', () => {
     expect(loaded.simStartLayout).toBeNull();
     expect(loaded.statusToast).toMatchObject({ kind: 'warning' });
     expect(loaded.statusToast?.message).toContain('no_such_background');
+  });
+
+  it('names the robot and preset in the URL of a link and after opening it', async () => {
+    let href = 'http://localhost/?lang=de&loadSystem=calliope2017NoBlue';
+    const replaceState = (_state: unknown, _unused: string, url: URL): void => {
+      href = url.toString();
+    };
+    vi.stubGlobal('window', {
+      location: {
+        get href() {
+          return href;
+        },
+        get hash() {
+          return new URL(href).hash;
+        },
+      },
+      history: { state: null, replaceState },
+    });
+    useLabStore.getState().setRobotPlatform('ev3lejosv1');
+    const preset = useLabStore.getState().configuration.presetId;
+
+    const link = new URL(await createShareLink());
+    expect(link.searchParams.get('loadSystem')).toBe('ev3lejosv1');
+    expect(link.searchParams.get('loadConfig')).toBe(preset ?? null);
+    expect(link.searchParams.get('lang')).toBe('de');
+
+    // A link without the parameters, as made before they were added.
+    link.searchParams.delete('loadSystem');
+    link.searchParams.delete('loadConfig');
+    href = link.toString();
+    useLabStore.getState().setRobotPlatform('calliope2017NoBlue');
+    await loadSharedProgramFromUrl();
+
+    const reloaded = new URL(href);
+    expect(useLabStore.getState().robotId).toBe('ev3lejosv1');
+    expect(reloaded.hash).toBe('');
+    expect(reloaded.searchParams.get('loadSystem')).toBe('ev3lejosv1');
+    expect(reloaded.searchParams.get('lang')).toBe('de');
   });
 });

@@ -104,13 +104,23 @@ export async function decodeSharedProgram(text: string): Promise<SharedProgram |
   }
 }
 
+/** Sets the standard `loadSystem` and `loadConfig` parameters of `url`; without a preset, clears it. */
+function setRobotParams(url: URL, robotId: string, presetId: string | undefined): void {
+  url.searchParams.set('loadSystem', robotId);
+  if (presetId) {
+    url.searchParams.set('loadConfig', presetId);
+  } else {
+    url.searchParams.delete('loadConfig');
+  }
+}
+
 /** A link to the lab that opens the current program. */
 export async function createShareLink(): Promise<string> {
+  const shared = currentSharedProgram();
   const url = new URL(window.location.href);
-  // The robot and configuration come from the shared program.
-  url.searchParams.delete('loadSystem');
-  url.searchParams.delete('loadConfig');
-  url.hash = `${SHARE_HASH_KEY}=${await encodeSharedProgram(currentSharedProgram())}`;
+  // The program sets the robot and preset itself, but they are also named as for any lab link.
+  setRobotParams(url, shared.robot, shared.preset);
+  url.hash = `${SHARE_HASH_KEY}=${await encodeSharedProgram(shared)}`;
   return url.toString();
 }
 
@@ -120,14 +130,18 @@ export async function loadSharedProgramFromUrl(): Promise<void> {
   const encoded = params.get(SHARE_HASH_KEY);
   if (!encoded) return;
   const shared = await decodeSharedProgram(encoded);
-  // Reloading the page keeps the user's edits instead of loading the link again.
-  const url = new URL(window.location.href);
-  url.hash = '';
-  window.history.replaceState(window.history.state, '', url);
   if (shared) {
     useLabStore.getState().loadSharedProgram(shared);
   } else {
     const { locale, showToast } = useLabStore.getState();
     showToast('error', t('SHARE_LINK_INVALID', undefined, locale));
   }
+  // Reloading the page sets the robot and preset that were loaded.
+  const url = new URL(window.location.href);
+  url.hash = '';
+  if (shared) {
+    const { robotId, configuration } = useLabStore.getState();
+    setRobotParams(url, robotId, configuration.presetId);
+  }
+  window.history.replaceState(window.history.state, '', url);
 }
