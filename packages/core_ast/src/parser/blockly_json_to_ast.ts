@@ -81,9 +81,18 @@ function findParser<T>(registry: ParserRegistry<T>, type: string): BlockParser<T
   return registry.byType.get(type) ?? registry.matchers.find((p) => p.matches?.(type));
 }
 
-/** Whether the parser knows the block type, as a value or a statement. */
+/** Blocks that stand on the workspace: the program start and the function definitions. */
+const TOP_LEVEL_BLOCK_TYPES: ReadonlySet<string> = new Set([
+  'robControls_start',
+  'robControls_start_ardu',
+  'robProcedures_defnoreturn',
+  'robProcedures_defreturn',
+]);
+
+/** Whether the parser knows the block type, as a value, a statement, or a top-level block. */
 export function isParsedBlockType(type: string): boolean {
   return (
+    TOP_LEVEL_BLOCK_TYPES.has(type) ||
     findParser(EXPRESSION_PARSERS, type) !== undefined ||
     findParser(STATEMENT_PARSERS, type) !== undefined
   );

@@ -52,6 +52,13 @@ describe('toolbox defaults', () => {
     await Promise.all(SUPPORTED_LOCALES.map((l) => loadLocale(l.code)));
   });
 
+  it('defines a Blockly block for every block that a toolbox offers', () => {
+    const undefinedTypes = ALL_ROBOT_PLATFORMS.flatMap((m) => m.programmingBlocks)
+      .map((p) => p.blockType)
+      .filter((type) => !(type in Blockly.Blocks));
+    expect([...new Set(undefinedTypes)]).toEqual([]);
+  });
+
   it.each(SUPPORTED_LOCALES.map((l) => l.code))('translates every default text in %s', (code) => {
     const unresolved = toolboxBlocks(code).filter(({ block }) =>
       JSON.stringify(block).includes('%{BKY_'),

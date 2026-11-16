@@ -1,16 +1,24 @@
-import { getRequiredPlatformManifest } from '@edulab/platforms';
+import { ALL_ROBOT_PLATFORMS, getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import {
   blocksRobotRun,
   blocksSimulationRun,
   generateStackMachineBytecode,
   generateTargetSourceCode,
+  isParsedBlockType,
   migrateLegacyXml,
   parseBlocklyWorkspaceToAst,
   validateProgramAgainstConfiguration,
 } from '../index.js';
 
 describe('@edulab/core-ast', () => {
+  it('parses every block that a toolbox offers', () => {
+    const unparsed = ALL_ROBOT_PLATFORMS.flatMap((m) => m.programmingBlocks)
+      .map((p) => p.blockType)
+      .filter((type) => !isParsedBlockType(type));
+    expect([...new Set(unparsed)]).toEqual([]);
+  });
+
   const sampleLegacyExportXml = `
 <export xmlns="http://de.fhg.iais.roberta.blockly">
   <program>
