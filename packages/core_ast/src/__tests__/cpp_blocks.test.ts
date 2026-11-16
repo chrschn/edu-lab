@@ -1,4 +1,5 @@
 import type { RobotId, RobotPluginManifest } from '@edulab/protocol';
+import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../index.js';
 import { generateCppSource, validateProgramAgainstConfiguration } from '../index.js';
@@ -27,7 +28,11 @@ const program = (
 });
 
 const cpp = (robot: RobotId, statements: NepoStmt[], extra: Partial<NepoProgram> = {}) =>
-  generateCppSource(program(robot, statements, extra), { robot, components: {} });
+  generateCppSource(
+    program(robot, statements, extra),
+    { robot, components: {} },
+    getRequiredPlatformManifest(robot).codegen,
+  );
 
 describe('C++ generator', () => {
   it('generates list operations with the NEPO list helpers', () => {
@@ -166,6 +171,7 @@ describe('C++ blocks only some robots support', () => {
       id: robot,
       displayName: robot,
       targetLanguage: 'cpp',
+      codegen: getRequiredPlatformManifest(robot).codegen,
       hasSimulation: false,
       configurationStyle: 'new-visual',
       configBlocks: [],

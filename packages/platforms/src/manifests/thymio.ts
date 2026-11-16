@@ -14,6 +14,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
     displayName: 'Mobsya Thymio II',
     announcement: 'none',
     targetLanguage: 'aseba',
+    codegen: { runtime: 'aseba' },
     sourceExtension: 'aesl',
     binaryExtension: 'aesl',
     compilerFamily: 'none',

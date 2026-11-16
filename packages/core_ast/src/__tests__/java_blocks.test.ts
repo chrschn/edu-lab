@@ -1,4 +1,5 @@
 import type { RobotPluginManifest } from '@edulab/protocol';
+import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../index.js';
 import { generateJavaSource, validateProgramAgainstConfiguration } from '../index.js';
@@ -32,10 +33,14 @@ const motor = (name: string, regulated: boolean) => ({
 });
 
 const java = (statements: NepoStmt[], extra: Partial<NepoProgram> = {}) =>
-  generateJavaSource(program(statements, extra), {
-    robot: 'ev3lejosv1',
-    components: { B: motor('B', true), D: motor('D', false) },
-  });
+  generateJavaSource(
+    program(statements, extra),
+    {
+      robot: 'ev3lejosv1',
+      components: { B: motor('B', true), D: motor('D', false) },
+    },
+    getRequiredPlatformManifest('ev3lejosv1').codegen,
+  );
 
 describe('Java generator', () => {
   it('generates every kind of repeat loop', () => {

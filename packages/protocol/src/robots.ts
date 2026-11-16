@@ -43,28 +43,3 @@ const ROBOT_ID_SET: ReadonlySet<string> = new Set(ROBOT_IDS);
 export function isRobotId(id: unknown): id is RobotId {
   return typeof id === 'string' && ROBOT_ID_SET.has(id);
 }
-
-/** Calliope robots programmed in C++ via the Calliope mbed runtime. */
-export const CALLIOPE_CPP_ROBOTS = [
-  'calliope2016',
-  'calliope2017',
-  'calliope2017NoBlue',
-] as const satisfies readonly RobotId[];
-
-/** micro:bit-compatible robots programmed in MicroPython. */
-export const MBED_PYTHON_ROBOTS = [
-  'microbit',
-  'microbitv2',
-  'calliopev3',
-  'joycar',
-] as const satisfies readonly RobotId[];
-
-export const EDISON_ROBOTS = ['edisonv2', 'edisonv3'] as const satisfies readonly RobotId[];
-
-/** Whether the robot is one of the group, narrowing its type. */
-export function isRobotIn<const G extends readonly RobotId[]>(
-  group: G,
-  robot: string,
-): robot is G[number] {
-  return (group as readonly string[]).includes(robot);
-}

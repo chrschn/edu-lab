@@ -1,5 +1,5 @@
-import type { ConfigurationModel, RobotId } from '@edulab/protocol';
-import { C, CALLIOPE_CPP_ROBOTS, isOfType, isRobotIn } from '@edulab/protocol';
+import type { CodegenProfile, CodegenRuntime, ConfigurationModel } from '@edulab/protocol';
+import { C, isOfType } from '@edulab/protocol';
 import type {
   NepoDataType,
   NepoExpr,
@@ -32,11 +32,9 @@ const CALLIOPE_BUTTONS: CppButtons = { read: (_name, pin) => `_uBit.button${pin}
 
 const BOTNROLL_BUTTON: Readonly<Record<string, number>> = { LEFT: 1, ENTER: 2, RIGHT: 3 };
 
-/** The robots whose C++ code reads their built-in buttons. */
-const CPP_BUTTONS: Partial<Record<RobotId, CppButtons>> = {
-  calliope2016: CALLIOPE_BUTTONS,
-  calliope2017: CALLIOPE_BUTTONS,
-  calliope2017NoBlue: CALLIOPE_BUTTONS,
+/** The runtimes whose C++ code reads the built-in buttons. */
+const CPP_BUTTONS: Partial<Record<CodegenRuntime, CppButtons>> = {
+  'calliope-mbed': CALLIOPE_BUTTONS,
   botnroll: {
     read: (name) => `bnr.buttonIsPressed(${BOTNROLL_BUTTON[name] ?? 0})`,
     any: 'bnr.buttonIsPressed(123)',
@@ -44,13 +42,13 @@ const CPP_BUTTONS: Partial<Record<RobotId, CppButtons>> = {
   mbot: { read: () => '(analogRead(A7) < 512)' },
 };
 
-/** Code that is true while the button `port` (or any for `ANY`) of `robot` is pressed. */
+/** Code that is true while the button `port` (or any for `ANY`) is pressed. */
 function cppButtonPressed(
-  robot: RobotId,
+  runtime: CodegenRuntime,
   port: string,
   config: ConfigurationModel,
 ): string | undefined {
-  const buttons = CPP_BUTTONS[robot];
+  const buttons = CPP_BUTTONS[runtime];
   if (!buttons) return undefined;
   const keys = Object.values(config.components).filter((c) => isOfType(c, ['KEYS']));
   const read = (name: string) =>
@@ -60,17 +58,17 @@ function cppButtonPressed(
 }
 
 /** Whether the C++ generator can translate the node for the robot. */
-export function cppSupports(node: NepoExpr | NepoStmt, robot: RobotId): boolean {
+export function cppSupports(node: NepoExpr | NepoStmt, { runtime }: CodegenProfile): boolean {
   switch (node.kind) {
     case 'DriveActionStmt':
     case 'CurveActionStmt':
     case 'TurnActionStmt':
     case 'StopDriveStmt':
-      return robot === 'mbot' || robot === 'botnroll';
+      return runtime === 'mbot' || runtime === 'botnroll';
     case 'SensorResetStmt':
       return node.sensorType === 'TIMER';
     case 'SensorExpr':
-      return node.sensorType !== 'KEYS' || robot in CPP_BUTTONS;
+      return node.sensorType !== 'KEYS' || runtime in CPP_BUTTONS;
     default:
       return true;
   }
@@ -133,26 +131,17 @@ function mapCppType(dt: NepoDataType): string {
   }
 }
 
-const FESTO_V2_SERVO_PIN_MAP: Record<string, string> = {
-  S1: '14',
-  S2: '27',
-  S3: '26',
-  S4: '25',
-  '1': '14',
-  '2': '27',
-  '3': '26',
-  '4': '25',
-};
-
 /** Generates C++ source code for the Calliope, Arduino, mBot, BOB3, and similar robots. */
-export function generateCppSource(program: NepoProgram, config: ConfigurationModel): string {
-  const robot = program.robot;
-  const isCalliope = isRobotIn(CALLIOPE_CPP_ROBOTS, robot);
-  const isFestoV2 = robot === 'festobionicv2';
-  const isFestoV1 = robot === 'festobionic';
-  const isFestoFlower = robot === 'festobionicflower';
-  const isBob3 = robot === 'bob3';
-  const isRob3rta = robot === 'rob3rta';
+export function generateCppSource(
+  program: NepoProgram,
+  config: ConfigurationModel,
+  codegen: CodegenProfile,
+): string {
+  const runtime = codegen.runtime;
+  const isCalliope = runtime === 'calliope-mbed';
+  const isFesto = runtime === 'festo-esp32';
+  const isNibo = runtime === 'nibo';
+  const neopixel = codegen.neopixel;
   const lines: string[] = [];
 
   if (isCalliope) {
@@ -163,35 +152,24 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
     lines.push('#include <array>');
     lines.push('#include <stdlib.h>');
     lines.push('MicroBit _uBit;');
-  } else if (isFestoV2) {
+  } else if (isFesto) {
     lines.push('#define _ARDUINO_STL_NOT_NEEDED');
     lines.push('#include <Arduino.h>');
     lines.push('#include <NEPODefs.h>');
     lines.push('#include <ESP32Servo.h>');
-    lines.push('#include <Adafruit_NeoPixel.h>');
-    lines.push('');
-    lines.push('// Festo Bionics Kit V2 onboard 5x WS2812 RGB LEDs on GPIO 13');
-    lines.push('Adafruit_NeoPixel _rgbled_R(5, 13, NEO_GRB + NEO_KHZ800);');
-    for (const comp of Object.values(config.components)) {
-      if (isOfType(comp, ['SERVO', 'MOTOR'])) {
-        lines.push(`Servo _servo_${comp.name};`);
-      }
-    }
-  } else if (isFestoV1 || isFestoFlower) {
-    lines.push('#define _ARDUINO_STL_NOT_NEEDED');
-    lines.push('#include <Arduino.h>');
-    lines.push('#include <NEPODefs.h>');
-    lines.push('#include <ESP32Servo.h>');
-    if (isFestoFlower) {
+    if (neopixel) {
       lines.push('#include <Adafruit_NeoPixel.h>');
-      lines.push('Adafruit_NeoPixel _rgbled_R(5, 16, NEO_GRB + NEO_KHZ800);');
+      lines.push(`// ${neopixel.count} on-board WS2812 RGB LEDs on GPIO ${neopixel.pin}`);
+      lines.push(
+        `Adafruit_NeoPixel _rgbled_R(${neopixel.count}, ${neopixel.pin}, NEO_GRB + NEO_KHZ800);`,
+      );
     }
     for (const comp of Object.values(config.components)) {
       if (isOfType(comp, ['SERVO', 'MOTOR'])) {
         lines.push(`Servo _servo_${comp.name};`);
       }
     }
-  } else if (isBob3 || isRob3rta) {
+  } else if (isNibo) {
     lines.push('#include "bob3.h"');
     lines.push('Bob3 rob;');
   } else {
@@ -200,7 +178,6 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
   }
   lines.push('');
 
-  const isNibo = isBob3 || isRob3rta;
   const stringType = isCalliope ? 'ManagedString' : 'String';
   /** Declarations the program needs (helpers, timers), placed before the global variables. */
   const declarations = new Set<string>();
@@ -268,7 +245,7 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
         if (isCalliope) {
           return `MicroBitColor(${r}, ${g}, ${b}, 255)`;
         }
-        if (isFestoV2 || isFestoFlower) {
+        if (neopixel) {
           return `_rgbled_R.Color(${r}, ${g}, ${b})`;
         }
         return `RGB(${r}, ${g}, ${b})`;
@@ -335,7 +312,7 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
       }
       case 'SensorExpr': {
         if (expr.sensorType === 'KEYS')
-          return cppButtonPressed(robot, expr.port, config) ?? 'false';
+          return cppButtonPressed(runtime, expr.port, config) ?? 'false';
         if (isCalliope) {
           if (expr.sensorType === 'LIGHT')
             return 'round(_uBit.display.readLightLevel() * _GET_LIGHTLEVEL_MULTIPLIER)';
@@ -504,7 +481,7 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
       case 'MotorOnActionStmt':
         if (isCalliope) {
           lines.push(`${indent}_uBit.soundmotor.motor${stmt.port}On(${emitExpr(stmt.speed)});`);
-        } else if (isFestoV2 || isFestoV1 || isFestoFlower) {
+        } else if (isFesto) {
           lines.push(`${indent}_servo_${stmt.port}.write(${emitExpr(stmt.speed)});`);
         }
         break;
@@ -536,12 +513,12 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
           lines.push(
             `${indent}_uBit.rgb.setColour(${stmt.color ? emitExpr(stmt.color) : 'MicroBitColor(255, 0, 0, 255)'});`,
           );
-        } else if (isFestoV2 || isFestoFlower) {
+        } else if (neopixel) {
           const idx = stmt.ledIndex ? emitExpr(stmt.ledIndex) : '0';
           const col = stmt.color ? emitExpr(stmt.color) : '_rgbled_R.Color(255, 0, 0)';
           lines.push(`${indent}_rgbled_R.setPixelColor(${idx}, ${col});`);
           lines.push(`${indent}_rgbled_R.show();`);
-        } else if (isBob3 || isRob3rta) {
+        } else if (isNibo) {
           lines.push(`${indent}rob.setLed(EYE_1, RED);`);
         } else {
           lines.push(`${indent}digitalWrite(_led_${stmt.port}, HIGH);`);
@@ -550,11 +527,11 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
       case 'LedOffActionStmt':
         if (isCalliope) {
           lines.push(`${indent}_uBit.rgb.off();`);
-        } else if (isFestoV2 || isFestoFlower) {
+        } else if (neopixel) {
           const idx = stmt.ledIndex ? emitExpr(stmt.ledIndex) : '0';
           lines.push(`${indent}_rgbled_R.setPixelColor(${idx}, _rgbled_R.Color(0, 0, 0));`);
           lines.push(`${indent}_rgbled_R.show();`);
-        } else if (isBob3 || isRob3rta) {
+        } else if (isNibo) {
           lines.push(`${indent}rob.setLed(EYE_1, OFF);`);
         } else {
           lines.push(`${indent}digitalWrite(_led_${stmt.port}, LOW);`);
@@ -638,9 +615,9 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
         break;
       }
       case 'DriveActionStmt': {
-        if (!cppSupports(stmt, robot)) break;
+        if (!cppSupports(stmt, codegen)) break;
         const speed = emitExpr(stmt.speed);
-        if (robot === 'mbot') {
+        if (runtime === 'mbot') {
           const distance = stmt.distance ? `, ${emitExpr(stmt.distance)}` : '';
           lines.push(
             `${indent}_meDrive.drive(${speed}, ${stmt.direction === 'FOREWARD' ? 1 : 0}${distance});`,
@@ -657,9 +634,9 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
         break;
       }
       case 'CurveActionStmt': {
-        if (!cppSupports(stmt, robot)) break;
+        if (!cppSupports(stmt, codegen)) break;
         const [left, right] = [emitExpr(stmt.speedLeft), emitExpr(stmt.speedRight)];
-        if (robot === 'mbot') {
+        if (runtime === 'mbot') {
           const distance = stmt.distance ? `, ${emitExpr(stmt.distance)}` : '';
           lines.push(
             `${indent}_meDrive.steer(${left}, ${right}, ${stmt.direction === 'FOREWARD' ? 1 : 0}${distance});`,
@@ -675,9 +652,9 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
         break;
       }
       case 'TurnActionStmt': {
-        if (!cppSupports(stmt, robot)) break;
+        if (!cppSupports(stmt, codegen)) break;
         const speed = emitExpr(stmt.speed);
-        if (robot === 'mbot') {
+        if (runtime === 'mbot') {
           const angle = stmt.angle ? `, ${emitExpr(stmt.angle)}` : '';
           lines.push(
             `${indent}_meDrive.turn(${speed}, ${stmt.direction === 'LEFT' ? 1 : 0}${angle});`,
@@ -695,11 +672,11 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
         break;
       }
       case 'StopDriveStmt':
-        if (!cppSupports(stmt, robot)) break;
-        lines.push(`${indent}${robot === 'mbot' ? '_meDrive.stop();' : 'one.stop();'}`);
+        if (!cppSupports(stmt, codegen)) break;
+        lines.push(`${indent}${runtime === 'mbot' ? '_meDrive.stop();' : 'one.stop();'}`);
         break;
       case 'SensorResetStmt':
-        if (!cppSupports(stmt, robot)) break;
+        if (!cppSupports(stmt, codegen)) break;
         if (isCalliope) {
           declarations.add('int _initTime = 0;');
           lines.push(`${indent}_initTime = _uBit.systemTime();`);
@@ -791,29 +768,21 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
     lines.push('void setup()');
     lines.push('{');
     lines.push('    Serial.begin(9600);');
-    if (isFestoV2) {
-      lines.push('    // Festo Bionics Kit V2: Enable actuator power supply on GPIO 33');
-      lines.push('    pinMode(33, OUTPUT);');
-      lines.push('    digitalWrite(33, HIGH);');
+    if (codegen.powerEnablePin !== undefined) {
+      lines.push('    // Enable the actuator power supply');
+      lines.push(`    pinMode(${codegen.powerEnablePin}, OUTPUT);`);
+      lines.push(`    digitalWrite(${codegen.powerEnablePin}, HIGH);`);
+    }
+    if (neopixel) {
       lines.push('    _rgbled_R.begin();');
       lines.push('    _rgbled_R.clear();');
       lines.push('    _rgbled_R.show();');
+    }
+    if (isFesto) {
       for (const comp of Object.values(config.components)) {
         if (isOfType(comp, ['SERVO', 'MOTOR'])) {
-          const rawPin = comp.connections.PORT || comp.name;
-          const gpio = FESTO_V2_SERVO_PIN_MAP[rawPin] || rawPin;
-          lines.push(`    _servo_${comp.name}.attach(${gpio});`);
-        }
-      }
-    } else if (isFestoV1 || isFestoFlower) {
-      if (isFestoFlower) {
-        lines.push('    _rgbled_R.begin();');
-        lines.push('    _rgbled_R.show();');
-      }
-      for (const comp of Object.values(config.components)) {
-        if (isOfType(comp, ['SERVO', 'MOTOR'])) {
-          const pin = comp.connections.PORT || '25';
-          lines.push(`    _servo_${comp.name}.attach(${pin});`);
+          const pin = comp.connections.PORT || codegen.defaultServoPin || comp.name;
+          lines.push(`    _servo_${comp.name}.attach(${codegen.servoPins?.[pin] ?? pin});`);
         }
       }
     }

@@ -3,6 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import {
   CapabilitySchema,
+  CODEGEN_RUNTIME_LANGUAGES,
   ComponentTypeSchema,
   ConnectionKeySchema,
   isComponentType,
@@ -34,6 +35,14 @@ import {
 describe('@edulab/platforms', () => {
   it('has exactly one manifest per robot ID', () => {
     expect(ALL_ROBOT_PLATFORMS.map((m) => m.id).sort()).toEqual([...ROBOT_IDS].sort());
+  });
+
+  it('generates code for each robot with a runtime of its target language', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      expect(CODEGEN_RUNTIME_LANGUAGES[manifest.codegen.runtime], manifest.id).toBe(
+        manifest.targetLanguage,
+      );
+    }
   });
 
   it('only builds in supported extensions', () => {

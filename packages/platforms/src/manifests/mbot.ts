@@ -46,6 +46,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
     displayName: 'Makeblock mBot',
     announcement: 'none',
     targetLanguage: 'cpp',
+    codegen: { runtime: 'mbot' },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',
     compilerFamily: 'avr',

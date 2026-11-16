@@ -1,4 +1,4 @@
-import type { ConfigurationModel, RobotId } from '@edulab/protocol';
+import type { CodegenProfile, ConfigurationModel } from '@edulab/protocol';
 import { C } from '@edulab/protocol';
 import type {
   NepoDataType,
@@ -40,10 +40,8 @@ const PICK_COLORS: Record<string, string> = {
 };
 
 /** Whether the Java generator can translate the node. */
-export function javaSupports(node: NepoExpr | NepoStmt, robot: RobotId): boolean {
+export function javaSupports(node: NepoExpr | NepoStmt, _codegen: CodegenProfile): boolean {
   switch (node.kind) {
-    case 'SensorExpr':
-      return node.sensorType !== 'KEYS' || robot === 'ev3lejosv1' || robot === 'xNN';
     case 'ColorConst':
       return node.hexValue.toUpperCase() in PICK_COLORS;
     case 'SensorResetStmt':
@@ -150,6 +148,7 @@ function mapJavaType(dt: NepoDataType): string {
 export function generateJavaSource(
   program: NepoProgram,
   config: ConfigurationModel,
+  codegen: CodegenProfile,
   progName = 'NEPOprog',
 ): string {
   const safeClass = progName.replace(/[^A-Za-z0-9_]/g, '_') || 'NEPOprog';
@@ -502,7 +501,7 @@ export function generateJavaSource(
         break;
       }
       case 'MotorOnActionStmt': {
-        if (!javaSupports(stmt, program.robot)) break;
+        if (!javaSupports(stmt, codegen)) break;
         const regulated = isRegulated(stmt.port) ? 'Regulated' : 'Unregulated';
         const speed = emitExpr(stmt.speed);
         if (stmt.durationMode && stmt.durationValue) {
@@ -560,7 +559,7 @@ export function generateJavaSource(
         lines.push(`${indent}System.out.println(${emitExpr(stmt.value)});`);
         break;
       case 'SensorResetStmt':
-        if (!javaSupports(stmt, program.robot)) break;
+        if (!javaSupports(stmt, codegen)) break;
         if (stmt.sensorType === 'TIMER') {
           lines.push(`${indent}hal.resetTimer(${stmt.port});`);
         } else if (stmt.sensorType === 'ENCODER') {

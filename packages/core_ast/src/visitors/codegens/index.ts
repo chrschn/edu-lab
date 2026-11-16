@@ -1,6 +1,6 @@
 import type {
+  CodegenProfile,
   ConfigurationModel,
-  RobotId,
   RobotPluginManifest,
   TargetLanguage,
 } from '@edulab/protocol';
@@ -27,7 +27,7 @@ export const UNSUPPORTED_KINDS: Record<TargetLanguage | 'simulation', ReadonlySe
 
 /** Per-robot support of nodes, for target languages where it differs between robots. */
 const ROBOT_SUPPORT: Partial<
-  Record<TargetLanguage, (node: NepoExpr | NepoStmt, robot: RobotId) => boolean>
+  Record<TargetLanguage, (node: NepoExpr | NepoStmt, codegen: CodegenProfile) => boolean>
 > = {
   python: pythonSupports,
   cpp: cppSupports,
@@ -39,26 +39,26 @@ const ROBOT_SUPPORT: Partial<
 export function supportsNode(
   target: TargetLanguage | 'simulation',
   node: NepoExpr | NepoStmt,
-  robot: RobotId,
+  codegen: CodegenProfile,
 ): boolean {
   if (UNSUPPORTED_KINDS[target].has(node.kind)) return false;
-  return target === 'simulation' || (ROBOT_SUPPORT[target]?.(node, robot) ?? true);
+  return target === 'simulation' || (ROBOT_SUPPORT[target]?.(node, codegen) ?? true);
 }
 
 /** Generates the source code of the program in the robot's target language. */
 export function generateTargetSourceCode(
   program: NepoProgram,
   config: ConfigurationModel,
-  manifest: Pick<RobotPluginManifest, 'targetLanguage'>,
+  manifest: Pick<RobotPluginManifest, 'targetLanguage' | 'codegen'>,
   progName = 'NEPOprog',
 ): string {
   switch (manifest.targetLanguage) {
     case 'python':
-      return generatePythonSource(program, config);
+      return generatePythonSource(program, config, manifest.codegen);
     case 'cpp':
-      return generateCppSource(program, config);
+      return generateCppSource(program, config, manifest.codegen);
     case 'java':
-      return generateJavaSource(program, config, progName);
+      return generateJavaSource(program, config, manifest.codegen, progName);
     case 'aseba':
       return generateAsebaSource(program, config);
     case 'json':

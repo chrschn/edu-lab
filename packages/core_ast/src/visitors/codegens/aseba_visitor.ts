@@ -1,4 +1,4 @@
-import type { ConfigurationModel, RobotId } from '@edulab/protocol';
+import type { CodegenProfile, ConfigurationModel } from '@edulab/protocol';
 import { C, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import { ASEBA_BINARY_OPS } from './operators.js';
@@ -70,7 +70,7 @@ export const ASEBA_UNSUPPORTED_KINDS = [
 ] as const satisfies readonly NepoNodeKind[];
 
 /** Whether the Aseba generator can translate the node: arithmetic and, of the sensors, buttons. */
-export function asebaSupports(node: NepoExpr | NepoStmt, _robot: RobotId): boolean {
+export function asebaSupports(node: NepoExpr | NepoStmt, _codegen: CodegenProfile): boolean {
   switch (node.kind) {
     case 'BinaryExpr':
       return ASEBA_BINARY_OPS[node.op] !== null;

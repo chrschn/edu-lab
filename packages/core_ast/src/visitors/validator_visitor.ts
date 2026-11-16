@@ -215,7 +215,7 @@ export function validateProgramAgainstConfiguration(
     // `json` targets run the simulation bytecode, which the robot check already covers.
     const checkSimulation = manifest.hasSimulation && manifest.targetLanguage !== 'json';
     forEachNode(program, (node) => {
-      if (!supportsNode(manifest.targetLanguage, node, manifest.id)) {
+      if (!supportsNode(manifest.targetLanguage, node, manifest.codegen)) {
         diagnostics.push({
           severity: 'error',
           code: 'UNSUPPORTED_ON_ROBOT',
@@ -224,7 +224,7 @@ export function validateProgramAgainstConfiguration(
           blockId: node.meta.blockId,
         });
       }
-      if (checkSimulation && !supportsNode('simulation', node, manifest.id)) {
+      if (checkSimulation && !supportsNode('simulation', node, manifest.codegen)) {
         diagnostics.push({
           severity: 'error',
           code: 'UNSUPPORTED_IN_SIMULATION',

@@ -110,6 +110,7 @@ function buildEdisonManifest(
     displayName,
     announcement: 'none',
     targetLanguage: 'python',
+    codegen: { runtime: 'edison' },
     sourceExtension: 'py',
     binaryExtension: 'wav',
     compilerFamily: 'none',

@@ -368,6 +368,87 @@ export type TransportDescriptor = z.infer<typeof TransportDescriptorSchema>;
 export const TargetLanguageSchema = z.enum(['python', 'cpp', 'java', 'aseba', 'json']);
 export type TargetLanguage = z.infer<typeof TargetLanguageSchema>;
 
+/**
+ * The library or firmware API that generated code calls. Robots with the same runtime get the same
+ * code, apart from the data in their {@link CodegenProfile}.
+ */
+export const CodegenRuntimeSchema = z.enum([
+  // C++
+  'calliope-mbed',
+  'arduino',
+  'mbot',
+  'botnroll',
+  'festo-esp32',
+  'nibo',
+  // Python
+  'micropython-mbed',
+  'pybricks',
+  'spike',
+  'ev3dev',
+  'edison',
+  'mbot2',
+  'robotino',
+  'txt4',
+  // Java
+  'lejos',
+  // Aseba
+  'aseba',
+  // Stack machine bytecode
+  'stack-machine',
+]);
+export type CodegenRuntime = z.infer<typeof CodegenRuntimeSchema>;
+
+/** The target language of each runtime. */
+export const CODEGEN_RUNTIME_LANGUAGES: Readonly<Record<CodegenRuntime, TargetLanguage>> = {
+  'calliope-mbed': 'cpp',
+  arduino: 'cpp',
+  mbot: 'cpp',
+  botnroll: 'cpp',
+  'festo-esp32': 'cpp',
+  nibo: 'cpp',
+  'micropython-mbed': 'python',
+  pybricks: 'python',
+  spike: 'python',
+  ev3dev: 'python',
+  edison: 'python',
+  mbot2: 'python',
+  robotino: 'python',
+  txt4: 'python',
+  lejos: 'java',
+  aseba: 'aseba',
+  'stack-machine': 'json',
+};
+
+/** Optional abilities of a robot that its runtime doesn't imply. */
+export const CodegenFeatureSchema = z.enum([
+  /** Sets the speaker volume. */
+  'volume',
+  /** Plays the sound expressions of micro:bit V2 and Calliope mini V3, besides melodies. */
+  'sound-expressions',
+]);
+export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
+
+/** How code is generated for a robot. */
+export const CodegenProfileSchema = z.object({
+  runtime: CodegenRuntimeSchema,
+  features: z.array(CodegenFeatureSchema).optional(),
+  /** Python module with the board API (`micropython-mbed`). */
+  boardModule: z.enum(['microbit', 'calliopemini']).optional(),
+  /** Pin object names per configured pin, where they differ from `pin<number>`. */
+  pinNames: z.record(z.string(), z.string()).optional(),
+  /** Pin argument of `music` calls, if the speaker isn't on the default pin. */
+  musicPin: z.string().optional(),
+  /** On-board WS2812 RGB LEDs. */
+  neopixel: z.object({ count: z.number().int().positive(), pin: z.number().int() }).optional(),
+  /** GPIO that must be high to power the actuators. */
+  powerEnablePin: z.number().int().optional(),
+  /** GPIO per servo connector, where it differs from the connector name. */
+  servoPins: z.record(z.string(), z.string()).optional(),
+  /** GPIO of a servo without a configured connector. */
+  defaultServoPin: z.string().optional(),
+});
+export type CodegenProfile = z.infer<typeof CodegenProfileSchema>;
+
 export const CompilerFamilySchema = z.enum([
   'none',
   'avr',
@@ -462,6 +543,7 @@ export const RobotPluginManifestSchema = z.object({
   displayName: z.string().min(1),
   announcement: z.enum(['none', 'beta', 'new']).default('none'),
   targetLanguage: TargetLanguageSchema,
+  codegen: CodegenProfileSchema,
   sourceExtension: z.enum(['py', 'cpp', 'java', 'aesl', 'json']),
   binaryExtension: z.enum(['hex', 'bin', 'zip', 'jar', 'mpy', 'ft', 'wav', 'py', 'aesl', 'json']),
   compilerFamily: CompilerFamilySchema,

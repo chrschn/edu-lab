@@ -1,4 +1,5 @@
 import type {
+  CodegenProfile,
   ConfigComponentInstance,
   HardwareCatalogue,
   RobotPluginManifest,
@@ -56,6 +57,32 @@ const FESTO_V2_HARDWARE: HardwareCatalogue = {
   ],
 };
 
+/** The on-board hardware the generated code initialises. */
+const FESTO_CODEGEN: Record<'festobionic' | 'festobionicflower' | 'festobionicv2', CodegenProfile> =
+  {
+    festobionic: { runtime: 'festo-esp32', defaultServoPin: '25' },
+    festobionicflower: {
+      runtime: 'festo-esp32',
+      neopixel: { count: 5, pin: 16 },
+      defaultServoPin: '25',
+    },
+    festobionicv2: {
+      runtime: 'festo-esp32',
+      neopixel: { count: 5, pin: 13 },
+      powerEnablePin: 33,
+      servoPins: {
+        S1: '14',
+        S2: '27',
+        S3: '26',
+        S4: '25',
+        '1': '14',
+        '2': '27',
+        '3': '26',
+        '4': '25',
+      },
+    },
+  };
+
 /** All Festo boards are ESP32-based and flashed the same way; they differ in their components. */
 function buildFestoManifest(
   id: 'festobionic' | 'festobionicflower' | 'festobionicv2',
@@ -79,6 +106,7 @@ function buildFestoManifest(
     displayName,
     announcement: 'none',
     targetLanguage: 'cpp',
+    codegen: FESTO_CODEGEN[id],
     sourceExtension: 'cpp',
     binaryExtension: 'bin',
     compilerFamily: 'arm-esp32',

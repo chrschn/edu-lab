@@ -187,6 +187,7 @@ function buildEv3Manifest(
     displayName,
     announcement: 'none',
     targetLanguage: 'java',
+    codegen: id === 'ev3dev' ? { runtime: 'ev3dev', features: ['volume'] } : { runtime: 'lejos' },
     sourceExtension: 'java',
     binaryExtension: 'jar',
     compilerFamily: 'ev3-lejos',

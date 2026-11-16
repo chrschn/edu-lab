@@ -1,3 +1,4 @@
+import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import {
   blocksRobotRun,
@@ -431,7 +432,11 @@ describe('@edulab/core-ast', () => {
       },
     };
 
-    const cpp = generateTargetSourceCode(festoV2Program, festoV2Config, { targetLanguage: 'cpp' });
+    const cpp = generateTargetSourceCode(
+      festoV2Program,
+      festoV2Config,
+      getRequiredPlatformManifest('festobionicv2'),
+    );
     expect(cpp).toContain('Adafruit_NeoPixel _rgbled_R(5, 13, NEO_GRB + NEO_KHZ800);');
     expect(cpp).toContain('pinMode(33, OUTPUT);');
     expect(cpp).toContain('digitalWrite(33, HIGH);');

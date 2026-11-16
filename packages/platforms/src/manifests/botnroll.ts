@@ -54,6 +54,7 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
     displayName: "Bot'n Roll ONE A",
     announcement: 'none',
     targetLanguage: 'cpp',
+    codegen: { runtime: 'botnroll' },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',
     compilerFamily: 'avr',

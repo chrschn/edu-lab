@@ -1,5 +1,6 @@
 import type { RobotPluginManifest, TargetLanguage } from '@edulab/protocol';
 import { C } from '@edulab/protocol';
+import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import type { BlocklyWorkspaceState, NepoProgram } from '../index.js';
 import {
@@ -103,7 +104,11 @@ function functionProgram(robot: string): BlocklyWorkspaceState {
 describe('functions in the code generators', () => {
   it('generates C++ prototypes, definitions, calls, and conditional returns', () => {
     const ast = parseBlocklyWorkspaceToAst(functionProgram('uno'));
-    const code = generateCppSource(ast, { robot: 'uno', components: {} });
+    const code = generateCppSource(
+      ast,
+      { robot: 'uno', components: {} },
+      getRequiredPlatformManifest('uno').codegen,
+    );
     expect(code).toContain('double ____twice(double ___x);');
     expect(code).toContain('double ____twice(double ___x) {');
     expect(code).toContain('if ((___x > 0)) return (___x * 2);');
@@ -117,7 +122,11 @@ describe('functions in the code generators', () => {
 
   it('generates Java methods and global variables', () => {
     const ast = parseBlocklyWorkspaceToAst(functionProgram('ev3lejosv1'));
-    const code = generateJavaSource(ast, { robot: 'ev3lejosv1', components: {} });
+    const code = generateJavaSource(
+      ast,
+      { robot: 'ev3lejosv1', components: {} },
+      getRequiredPlatformManifest('ev3lejosv1').codegen,
+    );
     expect(code).toContain('    private float ___item;');
     expect(code).toContain('        ___item = 0f;');
     expect(code).toContain('    private float ____twice(float ___x) {');
@@ -156,14 +165,15 @@ describe('blocks a code generator does not support', () => {
       targetLanguage: TargetLanguage,
       program: BlocklyWorkspaceState | NepoProgram,
     ) => {
+      const ast = 'blocks' in program ? parseBlocklyWorkspaceToAst(program) : program;
       const manifest = {
         displayName: 'Robot',
         targetLanguage,
+        codegen: getRequiredPlatformManifest(ast.robot).codegen,
         hasSimulation: true,
         configurationStyle: 'new-visual',
         configBlocks: [],
       } as unknown as RobotPluginManifest;
-      const ast = 'blocks' in program ? parseBlocklyWorkspaceToAst(program) : program;
       return validateProgramAgainstConfiguration(
         ast,
         { robot: ast.robot, components: {} },

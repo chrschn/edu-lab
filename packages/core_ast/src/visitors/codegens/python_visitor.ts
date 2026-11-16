@@ -1,10 +1,9 @@
-import type { ConfigurationModel, ConnectionKey } from '@edulab/protocol';
+import type { CodegenProfile, ConfigurationModel, ConnectionKey } from '@edulab/protocol';
 import { isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import { neuralNetworkLayers } from './neural_network.js';
 import { PYTHON_BINARY_OPS } from './operators.js';
 import {
-  CALLIOPE_V3_PINS,
   EDISON_TUNES,
   MBED_MELODIES,
   pythonButtonPressed,
@@ -47,13 +46,17 @@ function listIndex(position: string, index: string): string {
 }
 
 /** Generates Python source code (MicroPython, Pybricks, EdPy, and others) for the robot. */
-export function generatePythonSource(program: NepoProgram, config: ConfigurationModel): string {
-  const robot = program.robot;
+export function generatePythonSource(
+  program: NepoProgram,
+  config: ConfigurationModel,
+  codegen: CodegenProfile,
+): string {
+  const runtime = codegen.runtime;
   const lines: string[] = [];
 
   // Platform-specific imports & hardware initialization preamble
-  switch (robot) {
-    case 'spikePybricks':
+  switch (runtime) {
+    case 'pybricks':
       lines.push('from pybricks.hubs import PrimeHub');
       lines.push(
         'from pybricks.pupdevices import Motor, ColorSensor, UltrasonicSensor, ForceSensor',
@@ -79,11 +82,8 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
         }
       }
       break;
-    case 'calliopev3':
-    case 'microbit':
-    case 'microbitv2':
-    case 'joycar':
-      lines.push(robot === 'calliopev3' ? 'from calliopemini import *' : 'from microbit import *');
+    case 'micropython-mbed':
+      lines.push(`from ${codegen.boardModule ?? 'microbit'} import *`);
       lines.push('import math');
       lines.push('import random');
       lines.push('import music');
@@ -101,8 +101,7 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
       lines.push('from ev3dev2.sound import Sound');
       lines.push('sound = Sound()');
       break;
-    case 'edisonv2':
-    case 'edisonv3':
+    case 'edison':
       lines.push('import Ed');
       lines.push('Ed.EdisonVersion = Ed.V2');
       lines.push('Ed.DistanceUnits = Ed.CM');
@@ -318,10 +317,10 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
         return `${expr.name}(${expr.args.map(emitExpr).join(', ')})`;
       case 'SensorExpr': {
         if (expr.sensorType === 'KEYS') {
-          return pythonButtonPressed(robot, expr.port, config) ?? 'False';
+          return pythonButtonPressed(runtime, expr.port, config) ?? 'False';
         }
-        switch (robot) {
-          case 'spikePybricks':
+        switch (runtime) {
+          case 'pybricks':
             if (expr.sensorType === 'ULTRASONIC')
               return `(ultrasonic_${expr.port}.distance() / 10)`;
             if (expr.sensorType === 'COLOR') return `color_${expr.port}.color()`;
@@ -329,9 +328,7 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
             if (expr.sensorType === 'GYRO') return `hub.imu.heading()`;
             if (expr.sensorType === 'TIMER') return `stopwatch.time()`;
             break;
-          case 'calliopev3':
-          case 'microbit':
-          case 'microbitv2':
+          case 'micropython-mbed':
             if (expr.sensorType === 'TEMPERATURE') return 'temperature()';
             if (expr.sensorType === 'LIGHT') return 'display.read_light_level()';
             if (expr.sensorType === 'COMPASS') return 'compass.heading()';
@@ -422,19 +419,16 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
           emitStmts(branch.statements, `${indent}        `);
           lines.push(`${indent}        break`);
         });
-        lines.push(`${indent}    ${robot === 'spikePybricks' ? 'wait(10)' : 'sleep(10)'}`);
+        lines.push(`${indent}    ${runtime === 'pybricks' ? 'wait(10)' : 'sleep(10)'}`);
         break;
       }
       case 'WaitTimeStmt': {
         const ms = emitExpr(stmt.durationMs);
-        switch (robot) {
-          case 'spikePybricks':
+        switch (runtime) {
+          case 'pybricks':
             lines.push(`${indent}wait(${ms})`);
             break;
-          case 'calliopev3':
-          case 'microbit':
-          case 'microbitv2':
-          case 'joycar':
+          case 'micropython-mbed':
             lines.push(`${indent}sleep(${ms})`);
             break;
           default:
@@ -480,7 +474,7 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
         lines.push(`${indent}stop_drive()`);
         break;
       case 'MotorOnActionStmt':
-        if (robot === 'spikePybricks') {
+        if (runtime === 'pybricks') {
           if (stmt.durationValue) {
             lines.push(
               `${indent}motor_${stmt.port}.run_angle(${emitExpr(stmt.speed)} * 10, ${emitExpr(stmt.durationValue)})`,
@@ -493,22 +487,20 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
         }
         break;
       case 'MotorStopActionStmt':
-        if (robot === 'spikePybricks') {
+        if (runtime === 'pybricks') {
           lines.push(`${indent}motor_${stmt.port}.stop()`);
         } else {
           lines.push(`${indent}motor_stop("${stmt.port}")`);
         }
         break;
       case 'DisplayTextActionStmt':
-        switch (robot) {
-          case 'calliopev3':
-          case 'microbit':
-          case 'microbitv2': {
+        switch (runtime) {
+          case 'micropython-mbed': {
             const fn = stmt.mode === 'CHARACTER' ? 'show' : 'scroll';
             lines.push(`${indent}display.${fn}(str(${emitExpr(stmt.text)}))`);
             break;
           }
-          case 'spikePybricks':
+          case 'pybricks':
             lines.push(`${indent}hub.display.text(str(${emitExpr(stmt.text)}))`);
             break;
           case 'mbot2':
@@ -523,7 +515,7 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
         lines.push(`${indent}display.show(${emitExpr(stmt.image)})`);
         break;
       case 'ClearDisplayActionStmt':
-        if (robot === 'spikePybricks') {
+        if (runtime === 'pybricks') {
           lines.push(`${indent}hub.display.off()`);
         } else {
           lines.push(`${indent}display.clear()`);
@@ -536,7 +528,7 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
         lines.push(`${indent}led_off("${stmt.port}")`);
         break;
       case 'ToneActionStmt':
-        if (robot === 'spikePybricks') {
+        if (runtime === 'pybricks') {
           lines.push(
             `${indent}hub.speaker.beep(${emitExpr(stmt.frequency)}, ${emitExpr(stmt.duration)})`,
           );
@@ -547,7 +539,7 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
         }
         break;
       case 'PlayNoteActionStmt':
-        if (robot === 'spikePybricks') {
+        if (runtime === 'pybricks') {
           lines.push(`${indent}hub.speaker.beep(${stmt.frequency}, ${stmt.duration})`);
         } else {
           lines.push(`${indent}music.pitch(${Math.round(stmt.frequency)}, ${stmt.duration})`);
@@ -609,23 +601,20 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
 
   /** Statements only some robots support ({@link pythonSupports}); others get no code. */
   function emitRobotStmt(stmt: RobotSpecificStmt, indent: string): void {
-    if (!pythonSupports(stmt, robot)) return;
+    if (!pythonSupports(stmt, codegen)) return;
     const add = (line: string) => lines.push(`${indent}${line}`);
     switch (stmt.kind) {
       case 'SensorResetStmt': {
         const port = stmt.port;
         if (stmt.sensorType === 'TIMER') {
-          switch (robot) {
-            case 'microbit':
-            case 'microbitv2':
-            case 'calliopev3':
-            case 'joycar':
+          switch (runtime) {
+            case 'micropython-mbed':
               add('timer1 = running_time()');
               break;
             case 'spike':
               add('timer.reset()');
               break;
-            case 'spikePybricks':
+            case 'pybricks':
               add('stopwatch.reset()');
               break;
             case 'mbot2':
@@ -640,8 +629,8 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
           }
         } else if (stmt.sensorType === 'ENCODER') {
           const motorPort = componentConnection(port, 'PORT') ?? port;
-          switch (robot) {
-            case 'spikePybricks':
+          switch (runtime) {
+            case 'pybricks':
               add(`motor_${motorPort}.reset_angle(0)`);
               break;
             case 'spike':
@@ -658,8 +647,8 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
               break;
           }
         } else if (stmt.sensorType === 'GYRO') {
-          switch (robot) {
-            case 'spikePybricks':
+          switch (runtime) {
+            case 'pybricks':
               add('hub.imu.reset_heading(0)');
               break;
             case 'spike':
@@ -684,14 +673,12 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
       }
       case 'PlayFileActionStmt': {
         const file = stmt.fileName;
-        switch (robot) {
-          case 'microbit':
-          case 'microbitv2':
-          case 'calliopev3':
-          case 'joycar': {
+        switch (runtime) {
+          case 'micropython-mbed': {
             const name = file.toUpperCase();
+            const pin = codegen.musicPin ? `, ${codegen.musicPin}` : '';
             if (!MBED_MELODIES.includes(name)) add(`audio.play(Sound.${name})`);
-            else add(`music.play(music.${name}${robot === 'joycar' ? ', pin16' : ''})`);
+            else add(`music.play(music.${name}${pin})`);
             break;
           }
           case 'ev3dev':
@@ -717,8 +704,8 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
       }
       case 'SetVolumeActionStmt': {
         const volume = emitExpr(stmt.volume);
-        if (robot === 'mbot2') add(`cyberpi.audio.set_vol(${volume})`);
-        else if (robot === 'ev3dev') add(`hal.setVolume(${volume})`);
+        if (runtime === 'mbot2') add(`cyberpi.audio.set_vol(${volume})`);
+        else if (runtime === 'ev3dev') add(`hal.setVolume(${volume})`);
         else add(`set_volume(int(2.55 * ${volume}))`);
         break;
       }
@@ -742,21 +729,12 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
         const value = emitExpr(stmt.value);
         const pin = componentConnection(stmt.pin, 'PORT') ?? stmt.pin;
         const write = `write_${stmt.mode === 'DIGITAL' ? 'digital' : 'analog'}(${value})`;
-        switch (robot) {
-          case 'robotino': {
-            const input = componentConnection(stmt.pin, 'PORT') ?? `DI${stmt.pin}`;
-            add(`${useHelper('setDigitalPin')}(${input.substring(2)}, ${value})`);
-            break;
-          }
-          case 'calliopev3':
-            add(`${CALLIOPE_V3_PINS[pin] ?? `pin${pin}`}.${write}`);
-            break;
-          case 'joycar':
-            add(`pin${pin.replace(/\D+/g, '')}.${write}`);
-            break;
-          default:
-            add(`pin${pin}.${write}`);
-            break;
+        if (runtime === 'robotino') {
+          const input = componentConnection(stmt.pin, 'PORT') ?? `DI${stmt.pin}`;
+          add(`${useHelper('setDigitalPin')}(${input.substring(2)}, ${value})`);
+        } else {
+          // Pins are named by their number, as in `P1` or `1`, unless the robot names them.
+          add(`${codegen.pinNames?.[pin] ?? `pin${pin.replace(/\D+/g, '')}`}.${write}`);
         }
         break;
       }

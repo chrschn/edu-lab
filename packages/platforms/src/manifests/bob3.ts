@@ -49,6 +49,7 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
     displayName,
     announcement: 'none',
     targetLanguage: 'cpp',
+    codegen: { runtime: 'nibo' },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',
     compilerFamily: 'avr',

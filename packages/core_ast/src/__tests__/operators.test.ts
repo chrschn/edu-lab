@@ -1,4 +1,5 @@
-import type { ConfigurationModel, RobotId } from '@edulab/protocol';
+import type { CodegenProfile, ConfigurationModel, RobotId } from '@edulab/protocol';
+import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import type { BinaryOp, NepoExpr, NepoProgram } from '../index.js';
 import {
@@ -21,7 +22,7 @@ const binary = (op: BinaryOp): NepoExpr => ({
 
 /** The source of `x := a <op> b` for the robot. */
 function source(
-  generate: (program: NepoProgram, config: ConfigurationModel) => string,
+  generate: (program: NepoProgram, config: ConfigurationModel, codegen: CodegenProfile) => string,
   robot: RobotId,
   op: BinaryOp,
 ): string {
@@ -32,7 +33,7 @@ function source(
     methods: [],
     mainStatements: [{ kind: 'AssignStmt', meta, varName: 'x', expr: binary(op) }],
   };
-  return generate(program, { robot, components: {} });
+  return generate(program, { robot, components: {} }, getRequiredPlatformManifest(robot).codegen);
 }
 
 const PYTHON: Record<BinaryOp, string> = {
@@ -87,9 +88,7 @@ describe('binary operators', () => {
 
   it.each(OPS)('emits %s in Java', (op) => {
     const expected = { ...C_FAMILY, POWER: '((float) Math.pow(___a, ___b))' }[op];
-    const generate = (program: NepoProgram, config: ConfigurationModel) =>
-      generateJavaSource(program, config);
-    expect(source(generate, 'ev3lejosv1', op)).toContain(expected);
+    expect(source(generateJavaSource, 'ev3lejosv1', op)).toContain(expected);
   });
 
   it('emits arithmetic in Aseba and rejects the other operators', () => {
@@ -102,7 +101,10 @@ describe('binary operators', () => {
     };
     for (const op of OPS) {
       const symbol = arithmetic[op];
-      expect(supportsNode('aseba', binary(op), 'thymio'), op).toBe(symbol !== undefined);
+      expect(
+        supportsNode('aseba', binary(op), getRequiredPlatformManifest('thymio').codegen),
+        op,
+      ).toBe(symbol !== undefined);
       if (symbol !== undefined) {
         // Aseba has no assignments yet, so the operator goes into a tone's frequency.
         const program: NepoProgram = {

@@ -1,4 +1,5 @@
 import type {
+  CodegenProfile,
   ConfigComponentInstance,
   Connector,
   HardwareCatalogue,
@@ -36,6 +37,34 @@ const CALLIOPE_PINS: ReadonlyArray<readonly [string, string]> = [
   ),
 ];
 const CALLIOPE_ANALOG_PINS = ['1', '2', '5', 'C04', 'C05', 'C06', 'C16', 'C17'];
+
+/** MicroPython on the Calliope mini V3, whose pin objects are named differently from its pins. */
+const CALLIOPE_V3_CODEGEN: CodegenProfile = {
+  runtime: 'micropython-mbed',
+  boardModule: 'calliopemini',
+  features: ['volume', 'sound-expressions'],
+  pinNames: {
+    '0': 'pin0',
+    '1': 'pin1',
+    '2': 'pin2',
+    '3': 'pin3',
+    '4': 'pin_A0_SCL',
+    '5': 'pin_A1_RX',
+    C04: 'pin4',
+    C05: 'pin5',
+    C06: 'pin6',
+    C07: 'pin7',
+    C08: 'pin8',
+    C09: 'pin9',
+    C10: 'pin10',
+    C11: 'pin11',
+    C12: 'pin12',
+    C16: 'pin_A1_RX',
+    C17: 'pin_A1_TX',
+    C18: 'pin18',
+    C19: 'pin19',
+  },
+};
 
 function calliopeHardware(id: CalliopeId): HardwareCatalogue {
   const pins = CALLIOPE_PINS.map(
@@ -371,6 +400,7 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
     displayName,
     announcement: 'none',
     targetLanguage: 'cpp',
+    codegen: id === 'calliopev3' ? CALLIOPE_V3_CODEGEN : { runtime: 'calliope-mbed' },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',
     compilerFamily: 'mbed-calliope',

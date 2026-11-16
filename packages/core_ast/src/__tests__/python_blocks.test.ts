@@ -1,4 +1,5 @@
 import type { RobotId, RobotPluginManifest } from '@edulab/protocol';
+import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../index.js';
 import { generatePythonSource, validateProgramAgainstConfiguration } from '../index.js';
@@ -36,7 +37,11 @@ function python(
       ]),
     ),
   };
-  return generatePythonSource(program(robot, statements), config);
+  return generatePythonSource(
+    program(robot, statements),
+    config,
+    getRequiredPlatformManifest(robot).codegen,
+  );
 }
 
 const timerReset = (sensorType: 'TIMER' | 'GYRO' | 'ENCODER', port = '1'): NepoStmt => ({
@@ -191,6 +196,7 @@ describe('Python generator', () => {
         },
       ),
       { robot: 'ev3dev', components: {} },
+      getRequiredPlatformManifest('ev3dev').codegen,
     );
     expect(code).toContain('____w_i1_o1 = 0.5');
     expect(code).toContain('____b_o1 = 0.25');
@@ -235,6 +241,7 @@ describe('Python blocks only some robots support', () => {
       id: robot,
       displayName: robot,
       targetLanguage: 'python',
+      codegen: getRequiredPlatformManifest(robot).codegen,
       hasSimulation: false,
       configurationStyle: 'new-visual',
       configBlocks: [],

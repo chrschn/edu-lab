@@ -1,6 +1,6 @@
 /** Robot-specific parts of the Python generator: block support, constants, and helpers. */
-import type { ConfigurationModel, RobotId } from '@edulab/protocol';
-import { C, EDISON_ROBOTS, isOfType, isRobotIn, MBED_PYTHON_ROBOTS } from '@edulab/protocol';
+import type { CodegenProfile, CodegenRuntime, ConfigurationModel } from '@edulab/protocol';
+import { C, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
 
 /** Melodies of the MicroPython `music` module. */
@@ -29,7 +29,7 @@ export const MBED_MELODIES = [
 ];
 
 /** Sound expressions of micro:bit V2 and Calliope mini V3. */
-export const MBED_V2_SOUNDS = [
+const MBED_V2_SOUNDS = [
   'GIGGLE',
   'HAPPY',
   'HELLO',
@@ -49,29 +49,6 @@ export const EDISON_TUNES: Record<string, [number, string]> = {
   '2': [13, 'g4c4g4c4g4c4z'],
   '3': [21, 'c8e8f4g4o4g4b4g8e4n2z'],
   '4': [55, 'c4d4e4f4g2g2a4a4a4a4g2R2a4a4a4a4g2f4f4f4e2e2g4g4g4g4c1z'],
-};
-
-/** Calliope mini V3 pin objects per configured `PORT`. */
-export const CALLIOPE_V3_PINS: Record<string, string> = {
-  '0': 'pin0',
-  '1': 'pin1',
-  '2': 'pin2',
-  '3': 'pin3',
-  '4': 'pin_A0_SCL',
-  '5': 'pin_A1_RX',
-  C04: 'pin4',
-  C05: 'pin5',
-  C06: 'pin6',
-  C07: 'pin7',
-  C08: 'pin8',
-  C09: 'pin9',
-  C10: 'pin10',
-  C11: 'pin11',
-  C12: 'pin12',
-  C16: 'pin_A1_RX',
-  C17: 'pin_A1_TX',
-  C18: 'pin18',
-  C19: 'pin19',
 };
 
 /** Helper functions the generated code calls, with the helpers each one calls in turn. */
@@ -171,10 +148,11 @@ def toSlowCheck(rawSpeed, percentSpeed):
   },
 };
 
-const SENSOR_RESET_ROBOTS: Record<string, readonly RobotId[]> = {
-  TIMER: [...MBED_PYTHON_ROBOTS, 'spike', 'spikePybricks', 'mbot2', 'ev3dev', 'txt4', 'robotino'],
-  ENCODER: ['spike', 'spikePybricks', 'mbot2', 'ev3dev', 'txt4'],
-  GYRO: ['spike', 'spikePybricks', 'mbot2', 'ev3dev'],
+/** The runtimes that can reset each kind of sensor. */
+const SENSOR_RESET_RUNTIMES: Record<string, readonly CodegenRuntime[]> = {
+  TIMER: ['micropython-mbed', 'spike', 'pybricks', 'mbot2', 'ev3dev', 'txt4', 'robotino'],
+  ENCODER: ['spike', 'pybricks', 'mbot2', 'ev3dev', 'txt4'],
+  GYRO: ['spike', 'pybricks', 'mbot2', 'ev3dev'],
   ODOMETRY: ['robotino'],
 };
 
@@ -197,36 +175,32 @@ const EDISON_BUTTONS: PythonButtons = {
   any: '(Ed.ReadKeypad() != Ed.KEYPAD_NONE)',
 };
 
-/** The robots whose Python code reads their built-in buttons. */
-const PYTHON_BUTTONS: Partial<Record<RobotId, PythonButtons>> = {
-  calliopev3: MBED_BUTTONS,
-  microbit: MBED_BUTTONS,
-  microbitv2: MBED_BUTTONS,
-  joycar: MBED_BUTTONS,
+/** The runtimes whose Python code reads the built-in buttons. */
+const PYTHON_BUTTONS: Partial<Record<CodegenRuntime, PythonButtons>> = {
+  'micropython-mbed': MBED_BUTTONS,
   ev3dev: {
     read: (name) => `hal.isKeyPressed('${name.toLowerCase()}')`,
     any: "hal.isKeyPressed('any')",
   },
-  spikePybricks: { read: (_name, pin) => `(Button.${pin} in hub.buttons.pressed())` },
+  pybricks: { read: (_name, pin) => `(Button.${pin} in hub.buttons.pressed())` },
   spike: { read: (_name, pin) => `hub.${pin.toLowerCase()}_button.is_pressed()` },
   mbot2: {
     read: (name) =>
       `cyberpi.controller.is_press("${name === 'CENTER' ? 'middle' : name.toLowerCase()}")`,
   },
-  edisonv2: EDISON_BUTTONS,
-  edisonv3: EDISON_BUTTONS,
+  edison: EDISON_BUTTONS,
   txt4: {
     read: (name) => `display.get_attr("button${name === 'LEFT' ? 'Left' : 'Right'}.pressed")`,
   },
 };
 
-/** Code that is true while the button `port` (or any for `ANY`) of `robot` is pressed. */
+/** Code that is true while the button `port` (or any for `ANY`) is pressed. */
 export function pythonButtonPressed(
-  robot: RobotId,
+  runtime: CodegenRuntime,
   port: string,
   config: ConfigurationModel,
 ): string | undefined {
-  const buttons = PYTHON_BUTTONS[robot];
+  const buttons = PYTHON_BUTTONS[runtime];
   if (!buttons) return undefined;
   const keys = Object.values(config.components).filter((c) => isOfType(c, ['KEYS']));
   const read = (name: string) =>
@@ -236,35 +210,45 @@ export function pythonButtonPressed(
 }
 
 /** Sound file names a robot can play, or `undefined` if it plays any file name. */
-function playableFiles(robot: RobotId): string[] | undefined {
-  if (robot === 'microbit' || robot === 'joycar') return MBED_MELODIES;
-  if (robot === 'microbitv2' || robot === 'calliopev3')
-    return [...MBED_MELODIES, ...MBED_V2_SOUNDS];
-  if (isRobotIn(EDISON_ROBOTS, robot)) return Object.keys(EDISON_TUNES);
+function playableFiles({ runtime, features }: CodegenProfile): string[] | undefined {
+  if (runtime === 'micropython-mbed') {
+    return features?.includes('sound-expressions')
+      ? [...MBED_MELODIES, ...MBED_V2_SOUNDS]
+      : MBED_MELODIES;
+  }
+  if (runtime === 'edison') return Object.keys(EDISON_TUNES);
   return undefined;
 }
 
+const PLAY_FILE_RUNTIMES: readonly CodegenRuntime[] = [
+  'micropython-mbed',
+  'edison',
+  'ev3dev',
+  'txt4',
+];
+
 /** Whether the Python generator can translate the node for the robot. */
-export function pythonSupports(node: NepoExpr | NepoStmt, robot: RobotId): boolean {
+export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfile): boolean {
+  const runtime = codegen.runtime;
   switch (node.kind) {
     case 'SensorResetStmt':
-      return SENSOR_RESET_ROBOTS[node.sensorType]?.includes(robot) ?? false;
+      return SENSOR_RESET_RUNTIMES[node.sensorType]?.includes(runtime) ?? false;
     case 'PlayFileActionStmt':
       return (
-        isRobotIn([...MBED_PYTHON_ROBOTS, ...EDISON_ROBOTS, 'ev3dev', 'txt4'], robot) &&
-        (playableFiles(robot)?.includes(node.fileName.toUpperCase()) ?? true)
+        PLAY_FILE_RUNTIMES.includes(runtime) &&
+        (playableFiles(codegen)?.includes(node.fileName.toUpperCase()) ?? true)
       );
     case 'SetVolumeActionStmt':
-      return isRobotIn(['microbitv2', 'calliopev3', 'joycar', 'mbot2', 'ev3dev'], robot);
+      return codegen.features?.includes('volume') ?? false;
     case 'SayTextActionStmt':
     case 'StatusLightActionStmt':
-      return robot === 'ev3dev';
+      return runtime === 'ev3dev';
     case 'PinWriteActionStmt':
-      return isRobotIn([...MBED_PYTHON_ROBOTS, 'robotino'], robot);
+      return runtime === 'micropython-mbed' || runtime === 'robotino';
     case 'OmniDriveActionStmt':
-      return robot === 'robotino';
+      return runtime === 'robotino';
     case 'SensorExpr':
-      return node.sensorType !== 'KEYS' || robot in PYTHON_BUTTONS;
+      return node.sensorType !== 'KEYS' || runtime in PYTHON_BUTTONS;
     default:
       return true;
   }
