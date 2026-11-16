@@ -1,7 +1,7 @@
 import * as crypto from 'node:crypto';
 import type { CompilerSandboxRunner } from '@edulab/compiler-workers';
-import { getPlatformManifest } from '@edulab/platforms';
-import type { ConfigurationModel } from '@edulab/protocol';
+import { getLoadablePlatforms, getPlatformManifest } from '@edulab/platforms';
+import type { ConfigurationModel, RobotId } from '@edulab/protocol';
 import type { AppDatabase } from '../db/client.js';
 import type { RobotCommunicator } from '../services/robot_communicator.js';
 
@@ -24,6 +24,11 @@ export function unknownRobotReply(robot: string): {
 /** Whether a robot exists and is not disabled. */
 export function isLoadableRobot(robot: string): boolean {
   return getPlatformManifest(robot) !== undefined;
+}
+
+/** The robots that exist and are not disabled. */
+export function loadableRobotIds(): RobotId[] {
+  return getLoadablePlatforms().map((m) => m.id);
 }
 
 /** The hash under which a configuration is stored, like the legacy `CONFIGURATION_HASH`. */

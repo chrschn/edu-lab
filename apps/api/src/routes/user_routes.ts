@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { z } from 'zod';
+import { LoginRequestSchema, RegisterRequestSchema } from '@edulab/protocol';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import { users } from '../db/schema.js';
 import type { RouteContext } from './route_context.js';
@@ -8,13 +8,7 @@ import type { RouteContext } from './route_context.js';
 /** Registration and login (`/api/users`). */
 export function registerUserRoutes(app: FastifyInstance, ctx: RouteContext): void {
   app.post('/api/users/register', async (request, reply) => {
-    const schema = z.object({
-      account: z.string().min(1),
-      password: z.string().min(4),
-      email: z.string().email().optional(),
-      userName: z.string().default(''),
-    });
-    const body = schema.parse(request.body);
+    const body = RegisterRequestSchema.parse(request.body);
     const existing = await ctx.db.select().from(users).where(eq(users.account, body.account));
     if (existing.length > 0) {
       return reply.status(409).send({ rc: 'error', message: 'Account already exists' });
@@ -46,11 +40,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: RouteContext): voi
   });
 
   app.post('/api/users/login', async (request, reply) => {
-    const schema = z.object({
-      account: z.string().min(1),
-      password: z.string().min(1),
-    });
-    const body = schema.parse(request.body);
+    const body = LoginRequestSchema.parse(request.body);
     const [user] = await ctx.db.select().from(users).where(eq(users.account, body.account));
     if (!user) {
       return reply.status(401).send({ rc: 'error', message: 'Invalid credentials' });

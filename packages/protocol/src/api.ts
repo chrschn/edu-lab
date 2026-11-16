@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ConfigurationModelSchema, RobotPluginManifestSchema } from './manifest.js';
+import { ROBOT_IDS } from './robots.js';
 
 /** What a validation problem is about, independent of its wording. */
 export const ValidationCodeSchema = z.enum([
@@ -166,3 +167,54 @@ export const PushCmdResponseSchema = z.object({
   cmd: z.enum(['repeat', 'download', 'update', 'abort']),
 });
 export type PushCmdResponse = z.infer<typeof PushCmdResponseSchema>;
+
+/** Requests of the user, storage, legacy import and download endpoints. */
+export const RegisterRequestSchema = z.object({
+  account: z.string().min(1),
+  password: z.string().min(4),
+  email: z.string().email().optional(),
+  userName: z.string().default(''),
+});
+export type RegisterRequest = z.infer<typeof RegisterRequestSchema>;
+
+export const LoginRequestSchema = z.object({
+  account: z.string().min(1),
+  password: z.string().min(1),
+});
+export type LoginRequest = z.infer<typeof LoginRequestSchema>;
+
+/** Filters of a listing of saved programs or configurations. */
+export const SavedItemsQuerySchema = z.object({
+  ownerId: z.string().uuid().optional(),
+  robot: z.enum(ROBOT_IDS).optional(),
+});
+export type SavedItemsQuery = z.infer<typeof SavedItemsQuerySchema>;
+
+export const SaveConfigurationRequestSchema = z.object({
+  ownerId: z.string().uuid(),
+  name: z.string().min(1),
+  robot: z.enum(ROBOT_IDS),
+  configuration: ConfigurationModelSchema,
+});
+export type SaveConfigurationRequest = z.infer<typeof SaveConfigurationRequestSchema>;
+
+export const SaveProgramRequestSchema = z.object({
+  ownerId: z.string().uuid(),
+  name: z.string().min(1),
+  robot: z.enum(ROBOT_IDS),
+  programJson: z.record(z.string(), z.unknown()),
+  configuration: ConfigurationModelSchema,
+  configName: z.string().nullable().default(null),
+  tags: z.string().default(''),
+});
+export type SaveProgramRequest = z.infer<typeof SaveProgramRequestSchema>;
+
+export const LegacyImportRequestSchema = z.object({
+  xml: z.string().min(1),
+  /** The robot of XML that names none; any string, since legacy XML names retired robots. */
+  robot: z.string().optional(),
+});
+export type LegacyImportRequest = z.infer<typeof LegacyImportRequestSchema>;
+
+export const DownloadRequestSchema = z.object({ token: z.string().min(1) });
+export type DownloadRequest = z.infer<typeof DownloadRequestSchema>;

@@ -196,3 +196,38 @@ describe('users', () => {
     }
   });
 });
+
+describe('saved programs', () => {
+  it('lists the programs of an owner and robot', async () => {
+    const conn = await createDatabaseClient('memory://');
+    try {
+      const app = await buildFastifyApp({ db: conn.db });
+      const ownerId = '00000000-0000-4000-8000-000000000001';
+      const save = (robot: string) =>
+        app.inject({
+          method: 'POST',
+          url: '/api/programs',
+          payload: {
+            ownerId,
+            name: `Prog ${robot}`,
+            robot,
+            programJson: {},
+            configuration: getPresetConfiguration('calliope2016').configuration,
+          },
+        });
+      expect((await save('calliope2016')).statusCode).toBe(200);
+      expect((await save('ev3dev')).statusCode).toBe(200);
+      expect((await save('noSuchRobot')).statusCode).toBe(400);
+
+      const list = async (query: string) =>
+        (await app.inject({ method: 'GET', url: `/api/programs?${query}` }))
+          .json<{ programs: Array<{ name: string }> }>()
+          .programs.map((p) => p.name);
+      expect(await list(`ownerId=${ownerId}`)).toEqual(['Prog calliope2016', 'Prog ev3dev']);
+      expect(await list(`ownerId=${ownerId}&robot=ev3dev`)).toEqual(['Prog ev3dev']);
+      expect(await list('ownerId=00000000-0000-4000-8000-000000000002')).toEqual([]);
+    } finally {
+      await conn.close();
+    }
+  });
+});
