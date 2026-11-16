@@ -2,17 +2,21 @@
 
 ## A. Adding a New Robot Platform
 
-1. **Robot ID**: Add the ID to `ROBOT_IDS` in `packages/protocol/src/robots.ts` (and to a robot group there, if it belongs to one).
+1. **Robot ID**: Add the ID to `ROBOT_IDS` in `packages/protocol/src/robots.ts`.
 2. **Manifest**: Add a `RobotPluginManifest` entry with `presetConfigurations`, `transports`, `codegen`, `hardware` (unless its configuration is `fixed`), and `programmingBlocks` to its family's file in `packages/platforms/src/manifests/`, building presets, components and common transports with `packages/platforms/src/manifest_builders.ts` and listing how variants of a family differ in a table (or create a new `<family>.ts` exporting `<FAMILY>_PLATFORMS` and register it in `manifests/index.ts`). The new platform gets the `defaultVisibility` of `config/platforms.json` unless it is listed there.
-3. **Codegen**: Set the manifest's `codegen` profile: the runtime of an existing robot whose generated code fits, plus its features and data such as pin names, on-board RGB LEDs, a power-enable pin, or servo pins (see `FESTO_CODEGEN` in `festo.ts`). Only a robot with a new runtime needs a new value in `CodegenRuntimeSchema` and its branches in `packages/core_ast/src/visitors/codegens/{python,cpp,java,aseba}_visitor.ts`.
+3. **Codegen**: Set the manifest's `codegen` profile: the runtime of an existing robot whose generated code fits, plus its features and data such as pin names, on-board RGB LEDs, a power-enable pin, or servo pins (see `FESTO_VARIANTS` in `festo.ts`). Only a robot with a new runtime needs a new value in `CodegenRuntimeSchema` and its branches in `packages/core_ast/src/visitors/codegens/{python,cpp,java,aseba}_visitor.ts`.
 4. **Hardware catalogue**: List the robot's connectors with their capabilities and the configurable component types with their slots (see "Hardware Catalogues & Connections" in `docs/architecture.md`), using the builders in `packages/platforms/src/hardware.ts`. Every preset must validate without errors. A new platform has no legacy configurations to import, so it needs no `legacyBlockTypes`, `legacyKeys`, or `legacyIds`.
-5. **Verify**: Run `pnpm run validate:svg && pnpm run typecheck && pnpm run test`.
+5. **Compiler**: If the robot needs a `compilerFamily` that `LocalProcessCompilerRunner` in `apps/compiler_workers/src/index.ts` doesn't know, add it there.
+6. **Texts and docs**: Add the English texts of its transports, presets and connectors to `packages/i18n/src/locales/en.ts` (a test requires every key), and the robot to the table in `docs/robot_platforms.md`.
+7. **Verify**: Every robot needs chassis geometry, also without a simulation, so run `pnpm run generate:svg`, then `pnpm run validate:svg && pnpm run typecheck && pnpm run test`.
 
 ## B. Adding / Modifying Simulation Support or Custom Preset Chassis SVGs
 
 1. **SVG Contract**: Add or update element IDs in `packages/platforms/src/svg_ids.ts`.
 2. **SVG Asset**: Add or edit the SVG in `packages/platforms/assets/robot_chassis/`, ensuring every required `id="..."` attribute is present and its real size is set in cm, and reference it from the manifest's (or a `PresetConfiguration`'s) `chassis`.
-3. **Validate**: Run `pnpm run generate:svg`, `pnpm run validate:svg`, and `pnpm --filter @edulab/simulator run test`.
+3. **Robot view**: A front view of the robot, with its LEDs, display and buttons, goes to `packages/platforms/assets/robot_views/` and the manifest's `robotView`; `validate:svg` checks its element IDs too.
+4. **Kinematics**: A robot that moves other than on a differential drive (`kinematics` in the manifest) needs its motion in `packages/simulator/src/engine/` first; omnidrive is not simulated yet.
+5. **Validate**: Run `pnpm run generate:svg`, `pnpm run validate:svg`, and `pnpm --filter @edulab/simulator run test`.
 
 ## C. Adding / Modifying a Block, Sensor, or Actuator
 

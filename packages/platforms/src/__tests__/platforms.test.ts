@@ -53,8 +53,8 @@ describe('@edulab/platforms', () => {
     }
   });
 
-  it('registers all 31 active robot plugins and validates every manifest against Zod schema', () => {
-    expect(ALL_ROBOT_PLATFORMS).toHaveLength(31);
+  it('registers a manifest per robot ID and validates every manifest against Zod schema', () => {
+    expect(ALL_ROBOT_PLATFORMS).toHaveLength(ROBOT_IDS.length);
     const ids = new Set<string>();
     for (const manifest of ALL_ROBOT_PLATFORMS) {
       const parsed = RobotPluginManifestSchema.safeParse(manifest);
