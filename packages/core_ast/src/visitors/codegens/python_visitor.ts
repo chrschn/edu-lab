@@ -1,7 +1,8 @@
 import type { CodegenProfile, ConfigurationModel, ConnectionKey } from '@edulab/protocol';
 import { isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
-import { neuralNetworkLayers } from './neural_network.js';
+import { fillTemplate } from './extension_templates.js';
+import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { PYTHON_BINARY_OPS } from './operators.js';
 import {
   EDISON_TUNES,
@@ -125,42 +126,33 @@ export function generatePythonSource(
   const nn = program.neuralNetwork;
   const nnGlobals: string[] = [];
   if (nn && nn.inputs.length > 0 && nn.outputs.length > 0) {
-    const layers = neuralNetworkLayers(nn);
-    for (const neuron of layers.flat()) {
+    const { neurons, units } = neuralNetworkUnits(nn);
+    for (const neuron of neurons) {
       lines.push(`____${neuron} = 0`);
       nnGlobals.push(`____${neuron}`);
     }
     const steps: string[] = [];
-    for (let l = 0; l < layers.length - 1; l++) {
-      layers[l + 1].forEach((target, t) => {
-        lines.push(`____b_${target} = ${nn.biases[l + 1]?.[t] ?? 0}`);
-        nnGlobals.push(`____b_${target}`);
-        let sum = `____b_${target}`;
-        layers[l].forEach((source, s) => {
-          lines.push(`____w_${source}_${target} = ${nn.weights[l]?.[s]?.[t] ?? 0}`);
-          nnGlobals.push(`____w_${source}_${target}`);
-          sum += ` + ____${source} * ____w_${source}_${target}`;
-        });
-        steps.push(`    ____${target} = ${sum}`);
-        const activation: Record<string, string> = {
-          relu: `max(0, ____${target})`,
-          tanh: `math.tanh(____${target})`,
-          sigmoid: `1 / (1 + math.exp(-____${target}))`,
-          bool: `0 if ____${target} < 1 else 1`,
-        };
-        if (activation[nn.activationKey])
-          steps.push(`    ____${target} = ${activation[nn.activationKey]}`);
-      });
+    for (const unit of units) {
+      const target = `____${unit.neuron}`;
+      lines.push(`____b_${unit.neuron} = ${unit.bias}`);
+      nnGlobals.push(`____b_${unit.neuron}`);
+      for (const input of unit.inputs) {
+        lines.push(`____w_${input.neuron}_${unit.neuron} = ${input.weight}`);
+        nnGlobals.push(`____w_${input.neuron}_${unit.neuron}`);
+      }
+      steps.push(`    ${target} = ${neuralNetworkSum(unit)}`);
+      const activation: Record<string, string> = {
+        relu: `max(0, ${target})`,
+        tanh: `math.tanh(${target})`,
+        sigmoid: `1 / (1 + math.exp(-${target}))`,
+        bool: `0 if ${target} < 1 else 1`,
+      };
+      if (activation[nn.activationKey])
+        steps.push(`    ${target} = ${activation[nn.activationKey]}`);
     }
     lines.push('');
     lines.push('def ____nnStep():');
-    lines.push(
-      `    global ${layers
-        .slice(1)
-        .flat()
-        .map((n) => `____${n}`)
-        .join(', ')}`,
-    );
+    lines.push(`    global ${units.map((u) => `____${u.neuron}`).join(', ')}`);
     lines.push(...steps);
     lines.push('');
   }
@@ -177,17 +169,6 @@ export function generatePythonSource(
   const componentConnection = (name: string, key: ConnectionKey): string | undefined =>
     (config.components[name] ?? Object.values(config.components).find((c) => c.name === name))
       ?.connections[key];
-
-  /** Fills `${arg}` placeholders of a MakeCode extension code template. */
-  const fillTemplate = (
-    template: string,
-    args: Record<string, NepoExpr | string | number | boolean>,
-  ) =>
-    template.replace(/\$\{(\w+)\}/g, (match, name: string) => {
-      const arg = args[name];
-      if (arg === undefined) return match;
-      return typeof arg === 'object' ? emitExpr(arg) : String(arg);
-    });
 
   function emitExpr(expr: NepoExpr): string {
     switch (expr.kind) {
@@ -346,7 +327,7 @@ export function generatePythonSource(
         return `____b_${expr.neuronName}`;
       case 'CustomExtensionExpr':
         return expr.codeTemplate?.python
-          ? fillTemplate(expr.codeTemplate.python, expr.args)
+          ? fillTemplate(expr.codeTemplate.python, expr.args, emitExpr)
           : `${expr.symbol}()`;
     }
   }
@@ -590,7 +571,7 @@ export function generatePythonSource(
       }
       case 'CustomExtensionStmt':
         lines.push(
-          `${indent}${stmt.codeTemplate?.python ? fillTemplate(stmt.codeTemplate.python, stmt.args) : `${stmt.symbol}()`}`,
+          `${indent}${stmt.codeTemplate?.python ? fillTemplate(stmt.codeTemplate.python, stmt.args, emitExpr) : `${stmt.symbol}()`}`,
         );
         break;
       default:

@@ -8,7 +8,7 @@ import type {
   NepoProgram,
   NepoStmt,
 } from '../../ast/nodes.js';
-import { neuralNetworkLayers } from './neural_network.js';
+import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
 
@@ -595,31 +595,27 @@ export function generateJavaSource(
   // Neural network: neuron, weight, and bias fields and the step method
   const nn = program.neuralNetwork;
   if (nn && nn.inputs.length > 0 && nn.outputs.length > 0) {
-    const layers = neuralNetworkLayers(nn);
-    for (const neuron of layers.flat()) {
+    const { neurons, units } = neuralNetworkUnits(nn);
+    for (const neuron of neurons) {
       lines.push(`    private float ____${neuron};`);
     }
     const steps: string[] = [];
-    for (let l = 0; l < layers.length - 1; l++) {
-      layers[l + 1].forEach((target, t) => {
-        lines.push(`    private float ____b_${target} = ${nn.biases[l + 1]?.[t] ?? 0}f;`);
-        let sum = `____b_${target}`;
-        layers[l].forEach((source, s) => {
-          lines.push(
-            `    private float ____w_${source}_${target} = ${nn.weights[l]?.[s]?.[t] ?? 0}f;`,
-          );
-          sum += ` + ____${source} * ____w_${source}_${target}`;
-        });
-        steps.push(`        ____${target} = ${sum};`);
-        const activation: Record<string, string> = {
-          relu: `(float) Math.max(0, ____${target})`,
-          tanh: `(float) Math.tanh(____${target})`,
-          sigmoid: `(float) 1 / (1 + (float) Math.exp(-____${target}))`,
-          bool: `____${target} < 1 ? 0 : 1`,
-        };
-        if (activation[nn.activationKey])
-          steps.push(`        ____${target} = ${activation[nn.activationKey]};`);
-      });
+    for (const unit of units) {
+      const target = `____${unit.neuron}`;
+      lines.push(`    private float ____b_${unit.neuron} = ${unit.bias}f;`);
+      for (const input of unit.inputs) {
+        lines.push(`    private float ____w_${input.neuron}_${unit.neuron} = ${input.weight}f;`);
+      }
+      steps.push(`        ${target} = ${neuralNetworkSum(unit)};`);
+      const activation: Record<string, string> = {
+        relu: `(float) Math.max(0, ${target})`,
+        tanh: `(float) Math.tanh(${target})`,
+        sigmoid: `(float) 1 / (1 + (float) Math.exp(-${target}))`,
+        bool: `${target} < 1 ? 0 : 1`,
+      };
+      if (activation[nn.activationKey]) {
+        steps.push(`        ${target} = ${activation[nn.activationKey]};`);
+      }
     }
     lines.push('', '    private void ____nnStep() {', ...steps, '    }', '');
   }

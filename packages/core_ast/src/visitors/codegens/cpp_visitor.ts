@@ -8,7 +8,8 @@ import type {
   NepoProgram,
   NepoStmt,
 } from '../../ast/nodes.js';
-import { neuralNetworkLayers } from './neural_network.js';
+import { fillTemplate } from './extension_templates.js';
+import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
 
@@ -205,17 +206,6 @@ export function generateCppSource(
     }
   };
 
-  /** Fills `${arg}` placeholders of a MakeCode extension code template. */
-  const fillTemplate = (
-    template: string,
-    args: Record<string, NepoExpr | string | number | boolean>,
-  ) =>
-    template.replace(/\$\{(\w+)\}/g, (match, name: string) => {
-      const arg = args[name];
-      if (arg === undefined) return match;
-      return typeof arg === 'object' ? emitExpr(arg) : String(arg);
-    });
-
   /** Bot'n Roll drive call: `moveTime` with a duration, `PID` if both motors are regulated. */
   const botnrollMove = (
     left: string,
@@ -400,7 +390,7 @@ export function generateCppSource(
         return `____b_${expr.neuronName}`;
       case 'CustomExtensionExpr':
         return expr.codeTemplate?.cpp
-          ? fillTemplate(expr.codeTemplate.cpp, expr.args)
+          ? fillTemplate(expr.codeTemplate.cpp, expr.args, emitExpr)
           : `${expr.symbol}()`;
       default:
         expr satisfies UnsupportedNode<NepoExpr, typeof CPP_UNSUPPORTED_KINDS>;
@@ -699,7 +689,7 @@ export function generateCppSource(
         break;
       case 'CustomExtensionStmt':
         lines.push(
-          `${indent}${stmt.codeTemplate?.cpp ? fillTemplate(stmt.codeTemplate.cpp, stmt.args) : `${stmt.symbol}()`};`,
+          `${indent}${stmt.codeTemplate?.cpp ? fillTemplate(stmt.codeTemplate.cpp, stmt.args, emitExpr) : `${stmt.symbol}()`};`,
         );
         break;
       default:
@@ -714,29 +704,26 @@ export function generateCppSource(
   // Neural network: neuron, weight, and bias variables and the step function
   const nn = program.neuralNetwork;
   if (nn && nn.inputs.length > 0 && nn.outputs.length > 0) {
-    const layers = neuralNetworkLayers(nn);
-    for (const neuron of layers.flat()) {
+    const { neurons, units } = neuralNetworkUnits(nn);
+    for (const neuron of neurons) {
       lines.push(`double ____${neuron};`);
     }
     const steps: string[] = [];
-    for (let l = 0; l < layers.length - 1; l++) {
-      layers[l + 1].forEach((target, t) => {
-        lines.push(`double ____b_${target} = ${nn.biases[l + 1]?.[t] ?? 0};`);
-        let sum = `____b_${target}`;
-        layers[l].forEach((source, s) => {
-          lines.push(`double ____w_${source}_${target} = ${nn.weights[l]?.[s]?.[t] ?? 0};`);
-          sum += ` + ____${source} * ____w_${source}_${target}`;
-        });
-        steps.push(`    ____${target} = ${sum};`);
-        const activation: Record<string, string> = {
-          relu: `fmax(0.0, ____${target})`,
-          tanh: `tanh(____${target})`,
-          sigmoid: `1 / (1 + exp(-____${target}))`,
-          bool: `____${target} < 1 ? 0 : 1`,
-        };
-        if (activation[nn.activationKey])
-          steps.push(`    ____${target} = ${activation[nn.activationKey]};`);
-      });
+    for (const unit of units) {
+      const target = `____${unit.neuron}`;
+      lines.push(`double ____b_${unit.neuron} = ${unit.bias};`);
+      for (const input of unit.inputs) {
+        lines.push(`double ____w_${input.neuron}_${unit.neuron} = ${input.weight};`);
+      }
+      steps.push(`    ${target} = ${neuralNetworkSum(unit)};`);
+      const activation: Record<string, string> = {
+        relu: `fmax(0.0, ${target})`,
+        tanh: `tanh(${target})`,
+        sigmoid: `1 / (1 + exp(-${target}))`,
+        bool: `${target} < 1 ? 0 : 1`,
+      };
+      if (activation[nn.activationKey])
+        steps.push(`    ${target} = ${activation[nn.activationKey]};`);
     }
     lines.push('', 'void ____nnStep() {', ...steps, '}', '');
   }
