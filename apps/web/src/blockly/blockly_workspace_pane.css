@@ -5,10 +5,10 @@
 
 /* Yellow warning triangle with a black exclamation mark. */
 .edu-blockly-div .blockly-icon-warning .blocklyIconShape {
-  fill: #ffd400;
+  fill: var(--edu-warning-icon);
 }
 .edu-blockly-div .blockly-icon-warning .blocklyIconSymbol {
-  fill: #000;
+  fill: var(--edu-warning-icon-mark);
 }
 
 /* Stacks not attached to a start block or function definition (see markDetachedStacks). */
@@ -38,7 +38,7 @@
   padding: 8px 12px;
   border-radius: var(--edu-radius-md);
   background: var(--edu-category-colour);
-  color: #ffffff;
+  color: var(--edu-on-color);
   line-height: 20px;
   box-shadow: var(--edu-shadow-strong);
   cursor: pointer;

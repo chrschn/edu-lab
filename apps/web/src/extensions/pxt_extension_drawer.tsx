@@ -1,5 +1,6 @@
 import { loadMakeCodeExtensionFromFiles } from '@edulab/extensions-pxt';
 import { t } from '@edulab/i18n';
+import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
 import type { ReactElement } from 'react';
 import { registerMakeCodeExtensionBlocksInBlockly } from '../blockly/nepo_blocks.js';
 import { useLabStore } from '../store/use_lab_store.js';
@@ -27,7 +28,9 @@ export function PxtExtensionDrawer(): ReactElement {
         files: ['main.ts'],
       }),
       'edulab.json': JSON.stringify({
-        supportedRobots: ['calliope2017NoBlue', 'calliope2017', 'calliope2016', 'calliopev3'],
+        supportedRobots: ALL_ROBOT_PLATFORMS.filter((m) =>
+          m.supportedExtensions.includes('pxt'),
+        ).map((m) => m.id),
       }),
       'main.ts': `
 export enum C2Motor {

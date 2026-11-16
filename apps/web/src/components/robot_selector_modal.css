@@ -23,7 +23,7 @@
 
 .edu-modal-header {
   background: var(--edu-teal);
-  color: #ffffff;
+  color: var(--edu-on-brand);
   padding: 12px 18px;
   font-family: 'Roboto Condensed', sans-serif;
   font-weight: 700;
@@ -50,7 +50,7 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 12px 18px;
-  border-top: 1px solid #dfe6e9;
+  border-top: 1px solid var(--edu-border-subtle);
 }
 
 .edu-modal-btn {
@@ -66,13 +66,13 @@
 }
 
 .edu-modal-btn:hover {
-  background: #eef2f4;
+  background: var(--edu-surface-pressed);
 }
 
 .edu-modal-btn.primary {
   border-color: var(--edu-teal);
   background: var(--edu-teal);
-  color: #ffffff;
+  color: var(--edu-on-brand);
 }
 
 .edu-modal-btn.primary:hover {
@@ -87,10 +87,10 @@
 }
 
 .edu-robot-card {
-  border: 2px solid #dfe6e9;
+  border: 2px solid var(--edu-border-subtle);
   border-radius: 6px;
   padding: 12px;
-  background: #fafcfd;
+  background: var(--edu-surface-raised);
   cursor: pointer;
   transition:
     border-color 0.15s,

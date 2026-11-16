@@ -42,7 +42,7 @@
 .edu-badge {
   font-size: 11px;
   background: var(--edu-block-functions);
-  color: #ffffff;
+  color: var(--edu-on-color);
   padding: 2px 6px;
   border-radius: 4px;
 }
@@ -97,7 +97,7 @@
 
 .edu-btn-danger {
   background: var(--edu-danger);
-  color: #ffffff;
+  color: var(--edu-on-color);
   border: none;
   border-radius: var(--edu-radius-sm);
   padding: 4px 8px;

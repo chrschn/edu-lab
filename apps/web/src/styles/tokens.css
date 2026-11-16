@@ -16,6 +16,9 @@
   --edu-surface-alt: #e4eaed;
   --edu-surface-highlight: #eef9fb;
   --edu-surface-hover: #eaf7f9;
+  --edu-surface-pressed: #eef2f4;
+  --edu-surface-raised: #fafcfd;
+  --edu-surface-tint-light: #f8fdfe;
   --edu-surface-tint: #dff1f4; /* Light-blue panels: toolbox, tab bar, drawers */
   --edu-surface-tint-strong: #c9e7ec; /* Borders and hover on tinted panels */
   --edu-toolbox-bg: var(--edu-surface-tint);
@@ -25,15 +28,22 @@
   --edu-navbar-gradient: linear-gradient(90deg, var(--edu-teal) 0%, var(--edu-teal-deep) 100%);
   --edu-on-brand: #ffffff;
 
+  /* Text and icons on coloured surfaces: status colours, category colours */
+  --edu-on-color: #ffffff;
+
   /* Borders */
   --edu-header-border: #d9e1e4;
   --edu-border: #cfd8dc;
   --edu-border-light: #d5dfe3;
+  --edu-border-subtle: #dfe6e9;
 
   /* Status */
   --edu-danger: #e4003b;
   --edu-stop: #e0533d;
   --edu-warning: #ffb300;
+  /* The warning triangle on blocks */
+  --edu-warning-icon: #ffd400;
+  --edu-warning-icon-mark: #000000;
 
   /* Toast: a dark card that stands out on the light workspace */
   --edu-toast-bg: #263238;

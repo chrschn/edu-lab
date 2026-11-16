@@ -27,7 +27,7 @@
   gap: 8px;
   padding: 6px 6px 6px 14px;
   background: var(--edu-teal);
-  color: #ffffff;
+  color: var(--edu-on-brand);
   font-weight: 700;
   cursor: grab;
   touch-action: none;

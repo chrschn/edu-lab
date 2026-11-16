@@ -33,7 +33,7 @@
 .edu-config-option.saved {
   padding: 8px 12px;
   border-color: var(--edu-teal);
-  background: #f8fdfe;
+  background: var(--edu-surface-tint-light);
 }
 
 .edu-config-option-title {
