@@ -1,0 +1,50 @@
+/** The tabs of the main area and the drawers on the right; a new panel is one entry here. */
+import type { MessageKey } from '@edulab/i18n';
+import type { ComponentType } from 'react';
+import { BlocklyWorkspacePane } from '../blockly/blockly_workspace_pane.js';
+import { SourceCodeDrawer } from '../code/source_code_drawer.js';
+import { ConfigurationTab } from '../configuration/configuration_tab.js';
+import { NeuralNetworkTab } from '../extensions/neural_network_tab.js';
+import { PxtExtensionDrawer } from '../extensions/pxt_extension_drawer.js';
+import type { IconName } from '../icons/icons.js';
+import { SimulationDrawer } from '../simulation/simulation_drawer.js';
+import type { DrawerId, LabState, TabId } from '../store/use_lab_store.js';
+
+/** A view of the main area, chosen by the tabs below the top bar. */
+export interface TabPanel {
+  labelKey: MessageKey;
+  component: ComponentType;
+  /** Whether the tab is offered; without this, always. */
+  isAvailable?: (state: LabState) => boolean;
+}
+
+/** A drawer that slides in from the right, opened by its tab in the strip. */
+export interface DrawerPanel {
+  labelKey: MessageKey;
+  icon: IconName;
+  component: ComponentType;
+}
+
+/** The tabs, in their order on the tab bar. */
+export const TAB_PANELS: Readonly<Record<TabId, TabPanel>> = {
+  program: { labelKey: 'TAB_PROGRAM', component: BlocklyWorkspacePane },
+  configuration: { labelKey: 'TAB_CONFIGURATION', component: ConfigurationTab },
+  nn: {
+    labelKey: 'TAB_NN',
+    component: NeuralNetworkTab,
+    isAvailable: (state) => state.activeExtensions.includes('nn'),
+  },
+};
+
+/** The drawers, in their order on the strip. */
+export const DRAWER_PANELS: Readonly<Record<DrawerId, DrawerPanel>> = {
+  sim: { labelKey: 'DRAWER_SIM', icon: 'route', component: SimulationDrawer },
+  code: { labelKey: 'DRAWER_CODE', icon: 'codeBlocks', component: SourceCodeDrawer },
+  pxt: { labelKey: 'DRAWER_EXTENSIONS', icon: 'extension', component: PxtExtensionDrawer },
+};
+
+/** The entries of a panel record in their order. */
+export function panelEntries<K extends string, P>(panels: Readonly<Record<K, P>>): Array<[K, P]> {
+  // `Object.entries` loses the key type of the record.
+  return Object.entries(panels) as Array<[K, P]>;
+}

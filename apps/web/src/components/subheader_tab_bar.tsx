@@ -1,38 +1,35 @@
 import { t } from '@edulab/i18n';
 import type { ReactElement } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useLabStore } from '../store/use_lab_store.js';
+import { panelEntries, TAB_PANELS } from './panels.js';
 import './subheader_tab_bar.css';
 
-/** Tabs below the top bar, switching between the program, configuration, and xNN views. */
+/** Tabs below the top bar, switching between the views of {@link TAB_PANELS}. */
 export function SubheaderTabBar(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const activeTab = useLabStore((s) => s.activeTab);
-  const activeExtensions = useLabStore((s) => s.activeExtensions);
+  const tabs = useLabStore(
+    useShallow((s) =>
+      panelEntries(TAB_PANELS)
+        .filter(([, panel]) => panel.isAvailable?.(s) ?? true)
+        .map(([id]) => id),
+    ),
+  );
   const setActiveTab = useLabStore((s) => s.setActiveTab);
 
   return (
     <div className="edu-tabbar">
       <div className="edu-tabs">
-        <button
-          className={`edu-tab ${activeTab === 'program' ? 'active' : ''}`}
-          onClick={() => setActiveTab('program')}
-        >
-          {t('TAB_PROGRAM', undefined, locale)}
-        </button>
-        <button
-          className={`edu-tab ${activeTab === 'configuration' ? 'active' : ''}`}
-          onClick={() => setActiveTab('configuration')}
-        >
-          {t('TAB_CONFIGURATION', undefined, locale)}
-        </button>
-        {activeExtensions.includes('nn') && (
+        {tabs.map((id) => (
           <button
-            className={`edu-tab ${activeTab === 'nn' ? 'active' : ''}`}
-            onClick={() => setActiveTab('nn')}
+            key={id}
+            className={`edu-tab ${activeTab === id ? 'active' : ''}`}
+            onClick={() => setActiveTab(id)}
           >
-            {t('TAB_NN', undefined, locale)}
+            {t(TAB_PANELS[id].labelKey, undefined, locale)}
           </button>
-        )}
+        ))}
       </div>
     </div>
   );

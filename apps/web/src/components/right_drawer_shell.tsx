@@ -1,12 +1,10 @@
 import { t } from '@edulab/i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactElement, TransitionEvent } from 'react';
-import { SourceCodeDrawer } from '../code/source_code_drawer.js';
-import { PxtExtensionDrawer } from '../extensions/pxt_extension_drawer.js';
 import { Icon } from '../icons/icon.js';
-import type { IconName } from '../icons/icons.js';
-import { SimulationDrawer } from '../simulation/simulation_drawer.js';
-import { type LabState, useLabStore } from '../store/use_lab_store.js';
+import type { DrawerId } from '../store/use_lab_store.js';
+import { useLabStore } from '../store/use_lab_store.js';
+import { DRAWER_PANELS, panelEntries } from './panels.js';
 import './right_drawer_shell.css';
 
 const FALLBACK_DRAWER_WIDTH_PX = 520;
@@ -14,17 +12,6 @@ const MIN_DRAWER_WIDTH_PX = 320;
 const MIN_WORKSPACE_WIDTH_PX = 300;
 const KEYBOARD_RESIZE_STEP_PX = 20;
 const DRAWER_PANEL_ID = 'eduDrawerPanel';
-
-/** The tabs of the strip right of the drawer, each opening (or closing) its drawer. */
-const DRAWER_TABS: ReadonlyArray<{
-  drawer: NonNullable<LabState['activeDrawer']>;
-  icon: IconName;
-  labelKey: string;
-}> = [
-  { drawer: 'sim', icon: 'route', labelKey: 'DRAWER_SIM' },
-  { drawer: 'code', icon: 'codeBlocks', labelKey: 'DRAWER_CODE' },
-  { drawer: 'pxt', icon: 'extension', labelKey: 'DRAWER_EXTENSIONS' },
-];
 
 /** Limits the drawer width, so the workspace pane keeps a usable width. */
 function clampDrawerWidth(slot: HTMLElement | null, widthPx: number): number {
@@ -59,9 +46,10 @@ export function RightDrawerShell(): ReactElement {
   const widthPx = Math.min(drawerWidthPx ?? autoWidthPx, maxWidthPx);
 
   // Keeps the last drawer mounted while the panel slides closed; cleared once the slide ends.
-  const [shownDrawer, setShownDrawer] = useState<LabState['activeDrawer']>(activeDrawer);
+  const [shownDrawer, setShownDrawer] = useState<DrawerId | null>(activeDrawer);
   if (activeDrawer && activeDrawer !== shownDrawer) setShownDrawer(activeDrawer);
-  const shownTab = DRAWER_TABS.find((tab) => tab.drawer === shownDrawer);
+  const shownTab = shownDrawer ? DRAWER_PANELS[shownDrawer] : undefined;
+  const ShownDrawer = shownTab?.component;
 
   // Width transitions are enabled only from an open/close toggle until the slide ends.
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
@@ -150,18 +138,14 @@ export function RightDrawerShell(): ReactElement {
               onDoubleClick={() => useLabStore.getState().setDrawerWidthPx(null)}
               onKeyDown={handleKeyDown}
             />
-            <div className="edu-drawer-body">
-              {shownDrawer === 'sim' && <SimulationDrawer />}
-              {shownDrawer === 'code' && <SourceCodeDrawer />}
-              {shownDrawer === 'pxt' && <PxtExtensionDrawer />}
-            </div>
+            <div className="edu-drawer-body">{ShownDrawer && <ShownDrawer />}</div>
           </aside>
         )}
       </div>
 
       {/* Right-Hand Vertical Drawer Handle Strip */}
       <div className="edu-drawer-strip">
-        {DRAWER_TABS.map(({ drawer, icon, labelKey }) => (
+        {panelEntries(DRAWER_PANELS).map(([drawer, { icon, labelKey }]) => (
           <button
             key={drawer}
             className={`edu-drawer-tab ${activeDrawer === drawer ? 'active' : ''}`}
