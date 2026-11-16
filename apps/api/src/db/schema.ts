@@ -1,7 +1,4 @@
-/**
- * Database schema. There is no production database yet: after changing the schema, regenerate the
- * single migration in `apps/api/drizzle/` with `pnpm run db:generate` and delete the dev database.
- */
+/** Database schema; after changing it, run `pnpm run db:generate` and commit `apps/api/drizzle/`. */
 import { GroupAccessRightSchema, ShareRelationSchema, UserRoleSchema } from '@edulab/protocol';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import {

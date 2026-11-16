@@ -18,7 +18,7 @@ edu-lab/
 ├── THIRD_PARTY_NOTICES.md        # Origin & license of every third-party asset copied into the repo ([conventions](conventions.md#third-party-assets-self-hosted-with-origin-and-license))
 ├── apps/
 │   ├── api/                      # Fastify 5 REST server, Drizzle ORM (PostgreSQL 16 + PGlite), RobotCommunicator
-│   │   ├── drizzle/              # The single Drizzle Kit SQL migration & schema snapshot, regenerated on schema changes
+│   │   ├── drizzle/              # Committed Drizzle Kit SQL migrations & schema snapshots
 │   │   ├── drizzle.config.ts     # Drizzle Kit configuration pointing at src/db/schema.ts
 │   │   └── src/
 │   │       ├── app.ts            # Fastify routes (/api/init, /api/projectWorkflow, /api/programs, /rest/pushcmd)
