@@ -7,13 +7,8 @@ import type {
   ValidationDiagnostic,
 } from '@edulab/protocol';
 import { C, isComponentType, isOfType } from '@edulab/protocol';
-import type {
-  NepoExpr,
-  NepoMethodDecl,
-  NepoProgram,
-  NepoSourceMeta,
-  NepoStmt,
-} from '../ast/nodes.js';
+import type { NepoExpr, NepoMethodDecl, NepoProgram, NepoStmt } from '../ast/nodes.js';
+import { exprChildren, forEachNode, stmtBodies, stmtExprs } from '../ast/children.js';
 import { supportsNode } from './codegens/index.js';
 import { validateConfiguration } from './configuration_validator.js';
 import type { KeyedDiagnostic } from './keyed_diagnostic.js';
@@ -41,24 +36,6 @@ function typeMismatchDiagnostic(mismatch: TypeMismatch): KeyedDiagnostic {
         messageParams: { ...types, name: mismatch.variable },
         blockId: mismatch.blockId,
       };
-}
-
-/** Calls `fn` for every enabled expression and statement node in `value`. */
-function forEachNode(value: unknown, fn: (node: NepoExpr | NepoStmt) => void): void {
-  if (Array.isArray(value)) {
-    value.forEach((v) => forEachNode(v, fn));
-    return;
-  }
-  if (!value || typeof value !== 'object') return;
-  const obj = value as Record<string, unknown>;
-  const meta = obj['meta'] as NepoSourceMeta | undefined;
-  if (meta?.disabled) return;
-  if (typeof obj['kind'] === 'string' && meta) {
-    fn(obj as NepoExpr | NepoStmt);
-  }
-  for (const [key, child] of Object.entries(obj)) {
-    if (key !== 'meta') forEachNode(child, fn);
-  }
 }
 
 export interface UsedHardwareSummary {
@@ -284,63 +261,11 @@ export function validateProgramAgainstConfiguration(
 
   function visitExpr(expr: NepoExpr | undefined): void {
     if (!expr || expr.meta.disabled) return;
+    exprChildren(expr).forEach(visitExpr);
 
     switch (expr.kind) {
       case 'VarRef':
         checkVariableScope(expr.name, expr.meta.blockId);
-        break;
-      case 'BinaryExpr':
-        visitExpr(expr.left);
-        visitExpr(expr.right);
-        break;
-      case 'UnaryExpr':
-        visitExpr(expr.expr);
-        break;
-      case 'MathSingleExpr':
-        visitExpr(expr.arg);
-        break;
-      case 'MathPropExpr':
-        visitExpr(expr.arg1);
-        visitExpr(expr.arg2);
-        break;
-      case 'MathConstrainExpr':
-        visitExpr(expr.value);
-        visitExpr(expr.low);
-        visitExpr(expr.high);
-        break;
-      case 'MathRandomIntExpr':
-        visitExpr(expr.from);
-        visitExpr(expr.to);
-        break;
-      case 'MathOnListExpr':
-      case 'ListLengthExpr':
-      case 'ListIsEmptyExpr':
-        visitExpr(expr.list);
-        break;
-      case 'TextJoinExpr':
-      case 'ListCreateExpr':
-        expr.items.forEach(visitExpr);
-        break;
-      case 'ListRepeatExpr':
-        visitExpr(expr.item);
-        visitExpr(expr.count);
-        break;
-      case 'ListGetIndexExpr':
-        visitExpr(expr.list);
-        visitExpr(expr.index);
-        break;
-      case 'ListIndexOfExpr':
-        visitExpr(expr.list);
-        visitExpr(expr.item);
-        break;
-      case 'RgbColorExpr':
-        visitExpr(expr.r);
-        visitExpr(expr.g);
-        visitExpr(expr.b);
-        visitExpr(expr.a);
-        break;
-      case 'MethodCallExpr':
-        expr.args.forEach(visitExpr);
         break;
       case 'PinReadExpr':
         usedHardware.usedPins.push({ pin: expr.pin, direction: 'IN', mode: expr.mode });
@@ -402,98 +327,30 @@ export function validateProgramAgainstConfiguration(
 
   function visitStmt(stmt: NepoStmt): void {
     if (stmt.meta.disabled) return;
+    stmtExprs(stmt).forEach(visitExpr);
 
     switch (stmt.kind) {
       case 'AssignStmt':
         checkVariableScope(stmt.varName, stmt.meta.blockId);
-        visitExpr(stmt.expr);
-        break;
-      case 'VarDeclarationStmt':
-        visitExpr(stmt.value);
         break;
       case 'IfStmt':
-        for (const b of stmt.branches) {
-          visitExpr(b.condition);
-          b.statements.forEach(visitStmt);
-        }
-        stmt.elseStatements.forEach(visitStmt);
+      case 'WaitStmt':
+        stmtBodies(stmt).forEach((body) => body.forEach(visitStmt));
         break;
       case 'RepeatStmt':
-        visitExpr(stmt.condition);
-        visitExpr(stmt.times);
-        visitExpr(stmt.from);
-        visitExpr(stmt.to);
-        visitExpr(stmt.step);
-        visitExpr(stmt.listExpr);
         if (stmt.varName !== undefined) loopVariables.push(stmt.varName);
         stmt.statements.forEach(visitStmt);
         if (stmt.varName !== undefined) loopVariables.pop();
         break;
-      case 'WaitStmt':
-        for (const b of stmt.branches) {
-          visitExpr(b.condition);
-          b.statements.forEach(visitStmt);
-        }
-        break;
-      case 'WaitTimeStmt':
-        visitExpr(stmt.durationMs);
-        break;
       case 'MathChangeStmt':
         checkVariableScope(stmt.varName, stmt.meta.blockId);
-        visitExpr(stmt.delta);
         break;
       case 'TextAppendStmt':
         checkVariableScope(stmt.varName, stmt.meta.blockId);
-        visitExpr(stmt.text);
-        break;
-      case 'ListSetIndexStmt':
-        visitExpr(stmt.list);
-        visitExpr(stmt.index);
-        visitExpr(stmt.value);
         break;
       case 'DriveActionStmt':
-        visitExpr(stmt.speed);
-        visitExpr(stmt.distance);
-        usedHardware.usesDifferentialDrive = true;
-        if (!hasDifferentialDriveInConfig(config, manifest)) {
-          diagnostics.push({
-            severity: 'error',
-            code: 'MISSING_DIFF_DRIVE',
-            messageI18nKey: 'VALIDATION_MISSING_DIFF_DRIVE',
-            messageParams: {},
-            blockId: stmt.meta.blockId,
-          });
-        }
-        break;
       case 'CurveActionStmt':
-        visitExpr(stmt.speedLeft);
-        visitExpr(stmt.speedRight);
-        visitExpr(stmt.distance);
-        usedHardware.usesDifferentialDrive = true;
-        if (!hasDifferentialDriveInConfig(config, manifest)) {
-          diagnostics.push({
-            severity: 'error',
-            code: 'MISSING_DIFF_DRIVE',
-            messageI18nKey: 'VALIDATION_MISSING_DIFF_DRIVE',
-            messageParams: {},
-            blockId: stmt.meta.blockId,
-          });
-        }
-        break;
       case 'TurnActionStmt':
-        visitExpr(stmt.speed);
-        visitExpr(stmt.angle);
-        usedHardware.usesDifferentialDrive = true;
-        if (!hasDifferentialDriveInConfig(config, manifest)) {
-          diagnostics.push({
-            severity: 'error',
-            code: 'MISSING_DIFF_DRIVE',
-            messageI18nKey: 'VALIDATION_MISSING_DIFF_DRIVE',
-            messageParams: {},
-            blockId: stmt.meta.blockId,
-          });
-        }
-        break;
       case 'StopDriveStmt':
         usedHardware.usesDifferentialDrive = true;
         if (!hasDifferentialDriveInConfig(config, manifest)) {
@@ -507,8 +364,6 @@ export function validateProgramAgainstConfiguration(
         }
         break;
       case 'MotorOnActionStmt': {
-        visitExpr(stmt.speed);
-        visitExpr(stmt.durationValue);
         const actorType = stmt.isServo ? 'SERVO' : 'MOTOR';
         usedHardware.usedActors.push({ port: stmt.port, actorType });
         const accepted: readonly ComponentType[] = stmt.isServo
@@ -539,24 +394,9 @@ export function validateProgramAgainstConfiguration(
         break;
       }
       case 'OmniDriveActionStmt':
-        visitExpr(stmt.xSpeed);
-        visitExpr(stmt.ySpeed);
-        visitExpr(stmt.thetaSpeed);
-        visitExpr(stmt.distance);
         usedHardware.usesOmniDrive = true;
         break;
-      case 'DisplayTextActionStmt':
-        visitExpr(stmt.text);
-        visitExpr(stmt.col);
-        visitExpr(stmt.row);
-        break;
-      case 'DisplayImageActionStmt':
-        visitExpr(stmt.image);
-        break;
       case 'LedOnActionStmt':
-        visitExpr(stmt.color);
-        visitExpr(stmt.brightness);
-        visitExpr(stmt.ledIndex);
         usedHardware.usedActors.push({ port: stmt.port, actorType: 'LED' });
         if (!findComponentForPortOrType(config, stmt.port, ['LED', 'RGBLED', 'LIGHT'], manifest)) {
           diagnostics.push({
@@ -569,7 +409,6 @@ export function validateProgramAgainstConfiguration(
         }
         break;
       case 'LedOffActionStmt':
-        visitExpr(stmt.ledIndex);
         usedHardware.usedActors.push({ port: stmt.port, actorType: 'LED' });
         if (!findComponentForPortOrType(config, stmt.port, ['LED', 'RGBLED', 'LIGHT'], manifest)) {
           diagnostics.push({
@@ -582,32 +421,15 @@ export function validateProgramAgainstConfiguration(
         }
         break;
       case 'ToneActionStmt':
-        visitExpr(stmt.frequency);
-        visitExpr(stmt.duration);
         usedHardware.usedActors.push({ port: stmt.port ?? '_B', actorType: 'BUZZER' });
         break;
-      case 'SetVolumeActionStmt':
-        visitExpr(stmt.volume);
-        break;
-      case 'SayTextActionStmt':
-        visitExpr(stmt.text);
-        visitExpr(stmt.speed);
-        visitExpr(stmt.pitch);
-        break;
       case 'PinWriteActionStmt':
-        visitExpr(stmt.value);
         usedHardware.usedPins.push({ pin: stmt.pin, direction: 'OUT', mode: stmt.mode });
-        break;
-      case 'SerialWriteActionStmt':
-        visitExpr(stmt.value);
         break;
       case 'SensorResetStmt':
         if (stmt.sensorType === 'TIMER') {
           usedHardware.usesTimer = true;
         }
-        break;
-      case 'MethodCallVoidStmt':
-        stmt.args.forEach(visitExpr);
         break;
       case 'MethodReturnStmt':
         if (!currentMethod) {
@@ -619,8 +441,6 @@ export function validateProgramAgainstConfiguration(
             blockId: stmt.meta.blockId,
           });
         }
-        visitExpr(stmt.condition);
-        visitExpr(stmt.returnValue);
         break;
       case 'NnStepStmt':
         usedHardware.usesNeuralNetwork = true;
@@ -629,7 +449,6 @@ export function validateProgramAgainstConfiguration(
       case 'NnSetWeightStmt':
       case 'NnSetBiasStmt':
         usedHardware.usesNeuralNetwork = true;
-        visitExpr(stmt.value);
         break;
       default:
         break;
