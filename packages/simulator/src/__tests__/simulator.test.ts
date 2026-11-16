@@ -7,9 +7,28 @@ import {
 import { C } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import { chassisFills, MIN_OBSTACLE_SIZE_CM, SimulationScene } from '../index.js';
+import { robotDrives } from '../engine/drive_train.js';
 import type { SimObstacle } from '../index.js';
 
 describe('@edulab/simulator', () => {
+  it('drives a stationary board only on a part with a drive, like the Calli:bot', () => {
+    const calliope = getRequiredPlatformManifest('calliope2017NoBlue');
+    const preset = (id: string) => {
+      const found = calliope.presetConfigurations.find((p) => p.id === id);
+      if (!found) throw new Error(`No preset ${id}`);
+      return found.configuration;
+    };
+    const scene = new SimulationScene();
+    const add = (presetId: string) =>
+      scene.addRobot({
+        manifest: calliope,
+        configuration: preset(presetId),
+        bytecode: { ops: [] },
+      });
+    expect(robotDrives(add('standard'))).toBe(false);
+    expect(robotDrives(add('callibot2'))).toBe(true);
+  });
+
   it('activates SVG sensor mounts by cardinality (1 vs 2 ultrasonic sensors) and executes stack-machine bytecode', () => {
     const ev3Manifest = getRequiredPlatformManifest('ev3lejosv1');
     const scene = new SimulationScene();
