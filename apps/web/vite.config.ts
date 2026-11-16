@@ -121,7 +121,7 @@ export default defineConfig({
   },
   server: {
     host: true,
-    allowedHosts: [fqdn, '.proxy.googlers.com'],
+    allowedHosts: [fqdn],
     port: 1999,
     proxy: {
       '/api': 'http://localhost:3000',
