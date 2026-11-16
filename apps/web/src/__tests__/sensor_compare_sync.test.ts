@@ -2,7 +2,8 @@ import { getRequiredPlatformManifest } from '@edulab/platforms';
 import type { ConfigurationModel } from '@edulab/protocol';
 import * as Blockly from 'blockly';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { registerNepoBlocks, setBlocklyConfigurationSource } from '../blockly/nepo_blocks.js';
+import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
+import { setBlocklyConfigurationSource } from '../blockly/sensor_ports.js';
 
 const presetOf = (robotId: string): ConfigurationModel =>
   getRequiredPlatformManifest(robotId).presetConfigurations[0].configuration;

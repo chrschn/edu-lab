@@ -1,6 +1,6 @@
 import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
-import { buildDynamicBlocklyToolbox } from '../blockly/nepo_blocks.js';
+import { buildDynamicBlocklyToolbox } from '../blockly/toolbox_builder.js';
 import { SUBCATEGORY_ICONS } from '../blockly/toolbox_icons.js';
 import { isIconName } from '../icons/icons.js';
 

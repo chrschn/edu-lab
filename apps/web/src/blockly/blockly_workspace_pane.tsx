@@ -10,11 +10,9 @@ import type { IconName } from '../icons/icons.js';
 import { shareProgramLink } from '../share/share_button.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './blockly_workspace_pane.css';
-import {
-  buildDynamicBlocklyToolbox,
-  registerNepoBlocks,
-  setBlocklyConfigurationSource,
-} from './nepo_blocks.js';
+import { registerNepoBlocks } from './nepo_blocks.js';
+import { setBlocklyConfigurationSource } from './sensor_ports.js';
+import { buildDynamicBlocklyToolbox } from './toolbox_builder.js';
 import { FUNCTIONS_CATEGORY, functionsFlyout } from './procedure_blocks.js';
 import { updateToolboxKeepingSelection } from './toolbox_category.js';
 import {

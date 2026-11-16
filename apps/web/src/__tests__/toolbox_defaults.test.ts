@@ -4,7 +4,8 @@ import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
 import * as Blockly from 'blockly';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setBlocklyLocale } from '../blockly/blockly_locale.js';
-import { buildDynamicBlocklyToolbox, registerNepoBlocks } from '../blockly/nepo_blocks.js';
+import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
+import { buildDynamicBlocklyToolbox } from '../blockly/toolbox_builder.js';
 
 /** The blocks of the expert toolbox of every robot, in `locale`. */
 function toolboxBlocks(

@@ -32,7 +32,7 @@ edu-lab/
 │       └── src/
 │           ├── app.tsx           # Top-level IDE layout shell composing workspace tabs, drawers & modals
 │           ├── assets/           # Bundled static assets: edu_lab_logo.svg, edu_wordmark.svg, fonts/ (self-hosted Roboto + OFL texts)
-│           ├── blockly/          # nepo_blocks.ts (block defs & dynamic toolbox) & blockly_workspace_pane.tsx
+│           ├── blockly/          # blocks/ (block defs per category), nepo_blocks.ts (registration), toolbox_builder.ts, blockly_workspace_pane.tsx
 │           ├── code/             # source_code_drawer.tsx (target code viewer & nativeCodeOverride editor)
 │           ├── components/       # TopNavbar, SubheaderTabBar, ToastRegion, RightDrawerShell, RobotSelectorModal
 │           ├── configuration/    # configuration_tab.tsx (presets, cloud configs, kinematics), component_editor.tsx (components & connections)
@@ -49,7 +49,7 @@ edu-lab/
     ├── core_ast/                 # Isomorphic compiler core:
     │   └── src/
     │       ├── ast/nodes.ts      # Discriminated-union AST (NepoProgram, NepoStmt, NepoExpr, NepoSourceMeta)
-    │       ├── parser/blockly_json_to_ast.ts # Blockly v11+ serialized workspace JSON -> NepoProgram AST
+    │       ├── parser/           # blockly_json_to_ast.ts (Blockly JSON -> NepoProgram AST) with a parser registry; blocks/ holds the parsers per category
     │       ├── migrator/legacy_xml_migrator.ts # Legacy <export>/<block_set> XML -> Blockly v11+ JSON + ConfigurationModel
     │       └── visitors/         # validator_visitor.ts, type_checker.ts, configuration_validator.ts, stack_machine_visitor.ts, codegens/{python,cpp,java,aseba}_visitor.ts
     ├── platforms/                # All 31 robot manifests, preset configs, SVG anchor contracts, & validate:svg

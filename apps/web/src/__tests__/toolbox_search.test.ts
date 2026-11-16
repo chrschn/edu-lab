@@ -1,7 +1,8 @@
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import * as Blockly from 'blockly';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { buildDynamicBlocklyToolbox, registerNepoBlocks } from '../blockly/nepo_blocks.js';
+import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
+import { buildDynamicBlocklyToolbox } from '../blockly/toolbox_builder.js';
 import { FUNCTIONS_CATEGORY, functionsFlyout } from '../blockly/procedure_blocks.js';
 import { searchToolbox } from '../blockly/toolbox_search.js';
 import { addDeclaration, VARIABLES_CATEGORY, variablesFlyout } from '../blockly/variable_blocks.js';

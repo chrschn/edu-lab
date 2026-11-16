@@ -4,14 +4,13 @@ import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import {
   containerExtraState,
   FieldDataType,
-  inGroupOf,
   LOCAL_DECLARE,
-  mutate,
   plusField,
   uniqueName,
   validateName,
 } from './variable_blocks.js';
 import { getFieldString } from './blockly_typing.js';
+import { inGroupOf, mutate } from './blockly_events.js';
 
 /** Toolbox `custom` key of the dynamic Functions category. */
 export const FUNCTIONS_CATEGORY = 'EDU_FUNCTIONS';

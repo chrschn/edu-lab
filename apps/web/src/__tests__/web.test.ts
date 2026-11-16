@@ -2,7 +2,7 @@ import { blocksSimulationRun } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
-import { buildDynamicBlocklyToolbox } from '../blockly/nepo_blocks.js';
+import { buildDynamicBlocklyToolbox } from '../blockly/toolbox_builder.js';
 import { runProgramOnRobot } from '../hardware/hardware_runner.js';
 import {
   getSimulationScene,

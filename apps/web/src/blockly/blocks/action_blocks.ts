@@ -1,0 +1,350 @@
+import { STANDARD_CATEGORY_COLORS } from '../category_colours.js';
+import type { NepoBlockJson } from './nepo_block_json.js';
+import { componentPortArg } from '../sensor_ports.js';
+
+/** Blockly JSON definitions of the blocks for robot actions: driving, motors, display, lights, sound and pins. */
+export const ACTION_BLOCKS: NepoBlockJson[] = [
+  // ACTION > DRIVE blocks
+  {
+    type: 'robActions_motorDiff_on_for',
+    message0: '%{BKY_MOTOR_DRIVE} %1 %{BKY_MOTOR_SPEED} %2 %{BKY_MOTOR_DISTANCE} %3',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'DIRECTION',
+        options: [
+          ['%{BKY_MOTOR_FOREWARD}', 'FOREWARD'],
+          ['%{BKY_MOTOR_BACKWARD}', 'BACKWARD'],
+        ],
+      },
+      { type: 'input_value', name: 'POWER', check: 'Number' },
+      { type: 'input_value', name: 'DISTANCE', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_motorDiff_on',
+    message0: '%{BKY_MOTOR_DRIVE} %1 %{BKY_MOTOR_SPEED} %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'DIRECTION',
+        options: [
+          ['%{BKY_MOTOR_FOREWARD}', 'FOREWARD'],
+          ['%{BKY_MOTOR_BACKWARD}', 'BACKWARD'],
+        ],
+      },
+      { type: 'input_value', name: 'POWER', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_motorDiff_stop',
+    message0: '%{BKY_MOTOR_STOP}',
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_motorDiff_turn_for',
+    message0: '%{BKY_MOTOR_TURN} %1 %{BKY_MOTOR_SPEED} %2 %{BKY_MOTOR_DEGREE} %3',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'DIRECTION',
+        options: [
+          ['%{BKY_MOTOR_RIGHT}', 'RIGHT'],
+          ['%{BKY_MOTOR_LEFT}', 'LEFT'],
+        ],
+      },
+      { type: 'input_value', name: 'POWER', check: 'Number' },
+      { type: 'input_value', name: 'DEGREE', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_motorDiff_turn',
+    message0: '%{BKY_MOTOR_TURN} %1 %{BKY_MOTOR_SPEED} %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'DIRECTION',
+        options: [
+          ['%{BKY_MOTOR_RIGHT}', 'RIGHT'],
+          ['%{BKY_MOTOR_LEFT}', 'LEFT'],
+        ],
+      },
+      { type: 'input_value', name: 'POWER', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_motorDiff_curve_for',
+    message0:
+      '%{BKY_MOTOR_STEER} %1 %{BKY_MOTOR_SPEED} %{BKY_MOTOR_LEFT} %2 %{BKY_MOTOR_SPEED} %{BKY_MOTOR_RIGHT} %3 %{BKY_MOTOR_DISTANCE} %4',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'DIRECTION',
+        options: [
+          ['%{BKY_MOTOR_FOREWARD}', 'FOREWARD'],
+          ['%{BKY_MOTOR_BACKWARD}', 'BACKWARD'],
+        ],
+      },
+      { type: 'input_value', name: 'POWER_LEFT', check: 'Number' },
+      { type: 'input_value', name: 'POWER_RIGHT', check: 'Number' },
+      { type: 'input_value', name: 'DISTANCE', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_motorDiff_curve',
+    message0:
+      '%{BKY_MOTOR_STEER} %1 %{BKY_MOTOR_SPEED} %{BKY_MOTOR_LEFT} %2 %{BKY_MOTOR_SPEED} %{BKY_MOTOR_RIGHT} %3',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'DIRECTION',
+        options: [
+          ['%{BKY_MOTOR_FOREWARD}', 'FOREWARD'],
+          ['%{BKY_MOTOR_BACKWARD}', 'BACKWARD'],
+        ],
+      },
+      { type: 'input_value', name: 'POWER_LEFT', check: 'Number' },
+      { type: 'input_value', name: 'POWER_RIGHT', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  // ACTION > MOVE blocks
+  {
+    type: 'robActions_motor_on',
+    message0: '%{BKY_ACTION_MOTOR} %1 %{BKY_ON} %{BKY_MOTOR_SPEED} %2',
+    args0: [
+      componentPortArg('MOTORPORT', ['MOTOR', 'ENCODER', 'SERVO']),
+      { type: 'input_value', name: 'POWER', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_motor_on_for',
+    message0: '%{BKY_ACTION_MOTOR} %1 %{BKY_ON} %{BKY_MOTOR_SPEED} %2 %{BKY_FOR} %3 %4',
+    args0: [
+      componentPortArg('MOTORPORT', ['MOTOR', 'ENCODER', 'SERVO']),
+      { type: 'input_value', name: 'POWER', check: 'Number' },
+      {
+        type: 'field_dropdown',
+        name: 'MOTORROTATION',
+        options: [
+          ['%{BKY_MOTOR_ROTATION}', 'ROTATIONS'],
+          ['%{BKY_MOTOR_DEGREE}', 'DEGREE'],
+        ],
+      },
+      { type: 'input_value', name: 'VALUE', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_motor_stop',
+    message0: '%{BKY_MOTOR_STOP} %{BKY_ACTION_MOTOR} %1',
+    args0: [componentPortArg('MOTORPORT', ['MOTOR', 'ENCODER'])],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_servo_on_for_ardu',
+    message0: '%{BKY_SET} %{BKY_ACTION_SERVO} %1 %{BKY_TO} ° %2',
+    args0: [
+      componentPortArg('MOTORPORT', ['SERVO']),
+      { type: 'input_value', name: 'POWER', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  // ACTION > DISPLAY blocks
+  {
+    type: 'robActions_display_text',
+    message0: '%{BKY_DISPLAY_SHOW} %1 %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'TYPE',
+        options: [
+          ['%{BKY_DISPLAY_TEXT}', 'TEXT'],
+          ['%{BKY_DISPLAY_CHARACTER}', 'CHARACTER'],
+        ],
+      },
+      { type: 'input_value', name: 'OUT' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_display_picture_new',
+    message0: '%{BKY_DISPLAY_SHOW} %{BKY_DISPLAY_IMAGE} %1',
+    args0: [{ type: 'input_value', name: 'VALUE' }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_display_clear',
+    message0: '%{BKY_DISPLAY_CLEAR}',
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_serial_print',
+    message0: '%{BKY_ACTION_SERIAL_PRINT} %1',
+    args0: [{ type: 'input_value', name: 'OUT' }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  // ACTION > LIGHTS blocks
+  {
+    type: 'robActions_led_on',
+    message0: '%{BKY_LED_ON} %1 %{BKY_BRICKLIGHT_COLOR} %2',
+    args0: [
+      { type: 'field_component_port', name: 'ACTORPORT', sensorType: 'LED' },
+      { type: 'input_value', name: 'COLOR' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_led_off',
+    message0: '%{BKY_LED_OFF} %1',
+    args0: [{ type: 'field_component_port', name: 'ACTORPORT', sensorType: 'LED' }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_brickLight_on',
+    message0: '%{BKY_TURN_BRICKLIGHT} %{BKY_BRICKLIGHT_COLOR} %1 %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'COLOUR',
+        options: [
+          ['%{BKY_BRICKLIGHT_GREEN}', 'GREEN'],
+          ['%{BKY_BRICKLIGHT_ORANGE}', 'ORANGE'],
+          ['%{BKY_BRICKLIGHT_RED}', 'RED'],
+        ],
+      },
+      {
+        type: 'field_dropdown',
+        name: 'MODE',
+        options: [
+          ['%{BKY_BRICKLIGHT_ON}', 'ON'],
+          ['%{BKY_BRICKLIGHT_FLASH}', 'FLASH'],
+          ['%{BKY_BRICKLIGHT_DOUBLE_FLASH}', 'DOUBLE_FLASH'],
+        ],
+      },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_BRICKLIGHT_ON_TOOLTIP}',
+  },
+  {
+    type: 'robActions_brickLight_off',
+    message0: '%{BKY_TURN_BRICKLIGHT} %1',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'MODE',
+        options: [
+          ['%{BKY_OFF}', 'OFF'],
+          ['%{BKY_RESET}', 'RESET'],
+        ],
+      },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_BRICKLIGHT_OFF_TOOLTIP}',
+  },
+  // ACTION > SOUND blocks
+  {
+    type: 'robActions_play_tone',
+    message0: '%{BKY_PLAY} %{BKY_PLAY_FREQUENZ} %1 %{BKY_PLAY_DURATION} %2',
+    args0: [
+      { type: 'input_value', name: 'FREQUENCE', check: 'Number' },
+      { type: 'input_value', name: 'DURATION', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_play_note',
+    message0: '%{BKY_PLAY} %1 %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'DURATION',
+        options: [
+          ['%{BKY_PLAY_WHOLE} (1000 ms)', '1000'],
+          ['%{BKY_PLAY_HALF} (500 ms)', '500'],
+          ['%{BKY_PLAY_QUARTER} (250 ms)', '250'],
+        ],
+      },
+      {
+        type: 'field_dropdown',
+        name: 'FREQUENCE',
+        options: [
+          ['C4 (261Hz)', '261.626'],
+          ['D4 (293Hz)', '293.665'],
+          ['E4 (329Hz)', '329.628'],
+          ['G4 (392Hz)', '391.995'],
+          ['A4 (440Hz)', '440'],
+        ],
+      },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  // ACTION > PIN blocks
+  {
+    type: 'robActions_write_pin',
+    message0: '%{BKY_PIN_WRITE} %1 %{BKY_SENSOR_PIN} %2 %3',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'VALUETYPE',
+        options: [
+          ['%{BKY_MODE_DIGITAL}', 'DIGITAL'],
+          ['%{BKY_MODE_ANALOG}', 'ANALOG'],
+        ],
+      },
+      componentPortArg('PIN', ['DIGITALIN', 'ANALOGIN']),
+      { type: 'input_value', name: 'VALUE', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+];

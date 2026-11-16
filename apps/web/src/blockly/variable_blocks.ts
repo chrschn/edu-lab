@@ -4,6 +4,7 @@ import { DataTypeSchema } from '@edulab/protocol';
 import * as Blockly from 'blockly';
 import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import { getFieldString } from './blockly_typing.js';
+import { inEventGroup, inGroupOf, mutate } from './blockly_events.js';
 
 /** Toolbox `custom` key of the dynamic Variables category. */
 export const VARIABLES_CATEGORY = 'EDU_VARIABLES';
@@ -198,42 +199,6 @@ const referencesTo = (ws: Blockly.Workspace, name: string) =>
   ws
     .getAllBlocks(false)
     .filter((b) => REFERENCE_BLOCKS.includes(b.type) && b.getFieldValue('VAR') === name);
-
-/** Runs `fn` in the current event group, or in a new one, so that one undo reverts it. */
-export function inEventGroup<T>(fn: () => T): T {
-  const existing = Blockly.Events.getGroup();
-  if (!existing) Blockly.Events.setGroup(true);
-  try {
-    return fn();
-  } finally {
-    if (!existing) Blockly.Events.setGroup(false);
-  }
-}
-
-/** Runs `fn` in the event group of `trigger`, so that one undo reverts both. */
-export function inGroupOf(trigger: Blockly.Events.Abstract, fn: () => void): void {
-  const previousGroup = Blockly.Events.getGroup();
-  trigger.group ||= Blockly.utils.idGenerator.genUid();
-  Blockly.Events.setGroup(trigger.group);
-  try {
-    fn();
-  } finally {
-    Blockly.Events.setGroup(previousGroup);
-  }
-}
-
-/** Runs `fn`, which changes the block's `extraState`, and records the change for undo. */
-export function mutate(block: Blockly.Block, fn: () => void): void {
-  const extraState = () =>
-    Blockly.Events.BlockChange.getExtraBlockState_(block as Blockly.BlockSvg);
-  const oldState = extraState();
-  fn();
-  const newState = extraState();
-  if (oldState !== newState) {
-    const BlockChange = Blockly.Events.get(Blockly.Events.BLOCK_CHANGE);
-    Blockly.Events.fire(new BlockChange(block, 'mutation', null, oldState, newState));
-  }
-}
 
 function setDeclarationInput(container: Blockly.Block, enabled: boolean): void {
   if (enabled === Boolean(container.getInput('ST'))) return;
