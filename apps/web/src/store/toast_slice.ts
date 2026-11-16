@@ -1,0 +1,95 @@
+/** Toasts: short messages shown on top of the lab. */
+import { validateConfiguration } from '@edulab/core-ast';
+import { t } from '@edulab/i18n';
+import type {
+  ConfigurationModel,
+  RobotPluginManifest,
+  ValidationDiagnostic,
+} from '@edulab/protocol';
+import type { LabSlice, LabState } from './lab_state.js';
+
+/** How important a toast is, which sets its icon and whether it hides by itself. */
+export type ToastKind = 'success' | 'info' | 'warning' | 'error';
+
+/** Where a toast floats: centred, e.g. for configuration errors, or above the run buttons. */
+export type ToastPlacement = 'bottom' | 'center';
+
+/** How a toast is shown, besides its kind and message. */
+export interface ToastOptions {
+  /** Defaults to `bottom`. */
+  placement?: ToastPlacement;
+  /**
+   * Closes the toast once this holds, checked after every change of the lab's state, e.g. once
+   * the error it reports is fixed. It must not hold yet when the toast is shown.
+   */
+  closeWhen?: (state: LabState) => boolean;
+}
+
+/** A short message shown on top of the lab. */
+export interface StatusToast {
+  kind: ToastKind;
+  message: string;
+  placement: ToastPlacement;
+  closeWhen?: (state: LabState) => boolean;
+  /** Distinguishes repeated toasts with the same message, so each one is shown anew. */
+  id: number;
+}
+
+export interface ToastSlice {
+  statusToast: StatusToast | null;
+  showToast: (kind: ToastKind, message: string, options?: ToastOptions) => void;
+  dismissToast: () => void;
+}
+
+let lastToastId = 0;
+
+/** A toast with a new ID. */
+export function newToast(
+  kind: ToastKind,
+  message: string,
+  options: ToastOptions = {},
+): StatusToast {
+  return {
+    kind,
+    message,
+    placement: options.placement ?? 'bottom',
+    closeWhen: options.closeWhen,
+    id: ++lastToastId,
+  };
+}
+
+/** Options of configuration error toasts: centred, until the configuration is valid. */
+export const CONFIGURATION_ERROR_TOAST: ToastOptions = {
+  placement: 'center',
+  closeWhen: (state) => validateConfiguration(state.configuration, state.manifest).length === 0,
+};
+
+/**
+ * Why the program cannot run: the configuration's errors if it has any, else the program's.
+ * @param blocksRun Whether a diagnostic prevents this kind of run (robot or simulation).
+ */
+export function runError(
+  configuration: ConfigurationModel,
+  manifest: RobotPluginManifest,
+  locale: string,
+  blocksRun: (d: ValidationDiagnostic) => boolean,
+): { message: string; options: ToastOptions } {
+  const configErrors = validateConfiguration(configuration, manifest);
+  if (configErrors.length === 0) {
+    return {
+      message: t('VALIDATION_BANNER_INVALID_PROGRAM', undefined, locale),
+      options: { closeWhen: (state) => !state.diagnostics.some(blocksRun) },
+    };
+  }
+  const errors = configErrors.map((d) => t(d.messageI18nKey, d.messageParams, locale)).join(' ');
+  return {
+    message: t('CONFIGURATION_INVALID_CANNOT_RUN', { errors }, locale),
+    options: CONFIGURATION_ERROR_TOAST,
+  };
+}
+
+export const createToastSlice: LabSlice<ToastSlice> = (set) => ({
+  statusToast: null,
+  showToast: (kind, message, options) => set({ statusToast: newToast(kind, message, options) }),
+  dismissToast: () => set({ statusToast: null }),
+});

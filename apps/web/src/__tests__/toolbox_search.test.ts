@@ -1,3 +1,4 @@
+import type { Tier } from '@edulab/protocol';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import * as Blockly from 'blockly';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -7,7 +8,7 @@ import { FUNCTIONS_CATEGORY, functionsFlyout } from '../blockly/procedure_blocks
 import { searchToolbox } from '../blockly/toolbox_search.js';
 import { addDeclaration, VARIABLES_CATEGORY, variablesFlyout } from '../blockly/variable_blocks.js';
 
-function calliopeToolbox(tier: 'beginner' | 'expert'): Blockly.utils.toolbox.ToolboxInfo {
+function calliopeToolbox(tier: Tier): Blockly.utils.toolbox.ToolboxInfo {
   const calliope = getRequiredPlatformManifest('calliope2017NoBlue');
   const config = calliope.presetConfigurations[1].configuration;
   return buildDynamicBlocklyToolbox(calliope, config, tier, [], [], 'en');
@@ -30,7 +31,7 @@ function summary(results: Blockly.utils.toolbox.FlyoutItemInfoArray): string[] {
   });
 }
 
-const search = (tier: 'beginner' | 'expert', query: string) =>
+const search = (tier: Tier, query: string) =>
   summary(searchToolbox(calliopeToolbox(tier), query, dynamicContentsOf(new Blockly.Workspace())));
 
 describe('toolbox search', () => {

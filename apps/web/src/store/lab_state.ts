@@ -1,0 +1,18 @@
+/** The state of the lab, composed of one slice per concern. */
+import type { StateCreator } from 'zustand';
+import type { ExtensionsSlice } from './extensions_slice.js';
+import type { LayoutSlice } from './layout_slice.js';
+import type { LocaleSlice } from './locale_slice.js';
+import type { ProgramSlice } from './program_slice.js';
+import type { SimulationSlice } from './simulation_slice.js';
+import type { ToastSlice } from './toast_slice.js';
+
+export type LabState = LocaleSlice &
+  ProgramSlice &
+  ExtensionsSlice &
+  LayoutSlice &
+  SimulationSlice &
+  ToastSlice;
+
+/** Creates one slice of the lab's state, with access to the whole state. */
+export type LabSlice<T> = StateCreator<LabState, [], [], T>;

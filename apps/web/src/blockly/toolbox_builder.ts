@@ -9,6 +9,7 @@ import type {
   ConfigurationModel,
   RobotPluginManifest,
   StandardCategory,
+  Tier,
 } from '@edulab/protocol';
 import type * as Blockly from 'blockly';
 import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
@@ -54,7 +55,7 @@ function toolboxBlock(p: BlockPlacement, locale: string): Blockly.utils.toolbox.
 export function buildDynamicBlocklyToolbox(
   manifest: RobotPluginManifest,
   config: ConfigurationModel,
-  tier: 'beginner' | 'expert',
+  tier: Tier,
   activeExtensions: string[],
   loadedPxtExtensions: LoadedPxtExtension[],
   locale: string,

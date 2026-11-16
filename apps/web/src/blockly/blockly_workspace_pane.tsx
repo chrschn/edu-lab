@@ -1,3 +1,4 @@
+import type { Tier } from '@edulab/protocol';
 import type { BlocklyWorkspaceState } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
 import * as Blockly from 'blockly';
@@ -26,7 +27,7 @@ import { searchToolbox } from './toolbox_search.js';
 
 /** The options of the tier switch on top of the toolbox. */
 const TIERS: ReadonlyArray<{
-  tier: 'beginner' | 'expert';
+  tier: Tier;
   icon: IconName;
   labelKey: string;
   tooltipKey: string;

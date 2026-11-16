@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent, ReactElement, ReactNode, RefObject } from 'react';
 import { Icon } from '../icons/icon.js';
 import { useLabStore } from '../store/use_lab_store.js';
-import type { ScreenPoint } from '../store/use_lab_store.js';
+import type { FloatingWindowId, ScreenPoint } from '../store/use_lab_store.js';
 import './floating_window.css';
 
 /** Size of an element in CSS px. */
@@ -101,7 +101,7 @@ interface WindowDrag {
 }
 
 export interface FloatingWindowProps {
-  id: string;
+  id: FloatingWindowId;
   title: string;
   closeLabel: string;
   /** Additional class of the window, e.g. to set its width. */

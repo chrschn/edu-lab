@@ -1,0 +1,71 @@
+/** The layout of the lab: toolbox tier, tabs, drawers, windows and dialogs. */
+import { validateConfiguration } from '@edulab/core-ast';
+import { t } from '@edulab/i18n';
+import type { Tier } from '@edulab/protocol';
+import type { LabSlice } from './lab_state.js';
+import { CONFIGURATION_ERROR_TOAST } from './toast_slice.js';
+
+/** The tabs of the main area. */
+export type TabId = 'program' | 'configuration' | 'nn';
+
+/** The drawers on the right. */
+export type DrawerId = 'sim' | 'code' | 'pxt';
+
+/** The windows that float above the simulation. */
+export type FloatingWindowId = 'simValuesPanel' | 'simRobotView';
+
+export interface LayoutSlice {
+  tier: Tier;
+  activeTab: TabId;
+  activeDrawer: DrawerId | null;
+  /** User-chosen right drawer width; null for the automatic default width. */
+  drawerWidthPx: number | null;
+  showRobotModal: boolean;
+  /** The floating windows from bottom to top. */
+  floatingWindowOrder: FloatingWindowId[];
+  setTier: (tier: Tier) => void;
+  /** Switches tabs; an invalid configuration keeps its tab open, with an error toast. */
+  setActiveTab: (tab: TabId) => void;
+  setActiveDrawer: (drawer: DrawerId | null) => void;
+  setDrawerWidthPx: (widthPx: number | null) => void;
+  setShowRobotModal: (show: boolean) => void;
+  raiseFloatingWindow: (id: FloatingWindowId) => void;
+}
+
+export const createLayoutSlice: LabSlice<LayoutSlice> = (set, get) => ({
+  tier: 'beginner',
+  activeTab: 'program',
+  activeDrawer: null,
+  drawerWidthPx: null,
+  showRobotModal: false,
+  floatingWindowOrder: [],
+
+  setTier: (tier) => set({ tier }),
+  setActiveTab: (activeTab) => {
+    const { activeTab: current, configuration, manifest, locale, showToast } = get();
+    if (current === 'configuration' && activeTab !== 'configuration') {
+      const errors = validateConfiguration(configuration, manifest);
+      if (errors.length > 0) {
+        const messages = errors.map((d) => t(d.messageI18nKey, d.messageParams, locale));
+        showToast(
+          'error',
+          t('CONFIGURATION_INVALID_CANNOT_LEAVE', { errors: messages.join(' ') }, locale),
+          CONFIGURATION_ERROR_TOAST,
+        );
+        return;
+      }
+    }
+    set({ activeTab });
+  },
+  // Leaving the SIM drawer stops the simulated program; the next start runs it from the beginning
+  setActiveDrawer: (activeDrawer) =>
+    set(activeDrawer === 'sim' ? { activeDrawer } : { activeDrawer, simRunning: false }),
+  setDrawerWidthPx: (drawerWidthPx) => set({ drawerWidthPx }),
+  setShowRobotModal: (showRobotModal) => set({ showRobotModal }),
+  raiseFloatingWindow: (id) =>
+    set((state) =>
+      state.floatingWindowOrder.at(-1) === id
+        ? state
+        : { floatingWindowOrder: [...state.floatingWindowOrder.filter((w) => w !== id), id] },
+    ),
+});

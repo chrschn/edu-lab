@@ -1,0 +1,278 @@
+/** The robot, its configuration, the program, and the artifacts derived from them. */
+import type { BlocklyWorkspaceState } from '@edulab/core-ast';
+import {
+  generateStackMachineBytecode,
+  generateTargetSourceCode,
+  parseBlocklyWorkspaceToAst,
+  validateProgramAgainstConfiguration,
+} from '@edulab/core-ast';
+import { t } from '@edulab/i18n';
+import {
+  getDefaultPlatformId,
+  getPlatformManifest,
+  getPresetConfiguration,
+  getRequiredPlatformManifest,
+  simBackgroundsFor,
+} from '@edulab/platforms';
+import type {
+  ConfigComponentInstance,
+  ConfigurationModel,
+  RobotPluginManifest,
+  SharedProgram,
+  StackMachineProgram,
+  ValidationDiagnostic,
+} from '@edulab/protocol';
+import { restoreBlockIds } from '../share/shared_blocks.js';
+import type { LabSlice } from './lab_state.js';
+
+/** The name of a new program. */
+export const DEFAULT_PROGRAM_NAME = 'NEPOprog';
+
+const DEFAULT_START_WORKSPACE: BlocklyWorkspaceState = {
+  blocks: {
+    languageVersion: 0,
+    blocks: [
+      {
+        type: 'robControls_start',
+        id: 'start_root',
+        x: 360,
+        y: 60,
+      },
+    ],
+  },
+};
+
+/** A configuration that the user saved under a name, for this session only. */
+export interface SavedConfiguration {
+  name: string;
+  configuration: ConfigurationModel;
+}
+
+export interface ProgramSlice {
+  robotId: string;
+  manifest: RobotPluginManifest;
+  programName: string;
+  workspaceState: BlocklyWorkspaceState;
+  /** Counts changes of the workspace from outside Blockly, e.g. a robot change. */
+  workspaceRevision: number;
+  configuration: ConfigurationModel;
+  savedConfigurations: SavedConfiguration[];
+  diagnostics: ValidationDiagnostic[];
+  generatedSourceCode: string;
+  simBytecode: StackMachineProgram;
+  nativeCodeOverride: string | null;
+  setRobotPlatform: (robotId: string, presetName?: string) => void;
+  /** Replaces robot, configuration, extensions, program and simulation start by `shared`. */
+  loadSharedProgram: (shared: SharedProgram) => void;
+  selectPresetConfiguration: (presetIdOrName: string) => void;
+  updateConfiguration: (config: ConfigurationModel) => void;
+  addConfigComponent: (comp: ConfigComponentInstance) => void;
+  removeConfigComponent: (name: string) => void;
+  setComponentConnection: (name: string, slotKey: string, connectorId: string) => void;
+  saveCurrentConfigurationAs: (name: string) => void;
+  updateWorkspaceState: (ws: BlocklyWorkspaceState) => void;
+  setNativeCodeOverride: (code: string | null) => void;
+}
+
+/** Compiles the workspace into diagnostics, source code, and simulator bytecode. */
+function computeArtifacts(
+  ws: BlocklyWorkspaceState,
+  config: ConfigurationModel,
+  manifest: RobotPluginManifest,
+  progName: string,
+) {
+  const ast = parseBlocklyWorkspaceToAst(ws, manifest.id);
+  const validation = validateProgramAgainstConfiguration(ast, config, manifest);
+  const generatedSourceCode = generateTargetSourceCode(ast, config, manifest, progName);
+  const simBytecode = generateStackMachineBytecode(ast, config);
+  return {
+    diagnostics: validation.diagnostics,
+    generatedSourceCode,
+    simBytecode,
+  };
+}
+
+/** The initial robot and preset, from `?loadSystem=<robotId>&loadConfig=<configName>`. */
+function getInitialRobotAndPresetFromUrl(): {
+  manifest: RobotPluginManifest;
+  configuration: ConfigurationModel;
+} {
+  let robotId: string = getDefaultPlatformId();
+  let loadConfig: string | undefined;
+
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search);
+    const sys = params.get('loadSystem');
+    const cfg = params.get('loadConfig');
+    // Unknown and disabled robots fall back to the default one.
+    if (sys && getPlatformManifest(sys)) {
+      robotId = sys;
+    }
+    if (cfg) {
+      loadConfig = cfg;
+    }
+  }
+
+  const manifest = getRequiredPlatformManifest(robotId);
+  const preset = getPresetConfiguration(robotId, loadConfig);
+  return {
+    manifest,
+    configuration: structuredClone(preset.configuration),
+  };
+}
+
+export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
+  const initial = getInitialRobotAndPresetFromUrl();
+  return {
+    robotId: initial.manifest.id,
+    manifest: initial.manifest,
+    programName: DEFAULT_PROGRAM_NAME,
+    workspaceState: DEFAULT_START_WORKSPACE,
+    workspaceRevision: 0,
+    configuration: initial.configuration,
+    savedConfigurations: [],
+    nativeCodeOverride: null,
+    ...computeArtifacts(
+      DEFAULT_START_WORKSPACE,
+      initial.configuration,
+      initial.manifest,
+      DEFAULT_PROGRAM_NAME,
+    ),
+
+    // Switching robots resets all state.
+    setRobotPlatform: (robotId, presetName) => {
+      const manifest =
+        getPlatformManifest(robotId) ?? getRequiredPlatformManifest(getDefaultPlatformId());
+      const preset = getPresetConfiguration(manifest.id, presetName);
+      const configuration = structuredClone(preset.configuration);
+      const workspaceState = structuredClone(DEFAULT_START_WORKSPACE);
+      const programName = DEFAULT_PROGRAM_NAME;
+      const artifacts = computeArtifacts(workspaceState, configuration, manifest, programName);
+      set((state) => ({
+        robotId: manifest.id,
+        manifest,
+        configuration,
+        programName,
+        workspaceState,
+        workspaceRevision: state.workspaceRevision + 1,
+        activeExtensions: [...(manifest.builtinExtensions ?? [])],
+        nativeCodeOverride: null,
+        activeDrawer: null,
+        simRunning: false,
+        simBackgroundIndex: 0,
+        simStartLayout: null,
+        ...artifacts,
+      }));
+    },
+
+    loadSharedProgram: (shared) => {
+      get().setRobotPlatform(shared.robot, shared.preset);
+      const { manifest } = get();
+      // A configuration of another robot, e.g. from an edited link, is ignored.
+      const configuration =
+        shared.configuration?.robot === manifest.id
+          ? structuredClone(shared.configuration)
+          : get().configuration;
+      const workspaceState = restoreBlockIds(shared.program);
+      const artifacts = computeArtifacts(
+        workspaceState,
+        configuration,
+        manifest,
+        get().programName,
+      );
+      const { background, robotPose, obstacles } = shared.sim ?? {};
+      const backgroundIndex = background
+        ? simBackgroundsFor(manifest).findIndex((bg) => bg.id === background)
+        : 0;
+      // Without its background, the default one is used, and the poses placed on it are dropped.
+      const missingBackground = backgroundIndex < 0 ? background : undefined;
+      set((state) => ({
+        configuration,
+        workspaceState,
+        workspaceRevision: state.workspaceRevision + 1,
+        activeExtensions: [
+          ...new Set([
+            ...state.activeExtensions,
+            ...(shared.extensions ?? []).filter((ext) =>
+              manifest.supportedExtensions.includes(ext),
+            ),
+          ]),
+        ],
+        simBackgroundIndex: Math.max(0, backgroundIndex),
+        simStartLayout:
+          !missingBackground && (robotPose || obstacles) ? { robotPose, obstacles } : null,
+        ...artifacts,
+      }));
+      if (missingBackground) {
+        get().showToast(
+          'warning',
+          t('SHARE_LINK_BACKGROUND_MISSING', { background: missingBackground }, get().locale),
+        );
+      }
+    },
+
+    selectPresetConfiguration: (presetIdOrName) => {
+      const { manifest, savedConfigurations, workspaceState, programName } = get();
+      const userSaved = savedConfigurations.find(
+        (c) => c.name.toLowerCase() === presetIdOrName.toLowerCase(),
+      );
+      const configuration = userSaved
+        ? structuredClone(userSaved.configuration)
+        : structuredClone(getPresetConfiguration(manifest.id, presetIdOrName).configuration);
+      const artifacts = computeArtifacts(workspaceState, configuration, manifest, programName);
+      set({ configuration, ...artifacts });
+    },
+
+    updateConfiguration: (configuration) => {
+      const { workspaceState, manifest, programName } = get();
+      const artifacts = computeArtifacts(workspaceState, configuration, manifest, programName);
+      set({ configuration, ...artifacts });
+    },
+
+    addConfigComponent: (comp) => {
+      const { configuration } = get();
+      get().updateConfiguration({
+        ...configuration,
+        components: { ...configuration.components, [comp.name]: comp },
+      });
+    },
+
+    removeConfigComponent: (name) => {
+      const { configuration } = get();
+      const components = { ...configuration.components };
+      delete components[name];
+      get().updateConfiguration({ ...configuration, components });
+    },
+
+    setComponentConnection: (name, slotKey, connectorId) => {
+      const { configuration } = get();
+      const comp = configuration.components[name];
+      if (!comp) return;
+      get().updateConfiguration({
+        ...configuration,
+        components: {
+          ...configuration.components,
+          [name]: { ...comp, connections: { ...comp.connections, [slotKey]: connectorId } },
+        },
+      });
+    },
+
+    saveCurrentConfigurationAs: (name) => {
+      const { configuration, savedConfigurations } = get();
+      set({
+        savedConfigurations: [
+          ...savedConfigurations.filter((c) => c.name !== name),
+          { name, configuration: structuredClone(configuration) },
+        ],
+      });
+    },
+
+    updateWorkspaceState: (workspaceState) => {
+      const { configuration, manifest, programName } = get();
+      const artifacts = computeArtifacts(workspaceState, configuration, manifest, programName);
+      set({ workspaceState, ...artifacts });
+    },
+
+    setNativeCodeOverride: (nativeCodeOverride) => set({ nativeCodeOverride }),
+  };
+};

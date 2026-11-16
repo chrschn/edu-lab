@@ -191,9 +191,13 @@ export const BlockAvailabilityRuleSchema = z.discriminatedUnion('kind', [
 export type BlockAvailabilityRule = z.infer<typeof BlockAvailabilityRuleSchema>;
 
 /** A block in the toolbox of a tier; the expert tier groups blocks by `subcategory`. */
+/** The toolbox level: beginners see fewer blocks, experts all of them. */
+export const TierSchema = z.enum(['beginner', 'expert']);
+export type Tier = z.infer<typeof TierSchema>;
+
 export const BlockPlacementSchema = z.object({
   blockType: z.string().min(1),
-  tier: z.enum(['beginner', 'expert']),
+  tier: TierSchema,
   category: CategoryIdSchema,
   subcategory: z.string().optional(),
   availabilityRule: BlockAvailabilityRuleSchema,

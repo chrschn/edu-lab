@@ -1,12 +1,21 @@
+import { loadMakeCodeExtensionFromFiles } from '@edulab/extensions-pxt';
 import { t } from '@edulab/i18n';
 import type { ReactElement } from 'react';
+import { registerMakeCodeExtensionBlocksInBlockly } from '../blockly/nepo_blocks.js';
 import { useLabStore } from '../store/use_lab_store.js';
+
+/** Loads a MakeCode extension, registers its blocks with Blockly and adds it to the lab. */
+function loadMakeCodeExtension(files: Record<string, string>) {
+  const ext = loadMakeCodeExtensionFromFiles(files);
+  registerMakeCodeExtensionBlocksInBlockly(ext);
+  useLabStore.getState().addPxtExtension(ext);
+  return ext;
+}
 import './pxt_extension_drawer.css';
 
 /** "PXT" drawer: loads MakeCode extensions in the browser and lists the loaded ones. */
 export function PxtExtensionDrawer(): ReactElement {
   const loadedPxtExtensions = useLabStore((s) => s.loadedPxtExtensions);
-  const loadMakeCodeExtension = useLabStore((s) => s.loadMakeCodeExtension);
 
   const handleLoadSampleMakeCodeExtension = () => {
     const ext = loadMakeCodeExtension({

@@ -1,9 +1,10 @@
 import type {
   BlockPlacement,
-  ConfigComponentInstance,
   ComponentType,
+  ConfigComponentInstance,
   ConfigurationModel,
   RobotPluginManifest,
+  Tier,
   ValidationDiagnostic,
 } from '@edulab/protocol';
 import { C, isComponentType, isOfType } from '@edulab/protocol';
@@ -500,7 +501,7 @@ export function validateProgramAgainstConfiguration(
 export function filterToolboxPlacements(
   manifest: RobotPluginManifest,
   config: ConfigurationModel,
-  tier: 'beginner' | 'expert',
+  tier: Tier,
   activeExtensions: string[] = [],
 ): BlockPlacement[] {
   const comps = Object.values(config.components);

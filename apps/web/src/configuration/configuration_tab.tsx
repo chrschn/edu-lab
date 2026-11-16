@@ -10,7 +10,7 @@ export function ConfigurationTab(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const manifest = useLabStore((s) => s.manifest);
   const configuration = useLabStore((s) => s.configuration);
-  const savedCloudConfigurations = useLabStore((s) => s.savedCloudConfigurations);
+  const savedConfigurations = useLabStore((s) => s.savedConfigurations);
   const selectPresetConfiguration = useLabStore((s) => s.selectPresetConfiguration);
   const updateConfiguration = useLabStore((s) => s.updateConfiguration);
   const saveCurrentConfigurationAs = useLabStore((s) => s.saveCurrentConfigurationAs);
@@ -46,7 +46,7 @@ export function ConfigurationTab(): ReactElement {
             </button>
           ))}
 
-          {savedCloudConfigurations.map((saved) => (
+          {savedConfigurations.map((saved) => (
             <button
               key={saved.name}
               onClick={() => selectPresetConfiguration(saved.name)}
