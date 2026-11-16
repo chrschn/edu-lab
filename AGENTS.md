@@ -28,7 +28,9 @@ AST/codegen core, a 2D simulator, browser drivers for robots, and a Fastify/Driz
 - `pnpm run test` (one package: `pnpm --filter @edulab/core-ast run test`)
 - `pnpm run validate:svg`: after editing `svg_ids.ts` or any `.svg` asset
 - `pnpm run generate:svg`: after editing a chassis `.svg` or adding one to a manifest
-- `pnpm run db:generate`: after editing `apps/api/src/db/schema.ts`
+- `pnpm run db:generate`: after editing `apps/api/src/db/schema.ts`. There is no production
+  database yet, so delete `apps/api/drizzle/` first to keep a single migration, and delete the
+  dev database `apps/api/.local-data/pgdata`
 - `pnpm run migrate:legacy /path/to/openroberta-db.script`
 
 Before finishing a change, run `typecheck`, `lint`, `format:check` and `test`. There are no git hooks.

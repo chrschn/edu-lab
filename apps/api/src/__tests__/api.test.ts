@@ -202,7 +202,12 @@ describe('saved programs', () => {
     const conn = await createDatabaseClient('memory://');
     try {
       const app = await buildFastifyApp({ db: conn.db });
-      const ownerId = '00000000-0000-4000-8000-000000000001';
+      const registered = await app.inject({
+        method: 'POST',
+        url: '/api/users/register',
+        payload: { account: 'ada', password: 'secret' },
+      });
+      const ownerId = registered.json<{ user: { id: string } }>().user.id;
       const save = (robot: string) =>
         app.inject({
           method: 'POST',
@@ -218,6 +223,18 @@ describe('saved programs', () => {
       expect((await save('calliope2016')).statusCode).toBe(200);
       expect((await save('ev3dev')).statusCode).toBe(200);
       expect((await save('noSuchRobot')).statusCode).toBe(400);
+      const strangerSave = await app.inject({
+        method: 'POST',
+        url: '/api/programs',
+        payload: {
+          ownerId: '00000000-0000-4000-8000-000000000002',
+          name: 'Prog',
+          robot: 'ev3dev',
+          programJson: {},
+          configuration: getPresetConfiguration('ev3dev').configuration,
+        },
+      });
+      expect(strangerSave.statusCode).toBe(404);
 
       const list = async (query: string) =>
         (await app.inject({ method: 'GET', url: `/api/programs?${query}` }))

@@ -58,11 +58,19 @@ export const UserProfileSchema = z.object({
 });
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 
+/** Who may read the programs of a group's members, as in the legacy `USERGROUP.ACCESS_RIGHT`. */
+export const GroupAccessRightSchema = z.enum(['NO_OTHER_READ', 'ADMIN_READ', 'ALL_READ']);
+export type GroupAccessRight = z.infer<typeof GroupAccessRightSchema>;
+
+/** What a user or group may do with a program shared with them. */
+export const ShareRelationSchema = z.enum(['READ', 'WRITE', 'X_WRITE']);
+export type ShareRelation = z.infer<typeof ShareRelationSchema>;
+
 export const UserGroupSummarySchema = z.object({
   id: z.string().uuid(),
   name: z.string().min(1),
   ownerId: z.string().uuid(),
-  accessRight: z.enum(['READ', 'WRITE', 'X_WRITE']),
+  accessRight: GroupAccessRightSchema,
   memberCount: z.number().int().nonnegative(),
   createdAt: z.string(),
 });

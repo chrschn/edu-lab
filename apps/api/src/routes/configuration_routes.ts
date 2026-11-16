@@ -7,6 +7,7 @@ import {
   configurationHash,
   isLoadableRobot,
   loadableRobotIds,
+  userExists,
   unknownRobotReply,
 } from './route_context.js';
 
@@ -31,6 +32,9 @@ export function registerConfigurationRoutes(app: FastifyInstance, ctx: RouteCont
     const body = SaveConfigurationRequestSchema.parse(request.body);
     if (!isLoadableRobot(body.robot)) {
       return reply.status(404).send(unknownRobotReply(body.robot));
+    }
+    if (!(await userExists(ctx, body.ownerId))) {
+      return reply.status(404).send({ rc: 'error', message: 'Unknown owner' });
     }
     const configHash = configurationHash(body.configuration);
 

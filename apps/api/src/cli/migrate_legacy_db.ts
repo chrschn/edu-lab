@@ -1,7 +1,13 @@
 import * as fs from 'node:fs';
 import { migrateLegacyXml } from '@edulab/core-ast';
 import type { RobotId } from '@edulab/protocol';
-import { DEFAULT_ROBOT_ID, isRobotId } from '@edulab/protocol';
+import {
+  DEFAULT_ROBOT_ID,
+  GroupAccessRightSchema,
+  isRobotId,
+  ShareRelationSchema,
+  UserRoleSchema,
+} from '@edulab/protocol';
 import { eq } from 'drizzle-orm';
 import { wrapLegacyPasswordHash } from '../auth/password.js';
 import type { AppDatabase } from '../db/client.js';
@@ -175,7 +181,7 @@ export async function migrateHsqldbScriptContent(
         const account = String(tuple[1] ?? '');
         const rawPassword = String(tuple[2] ?? '');
         const email = tuple[3] ? String(tuple[3]) : null;
-        const role = String(tuple[4] ?? 'STUDENT');
+        const role = UserRoleSchema.catch('STUDENT').parse(tuple[4]);
         const createdAt = parseLegacyTimestamp(tuple[5]);
         const lastLoginAt = parseLegacyTimestamp(tuple[6]) ?? null;
         const userName = String(tuple[8] ?? '');
@@ -257,7 +263,7 @@ export async function migrateHsqldbScriptContent(
     const legacyId = Number(row[0]);
     const name = String(row[1] ?? '');
     const ownerUuid = legacyUserIdToUuid.get(Number(row[2]));
-    const accessRight = String(row[3] ?? 'READ');
+    const accessRight = GroupAccessRightSchema.catch('ADMIN_READ').parse(row[3]);
     const createdAt = parseLegacyTimestamp(row[4]);
     if (!ownerUuid) continue;
     const [inserted] = await db
@@ -371,7 +377,7 @@ export async function migrateHsqldbScriptContent(
     // USER_PROGRAM: ID(0), USER_ID(1), PROGRAM_ID(2), RELATION(3)
     const userUuid = legacyUserIdToUuid.get(Number(row[1]));
     const progUuid = legacyProgramIdToUuid.get(Number(row[2]));
-    const relation = String(row[3] ?? 'READ');
+    const relation = ShareRelationSchema.catch('READ').parse(row[3]);
     if (userUuid && progUuid) {
       await db.insert(programShares).values({
         userId: userUuid,
@@ -387,7 +393,7 @@ export async function migrateHsqldbScriptContent(
     // USERGROUP_PROGRAM: ID(0), USERGROUP_ID(1), PROGRAM_ID(2), RELATION(3)
     const groupUuid = legacyGroupIdToUuid.get(Number(row[1]));
     const progUuid = legacyProgramIdToUuid.get(Number(row[2]));
-    const relation = String(row[3] ?? 'READ');
+    const relation = ShareRelationSchema.catch('READ').parse(row[3]);
     if (groupUuid && progUuid) {
       await db.insert(userGroupPrograms).values({
         userGroupId: groupUuid,

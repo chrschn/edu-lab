@@ -53,7 +53,11 @@ export function registerUserRoutes(app: FastifyInstance, ctx: RouteContext): voi
 
     // Transparently upgrade migrated `scrypt-over-sha1` accounts to direct `scrypt`
     const rehash = verification.needsRehashUpgrade
-      ? { passwordHash: hashPassword(body.password), legacySaltHex: null, hashAlgorithm: 'scrypt' }
+      ? {
+          passwordHash: hashPassword(body.password),
+          legacySaltHex: null,
+          hashAlgorithm: 'scrypt' as const,
+        }
       : {};
     await ctx.db
       .update(users)
