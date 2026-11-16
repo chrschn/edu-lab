@@ -9,7 +9,6 @@ import { STATIONARY_BOARD_SVG_IDS } from '../svg_ids.js';
 import { TRANSPORTS, builtinComponent, standardPreset } from '../manifest_builders.js';
 
 /** BOB3 and ROB3RTA share the same board; ROB3RTA's touch sensors are ears instead of arms. */
-/** What distinguishes the ROB3RTA from the BOB3: its simulation, and ears instead of arms. */
 const BOB3_VARIANTS: Record<
   'bob3' | 'rob3rta',
   {

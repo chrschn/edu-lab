@@ -38,7 +38,12 @@ const TIERS: ReadonlyArray<{
     labelKey: 'TIER_BEGINNER_SHORT',
     tooltipKey: 'TIER_BEGINNER',
   },
-  { tier: 'expert', icon: 'level2', labelKey: 'TIER_EXPERT_SHORT', tooltipKey: 'TIER_EXPERT' },
+  {
+    tier: 'expert',
+    icon: 'level2',
+    labelKey: 'TIER_EXPERT_SHORT',
+    tooltipKey: 'TIER_EXPERT',
+  },
 ];
 
 /** Class of the top block of a stack outside the program. */
@@ -55,7 +60,7 @@ function reloadWorkspace(ws: Blockly.WorkspaceSvg, state: BlocklyWorkspaceState)
   markDetachedStacks(ws);
 }
 
-/** Dims block stacks that are not part of the program. */
+/** Assigns the `DETACHED_CLASS` to block stacks that are not part of the program. */
 function markDetachedStacks(ws: Blockly.WorkspaceSvg): void {
   for (const block of ws.getAllBlocks(false)) {
     const detached =

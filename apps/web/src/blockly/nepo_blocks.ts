@@ -64,7 +64,10 @@ export function registerNepoBlocks(): void {
   registerTypeChecks();
   registerToolboxCategories();
 
-  // The toolbox order comes from the manifests' placements, not from here.
+  /**
+   * The toolbox order and tier come from the manifests' placements, not from here,
+   * see `ALL_STANDARD_BLOCKS` in `packages/platforms/src/common_blocks.ts`.
+   */
   const defs: NepoBlockJson[] = [
     ...ACTION_BLOCKS,
     ...SENSOR_BLOCKS,
