@@ -1,0 +1,335 @@
+import type { BinaryOp, NepoExpr, NepoStmt } from '../../ast/nodes.js';
+import type { BlockParser, ExprField } from '../block_state.js';
+import {
+  defaultBoolConst,
+  defaultNumConst,
+  defaultStringConst,
+  getFieldString,
+  getInputBlock,
+  normalizeDataType,
+} from '../block_state.js';
+
+const PREDEFINED_5X5_IMAGES: Record<string, number[][]> = {
+  HEART: [
+    [0, 9, 0, 9, 0],
+    [9, 9, 9, 9, 9],
+    [9, 9, 9, 9, 9],
+    [0, 9, 9, 9, 0],
+    [0, 0, 9, 0, 0],
+  ],
+  HAPPY: [
+    [0, 0, 0, 0, 0],
+    [0, 9, 0, 9, 0],
+    [0, 0, 0, 0, 0],
+    [9, 0, 0, 0, 9],
+    [0, 9, 9, 9, 0],
+  ],
+  SAD: [
+    [0, 0, 0, 0, 0],
+    [0, 9, 0, 9, 0],
+    [0, 0, 0, 0, 0],
+    [0, 9, 9, 9, 0],
+    [9, 0, 0, 0, 9],
+  ],
+  YES: [
+    [0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 9],
+    [0, 0, 0, 9, 0],
+    [9, 0, 9, 0, 0],
+    [0, 9, 0, 0, 0],
+  ],
+  NO: [
+    [9, 0, 0, 0, 9],
+    [0, 9, 0, 9, 0],
+    [0, 0, 9, 0, 0],
+    [0, 9, 0, 9, 0],
+    [9, 0, 0, 0, 9],
+  ],
+};
+
+/** Parsers of the numbers, logic, text, colours, images and variables blocks that are values. */
+export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
+  {
+    types: ['math_number', 'robMath_number', 'math_integer'],
+    parse: (block, meta) => {
+      const num = Number(getFieldString(block, 'NUM', '0'));
+      return { kind: 'NumConst', meta, value: Number.isFinite(num) ? num : 0 };
+    },
+  },
+  {
+    types: ['logic_boolean'],
+    parse: (block, meta) => {
+      const val = getFieldString(block, 'BOOL', 'TRUE').toUpperCase() === 'TRUE';
+      return { kind: 'BoolConst', meta, value: val };
+    },
+  },
+  {
+    types: ['text'],
+    parse: (block, meta) => {
+      return { kind: 'StringConst', meta, value: getFieldString(block, 'TEXT', '') };
+    },
+  },
+  {
+    types: ['robColour_picker', 'mbedColour_picker', 'colour_picker'],
+    parse: (block, meta) => {
+      return { kind: 'ColorConst', meta, hexValue: getFieldString(block, 'COLOUR', '#ffffff') };
+    },
+  },
+  {
+    types: ['robColour_rgb', 'mbedColour_rgb'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'RgbColorExpr',
+        meta,
+        r: parse.expr(getInputBlock(block, 'RED')),
+        g: parse.expr(getInputBlock(block, 'GREEN')),
+        b: parse.expr(getInputBlock(block, 'BLUE')),
+        a: getInputBlock(block, 'WHITE') ? parse.expr(getInputBlock(block, 'WHITE')) : undefined,
+      };
+    },
+  },
+  {
+    types: ['mbedImage_get_image'],
+    parse: (block, meta) => {
+      const name = getFieldString(block, 'IMAGE', 'HEART').toUpperCase();
+      return {
+        kind: 'ImageConst',
+        meta,
+        predefinedName: name,
+        grid: PREDEFINED_5X5_IMAGES[name] ?? PREDEFINED_5X5_IMAGES.HEART,
+      };
+    },
+  },
+  {
+    types: ['mbedImage_image'],
+    parse: (block, meta) => {
+      const grid: number[][] = [];
+      for (let r = 0; r < 5; r++) {
+        const row: number[] = [];
+        for (let c = 0; c < 5; c++) {
+          const cell = getFieldString(block, `P${c}${r}`, '');
+          row.push(cell === '#' ? 9 : Number(cell) || 0);
+        }
+        grid.push(row);
+      }
+      return { kind: 'ImageConst', meta, grid };
+    },
+  },
+  {
+    types: ['logic_null'],
+    parse: (_block, meta) => {
+      return { kind: 'NullConst', meta };
+    },
+  },
+  {
+    types: ['math_constant'],
+    parse: (block, meta) => {
+      const constant = getFieldString(block, 'CONSTANT', 'PI') as
+        | 'PI'
+        | 'E'
+        | 'GOLDEN_RATIO'
+        | 'SQRT2'
+        | 'SQRT1_2'
+        | 'INFINITY';
+      return { kind: 'MathConst', meta, constant };
+    },
+  },
+  {
+    types: ['variables_get'],
+    parse: (block, meta) => {
+      return { kind: 'VarRef', meta, name: getFieldString(block, 'VAR') };
+    },
+  },
+  {
+    types: ['math_arithmetic', 'logic_compare', 'logic_operation'],
+    parse: (block, meta, parse) => {
+      const rawOp = getFieldString(block, 'OP', 'ADD').toUpperCase();
+      const opMap: Record<string, BinaryOp> = {
+        ADD: 'ADD',
+        MINUS: 'MINUS',
+        MULTIPLY: 'MULTIPLY',
+        DIVIDE: 'DIVIDE',
+        POWER: 'POWER',
+        EQ: 'EQ',
+        NEQ: 'NEQ',
+        LT: 'LT',
+        LTE: 'LTE',
+        GT: 'GT',
+        GTE: 'GTE',
+        AND: 'AND',
+        OR: 'OR',
+      };
+      return {
+        kind: 'BinaryExpr',
+        meta,
+        op: opMap[rawOp] ?? 'ADD',
+        left: parse.expr(getInputBlock(block, 'A')),
+        right: parse.expr(getInputBlock(block, 'B')),
+      };
+    },
+  },
+  {
+    types: ['math_modulo'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'BinaryExpr',
+        meta,
+        op: 'MOD',
+        left: parse.expr(getInputBlock(block, 'DIVIDEND')),
+        right: parse.expr(getInputBlock(block, 'DIVISOR')),
+      };
+    },
+  },
+  {
+    types: ['logic_negate'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'UnaryExpr',
+        meta,
+        op: 'NOT',
+        expr: parse.expr(getInputBlock(block, 'BOOL') ?? defaultBoolConst(true)),
+      };
+    },
+  },
+  {
+    types: ['math_single', 'math_trig', 'math_round'],
+    parse: (block, meta, parse) => {
+      const rawOp = getFieldString(block, 'OP', 'ABS').toUpperCase();
+      if (rawOp === 'NEG') {
+        return {
+          kind: 'UnaryExpr',
+          meta,
+          op: 'NEG',
+          expr: parse.expr(getInputBlock(block, 'NUM')),
+        };
+      }
+      return {
+        kind: 'MathSingleExpr',
+        meta,
+        func: rawOp as ExprField<'MathSingleExpr', 'func'>,
+        arg: parse.expr(getInputBlock(block, 'NUM')),
+      };
+    },
+  },
+  {
+    types: ['math_number_property'],
+    parse: (block, meta, parse) => {
+      const prop = getFieldString(block, 'PROPERTY', 'EVEN').toUpperCase() as ExprField<
+        'MathPropExpr',
+        'prop'
+      >;
+      return {
+        kind: 'MathPropExpr',
+        meta,
+        prop,
+        arg1: parse.expr(getInputBlock(block, 'NUMBER_TO_CHECK')),
+        arg2: getInputBlock(block, 'DIVISOR')
+          ? parse.expr(getInputBlock(block, 'DIVISOR'))
+          : undefined,
+      };
+    },
+  },
+  {
+    types: ['math_constrain'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'MathConstrainExpr',
+        meta,
+        value: parse.expr(getInputBlock(block, 'VALUE')),
+        low: parse.expr(getInputBlock(block, 'LOW')),
+        high: parse.expr(getInputBlock(block, 'HIGH')),
+      };
+    },
+  },
+  {
+    types: ['math_random_int'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'MathRandomIntExpr',
+        meta,
+        from: parse.expr(getInputBlock(block, 'FROM')),
+        to: parse.expr(getInputBlock(block, 'TO')),
+      };
+    },
+  },
+  {
+    types: ['math_random_float'],
+    parse: (_block, meta) => {
+      return { kind: 'MathRandomFloatExpr', meta };
+    },
+  },
+  {
+    types: ['math_on_list'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'MathOnListExpr',
+        meta,
+        op: getFieldString(block, 'OP', 'SUM').toUpperCase() as ExprField<'MathOnListExpr', 'op'>,
+        list: parse.expr(getInputBlock(block, 'LIST')),
+      };
+    },
+  },
+  {
+    types: ['robText_join', 'text_join'],
+    parse: (block, meta, parse) => {
+      const items: NepoExpr[] = [];
+      const itemCount = Number(block.extraState?.itemCount ?? 2);
+      for (let i = 0; i < Math.max(itemCount, 10); i++) {
+        const sub = getInputBlock(block, `ADD${i}`);
+        if (sub) {
+          items.push(parse.expr(sub));
+        }
+      }
+      return { kind: 'TextJoinExpr', meta, items };
+    },
+  },
+];
+
+/** Parsers of the numbers, logic, text, colours, images and variables blocks that are statements. */
+export const VALUES_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
+  {
+    types: ['variables_set'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'AssignStmt',
+        meta,
+        varName: getFieldString(block, 'VAR'),
+        expr: parse.expr(getInputBlock(block, 'VALUE')),
+      };
+    },
+  },
+  {
+    types: ['robLocalVariables_declare'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'VarDeclarationStmt',
+        meta,
+        name: getFieldString(block, 'VAR', 'item'),
+        varType: normalizeDataType(getFieldString(block, 'TYPE', 'NUMBER')),
+        value: parse.expr(getInputBlock(block, 'VALUE')),
+      };
+    },
+  },
+  {
+    types: ['math_change'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'MathChangeStmt',
+        meta,
+        varName: getFieldString(block, 'VAR'),
+        delta: parse.expr(getInputBlock(block, 'DELTA') ?? defaultNumConst(1)),
+      };
+    },
+  },
+  {
+    types: ['robText_append'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'TextAppendStmt',
+        meta,
+        varName: getFieldString(block, 'VAR'),
+        text: parse.expr(getInputBlock(block, 'TEXT') ?? defaultStringConst('')),
+      };
+    },
+  },
+];

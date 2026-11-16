@@ -1,0 +1,366 @@
+import type { NepoStmt } from '../../ast/nodes.js';
+import type { BlockParser, StmtField } from '../block_state.js';
+import {
+  defaultNumConst,
+  defaultStringConst,
+  getFieldString,
+  getInputBlock,
+} from '../block_state.js';
+
+/** Name of the EV3's built-in brick light in its configuration. */
+const EV3_BRICK_LIGHT_PORT = '_L';
+
+/** Parsers of the robot actions and the neural network blocks that are statements. */
+export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
+  // Differential Drive Actions
+  {
+    types: ['robActions_motorDiff_on', 'robActions_motorDiff_on_for'],
+    parse: (block, meta, parse) => {
+      const direction =
+        getFieldString(block, 'DIRECTION', 'FOREWARD').toUpperCase() === 'BACKWARD'
+          ? 'BACKWARD'
+          : 'FOREWARD';
+      const actorPort = getFieldString(block, 'ACTORPORT', '');
+      return {
+        kind: 'DriveActionStmt',
+        meta,
+        direction,
+        speed: parse.expr(getInputBlock(block, 'POWER') ?? defaultNumConst(50)),
+        distance: getInputBlock(block, 'DISTANCE')
+          ? parse.expr(getInputBlock(block, 'DISTANCE'))
+          : undefined,
+        actorPort: actorPort || undefined,
+      };
+    },
+  },
+  {
+    types: ['robActions_motorDiff_curve', 'robActions_motorDiff_curve_for'],
+    parse: (block, meta, parse) => {
+      const direction =
+        getFieldString(block, 'DIRECTION', 'FOREWARD').toUpperCase() === 'BACKWARD'
+          ? 'BACKWARD'
+          : 'FOREWARD';
+      const actorPort = getFieldString(block, 'ACTORPORT', '');
+      return {
+        kind: 'CurveActionStmt',
+        meta,
+        direction,
+        speedLeft: parse.expr(getInputBlock(block, 'POWER_LEFT') ?? defaultNumConst(30)),
+        speedRight: parse.expr(getInputBlock(block, 'POWER_RIGHT') ?? defaultNumConst(60)),
+        distance: getInputBlock(block, 'DISTANCE')
+          ? parse.expr(getInputBlock(block, 'DISTANCE'))
+          : undefined,
+        actorPort: actorPort || undefined,
+      };
+    },
+  },
+  {
+    types: ['robActions_motorDiff_turn', 'robActions_motorDiff_turn_for'],
+    parse: (block, meta, parse) => {
+      const direction =
+        getFieldString(block, 'DIRECTION', 'RIGHT').toUpperCase() === 'LEFT' ? 'LEFT' : 'RIGHT';
+      const actorPort = getFieldString(block, 'ACTORPORT', '');
+      return {
+        kind: 'TurnActionStmt',
+        meta,
+        direction,
+        speed: parse.expr(getInputBlock(block, 'POWER') ?? defaultNumConst(50)),
+        angle: getInputBlock(block, 'DEGREE')
+          ? parse.expr(getInputBlock(block, 'DEGREE'))
+          : undefined,
+        actorPort: actorPort || undefined,
+      };
+    },
+  },
+  {
+    types: ['robActions_motorDiff_stop'],
+    parse: (block, meta) => {
+      const actorPort = getFieldString(block, 'ACTORPORT', '');
+      return {
+        kind: 'StopDriveStmt',
+        meta,
+        actorPort: actorPort || undefined,
+      };
+    },
+  },
+  // Single Motor & Servo Actions
+  {
+    types: [
+      'robActions_motor_on',
+      'robActions_motor_on_for',
+      'robActions_motor_on_for_ardu',
+      'robActions_servo_on_for_ardu',
+      'mbedActions_motor_on',
+    ],
+    parse: (block, meta, parse) => {
+      const port = getFieldString(block, 'MOTORPORT', 'A');
+      const isServo = block.type.includes('servo') || block.type === 'robActions_motor_on_for_ardu';
+      const durationMode = getFieldString(
+        block,
+        'MOTORROTATION',
+        'ROTATIONS',
+      ).toUpperCase() as StmtField<'MotorOnActionStmt', 'durationMode'>;
+      return {
+        kind: 'MotorOnActionStmt',
+        meta,
+        port,
+        speed: parse.expr(getInputBlock(block, 'POWER') ?? defaultNumConst(50)),
+        durationMode: getInputBlock(block, 'VALUE') ? durationMode : undefined,
+        durationValue: getInputBlock(block, 'VALUE')
+          ? parse.expr(getInputBlock(block, 'VALUE'))
+          : undefined,
+        isServo,
+      };
+    },
+  },
+  {
+    types: ['robActions_motor_stop', 'mbedActions_motor_stop'],
+    parse: (block, meta) => {
+      return {
+        kind: 'MotorStopActionStmt',
+        meta,
+        port: getFieldString(block, 'MOTORPORT', 'A'),
+        mode: getFieldString(block, 'MODE', 'FLOAT') as 'FLOAT' | 'NONFLOAT',
+      };
+    },
+  },
+  // Display Actions
+  {
+    types: ['robActions_display_text', 'mbedActions_display_text'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'DisplayTextActionStmt',
+        meta,
+        mode:
+          getFieldString(block, 'TYPE', 'TEXT').toUpperCase() === 'CHARACTER'
+            ? 'CHARACTER'
+            : 'TEXT',
+        text: parse.expr(getInputBlock(block, 'OUT') ?? defaultStringConst('Hallo')),
+        col: getInputBlock(block, 'COL') ? parse.expr(getInputBlock(block, 'COL')) : undefined,
+        row: getInputBlock(block, 'ROW') ? parse.expr(getInputBlock(block, 'ROW')) : undefined,
+        port: getFieldString(block, 'ACTORPORT', '') || undefined,
+      };
+    },
+  },
+  {
+    types: ['robActions_display_picture_new', 'mbedActions_display_image'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'DisplayImageActionStmt',
+        meta,
+        mode:
+          getFieldString(block, 'TYPE', 'IMAGE').toUpperCase() === 'ANIMATION'
+            ? 'ANIMATION'
+            : 'IMAGE',
+        image: parse.expr(getInputBlock(block, 'VALUE')),
+        port: getFieldString(block, 'ACTORPORT', '') || undefined,
+      };
+    },
+  },
+  {
+    types: ['robActions_display_clear', 'mbedActions_display_clear'],
+    parse: (block, meta) => {
+      return {
+        kind: 'ClearDisplayActionStmt',
+        meta,
+        port: getFieldString(block, 'ACTORPORT', '') || undefined,
+      };
+    },
+  },
+  // LED & Light Actions
+  {
+    types: [
+      'robActions_led_on',
+      'mbedActions_leds_on',
+      'actions_rgbLed_on',
+      'robActions_rgbLed_on',
+    ],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'LedOnActionStmt',
+        meta,
+        port: getFieldString(block, 'ACTORPORT', 'R'),
+        color: getInputBlock(block, 'COLOR')
+          ? parse.expr(getInputBlock(block, 'COLOR'))
+          : undefined,
+        brightness: getInputBlock(block, 'BRIGHTNESS')
+          ? parse.expr(getInputBlock(block, 'BRIGHTNESS'))
+          : undefined,
+        ledIndex: getInputBlock(block, 'LED') ? parse.expr(getInputBlock(block, 'LED')) : undefined,
+      };
+    },
+  },
+  {
+    types: [
+      'robActions_led_off',
+      'mbedActions_leds_off',
+      'actions_rgbLed_off',
+      'robActions_rgbLed_off',
+    ],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'LedOffActionStmt',
+        meta,
+        port: getFieldString(block, 'ACTORPORT', 'R'),
+        ledIndex: getInputBlock(block, 'LED') ? parse.expr(getInputBlock(block, 'LED')) : undefined,
+      };
+    },
+  },
+  // The EV3 brick light
+  {
+    types: ['robActions_brickLight_on'],
+    parse: (block, meta) => {
+      return {
+        kind: 'StatusLightActionStmt',
+        meta,
+        port: EV3_BRICK_LIGHT_PORT,
+        mode: getFieldString(block, 'MODE', 'ON') as StmtField<'StatusLightActionStmt', 'mode'>,
+        color: getFieldString(block, 'COLOUR', 'GREEN') as StmtField<
+          'StatusLightActionStmt',
+          'color'
+        >,
+      };
+    },
+  },
+  {
+    types: ['robActions_brickLight_off'],
+    parse: (block, meta) => {
+      return {
+        kind: 'StatusLightActionStmt',
+        meta,
+        port: EV3_BRICK_LIGHT_PORT,
+        mode: getFieldString(block, 'MODE', 'OFF') === 'RESET' ? 'RESET' : 'OFF',
+      };
+      // Sound Actions
+    },
+  },
+  {
+    types: ['robActions_play_tone', 'mbedActions_play_tone'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'ToneActionStmt',
+        meta,
+        frequency: parse.expr(getInputBlock(block, 'FREQUENCE') ?? defaultNumConst(300)),
+        duration: parse.expr(getInputBlock(block, 'DURATION') ?? defaultNumConst(100)),
+        port: getFieldString(block, 'ACTORPORT', '') || undefined,
+      };
+    },
+  },
+  {
+    types: ['robActions_play_note', 'mbedActions_play_note'],
+    parse: (block, meta) => {
+      return {
+        kind: 'PlayNoteActionStmt',
+        meta,
+        frequency: Number(getFieldString(block, 'FREQUENCE', '261.626')),
+        duration: Number(getFieldString(block, 'DURATION', '500')),
+        port: getFieldString(block, 'ACTORPORT', '') || undefined,
+      };
+    },
+  },
+  {
+    types: ['robActions_play_file'],
+    parse: (block, meta) => {
+      return {
+        kind: 'PlayFileActionStmt',
+        meta,
+        fileName: getFieldString(block, 'FILE', '1'),
+        port: getFieldString(block, 'ACTORPORT', '') || undefined,
+      };
+    },
+  },
+  {
+    types: ['robActions_play_setVolume'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'SetVolumeActionStmt',
+        meta,
+        volume: parse.expr(getInputBlock(block, 'VOLUME') ?? defaultNumConst(50)),
+        port: getFieldString(block, 'ACTORPORT', '') || undefined,
+      };
+    },
+  },
+  {
+    types: ['robActions_sayText', 'robActions_sayText_parameters'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'SayTextActionStmt',
+        meta,
+        text: parse.expr(getInputBlock(block, 'OUT') ?? defaultStringConst('Hello')),
+        speed: getInputBlock(block, 'VOICESPEED')
+          ? parse.expr(getInputBlock(block, 'VOICESPEED'))
+          : undefined,
+        pitch: getInputBlock(block, 'VOICEPITCH')
+          ? parse.expr(getInputBlock(block, 'VOICEPITCH'))
+          : undefined,
+      };
+    },
+  },
+  // Pin & Serial Actions
+  {
+    types: ['robActions_write_pin', 'mbedActions_write_to_pin'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'PinWriteActionStmt',
+        meta,
+        pin: getFieldString(block, 'PIN', '0'),
+        mode:
+          getFieldString(block, 'VALUETYPE', 'DIGITAL').toUpperCase() === 'ANALOG'
+            ? 'ANALOG'
+            : 'DIGITAL',
+        value: parse.expr(getInputBlock(block, 'VALUE') ?? defaultNumConst(1)),
+      };
+    },
+  },
+  {
+    types: ['robActions_serial_print'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'SerialWriteActionStmt',
+        meta,
+        value: parse.expr(getInputBlock(block, 'OUT') ?? defaultStringConst('')),
+      };
+    },
+  },
+  // Neural Network (`xNN`) Statements
+  {
+    types: ['robActions_nnstep'],
+    parse: (_block, meta) => {
+      return { kind: 'NnStepStmt', meta };
+    },
+  },
+  {
+    types: ['robActions_set_inputneuron_val'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'NnSetInputNeuronStmt',
+        meta,
+        neuronName: getFieldString(block, 'NAME', 'i1'),
+        value: parse.expr(getInputBlock(block, 'VALUE') ?? defaultNumConst(0)),
+      };
+    },
+  },
+  {
+    types: ['robActions_set_weight'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'NnSetWeightStmt',
+        meta,
+        fromNeuron: getFieldString(block, 'FROM', 'i1'),
+        toNeuron: getFieldString(block, 'TO', 'o1'),
+        value: parse.expr(getInputBlock(block, 'VALUE') ?? defaultNumConst(0)),
+      };
+    },
+  },
+  {
+    types: ['robActions_set_bias'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'NnSetBiasStmt',
+        meta,
+        neuronName: getFieldString(block, 'NAME', 'o1'),
+        value: parse.expr(getInputBlock(block, 'VALUE') ?? defaultNumConst(0)),
+      };
+    },
+  },
+];

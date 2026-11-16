@@ -1,0 +1,76 @@
+import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
+import type { BlockParser, BlocklyBlockState, ParseContext } from '../block_state.js';
+import {
+  getExtraStateString,
+  getFieldString,
+  getInputBlock,
+  normalizeDataType,
+} from '../block_state.js';
+
+/** The arguments of a call, one per parameter of its signature, empty ones as placeholders. */
+function parseCallArgs(block: BlocklyBlockState, parse: ParseContext): NepoExpr[] {
+  const signatureArgs = block.extraState?.args;
+  if (Array.isArray(signatureArgs)) {
+    return signatureArgs.map((_, i) => parse.expr(getInputBlock(block, `ARG${i}`)));
+  }
+  // Calls without a signature take their connected arguments.
+  const args: NepoExpr[] = [];
+  for (let i = 0; i < 16; i++) {
+    const argBlock = getInputBlock(block, `ARG${i}`);
+    if (argBlock) args.push(parse.expr(argBlock));
+  }
+  return args;
+}
+
+/** Parsers of the function definitions and calls blocks that are values. */
+export const FUNCTIONS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
+  {
+    types: ['robProcedures_callreturn'],
+    parse: (block, meta, parse) => {
+      const name = getExtraStateString(block, 'name', getFieldString(block, 'NAME', 'func'));
+      const args = parseCallArgs(block, parse);
+      return {
+        kind: 'MethodCallExpr',
+        meta,
+        name,
+        args,
+        // `output_type` is the legacy mutation attribute, also used by the Blockly block.
+        returnType: normalizeDataType(
+          getExtraStateString(
+            block,
+            'output_type',
+            getExtraStateString(block, 'outputType', 'NUMBER'),
+          ),
+        ),
+      };
+    },
+  },
+];
+
+/** Parsers of the function definitions and calls blocks that are statements. */
+export const FUNCTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
+  // Procedure Calls & Returns
+  {
+    types: ['robProcedures_callnoreturn'],
+    parse: (block, meta, parse) => {
+      const name = getExtraStateString(block, 'name', getFieldString(block, 'NAME', 'func'));
+      const args = parseCallArgs(block, parse);
+      return { kind: 'MethodCallVoidStmt', meta, name, args };
+    },
+  },
+  {
+    types: ['robProcedures_ifreturn'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'MethodReturnStmt',
+        meta,
+        condition: getInputBlock(block, 'CONDITION')
+          ? parse.expr(getInputBlock(block, 'CONDITION'))
+          : undefined,
+        returnValue: getInputBlock(block, 'VALUE')
+          ? parse.expr(getInputBlock(block, 'VALUE'))
+          : undefined,
+      };
+    },
+  },
+];
