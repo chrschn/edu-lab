@@ -1,5 +1,6 @@
 import type {
   BlockPlacement,
+  ConfigComponentInstance,
   ComponentType,
   ConfigurationModel,
   RobotPluginManifest,
@@ -113,14 +114,26 @@ export const SENSOR_COMPONENT_TYPES: Record<string, readonly ComponentType[]> = 
   LED: ['LED', 'RGBLED'],
 };
 
-/** Parts that a Calli:bot provides without being configured separately. */
-const CALLIBOT_PARTS: readonly ComponentType[] = [
-  'MOTOR',
-  'RGBLED',
-  'LED',
-  'ULTRASONIC',
-  'INFRARED',
-];
+/** The component types that a configured component includes, according to the robot's catalogue. */
+function partsOf(
+  component: ConfigComponentInstance,
+  manifest?: RobotPluginManifest,
+): readonly ComponentType[] {
+  return (
+    manifest?.hardware?.componentTypes.find((t) => t.type === component.componentType)?.parts ?? []
+  );
+}
+
+/** Whether the component is of one of the types or includes a part of one of them. */
+function fitsTypes(
+  component: ConfigComponentInstance,
+  accepted: readonly ComponentType[],
+  manifest?: RobotPluginManifest,
+): boolean {
+  return (
+    isOfType(component, accepted) || partsOf(component, manifest).some((t) => accepted.includes(t))
+  );
+}
 
 /** The component types that can serve the sensor type. */
 function sensorComponentTypes(sensorType: string): readonly ComponentType[] {
@@ -144,20 +157,11 @@ function hasDifferentialDriveInConfig(
     return manifest.kinematics === 'differential';
   }
   const comps = Object.values(config.components);
-  if (comps.some((c) => isOfType(c, ['DIFFERENTIALDRIVE', 'CALLIBOT']))) {
-    return true;
-  }
-  const motors = comps.filter((c) => isOfType(c, ['MOTOR', 'ENCODER']));
-  if (motors.length < 2) {
-    return false;
-  }
-  const hasLeft = motors.some(
-    (m) => String(m.properties.MOTOR_DRIVE ?? '').toUpperCase() === 'LEFT',
+  // Without a drive, any two motors can drive.
+  return (
+    comps.some((c) => fitsTypes(c, ['DIFFERENTIALDRIVE'], manifest)) ||
+    comps.filter((c) => isOfType(c, ['MOTOR', 'ENCODER'])).length >= 2
   );
-  const hasRight = motors.some(
-    (m) => String(m.properties.MOTOR_DRIVE ?? '').toUpperCase() === 'RIGHT',
-  );
-  return (hasLeft && hasRight) || motors.length >= 2;
 }
 
 function findComponentForPortOrType(
@@ -180,17 +184,11 @@ function findComponentForPortOrType(
     if (byName && isOfType(byName, acceptedTypes)) {
       return true;
     }
-    // Check if a composite chassis (like Calli:bot 2) provides this component
-    if (
-      comps.some((c) => isOfType(c, ['CALLIBOT', 'DIFFERENTIALDRIVE'])) &&
-      acceptedTypes.some((t) => CALLIBOT_PARTS.includes(t))
-    ) {
-      return true;
-    }
-    return false;
+    // A component that includes the part, like a Calli:bot, serves every port of it.
+    return comps.some((c) => partsOf(c, manifest).some((t) => acceptedTypes.includes(t)));
   }
 
-  return comps.some((c) => isOfType(c, acceptedTypes));
+  return comps.some((c) => fitsTypes(c, acceptedTypes, manifest));
 }
 
 /** Validates the program against the configuration and robot, without changing it. */
@@ -515,7 +513,7 @@ export function validateProgramAgainstConfiguration(
         usedHardware.usedActors.push({ port: stmt.port, actorType });
         const accepted: readonly ComponentType[] = stmt.isServo
           ? ['SERVO', 'MOTOR']
-          : ['MOTOR', 'ENCODER', 'SERVO', 'CALLIBOT', 'DIFFERENTIALDRIVE'];
+          : ['MOTOR', 'ENCODER', 'SERVO'];
         if (!findComponentForPortOrType(config, stmt.port, accepted, manifest)) {
           diagnostics.push({
             severity: 'error',
@@ -529,14 +527,7 @@ export function validateProgramAgainstConfiguration(
       }
       case 'MotorStopActionStmt': {
         usedHardware.usedActors.push({ port: stmt.port, actorType: 'MOTOR' });
-        if (
-          !findComponentForPortOrType(
-            config,
-            stmt.port,
-            ['MOTOR', 'ENCODER', 'CALLIBOT', 'DIFFERENTIALDRIVE'],
-            manifest,
-          )
-        ) {
+        if (!findComponentForPortOrType(config, stmt.port, ['MOTOR', 'ENCODER'], manifest)) {
           diagnostics.push({
             severity: 'error',
             code: 'MISSING_CONFIG_COMPONENT',
@@ -567,14 +558,7 @@ export function validateProgramAgainstConfiguration(
         visitExpr(stmt.brightness);
         visitExpr(stmt.ledIndex);
         usedHardware.usedActors.push({ port: stmt.port, actorType: 'LED' });
-        if (
-          !findComponentForPortOrType(
-            config,
-            stmt.port,
-            ['LED', 'RGBLED', 'CALLIBOT', 'LIGHT'],
-            manifest,
-          )
-        ) {
+        if (!findComponentForPortOrType(config, stmt.port, ['LED', 'RGBLED', 'LIGHT'], manifest)) {
           diagnostics.push({
             severity: 'error',
             code: 'MISSING_CONFIG_COMPONENT',
@@ -587,14 +571,7 @@ export function validateProgramAgainstConfiguration(
       case 'LedOffActionStmt':
         visitExpr(stmt.ledIndex);
         usedHardware.usedActors.push({ port: stmt.port, actorType: 'LED' });
-        if (
-          !findComponentForPortOrType(
-            config,
-            stmt.port,
-            ['LED', 'RGBLED', 'CALLIBOT', 'LIGHT'],
-            manifest,
-          )
-        ) {
+        if (!findComponentForPortOrType(config, stmt.port, ['LED', 'RGBLED', 'LIGHT'], manifest)) {
           diagnostics.push({
             severity: 'error',
             code: 'MISSING_CONFIG_COMPONENT',
@@ -702,12 +679,8 @@ export function filterToolboxPlacements(
       case 'requiresDifferentialDrive':
         return hasDifferentialDriveInConfig(config, manifest);
       case 'requiresComponent': {
-        const providesPart = rule.componentTypes.some((t) => CALLIBOT_PARTS.includes(t));
-        const matchingCount = comps.filter(
-          (c) =>
-            isOfType(c, rule.componentTypes) ||
-            // A Calli:bot chassis provides its parts.
-            (providesPart && isOfType(c, ['CALLIBOT'])),
+        const matchingCount = comps.filter((c) =>
+          fitsTypes(c, rule.componentTypes, manifest),
         ).length;
         return matchingCount >= rule.minCount;
       }

@@ -137,6 +137,7 @@ function calliopeHardware(id: CalliopeId): HardwareCatalogue {
         legacyBlockTypes: ['robConf_callibot2', 'robConf_callibot'],
         maxCount: 1,
         slots: [],
+        parts: ['DIFFERENTIALDRIVE', 'MOTOR', 'RGBLED', 'LED', 'ULTRASONIC', 'INFRARED'],
       },
       singleConnectorType('ULTRASONIC', 'SENSORS', ['grove', 'callibot-ultrasonic'], {
         default: '5',

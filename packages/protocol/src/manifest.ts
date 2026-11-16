@@ -524,6 +524,8 @@ export const ComponentTypeDefSchema = z.object({
   /** Part of the robot: preset configurations bring it, users can't add it. */
   builtin: z.boolean().optional(),
   maxCount: z.number().int().positive().optional(),
+  /** Component types this component includes, so their blocks need no separate configuration. */
+  parts: z.array(ComponentTypeSchema).optional(),
 });
 export type ComponentTypeDef = z.infer<typeof ComponentTypeDefSchema>;
 
