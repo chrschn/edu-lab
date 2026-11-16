@@ -67,7 +67,7 @@ type FestoId = 'festobionic' | 'festobionicflower' | 'festobionicv2';
 
 /** What distinguishes the Festo boards: their hardware, code and preset components. */
 interface FestoVariant {
-  manifest: Pick<RobotPluginManifest, 'codegen' | 'configBlocks' | 'hardware'> &
+  manifest: Pick<RobotPluginManifest, 'codegen' | 'hardware'> &
     Partial<Pick<RobotPluginManifest, 'group' | 'announcement'>>;
   preset?: Pick<PresetConfiguration, 'name' | 'nameI18nKey'>;
   components: Record<string, ConfigComponentInstance>;
@@ -77,7 +77,6 @@ const FESTO_VARIANTS: Record<FestoId, FestoVariant> = {
   festobionic: {
     manifest: {
       codegen: { runtime: 'festo-esp32', defaultServoPin: '25' },
-      configBlocks: ['robConf_led', 'robConf_servo'],
       hardware: FESTO_V1_HARDWARE,
     },
     components: {
@@ -92,7 +91,6 @@ const FESTO_VARIANTS: Record<FestoId, FestoVariant> = {
         neopixel: { count: 5, pin: 16 },
         defaultServoPin: '25',
       },
-      configBlocks: ['robConf_rgbled', 'robConf_stepmotor', 'robConf_touch', 'robConf_light'],
       hardware: FESTO_FLOWER_HARDWARE,
     },
     components: {
@@ -119,15 +117,6 @@ const FESTO_VARIANTS: Record<FestoId, FestoVariant> = {
           '4': '25',
         },
       },
-      configBlocks: [
-        'robConf_rgbled',
-        'robConf_servo',
-        'robConf_ultrasonic',
-        'robConf_light',
-        'robConf_touch',
-        'robConf_digitalin',
-        'robConf_analogin',
-      ],
       hardware: FESTO_V2_HARDWARE,
     },
     preset: { name: 'Festo Bionics Kit V2', nameI18nKey: 'PRESET_FESTO_V2' },

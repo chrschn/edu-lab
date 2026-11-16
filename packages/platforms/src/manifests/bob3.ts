@@ -78,7 +78,6 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
       TRANSPORTS.tokenDaemon,
     ],
     customCategories: [],
-    configBlocks: [],
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.bob3),
     dataTypes: DATA_TYPES.bob3,
     presetConfigurations: [standardPreset(id, components)],

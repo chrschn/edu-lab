@@ -72,7 +72,6 @@ function buildEdisonManifest(
       ],
     },
     customCategories: [],
-    configBlocks: [],
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.edison,
     presetConfigurations: [

@@ -174,7 +174,6 @@ describe('C++ blocks only some robots support', () => {
       codegen: getRequiredPlatformManifest(robot).codegen,
       hasSimulation: false,
       configurationStyle: 'new-visual',
-      configBlocks: [],
     } as unknown as RobotPluginManifest;
     return validateProgramAgainstConfiguration(
       program(robot, statements),

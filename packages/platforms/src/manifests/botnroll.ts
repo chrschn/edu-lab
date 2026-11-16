@@ -74,7 +74,6 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
       TRANSPORTS.tokenDaemon,
     ],
     customCategories: [],
-    configBlocks: ['robBrick_botnroll-Brick'],
     hardware: BOTNROLL_HARDWARE,
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.ev3),
     dataTypes: DATA_TYPES.standard,

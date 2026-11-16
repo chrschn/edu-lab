@@ -48,7 +48,6 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
       ],
     },
     customCategories: [],
-    configBlocks: [],
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.bright),
     dataTypes: DATA_TYPES.thymio,
     presetConfigurations: [

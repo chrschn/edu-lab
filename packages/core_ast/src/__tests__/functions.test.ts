@@ -172,7 +172,6 @@ describe('blocks a code generator does not support', () => {
         codegen: getRequiredPlatformManifest(ast.robot).codegen,
         hasSimulation: true,
         configurationStyle: 'new-visual',
-        configBlocks: [],
       } as unknown as RobotPluginManifest;
       return validateProgramAgainstConfiguration(
         ast,

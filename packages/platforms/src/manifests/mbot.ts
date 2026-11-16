@@ -72,12 +72,6 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
     ],
     chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
     customCategories: [],
-    configBlocks: [
-      'robBrick_mBot-Brick',
-      'robBrick_ultrasonic',
-      'robBrick_infrared',
-      'robBrick_motor_big',
-    ],
     hardware: MBOT_HARDWARE,
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.withImage,

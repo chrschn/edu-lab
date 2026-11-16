@@ -90,18 +90,7 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
   ESCAPE: builtinComponent('ESCAPE', 'ev3_key_escape', 'KEYS'),
 };
 
-const EV3_CONFIG_BLOCKS = [
-  'robBrick_EV3-Brick',
-  'robBrick_touch',
-  'robBrick_colour',
-  'robBrick_ultrasonic',
-  'robBrick_infrared',
-  'robBrick_gyro',
-  'robBrick_motor_big',
-  'robBrick_motor_middle',
-];
-
-/** How ev3dev (Python) and xNN (with neural networks, without a medium motor) differ. */
+/** How ev3dev (Python) and xNN (with neural networks) differ. */
 const EV3_VARIANTS: Record<'ev3lejosv1' | 'ev3dev' | 'xNN', Partial<RobotPluginManifest>> = {
   ev3lejosv1: {},
   ev3dev: {
@@ -114,7 +103,6 @@ const EV3_VARIANTS: Record<'ev3lejosv1' | 'ev3dev' | 'xNN', Partial<RobotPluginM
   xNN: {
     group: 'xNN',
     builtinExtensions: ['nn'],
-    configBlocks: EV3_CONFIG_BLOCKS.filter((block) => block !== 'robBrick_motor_middle'),
   },
 };
 
@@ -154,7 +142,6 @@ function buildEv3Manifest(
       ],
     },
     customCategories: [],
-    configBlocks: EV3_CONFIG_BLOCKS,
     hardware: EV3_HARDWARE,
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.ev3),
     dataTypes: DATA_TYPES.standard,

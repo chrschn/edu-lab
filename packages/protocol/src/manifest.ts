@@ -560,7 +560,6 @@ export const RobotPluginManifestSchema = z.object({
   simBackgrounds: z.array(SimBackgroundIdSchema).min(1).optional(),
   robotView: RobotViewSchema.optional(),
   customCategories: z.array(CustomCategoryDefSchema).default([]),
-  configBlocks: z.array(z.string()).default([]),
   hardware: HardwareCatalogueSchema.optional(),
   programmingBlocks: z.array(BlockPlacementSchema),
   dataTypes: z.array(DataTypeSchema).min(1),

@@ -65,6 +65,13 @@ const IMPLICIT_SENSORS = new Set([
   'SOUND',
 ]);
 
+const PIN_COMPONENT_TYPES: readonly ComponentType[] = [
+  'DIGITALIN',
+  'ANALOGIN',
+  'DIGITALOUT',
+  'ANALOGOUT',
+];
+
 /** Whether a diagnostic prevents running the program on the robot. */
 export const blocksRobotRun = (d: ValidationDiagnostic) =>
   d.severity === 'error' && d.code !== 'UNSUPPORTED_IN_SIMULATION';
@@ -288,11 +295,11 @@ export function validateProgramAgainstConfiguration(
           manifest?.configurationStyle === 'new-visual' &&
           !findComponentForPortOrType(config, expr.pin, ['DIGITALIN', 'ANALOGIN'], manifest)
         ) {
-          // Only warn if the platform requires explicit pin configuration blocks
-          const hasAnyPinBlocks = manifest.configBlocks.some(
-            (b) => b.includes('digital') || b.includes('analog'),
+          // Only robots whose catalogue offers pin components need one for the pin.
+          const offersPinComponents = manifest.hardware?.componentTypes.some((t) =>
+            PIN_COMPONENT_TYPES.includes(t.type),
           );
-          if (hasAnyPinBlocks) {
+          if (offersPinComponents) {
             diagnostics.push({
               severity: 'error',
               code: 'MISSING_CONFIG_COMPONENT',
