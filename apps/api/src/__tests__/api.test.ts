@@ -162,3 +162,37 @@ describe('platform availability', () => {
     }
   });
 });
+
+describe('users', () => {
+  it('registers students only, records logins and rejects malformed requests', async () => {
+    const conn = await createDatabaseClient('memory://');
+    try {
+      const app = await buildFastifyApp({ db: conn.db });
+      const registerRes = await app.inject({
+        method: 'POST',
+        url: '/api/users/register',
+        payload: { account: 'eve', password: 'secret', role: 'TEACHER' },
+      });
+      expect(registerRes.statusCode).toBe(200);
+      expect(registerRes.json<{ user: { role: string } }>().user.role).toBe('STUDENT');
+
+      const loginRes = await app.inject({
+        method: 'POST',
+        url: '/api/users/login',
+        payload: { account: 'eve', password: 'secret' },
+      });
+      expect(loginRes.statusCode).toBe(200);
+      const [eve] = await conn.db.select().from(users).where(eq(users.account, 'eve'));
+      expect(eve.lastLoginAt).not.toBeNull();
+
+      const badRes = await app.inject({
+        method: 'POST',
+        url: '/api/users/register',
+        payload: { account: '' },
+      });
+      expect(badRes.statusCode).toBe(400);
+    } finally {
+      await conn.close();
+    }
+  });
+});

@@ -53,6 +53,15 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
   }
   const app = Fastify({ logger: Boolean(process.env.DEBUG) });
   await app.register(cors, { origin: true });
+  app.setErrorHandler((error, _request, reply) => {
+    // Malformed request bodies and queries are the client's fault.
+    if (error instanceof z.ZodError) {
+      return reply
+        .status(400)
+        .send({ rc: 'error', message: 'Invalid request', issues: error.issues });
+    }
+    return reply.send(error);
+  });
 
   const db = options.db;
   const compiler = options.compilerRunner ?? new LocalProcessCompilerRunner();
@@ -184,7 +193,6 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
       password: z.string().min(4),
       email: z.string().email().optional(),
       userName: z.string().default(''),
-      role: z.enum(['STUDENT', 'TEACHER']).default('STUDENT'),
     });
     const body = schema.parse(request.body);
     const existing = await db.select().from(users).where(eq(users.account, body.account));
@@ -199,7 +207,8 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
         hashAlgorithm: 'scrypt',
         email: body.email ?? null,
         userName: body.userName,
-        role: body.role,
+        // Clients can't choose their role; only students register themselves.
+        role: 'STUDENT',
         isActivated: true,
       })
       .returning();
@@ -233,17 +242,13 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
     }
 
     // Transparently upgrade migrated `scrypt-over-sha1` accounts to direct `scrypt`
-    if (verification.needsRehashUpgrade) {
-      await db
-        .update(users)
-        .set({
-          passwordHash: hashPassword(body.password),
-          legacySaltHex: null,
-          hashAlgorithm: 'scrypt',
-          lastLoginAt: new Date(),
-        })
-        .where(eq(users.id, user.id));
-    }
+    const rehash = verification.needsRehashUpgrade
+      ? { passwordHash: hashPassword(body.password), legacySaltHex: null, hashAlgorithm: 'scrypt' }
+      : {};
+    await db
+      .update(users)
+      .set({ ...rehash, lastLoginAt: new Date() })
+      .where(eq(users.id, user.id));
 
     return {
       rc: 'ok',
