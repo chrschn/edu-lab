@@ -7,7 +7,7 @@ import type {
   Tier,
   ValidationDiagnostic,
 } from '@edulab/protocol';
-import { C, isComponentType, isOfType } from '@edulab/protocol';
+import { C, componentParts, isComponentType, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoMethodDecl, NepoProgram, NepoStmt } from '../ast/nodes.js';
 import { exprChildren, forEachNode, stmtBodies, stmtExprs } from '../ast/children.js';
 import { supportsNode } from './codegens/index.js';
@@ -104,9 +104,7 @@ function partsOf(
   component: ConfigComponentInstance,
   manifest?: RobotPluginManifest,
 ): readonly ComponentType[] {
-  return (
-    manifest?.hardware?.componentTypes.find((t) => t.type === component.componentType)?.parts ?? []
-  );
+  return manifest?.hardware ? componentParts(manifest.hardware, component) : [];
 }
 
 /** Whether the component is of one of the types or includes a part of one of them. */

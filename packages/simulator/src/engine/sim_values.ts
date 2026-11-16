@@ -4,7 +4,7 @@ import type { SensorValue, SimSensorType } from '../vm/interpreter.js';
 import { readSensorValue } from '../vm/interpreter.js';
 import { paletteColorNames } from './ground_color.js';
 import type { SimRobotInstance, SimulationScene } from './sim_scene.js';
-import { robotDrives } from './sim_scene.js';
+import { robotDrives } from './drive_train.js';
 
 /** Unit in which a value is shown; `colour` values are hex colors shown as a swatch. */
 export type SimValueUnit = 'cm' | '%' | '°' | 's' | 'colour';

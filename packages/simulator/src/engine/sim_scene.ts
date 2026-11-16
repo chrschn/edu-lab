@@ -10,16 +10,19 @@ import { C, isOfType } from '@edulab/protocol';
 import type { ChassisGeometry, SimBackground } from '@edulab/platforms';
 import { assignSensorElements, resolveChassis, unusedSensorElementIds } from '@edulab/platforms';
 import type { InterpreterOptions, SimDriveTrain } from '../vm/interpreter.js';
+import { motorDegPerSec, resolveDriveTrain, robotDrives } from './drive_train.js';
+import type { Point, SimRobotFootprint } from './geometry.js';
+import {
+  chassisFootprint,
+  convexPolygonsDisjoint,
+  insideConvexPolygon,
+  placeFootprint,
+  rectCorners,
+  slabInterval,
+} from './geometry.js';
 import type { GroundRgbSampler, Rgb } from './ground_color.js';
 import { lightPercent, paletteColor, senseColor, sensedColorValue } from './ground_color.js';
-import {
-  DEFAULT_DRIVE_TRAIN,
-  setSensorValues,
-  StackMachineInterpreter,
-} from '../vm/interpreter.js';
-
-/** Motor shaft speed per percent of motor power, about 1000°/s at full power like an EV3 motor. */
-export const MOTOR_DEG_PER_SEC_PER_PERCENT = 10;
+import { setSensorValues, StackMachineInterpreter } from '../vm/interpreter.js';
 
 /** Start position of robots on a background, in cm from its top and left edge. */
 const BACKGROUND_START_CM = 50;
@@ -38,108 +41,6 @@ function colourPalette(manifest: RobotPluginManifest): string[] {
     const hex = p.blockType === 'robColour_picker' ? p.defaultFields?.COLOUR : undefined;
     return typeof hex === 'string' ? [hex] : [];
   });
-}
-
-interface Point {
-  x: number;
-  y: number;
-}
-
-/** Convex outline of a robot in cm around its pivot (x forward, y to the right). */
-export type SimRobotFootprint = readonly Point[];
-
-/** Footprint of a chassis: its measured outline at scene scale. */
-export function chassisFootprint(geometry: ChassisGeometry): SimRobotFootprint {
-  return geometry.outline.map(([forward, right]) => ({
-    x: forward,
-    y: right,
-  }));
-}
-
-/** Scene points of a footprint at `pose`. */
-function placeFootprint(footprint: SimRobotFootprint, pose: SimRobotPose): Point[] {
-  const cosT = Math.cos(pose.thetaRad);
-  const sinT = Math.sin(pose.thetaRad);
-  return footprint.map(({ x, y }) => ({
-    x: pose.x + x * cosT - y * sinT,
-    y: pose.y + x * sinT + y * cosT,
-  }));
-}
-
-/** Whether the projections of two convex polygons onto the axis (`ax`, `ay`) are disjoint. */
-function separatedAlong(a: readonly Point[], b: readonly Point[], ax: number, ay: number): boolean {
-  const project = (points: readonly Point[]) => points.map((p) => p.x * ax + p.y * ay);
-  const pa = project(a);
-  const pb = project(b);
-  return Math.max(...pa) <= Math.min(...pb) || Math.max(...pb) <= Math.min(...pa);
-}
-
-/** Whether two convex polygons are disjoint (separating axis theorem). */
-function convexPolygonsDisjoint(a: readonly Point[], b: readonly Point[]): boolean {
-  return [a, b].some((polygon) =>
-    polygon.some((p, i) => {
-      const q = polygon[(i + 1) % polygon.length];
-      return separatedAlong(a, b, q.y - p.y, p.x - q.x);
-    }),
-  );
-}
-
-/** Corners of an axis-aligned rectangle. */
-function rectCorners(rect: { x: number; y: number; width: number; height: number }): Point[] {
-  return [
-    { x: rect.x, y: rect.y },
-    { x: rect.x + rect.width, y: rect.y },
-    { x: rect.x + rect.width, y: rect.y + rect.height },
-    { x: rect.x, y: rect.y + rect.height },
-  ];
-}
-
-/** Whether `point` lies inside the convex polygon. */
-function insideConvexPolygon(point: Point, polygon: readonly Point[]): boolean {
-  let sign = 0;
-  for (let i = 0; i < polygon.length; i++) {
-    const p = polygon[i];
-    const q = polygon[(i + 1) % polygon.length];
-    const cross = Math.sign((q.x - p.x) * (point.y - p.y) - (q.y - p.y) * (point.x - p.x));
-    if (cross !== 0 && sign !== 0 && cross !== sign) return false;
-    if (cross !== 0) sign = cross;
-  }
-  return true;
-}
-
-/** Ray distances at which a ray enters and leaves the slab `min..max` along one axis. */
-function slabInterval(start: number, dir: number, min: number, max: number): [number, number] {
-  if (dir === 0)
-    return start >= min && start <= max ? [-Infinity, Infinity] : [Infinity, -Infinity];
-  const a = (min - start) / dir;
-  const b = (max - start) / dir;
-  return a < b ? [a, b] : [b, a];
-}
-
-/** Motor shaft speed in °/s; power is limited to ±100 %. */
-function motorDegPerSec(powerPercent: number): number {
-  return Math.max(-100, Math.min(100, powerPercent)) * MOTOR_DEG_PER_SEC_PER_PERCENT;
-}
-
-/** Drive train of the configuration: its left and right drive motors and wheel dimensions. */
-export function resolveDriveTrain(
-  config: ConfigurationModel,
-  preset?: ConfigurationModel,
-): SimDriveTrain {
-  // Dimensions missing in the configuration come from the preset, then from the defaults.
-  const driveTrain: SimDriveTrain = {
-    ...DEFAULT_DRIVE_TRAIN,
-    wheelDiameterCm:
-      config.wheelDiameterCm ?? preset?.wheelDiameterCm ?? DEFAULT_DRIVE_TRAIN.wheelDiameterCm,
-    trackWidthCm: config.trackWidthCm ?? preset?.trackWidthCm ?? DEFAULT_DRIVE_TRAIN.trackWidthCm,
-  };
-  for (const comp of Object.values(config.components)) {
-    const side = String(comp.properties.MOTOR_DRIVE ?? '').toUpperCase();
-    const port = (comp.connections.PORT || comp.name).toLowerCase();
-    if (side === 'LEFT') driveTrain.leftPort = port;
-    else if (side === 'RIGHT') driveTrain.rightPort = port;
-  }
-  return driveTrain;
 }
 
 export interface SimObstacle {
@@ -236,49 +137,11 @@ function interpreterOptions(manifest: RobotPluginManifest): InterpreterOptions {
 
 const TRAIL_POINT_SPACING_CM = 0.5;
 
-/** Whether `robot` moves on wheels: stationary boards only do so mounted on a Calli:bot. */
-export function robotDrives(robot: SimRobotInstance): boolean {
-  return robot.manifest.kinematics !== 'stationary' || !!robot.configuration.components.CALLIBOT;
-}
-
 /** Fill of a pressed touch sensor. */
 const PRESSED_TOUCH_FILL = '#ff0000';
 
 /** Fill of a color sensor that detects no color of the robot's colour palette: 50% grey. */
 const UNKNOWN_COLOR_FILL = '#808080';
-
-/** When a flashing LED is lit, as intervals of its 1s cycle. */
-const LED_BLINK_LIT_INTERVALS: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>> =
-  {
-    flash: [[0.5, 1]],
-    reset: [[0.5, 1]],
-    double_flash: [
-      [0.5, 0.67],
-      [0.83, 1],
-    ],
-  };
-
-/** Whether an LED in `mode` is lit at the time `nowMs`. */
-export function ledLit(mode: string, nowMs: number): boolean {
-  if (mode === 'off') return false;
-  const intervals = LED_BLINK_LIT_INTERVALS[mode];
-  if (!intervals) return true;
-  const phase = (nowMs / 1000) % 1;
-  return intervals.some(([from, to]) => phase >= from && phase < to);
-}
-
-/** Fills of the chassis SVG elements by ID, showing the sensor readings and lit LEDs at `nowMs`. */
-export function chassisFills(robot: SimRobotInstance, nowMs = 0): Record<string, string> {
-  const fills = { ...robot.sensorFills };
-  // Without a fill, LEDs keep the look of the SVG once the program has ended.
-  if (robot.interpreter.isTerminated()) return fills;
-  const leds = robot.interpreter.hardwareState.actions.leds;
-  for (const [port, elementId] of Object.entries(robot.chassis.ids.leds)) {
-    const led = leds[port];
-    if (led && ledLit(led.mode, nowMs)) fills[elementId] = led.color;
-  }
-  return fills;
-}
 
 /** Gap in cm up to which a touch sensor counts as touching an obstacle or wall. */
 const CONTACT_TOLERANCE_CM = 0.2;

@@ -27,6 +27,14 @@ export function componentTypeDef(
   return hardware.componentTypes.find((def) => def.type === type);
 }
 
+/** The component types that a configured component includes, according to the catalogue. */
+export function componentParts(
+  hardware: HardwareCatalogue,
+  component: ConfigComponentInstance,
+): readonly ComponentType[] {
+  return componentTypeDef(hardware, component.componentType)?.parts ?? [];
+}
+
 /** Whether a connector provides something the slot requires. */
 export function connectorFits(slot: ConnectionSlot, connector: Connector): boolean {
   return (slot.requires ?? []).some((capability) => connector.provides.includes(capability));

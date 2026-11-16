@@ -59,9 +59,6 @@ export interface SimHardwareState {
   motors: Record<string, Motor>;
   timers: Record<string, number>;
   actions: {
-    omniX: number;
-    omniY: number;
-    omniTheta: number;
     displayText: string;
     display: SimDisplay | null;
     leds: Record<string, { mode: string; color: string }>;
@@ -114,9 +111,6 @@ export function createInitialHardwareState(): SimHardwareState {
     timers: { '1': Date.now() },
     motors: {},
     actions: {
-      omniX: 0,
-      omniY: 0,
-      omniTheta: 0,
       displayText: '',
       display: null,
       leds: {},
