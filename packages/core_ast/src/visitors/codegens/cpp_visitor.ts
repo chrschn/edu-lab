@@ -180,6 +180,8 @@ export function generateCppSource(
   lines.push('');
 
   const stringType = isCalliope ? 'ManagedString' : 'String';
+  /** Ends each loop iteration, so that other fibers and the hardware get time. */
+  const loopSleep = isCalliope ? '_uBit.sleep(_ITERATION_SLEEP_TIMEOUT);' : 'delay(1);';
   /** Declarations the program needs (helpers, timers), placed before the global variables. */
   const declarations = new Set<string>();
 
@@ -427,25 +429,19 @@ export function generateCppSource(
         if (stmt.mode === 'FOREVER') {
           lines.push(`${indent}while ( true ) {`);
           stmt.statements.forEach((s) => emitStmt(s, `${indent}    `));
-          lines.push(
-            `${indent}    ${isCalliope ? '_uBit.sleep(_ITERATION_SLEEP_TIMEOUT);' : 'delay(1);'}`,
-          );
+          lines.push(`${indent}    ${loopSleep}`);
           lines.push(`${indent}}`);
         } else if (stmt.mode === 'TIMES') {
           const tExpr = stmt.times ? emitExpr(stmt.times) : '10';
           lines.push(`${indent}for (int ___k = 0; ___k < ${tExpr}; ___k++) {`);
           stmt.statements.forEach((s) => emitStmt(s, `${indent}    `));
-          lines.push(
-            `${indent}    ${isCalliope ? '_uBit.sleep(_ITERATION_SLEEP_TIMEOUT);' : 'delay(1);'}`,
-          );
+          lines.push(`${indent}    ${loopSleep}`);
           lines.push(`${indent}}`);
         } else if (stmt.mode === 'WHILE' || stmt.mode === 'UNTIL') {
           const cond = stmt.condition ? emitExpr(stmt.condition) : 'true';
           lines.push(`${indent}while ( ${stmt.mode === 'UNTIL' ? `!(${cond})` : cond} ) {`);
           stmt.statements.forEach((s) => emitStmt(s, `${indent}    `));
-          lines.push(
-            `${indent}    ${isCalliope ? '_uBit.sleep(_ITERATION_SLEEP_TIMEOUT);' : 'delay(1);'}`,
-          );
+          lines.push(`${indent}    ${loopSleep}`);
           lines.push(`${indent}}`);
         } else if (stmt.mode === 'FOR') {
           const v = `___${stmt.varName || 'i'}`;
@@ -454,9 +450,7 @@ export function generateCppSource(
           const step = stmt.step ? emitExpr(stmt.step) : '1';
           lines.push(`${indent}for (double ${v} = ${from}; ${v} < ${to}; ${v} += ${step}) {`);
           stmt.statements.forEach((s) => emitStmt(s, `${indent}    `));
-          lines.push(
-            `${indent}    ${isCalliope ? '_uBit.sleep(_ITERATION_SLEEP_TIMEOUT);' : 'delay(1);'}`,
-          );
+          lines.push(`${indent}    ${loopSleep}`);
           lines.push(`${indent}}`);
         }
         break;
@@ -571,9 +565,7 @@ export function generateCppSource(
           lines.push(`${indent}        break;`);
           lines.push(`${indent}    }`);
         }
-        lines.push(
-          `${indent}    ${isCalliope ? '_uBit.sleep(_ITERATION_SLEEP_TIMEOUT);' : 'delay(1);'}`,
-        );
+        lines.push(`${indent}    ${loopSleep}`);
         lines.push(`${indent}}`);
         break;
       case 'FlowControlStmt':
