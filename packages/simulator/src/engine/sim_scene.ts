@@ -87,7 +87,7 @@ export interface ActiveSvgSensorMount {
 }
 
 /** Range of distance sensors in cm. */
-export const DISTANCE_SENSOR_RANGE_CM = 250;
+const DISTANCE_SENSOR_RANGE_CM = 250;
 
 /** Ray directions relative to an ultrasonic sensor's heading, modeling its sound cone. */
 const ULTRASONIC_RAY_ANGLES_RAD = [-Math.PI / 8, -Math.PI / 16, 0, Math.PI / 16, Math.PI / 8];
@@ -150,7 +150,7 @@ const CONTACT_TOLERANCE_CM = 0.2;
 const CONTACT_SEARCH_STEPS = 16;
 
 /** The configured sensors' SVG elements with their measured placement, and the unused ones. */
-export function resolveActiveSvgSensors(
+function resolveActiveSvgSensors(
   config: ConfigurationModel,
   contract: SvgAnchorContract,
   geometry: ChassisGeometry,

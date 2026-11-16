@@ -11,7 +11,7 @@ export const VARIABLES_CATEGORY = 'EDU_VARIABLES';
 
 export const GLOBAL_DECLARE = 'robGlobalVariables_declare';
 export const LOCAL_DECLARE = 'robLocalVariables_declare';
-export const LOOP_BLOCKS = ['robControls_for', 'robControls_forEach'];
+const LOOP_BLOCKS = ['robControls_for', 'robControls_forEach'];
 /** Blocks that refer to a variable by name in their `VAR` field. */
 const REFERENCE_BLOCKS = ['variables_get', 'variables_set', 'math_change', 'robText_append'];
 /** References removed with their variable; the others stay and get a validation warning. */

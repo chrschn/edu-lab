@@ -60,7 +60,7 @@ const HANDLE_FILL = 'black';
 const HANDLE_ACTIVE_FILL = 'gray';
 
 /** What the user has selected in the scene, which the renderer highlights. */
-export interface SceneSelection {
+interface SceneSelection {
   obstacleId?: string;
   activeCorner?: ObstacleCorner;
 }

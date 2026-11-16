@@ -105,7 +105,7 @@ export function setSensorValues(
   else sensorsOnPort[sensorType] = { values };
 }
 
-export function createInitialHardwareState(): SimHardwareState {
+function createInitialHardwareState(): SimHardwareState {
   return {
     sensors: {},
     timers: { '1': Date.now() },

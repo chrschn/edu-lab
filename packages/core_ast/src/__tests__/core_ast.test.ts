@@ -12,6 +12,22 @@ import {
 } from '../index.js';
 
 describe('@edulab/core-ast', () => {
+  it('migrates every block chained on the bus of a legacy Calli:bot', () => {
+    const { configuration } = migrateLegacyXml(
+      `<block_set robottype="calliope2017NoBlue"><instance x="0" y="0">
+        <block type="robConf_callibot2" id="cb"><field name="NAME">C</field>
+          <statement name="BUS">
+            <block type="robConf_ultrasonic" id="u"><field name="NAME">U1</field>
+              <next><block type="robConf_infrared" id="i"><field name="NAME">I1</field></block></next>
+            </block>
+          </statement>
+        </block>
+      </instance></block_set>`,
+      'calliope2017NoBlue',
+    );
+    expect(Object.keys(configuration.components)).toEqual(['C', 'U1', 'I1']);
+  });
+
   it('parses every block that a toolbox offers', () => {
     const unparsed = ALL_ROBOT_PLATFORMS.flatMap((m) => m.programmingBlocks)
       .map((p) => p.blockType)

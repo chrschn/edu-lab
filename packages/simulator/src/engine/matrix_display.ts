@@ -1,10 +1,10 @@
 import type { SimDisplay } from '../vm/interpreter.js';
 
 /** Brightness of a fully lit LED of a matrix display. */
-export const MATRIX_MAX_BRIGHTNESS = 9;
+const MATRIX_MAX_BRIGHTNESS = 9;
 
 /** Rows and columns of a matrix display. */
-export const MATRIX_SIZE = 5;
+const MATRIX_SIZE = 5;
 
 const TEXT_STEP_MS = 150;
 const CHARACTER_STEP_MS = 400;

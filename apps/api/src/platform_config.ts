@@ -4,7 +4,7 @@ import { PlatformAvailabilityConfigSchema } from '@edulab/protocol';
 import type { PlatformAvailabilityConfig } from '@edulab/protocol';
 
 /** The repository's default platform configuration. */
-export const DEFAULT_PLATFORMS_CONFIG_PATH = path.resolve(
+const DEFAULT_PLATFORMS_CONFIG_PATH = path.resolve(
   import.meta.dirname,
   '../../../config/platforms.json',
 );

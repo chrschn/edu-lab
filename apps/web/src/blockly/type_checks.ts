@@ -34,7 +34,7 @@ function declarations(container: Blockly.Block, type: string): Array<[string, Ne
 }
 
 /** The types known at `block`: variables visible there, functions, and the return type. */
-export function scopeAt(block: Blockly.Block): TypeScope {
+function scopeAt(block: Blockly.Block): TypeScope {
   const ws = block.workspace;
   const variables = new Map<string, NepoDataType>();
   for (const start of ws.getTopBlocks(false).filter((b) => b.type === 'robControls_start')) {

@@ -5,7 +5,7 @@ import { t } from '@edulab/i18n';
 import { runError, useLabStore } from '../store/use_lab_store.js';
 
 /** The connection manager of all robot transports. */
-export const hardwareManager = new WebHardwareConnectionManager();
+const hardwareManager = new WebHardwareConnectionManager();
 
 /** Downloads the program for the robot and reports the outcome in a toast. */
 export function runProgramOnRobot(): void {

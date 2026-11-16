@@ -26,7 +26,7 @@ import { restoreBlockIds } from '../share/shared_blocks.js';
 import type { LabSlice } from './lab_state.js';
 
 /** The name of a new program. */
-export const DEFAULT_PROGRAM_NAME = 'NEPOprog';
+const DEFAULT_PROGRAM_NAME = 'NEPOprog';
 
 const DEFAULT_START_WORKSPACE: BlocklyWorkspaceState = {
   blocks: {

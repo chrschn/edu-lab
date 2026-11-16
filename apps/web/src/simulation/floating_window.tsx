@@ -15,7 +15,7 @@ interface Size {
 export const FLOATING_WINDOW_MARGIN_PX = 8;
 
 /** Offset of a window's initial corner from the simulation canvas's corner, inwards. */
-export const FLOATING_WINDOW_CANVAS_INSET_PX = 4;
+const FLOATING_WINDOW_CANVAS_INSET_PX = 4;
 
 /** The position closest to `position` at which a window of `size` lies inside `bounds`. */
 export function clampWindowPosition(position: ScreenPoint, size: Size, bounds: Size): ScreenPoint {

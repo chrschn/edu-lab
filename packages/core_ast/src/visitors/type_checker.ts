@@ -43,7 +43,7 @@ const elementOf = (list: NepoDataType): NepoDataType =>
   LIST_TYPES.find(([, l]) => l === list)?.[0] ?? 'ANY';
 
 /** Whether a value of type `actual` fits where `expected` is accepted. */
-export function fitsType(actual: NepoDataType, expected: ExpectedType): boolean {
+function fitsType(actual: NepoDataType, expected: ExpectedType): boolean {
   if (actual === 'ANY' || expected === 'ANY' || expected === 'VOID') return true;
   if (expected === 'PRIM')
     return actual === 'NUMBER' || actual === 'BOOLEAN' || actual === 'STRING';
@@ -84,7 +84,7 @@ const ARITHMETIC_OPS: ReadonlySet<BinaryOp> = new Set<BinaryOp>([
 ]);
 
 /** The type of `expr`, or `ANY` if it is not known. */
-export function inferExprType(expr: NepoExpr, scope: TypeScope): NepoDataType {
+function inferExprType(expr: NepoExpr, scope: TypeScope): NepoDataType {
   switch (expr.kind) {
     case 'NumConst':
     case 'MathConst':
@@ -370,7 +370,7 @@ export function expressionTypeMismatches(expr: NepoExpr, scope: TypeScope): Type
 }
 
 /** The signatures of the program's functions. */
-export function methodSignatures(program: NepoProgram): Map<string, MethodSignature> {
+function methodSignatures(program: NepoProgram): Map<string, MethodSignature> {
   return new Map(
     program.methods.map((m) => [
       m.name,

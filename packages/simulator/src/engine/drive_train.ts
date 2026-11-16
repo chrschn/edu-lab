@@ -6,7 +6,7 @@ import { DEFAULT_DRIVE_TRAIN } from '../vm/interpreter.js';
 import type { SimRobotInstance } from './sim_scene.js';
 
 /** Motor shaft speed per percent of motor power, about 1000°/s at full power like an EV3 motor. */
-export const MOTOR_DEG_PER_SEC_PER_PERCENT = 10;
+const MOTOR_DEG_PER_SEC_PER_PERCENT = 10;
 
 /** Motor shaft speed in °/s; power is limited to ±100 %. */
 export function motorDegPerSec(powerPercent: number): number {

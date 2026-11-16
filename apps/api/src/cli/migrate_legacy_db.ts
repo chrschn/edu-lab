@@ -35,7 +35,7 @@ function parseLegacyTimestamp(value: unknown): Date | undefined {
 }
 
 /** Parses the values of an HSQLDB `VALUES(...)` tuple. */
-export function parseHsqldbValuesTuple(tupleRaw: string): Array<string | number | boolean | null> {
+function parseHsqldbValuesTuple(tupleRaw: string): Array<string | number | boolean | null> {
   const values: Array<string | number | boolean | null> = [];
   let i = 0;
   const n = tupleRaw.length;

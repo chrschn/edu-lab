@@ -87,7 +87,7 @@ export function t(
 }
 
 /** All translations of a locale, over its base language and English. */
-export function getMergedDictionary(locale: string = 'en'): Record<string, string> {
+function getMergedDictionary(locale: string = 'en'): Record<string, string> {
   const norm = locale.toLowerCase();
   const base = norm.split('-')[0];
   return {

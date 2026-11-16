@@ -28,7 +28,7 @@ export const SIM_BACKGROUNDS: Readonly<Record<SimBackgroundId, SimBackground>> =
 };
 
 /** Backgrounds of robots whose manifest declares no `simBackgrounds`. */
-export const DEFAULT_SIM_BACKGROUNDS: readonly SimBackgroundId[] = [
+const DEFAULT_SIM_BACKGROUNDS: readonly SimBackgroundId[] = [
   'simple',
   'draw',
   'roberta',

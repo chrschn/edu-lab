@@ -3,6 +3,7 @@ import type {
   ComponentTypeDef,
   ConfigComponentInstance,
   ConfigurationModel,
+  ConnectionKey,
   ConnectionSlot,
   Connector,
   HardwareCatalogue,
@@ -54,20 +55,22 @@ export function resolveConnector(
 }
 
 /** A connection of a component that takes a connector; `connector` is unset for unknown IDs. */
-export interface TakenConnection {
-  key: string;
+interface TakenConnection {
+  key: ConnectionKey;
   id: string;
   connector?: Connector;
 }
 
 /** The connections of a component that take a connector; references take none. */
-export function takenConnections(
+function takenConnections(
   comp: ConfigComponentInstance,
   hardware: HardwareCatalogue,
 ): TakenConnection[] {
   const slots = componentTypeDef(hardware, comp.componentType)?.slots ?? [];
   const taken: TakenConnection[] = [];
-  for (const [key, id] of Object.entries(comp.connections)) {
+  // The schema allows only connection keys; `Object.entries` loses their type.
+  const connections = Object.entries(comp.connections) as Array<[ConnectionKey, string]>;
+  for (const [key, id] of connections) {
     const slot = slots.find((s) => s.key === key);
     if (id === '' || slot?.references) continue;
     taken.push({ key, id, connector: resolveConnector(hardware, id, slot) });

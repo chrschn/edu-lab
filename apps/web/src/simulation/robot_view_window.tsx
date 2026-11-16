@@ -54,7 +54,7 @@ interface HeldKey {
 }
 
 /** The simulated robot drawn by its view, with buttons that can be pressed. */
-export function RobotViewPicture({ view }: { view: RobotView }): ReactElement {
+function RobotViewPicture({ view }: { view: RobotView }): ReactElement {
   const markup = useRobotViewMarkup(view);
   // React writes the markup again whenever this object changes, which would replace the elements
   // the painter updates.

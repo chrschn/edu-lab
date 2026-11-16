@@ -141,7 +141,7 @@ export function withColourPalette(
 }
 
 /** Programming blocks shared by all robots (Control, Logic, Math, Text, Lists, and others). */
-export const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
+const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
   // CONTROL (Beginner + Expert with subcategories)
   {
     blockType: 'robControls_if',
@@ -522,17 +522,14 @@ export const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
 ];
 
 /** Hardware blocks shared by robots: drive, motors, display, LEDs, sound, and sensors. */
-export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
+const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
   // ACTION -> DRIVE (requires Differential Drive or 2 drive motors)
   {
     blockType: 'robActions_motorDiff_on_for',
     tier: 'beginner',
     category: 'ACTION',
     subcategory: 'DRIVE',
-    availabilityRule: {
-      kind: 'requiresDifferentialDrive',
-      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
-    },
+    availabilityRule: { kind: 'requiresDifferentialDrive' },
     defaultInputs: { POWER: num(30), DISTANCE: num(20) },
   },
   {
@@ -540,10 +537,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'beginner',
     category: 'ACTION',
     subcategory: 'DRIVE',
-    availabilityRule: {
-      kind: 'requiresDifferentialDrive',
-      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
-    },
+    availabilityRule: { kind: 'requiresDifferentialDrive' },
     defaultInputs: { POWER: num(30) },
   },
   {
@@ -551,20 +545,14 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'beginner',
     category: 'ACTION',
     subcategory: 'DRIVE',
-    availabilityRule: {
-      kind: 'requiresDifferentialDrive',
-      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
-    },
+    availabilityRule: { kind: 'requiresDifferentialDrive' },
   },
   {
     blockType: 'robActions_motorDiff_turn_for',
     tier: 'beginner',
     category: 'ACTION',
     subcategory: 'DRIVE',
-    availabilityRule: {
-      kind: 'requiresDifferentialDrive',
-      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
-    },
+    availabilityRule: { kind: 'requiresDifferentialDrive' },
     defaultInputs: { POWER: num(30), DEGREE: num(20) },
   },
   {
@@ -572,10 +560,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'beginner',
     category: 'ACTION',
     subcategory: 'DRIVE',
-    availabilityRule: {
-      kind: 'requiresDifferentialDrive',
-      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
-    },
+    availabilityRule: { kind: 'requiresDifferentialDrive' },
     defaultInputs: { POWER: num(30) },
   },
   {
@@ -583,10 +568,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'expert',
     category: 'ACTION',
     subcategory: 'DRIVE',
-    availabilityRule: {
-      kind: 'requiresDifferentialDrive',
-      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
-    },
+    availabilityRule: { kind: 'requiresDifferentialDrive' },
     defaultInputs: { POWER_LEFT: num(10), POWER_RIGHT: num(30), DISTANCE: num(20) },
   },
   {
@@ -594,10 +576,7 @@ export const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'expert',
     category: 'ACTION',
     subcategory: 'DRIVE',
-    availabilityRule: {
-      kind: 'requiresDifferentialDrive',
-      leftRightMotorTypes: ['MOTOR', 'ENCODER', 'DIFFERENTIALDRIVE', 'CALLIBOT'],
-    },
+    availabilityRule: { kind: 'requiresDifferentialDrive' },
     defaultInputs: { POWER_LEFT: num(10), POWER_RIGHT: num(30) },
   },
 

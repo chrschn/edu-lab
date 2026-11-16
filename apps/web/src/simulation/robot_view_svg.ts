@@ -4,7 +4,7 @@ import type { RobotViewState } from './robot_view_state.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-export const ROBOT_VIEW_PREFIX = 'edu-rv-';
+const ROBOT_VIEW_PREFIX = 'edu-rv-';
 
 /** Attribute of button elements with the ports they press, separated by commas. */
 export const KEY_PORTS_ATTRIBUTE = 'data-edu-keys';

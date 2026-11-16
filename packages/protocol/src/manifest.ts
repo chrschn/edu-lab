@@ -169,6 +169,10 @@ export const ConnectionKeySchema = z.enum([
 ]);
 export type ConnectionKey = z.infer<typeof ConnectionKeySchema>;
 
+/** Optional Blockly extensions: neural networks and MakeCode (`pxt`) packages. */
+export const ExtensionIdSchema = z.enum(['nn', 'pxt']);
+export type ExtensionId = z.infer<typeof ExtensionIdSchema>;
+
 /** When a block is offered in the toolbox and valid in a program. */
 export const BlockAvailabilityRuleSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -181,11 +185,10 @@ export const BlockAvailabilityRuleSchema = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal('requiresDifferentialDrive'),
-    leftRightMotorTypes: z.array(ComponentTypeSchema).min(1),
   }),
   z.object({
     kind: z.literal('requiresExtension'),
-    extensionId: z.string(),
+    extensionId: ExtensionIdSchema,
   }),
 ]);
 export type BlockAvailabilityRule = z.infer<typeof BlockAvailabilityRuleSchema>;
@@ -480,10 +483,6 @@ export const DataTypeSchema = z.enum([
 ]);
 export type DataType = z.infer<typeof DataTypeSchema>;
 
-/** Optional Blockly extensions: neural networks and MakeCode (`pxt`) packages. */
-export const ExtensionIdSchema = z.enum(['nn', 'pxt']);
-export type ExtensionId = z.infer<typeof ExtensionIdSchema>;
-
 /** A socket, pin or onboard element that components are connected to. */
 export const ConnectorSchema = z.object({
   /** Value stored in a component's connection, e.g. `'1'`, `'B'`, `'D13'`. */
@@ -538,7 +537,7 @@ export const HardwareCatalogueSchema = z.object({
   connectors: z.array(ConnectorSchema),
   componentTypes: z.array(ComponentTypeDefSchema),
   /** Component types that can't all be configured at once, e.g. because they share a timer. */
-  conflicts: z.array(z.array(z.string().min(1)).min(2)).optional(),
+  conflicts: z.array(z.array(ComponentTypeSchema).min(2)).optional(),
 });
 export type HardwareCatalogue = z.infer<typeof HardwareCatalogueSchema>;
 

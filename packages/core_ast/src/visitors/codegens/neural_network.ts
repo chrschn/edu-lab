@@ -1,7 +1,7 @@
 import type { NeuralNetworkDefinition } from '../../ast/nodes.js';
 
 /** Neuron names per layer, from the inputs to the outputs. */
-export function neuralNetworkLayers(nn: NeuralNetworkDefinition): string[][] {
+function neuralNetworkLayers(nn: NeuralNetworkDefinition): string[][] {
   const layers: string[][] = [nn.inputs];
   // `weights[l]` connects layer `l` to `l + 1`; hidden neurons are named `h<layer>n<neuron>`.
   for (let l = 0; l < nn.weights.length - 1; l++) {

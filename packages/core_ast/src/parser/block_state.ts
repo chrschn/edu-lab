@@ -102,7 +102,7 @@ export function getFieldString(block: BlocklyBlockState, fieldName: string, fall
   return isScalar(val) ? String(val) : fallback;
 }
 
-export function isScalar(value: unknown): value is string | number | boolean {
+function isScalar(value: unknown): value is string | number | boolean {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
 

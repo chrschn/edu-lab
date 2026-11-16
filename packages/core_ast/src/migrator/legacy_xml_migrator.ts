@@ -12,7 +12,7 @@ import type { BlocklyBlockState, BlocklyWorkspaceState } from '../parser/blockly
 import type { NeuralNetworkDefinition } from '../ast/nodes.js';
 
 /** An XML element, parsed without the DOM, so it works in Node.js and the browser. */
-export interface SimpleXmlElement {
+interface SimpleXmlElement {
   tag: string;
   attrs: Record<string, string>;
   children: SimpleXmlElement[];
@@ -45,7 +45,7 @@ function parseAttributes(attrString: string): Record<string, string> {
 }
 
 /** Parses an XML string into a tree of {@link SimpleXmlElement}s. */
-export function parseSimpleXml(xmlSource: string): SimpleXmlElement {
+function parseSimpleXml(xmlSource: string): SimpleXmlElement {
   // Strip preprocessor directives like `#ifdef nn ... #end` and XML comments
   const cleaned = xmlSource
     .replace(/^\s*#(ifdef|end).*$/gm, '')
@@ -309,7 +309,7 @@ function parseNeuralNetworkData(rawJson: string | undefined): NeuralNetworkDefin
 }
 
 /** Converts a legacy program `<block_set>` into a Blockly workspace state. */
-export function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): BlocklyWorkspaceState {
+function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): BlocklyWorkspaceState {
   const topBlocks: BlocklyBlockState[] = [];
   let neuralNetwork: NeuralNetworkDefinition | undefined;
 
@@ -376,7 +376,7 @@ function legacyConnectorId(
 }
 
 /** Converts a legacy configuration `<block_set>` (`robConf_*` or `robBrick_*` blocks). */
-export function convertConfigBlockSetXml(
+function convertConfigBlockSetXml(
   blockSetEl: SimpleXmlElement,
   fallbackRobot: RobotId = DEFAULT_ROBOT_ID,
 ): ConfigurationModel {
@@ -536,8 +536,9 @@ function extractRobConfComponent(
           hardware,
           onDriveGeometry,
         );
-        // Check if there is a chained `<block>` sibling in the statement
-        curr = undefined;
+        // Blocks chained below it are in its `<next>`.
+        const next = findChild(curr, 'next');
+        curr = next ? findChild(next, 'block') : undefined;
       }
     }
   }
@@ -553,6 +554,8 @@ export function migrateLegacyXml(
   xmlSource: string,
   fallbackRobot: RobotId = DEFAULT_ROBOT_ID,
 ): MigratedLegacyProject {
+  // IDs for blocks without one count from 1 in each migration.
+  fallbackBlockCounter = 1;
   const root = parseSimpleXml(xmlSource);
 
   if (root.tag === 'export') {

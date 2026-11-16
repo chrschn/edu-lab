@@ -14,7 +14,7 @@ import {
 import { z } from 'zod';
 
 /** The `pxt.json` of a MakeCode package. */
-export const PxtManifestSchema = z.object({
+const PxtManifestSchema = z.object({
   name: z.string().min(1),
   version: z.string().optional(),
   description: z.string().optional(),
@@ -25,7 +25,7 @@ export const PxtManifestSchema = z.object({
 export type PxtManifest = z.infer<typeof PxtManifestSchema>;
 
 /** The lab's `edulab.json` in the root of a MakeCode extension. */
-export const ExtensionOverlaySchema = z.object({
+const ExtensionOverlaySchema = z.object({
   id: z.string().min(1).optional(),
   version: z.string().optional(),
   description: z.string().optional(),

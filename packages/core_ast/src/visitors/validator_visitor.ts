@@ -82,7 +82,7 @@ export const blocksSimulationRun = (d: ValidationDiagnostic) =>
   d.severity === 'error' && d.code !== 'UNSUPPORTED_ON_ROBOT';
 
 /** Configuration component types that can serve each sensor type. */
-export const SENSOR_COMPONENT_TYPES: Record<string, readonly ComponentType[]> = {
+const SENSOR_COMPONENT_TYPES: Record<string, readonly ComponentType[]> = {
   ULTRASONIC: ['ULTRASONIC'],
   COLOR: ['COLOR', 'OPTICAL'],
   TOUCH: ['TOUCH'],

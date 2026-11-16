@@ -16,7 +16,7 @@ import { pythonSupports } from './python_robots.js';
 import { generatePythonSource, PYTHON_UNSUPPORTED_KINDS } from './python_visitor.js';
 
 /** Node kinds each generator does not support yet; `json` targets run the simulation bytecode. */
-export const UNSUPPORTED_KINDS: Record<TargetLanguage | 'simulation', ReadonlySet<NepoNodeKind>> = {
+const UNSUPPORTED_KINDS: Record<TargetLanguage | 'simulation', ReadonlySet<NepoNodeKind>> = {
   python: new Set(PYTHON_UNSUPPORTED_KINDS),
   cpp: new Set(CPP_UNSUPPORTED_KINDS),
   java: new Set(JAVA_UNSUPPORTED_KINDS),
