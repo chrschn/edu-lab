@@ -7,6 +7,12 @@ import {
 } from '../common_blocks.js';
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
+import {
+  TRANSPORTS,
+  builtinComponent,
+  presetComponent,
+  standardPreset,
+} from '../manifest_builders.js';
 
 const TXT4_INPUTS = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7', 'I8'];
 const TXT4_MOTORS = ['M1', 'M2', 'M3', 'M4'];
@@ -141,12 +147,7 @@ export const TXT4_PLATFORMS: RobotPluginManifest[] = [
     supportsMultiSim: true,
     kinematics: 'differential',
     supportedExtensions: ['nn'],
-    transports: [
-      {
-        kind: 'token-daemon',
-        labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
-      },
-    ],
+    transports: [TRANSPORTS.tokenDaemon],
     chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
     customCategories: [],
     configBlocks: [
@@ -162,68 +163,21 @@ export const TXT4_PLATFORMS: RobotPluginManifest[] = [
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.bright),
     dataTypes: DATA_TYPES.standard,
     presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: 'txt4',
-          presetId: 'standard',
-          wheelDiameterCm: 6.0,
-          trackWidthCm: 15.0,
-          components: {
-            LEFT: {
-              id: 'txt_key_left',
-              name: 'LEFT',
-              componentType: 'KEYS',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-            RIGHT: {
-              id: 'txt_key_right',
-              name: 'RIGHT',
-              componentType: 'KEYS',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-            _D: {
-              id: 'txt_drv',
-              name: '_D',
-              componentType: 'DIFFERENTIALDRIVE',
-              isBuiltin: false,
-              connections: { MOTOR_L: 'M1', MOTOR_R: 'M2' },
-              properties: {},
-            },
-            M1: {
-              id: 'txt_m1',
-              name: 'M1',
-              componentType: 'MOTOR',
-              isBuiltin: false,
-              connections: { PORT: 'M1' },
-              properties: { MOTOR_DRIVE: 'LEFT' },
-            },
-            M2: {
-              id: 'txt_m2',
-              name: 'M2',
-              componentType: 'MOTOR',
-              isBuiltin: false,
-              connections: { PORT: 'M2' },
-              properties: { MOTOR_DRIVE: 'RIGHT' },
-            },
-            U: {
-              id: 'txt_us',
-              name: 'U',
-              componentType: 'ULTRASONIC',
-              isBuiltin: false,
-              connections: { PORT: 'I3' },
-              properties: {},
-            },
-          },
+      standardPreset(
+        'txt4',
+        {
+          LEFT: builtinComponent('LEFT', 'txt_key_left', 'KEYS'),
+          RIGHT: builtinComponent('RIGHT', 'txt_key_right', 'KEYS'),
+          _D: presetComponent('_D', 'txt_drv', 'DIFFERENTIALDRIVE', {
+            MOTOR_L: 'M1',
+            MOTOR_R: 'M2',
+          }),
+          M1: presetComponent('M1', 'txt_m1', 'MOTOR', { PORT: 'M1' }, { MOTOR_DRIVE: 'LEFT' }),
+          M2: presetComponent('M2', 'txt_m2', 'MOTOR', { PORT: 'M2' }, { MOTOR_DRIVE: 'RIGHT' }),
+          U: presetComponent('U', 'txt_us', 'ULTRASONIC', { PORT: 'I3' }),
         },
-      },
+        { wheelDiameterCm: 6.0, trackWidthCm: 15.0 },
+      ),
     ],
   },
 ];

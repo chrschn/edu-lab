@@ -6,6 +6,7 @@ import {
   withColourPalette,
 } from '../common_blocks.js';
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
+import { TRANSPORTS, builtinComponent, standardPreset } from '../manifest_builders.js';
 
 const BOTNROLL_SENSOR_PORTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
 
@@ -70,10 +71,7 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
         baudRate: 57600,
         boardFqbn: 'arduino:avr:uno',
       },
-      {
-        kind: 'token-daemon',
-        labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
-      },
+      TRANSPORTS.tokenDaemon,
     ],
     customCategories: [],
     configBlocks: ['robBrick_botnroll-Brick'],
@@ -81,68 +79,18 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.ev3),
     dataTypes: DATA_TYPES.standard,
     presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: 'botnroll',
-          presetId: 'standard',
-          wheelDiameterCm: 6.5,
-          trackWidthCm: 15.0,
-          components: {
-            LEFT: {
-              id: 'bnr_key_left',
-              name: 'LEFT',
-              componentType: 'KEYS',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-            ENTER: {
-              id: 'bnr_key_enter',
-              name: 'ENTER',
-              componentType: 'KEYS',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-            RIGHT: {
-              id: 'bnr_key_right',
-              name: 'RIGHT',
-              componentType: 'KEYS',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-            A: {
-              id: 'm_a',
-              name: 'A',
-              componentType: 'MOTOR',
-              isBuiltin: true,
-              connections: { PORT: 'A' },
-              properties: { MOTOR_DRIVE: 'LEFT' },
-            },
-            B: {
-              id: 'm_b',
-              name: 'B',
-              componentType: 'MOTOR',
-              isBuiltin: true,
-              connections: { PORT: 'B' },
-              properties: { MOTOR_DRIVE: 'RIGHT' },
-            },
-            LCD: {
-              id: 'lcd',
-              name: 'LCD',
-              componentType: 'DISPLAY',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-          },
+      standardPreset(
+        'botnroll',
+        {
+          LEFT: builtinComponent('LEFT', 'bnr_key_left', 'KEYS'),
+          ENTER: builtinComponent('ENTER', 'bnr_key_enter', 'KEYS'),
+          RIGHT: builtinComponent('RIGHT', 'bnr_key_right', 'KEYS'),
+          A: builtinComponent('A', 'm_a', 'MOTOR', { PORT: 'A' }, { MOTOR_DRIVE: 'LEFT' }),
+          B: builtinComponent('B', 'm_b', 'MOTOR', { PORT: 'B' }, { MOTOR_DRIVE: 'RIGHT' }),
+          LCD: builtinComponent('LCD', 'lcd', 'DISPLAY'),
         },
-      },
+        { wheelDiameterCm: 6.5, trackWidthCm: 15.0 },
+      ),
     ],
   },
 ];

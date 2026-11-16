@@ -1,108 +1,30 @@
-import type { ConfigComponentInstance, RobotPluginManifest } from '@edulab/protocol';
+import type {
+  ConfigComponentInstance,
+  RobotPluginManifest,
+  TransportDescriptor,
+} from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
+import { builtinComponent, standardPreset } from '../manifest_builders.js';
 
 function buildEdisonManifest(
   id: 'edisonv2' | 'edisonv3',
   displayName: string,
 ): RobotPluginManifest {
+  const v3 = id === 'edisonv3';
   const components: Record<string, ConfigComponentInstance> = {
-    _D: {
-      id: 'ed_drv',
-      name: '_D',
-      componentType: 'DIFFERENTIALDRIVE',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    IR: {
-      id: 'ed_ir',
-      name: 'IR',
-      componentType: 'INFRARED',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    L: {
-      id: 'ed_led',
-      name: 'L',
-      componentType: 'LED',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    B: {
-      id: 'ed_buz',
-      name: 'B',
-      componentType: 'BUZZER',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    PLAY: {
-      id: 'ed_key_play',
-      name: 'PLAY',
-      componentType: 'KEYS',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    REC: {
-      id: 'ed_key_rec',
-      name: 'REC',
-      componentType: 'KEYS',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    LLIGHT: {
-      id: 'ed_light_l',
-      name: 'LLIGHT',
-      componentType: 'LIGHT',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    RLIGHT: {
-      id: 'ed_light_r',
-      name: 'RLIGHT',
-      componentType: 'LIGHT',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    LINETRACKER: {
-      id: 'ed_line',
-      name: 'LINETRACKER',
-      componentType: 'LIGHT',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    SOUND: {
-      id: 'ed_sound',
-      name: 'SOUND',
-      componentType: 'SOUND',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    LMOTOR: {
-      id: 'ed_motor_l',
-      name: 'LMOTOR',
-      componentType: 'MOTOR',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    RMOTOR: {
-      id: 'ed_motor_r',
-      name: 'RMOTOR',
-      componentType: 'MOTOR',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
+    _D: builtinComponent('_D', v3 ? 'ed3_drv' : 'ed_drv', 'DIFFERENTIALDRIVE'),
+    IR: builtinComponent('IR', v3 ? 'ed3_ir' : 'ed_ir', 'INFRARED'),
+    L: builtinComponent('L', v3 ? 'ed3_led' : 'ed_led', 'LED'),
+    B: builtinComponent('B', v3 ? 'ed3_buz' : 'ed_buz', 'BUZZER'),
+    PLAY: builtinComponent('PLAY', 'ed_key_play', 'KEYS'),
+    REC: builtinComponent('REC', 'ed_key_rec', 'KEYS'),
+    LLIGHT: builtinComponent('LLIGHT', 'ed_light_l', 'LIGHT'),
+    RLIGHT: builtinComponent('RLIGHT', 'ed_light_r', 'LIGHT'),
+    LINETRACKER: builtinComponent('LINETRACKER', 'ed_line', 'LIGHT'),
+    SOUND: builtinComponent('SOUND', 'ed_sound', 'SOUND'),
+    LMOTOR: builtinComponent('LMOTOR', 'ed_motor_l', 'MOTOR'),
+    RMOTOR: builtinComponent('RMOTOR', 'ed_motor_r', 'MOTOR'),
   };
   const manifest: RobotPluginManifest = {
     id,
@@ -120,6 +42,16 @@ function buildEdisonManifest(
     kinematics: 'differential',
     supportedExtensions: [],
     transports: [
+      // The V3 can also be flashed over USB.
+      ...(v3
+        ? [
+            {
+              kind: 'webusb-daplink',
+              labelI18nKey: 'TRANSPORT_WEBUSB_DAPLINK',
+              usbFilters: [{ vendorId: 0x16d0 }],
+            } satisfies TransportDescriptor,
+          ]
+        : []),
       {
         kind: 'webaudio-edison',
         labelI18nKey: 'TRANSPORT_WEBAUDIO_EDISON',
@@ -144,33 +76,9 @@ function buildEdisonManifest(
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.edison,
     presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: id,
-          presetId: 'standard',
-          wheelDiameterCm: 3.5,
-          trackWidthCm: 8.0,
-          components,
-        },
-      },
+      standardPreset(id, components, { wheelDiameterCm: 3.5, trackWidthCm: 8.0 }),
     ],
   };
-
-  if (id === 'edisonv3') {
-    manifest.transports.unshift({
-      kind: 'webusb-daplink',
-      labelI18nKey: 'TRANSPORT_WEBUSB_DAPLINK',
-      usbFilters: [{ vendorId: 0x16d0 }],
-    });
-    components._D.id = 'ed3_drv';
-    components.IR.id = 'ed3_ir';
-    components.L.id = 'ed3_led';
-    components.B.id = 'ed3_buz';
-  }
   return manifest;
 }
 

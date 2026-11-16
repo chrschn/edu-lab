@@ -12,6 +12,12 @@ import {
 } from '../common_blocks.js';
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
+import {
+  TRANSPORTS,
+  builtinComponent,
+  presetComponent,
+  standardPreset,
+} from '../manifest_builders.js';
 
 /** Motor, sensor and hub component types of SPIKE-like robots, on ports that take every component. */
 function lpf2ComponentTypes(): ComponentTypeDef[] {
@@ -92,117 +98,26 @@ const RCJ_HARDWARE: HardwareCatalogue = {
 };
 
 const SPIKE_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
-  A: {
-    id: 'ma',
-    name: 'A',
-    componentType: 'MOTOR',
-    isBuiltin: false,
-    connections: { PORT: 'A' },
-    properties: { MOTOR_DRIVE: 'LEFT' },
-  },
-  B: {
-    id: 'mb',
-    name: 'B',
-    componentType: 'MOTOR',
-    isBuiltin: false,
-    connections: { PORT: 'B' },
-    properties: { MOTOR_DRIVE: 'RIGHT' },
-  },
-  _D: {
-    id: 'diff',
-    name: '_D',
-    componentType: 'DIFFERENTIALDRIVE',
-    isBuiltin: false,
-    connections: { MOTOR_L: 'A', MOTOR_R: 'B' },
-    properties: {},
-  },
-  C: {
-    id: 'sc',
-    name: 'C',
-    componentType: 'COLOR',
-    isBuiltin: false,
-    connections: { PORT: 'C' },
-    properties: {},
-  },
-  D: {
-    id: 'sd',
-    name: 'D',
-    componentType: 'ULTRASONIC',
-    isBuiltin: false,
-    connections: { PORT: 'D' },
-    properties: {},
-  },
-  F: {
-    id: 'sf',
-    name: 'F',
-    componentType: 'TOUCH',
-    isBuiltin: false,
-    connections: { PORT: 'F' },
-    properties: {},
-  },
-  _M: {
-    id: 'mat',
-    name: '_M',
-    componentType: 'DISPLAY',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
-  _B: {
-    id: 'buz',
-    name: '_B',
-    componentType: 'BUZZER',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
-  _G: {
-    id: 'gyr',
-    name: '_G',
-    componentType: 'GYRO',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
+  A: presetComponent('A', 'ma', 'MOTOR', { PORT: 'A' }, { MOTOR_DRIVE: 'LEFT' }),
+  B: presetComponent('B', 'mb', 'MOTOR', { PORT: 'B' }, { MOTOR_DRIVE: 'RIGHT' }),
+  _D: presetComponent('_D', 'diff', 'DIFFERENTIALDRIVE', { MOTOR_L: 'A', MOTOR_R: 'B' }),
+  C: presetComponent('C', 'sc', 'COLOR', { PORT: 'C' }),
+  D: presetComponent('D', 'sd', 'ULTRASONIC', { PORT: 'D' }),
+  F: presetComponent('F', 'sf', 'TOUCH', { PORT: 'F' }),
+  _M: builtinComponent('_M', 'mat', 'DISPLAY'),
+  _B: builtinComponent('_B', 'buz', 'BUZZER'),
+  _G: builtinComponent('_G', 'gyr', 'GYRO'),
 };
 
 const SPIKE_HUB_KEYS: Record<string, ConfigComponentInstance> = {
-  L: {
-    id: 'key_l',
-    name: 'L',
-    componentType: 'KEYS',
-    isBuiltin: true,
-    connections: { PORT: 'LEFT' },
-    properties: {},
-  },
-  R: {
-    id: 'key_r',
-    name: 'R',
-    componentType: 'KEYS',
-    isBuiltin: true,
-    connections: { PORT: 'RIGHT' },
-    properties: {},
-  },
+  L: builtinComponent('L', 'key_l', 'KEYS', { PORT: 'LEFT' }),
+  R: builtinComponent('R', 'key_r', 'KEYS', { PORT: 'RIGHT' }),
 };
 
 /** RCJ robots have touch keys left and right of their display. */
 const RCJ_KEYS: Record<string, ConfigComponentInstance> = {
-  LEFT: {
-    id: 'key_left',
-    name: 'LEFT',
-    componentType: 'KEYS',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
-  RIGHT: {
-    id: 'key_right',
-    name: 'RIGHT',
-    componentType: 'KEYS',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
+  LEFT: builtinComponent('LEFT', 'key_left', 'KEYS'),
+  RIGHT: builtinComponent('RIGHT', 'key_right', 'KEYS'),
 };
 
 function buildSpikeManifest(
@@ -231,10 +146,7 @@ function buildSpikeManifest(
         baudRate: 115200,
         usbFilters: [{ vendorId: 0x0694 }],
       },
-      {
-        kind: 'token-daemon',
-        labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
-      },
+      TRANSPORTS.tokenDaemon,
     ],
     chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
     robotView: {
@@ -278,35 +190,29 @@ function buildSpikeManifest(
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.spike),
     dataTypes: DATA_TYPES.withImage,
     presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: id,
-          presetId: 'standard',
-          wheelDiameterCm: 5.6,
-          trackWidthCm: 12.0,
-          components: { ...SPIKE_DEFAULT_COMPONENTS, ...SPIKE_HUB_KEYS },
-        },
-      },
+      standardPreset(
+        id,
+        { ...SPIKE_DEFAULT_COMPONENTS, ...SPIKE_HUB_KEYS },
+        { wheelDiameterCm: 5.6, trackWidthCm: 12.0 },
+      ),
     ],
   };
 
-  if (id === 'spikePybricks') {
-    manifest.binaryExtension = 'mpy';
-    manifest.compilerFamily = 'python-mpy';
-    manifest.transports = [
+  if (id === 'spike') return manifest;
+  // Pybricks programs are compiled to MicroPython bytecode and sent over Bluetooth.
+  return {
+    ...manifest,
+    binaryExtension: 'mpy',
+    compilerFamily: 'python-mpy',
+    transports: [
       {
         kind: 'webble-pybricks',
         labelI18nKey: 'TRANSPORT_WEBBLE_PYBRICKS',
         bleServiceUuids: ['c5f50001-8280-46da-89f4-6d8051e4aeef'],
         supportsInterrupt: true,
       },
-    ];
-  }
-  return manifest;
+    ],
+  };
 }
 
 export const SPIKE_PLATFORMS: RobotPluginManifest[] = [
@@ -356,19 +262,11 @@ export const SPIKE_PLATFORMS: RobotPluginManifest[] = [
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.rcj),
     dataTypes: DATA_TYPES.standard,
     presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: 'rcj',
-          presetId: 'standard',
-          wheelDiameterCm: 5.6,
-          trackWidthCm: 12.0,
-          components: { ...SPIKE_DEFAULT_COMPONENTS, ...RCJ_KEYS },
-        },
-      },
+      standardPreset(
+        'rcj',
+        { ...SPIKE_DEFAULT_COMPONENTS, ...RCJ_KEYS },
+        { wheelDiameterCm: 5.6, trackWidthCm: 12.0 },
+      ),
     ],
   },
 ];

@@ -11,6 +11,12 @@ import type {
 } from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import { builtinType } from '../hardware.js';
+import {
+  TRANSPORTS,
+  builtinComponent,
+  presetComponent,
+  standardPreset,
+} from '../manifest_builders.js';
 
 type ArduinoBoard = 'uno' | 'nano' | 'mega' | 'nano33ble';
 
@@ -197,6 +203,13 @@ function arduinoHardware(board: ArduinoBoard): HardwareCatalogue {
   };
 }
 
+/** The bootloader baud rate and the board of each AVR Arduino. */
+const AVR_BOARDS: Record<'uno' | 'nano' | 'mega', { baudRate: number; boardFqbn: string }> = {
+  uno: { baudRate: 115200, boardFqbn: 'arduino:avr:uno' },
+  nano: { baudRate: 57600, boardFqbn: 'arduino:avr:nano' },
+  mega: { baudRate: 115200, boardFqbn: 'arduino:avr:mega' },
+};
+
 function buildArduinoAvrManifest(
   id: 'uno' | 'nano' | 'mega',
   displayName: string,
@@ -204,8 +217,7 @@ function buildArduinoAvrManifest(
   const stk500: TransportDescriptor = {
     kind: 'webserial-stk500',
     labelI18nKey: 'TRANSPORT_WEBSERIAL_STK500',
-    baudRate: 115200,
-    boardFqbn: 'arduino:avr:uno',
+    ...AVR_BOARDS[id],
   };
   const manifest: RobotPluginManifest = {
     id,
@@ -222,13 +234,7 @@ function buildArduinoAvrManifest(
     supportsMultiSim: false,
     kinematics: 'none',
     supportedExtensions: ['nn'],
-    transports: [
-      stk500,
-      {
-        kind: 'token-daemon',
-        labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
-      },
-    ],
+    transports: [stk500, TRANSPORTS.tokenDaemon],
     customCategories: [],
     configBlocks: [
       'robConf_led',
@@ -260,38 +266,12 @@ function buildArduinoAvrManifest(
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.standard,
     presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: id,
-          presetId: 'standard',
-          components: {
-            L: {
-              id: 'builtin_led',
-              name: 'L',
-              componentType: 'LED',
-              isBuiltin: false,
-              connections: { PORT: '13' },
-              properties: {},
-            },
-          },
-        },
-      },
+      standardPreset(id, {
+        L: presetComponent('L', 'builtin_led', 'LED', { PORT: '13' }),
+      }),
     ],
   };
 
-  switch (id) {
-    case 'nano':
-      stk500.baudRate = 57600;
-      stk500.boardFqbn = 'arduino:avr:nano';
-      break;
-    case 'mega':
-      stk500.boardFqbn = 'arduino:avr:mega';
-      break;
-  }
   return manifest;
 }
 
@@ -321,10 +301,7 @@ export const ARDUINO_PLATFORMS: RobotPluginManifest[] = [
         baudRate: 115200,
         boardFqbn: 'arduino:mbed_nano:nano33ble',
       },
-      {
-        kind: 'token-daemon',
-        labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
-      },
+      TRANSPORTS.tokenDaemon,
     ],
     customCategories: [],
     configBlocks: [
@@ -342,26 +319,9 @@ export const ARDUINO_PLATFORMS: RobotPluginManifest[] = [
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.standard,
     presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: 'nano33ble',
-          presetId: 'standard',
-          components: {
-            L: {
-              id: 'builtin_led',
-              name: 'L',
-              componentType: 'LED',
-              isBuiltin: true,
-              connections: { PORT: '13' },
-              properties: {},
-            },
-          },
-        },
-      },
+      standardPreset('nano33ble', {
+        L: builtinComponent('L', 'builtin_led', 'LED', { PORT: '13' }),
+      }),
     ],
   },
 ];

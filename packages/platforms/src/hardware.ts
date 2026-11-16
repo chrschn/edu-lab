@@ -69,6 +69,9 @@ export const AB_BUTTONS: ReadonlyArray<readonly [string, string, string]> = [
   ['B', 'Button B', 'CONNECTOR_KEY_B'],
 ];
 
+/** The touch-sensitive logo of the micro:bit V2 and Calliope V3, as an onboard connector. */
+export const LOGO_CONNECTOR: readonly [string, string, string] = ['LOGO', 'Logo', 'CONNECTOR_LOGO'];
+
 /** Built-in buttons, each on its onboard element. */
 export function onboardKeysType(legacyBlockTypes?: string[]): ComponentTypeDef {
   return {
@@ -86,3 +89,31 @@ export const LOGO_TOUCH_TYPE: ComponentTypeDef = {
   legacyBlockTypes: ['robConf_logotouch'],
   slots: [{ key: 'PORT', requires: ['key'], hidden: true, default: 'LOGO' }],
 };
+
+/** Edge connector pins as `[id, label]`, and the ones with analog capabilities. */
+export function pinConnectors(
+  pins: ReadonlyArray<readonly [string, string]>,
+  analog: readonly string[],
+): Connector[] {
+  return pins.map(([id, label]) => ({
+    id,
+    label,
+    kind: 'pin',
+    provides: analog.includes(id) ? ['digital', 'analog'] : ['digital'],
+  }));
+}
+
+/** Components on edge connector pins; legacy DIGITALIN and ANALOGIN write, the others read. */
+export function pinComponentTypes(): ComponentTypeDef[] {
+  const pinType = (type: ComponentType, group: 'ACTION' | 'SENSORS', requires: Capability) =>
+    singleConnectorType(type, group, [requires], {
+      legacyBlockTypes: [`robConf_${type.toLowerCase()}`],
+      legacyKeys: ['PIN1'],
+    });
+  return [
+    pinType('DIGITALIN', 'ACTION', 'digital'),
+    pinType('ANALOGIN', 'ACTION', 'analog'),
+    pinType('DIGITALOUT', 'SENSORS', 'digital'),
+    pinType('ANALOGOUT', 'SENSORS', 'analog'),
+  ];
+}

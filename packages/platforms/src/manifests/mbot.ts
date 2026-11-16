@@ -2,6 +2,12 @@ import type { HardwareCatalogue, RobotPluginManifest } from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
+import {
+  TRANSPORTS,
+  builtinComponent,
+  presetComponent,
+  standardPreset,
+} from '../manifest_builders.js';
 
 /** Ports 1 to 4 take every mBot module, motor ports M1 and M2 only motors. */
 const MBOT_HARDWARE: HardwareCatalogue = {
@@ -62,10 +68,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
         baudRate: 115200,
         boardFqbn: 'arduino:avr:uno',
       },
-      {
-        kind: 'token-daemon',
-        labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
-      },
+      TRANSPORTS.tokenDaemon,
     ],
     chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
     customCategories: [],
@@ -79,60 +82,17 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.withImage,
     presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: 'mbot',
-          presetId: 'standard',
-          wheelDiameterCm: 6.5,
-          trackWidthCm: 11.5,
-          components: {
-            BUTTON: {
-              id: 'mbot_key',
-              name: 'BUTTON',
-              componentType: 'KEYS',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-            M1: {
-              id: 'm1',
-              name: 'M1',
-              componentType: 'MOTOR',
-              isBuiltin: true,
-              connections: { PORT: 'M1' },
-              properties: { MOTOR_DRIVE: 'LEFT' },
-            },
-            M2: {
-              id: 'm2',
-              name: 'M2',
-              componentType: 'MOTOR',
-              isBuiltin: true,
-              connections: { PORT: 'M2' },
-              properties: { MOTOR_DRIVE: 'RIGHT' },
-            },
-            '3': {
-              id: 'u3',
-              name: '3',
-              componentType: 'ULTRASONIC',
-              isBuiltin: false,
-              connections: { PORT: '3' },
-              properties: {},
-            },
-            '2': {
-              id: 'ir2',
-              name: '2',
-              componentType: 'INFRARED',
-              isBuiltin: false,
-              connections: { PORT: '2' },
-              properties: {},
-            },
-          },
+      standardPreset(
+        'mbot',
+        {
+          BUTTON: builtinComponent('BUTTON', 'mbot_key', 'KEYS'),
+          M1: builtinComponent('M1', 'm1', 'MOTOR', { PORT: 'M1' }, { MOTOR_DRIVE: 'LEFT' }),
+          M2: builtinComponent('M2', 'm2', 'MOTOR', { PORT: 'M2' }, { MOTOR_DRIVE: 'RIGHT' }),
+          '3': presetComponent('3', 'u3', 'ULTRASONIC', { PORT: '3' }),
+          '2': presetComponent('2', 'ir2', 'INFRARED', { PORT: '2' }),
         },
-      },
+        { wheelDiameterCm: 6.5, trackWidthCm: 11.5 },
+      ),
     ],
   },
 ];

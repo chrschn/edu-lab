@@ -2,6 +2,7 @@ import type { HardwareCatalogue, RobotPluginManifest } from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
 import { OMNIDRIVE_SVG_IDS } from '../svg_ids.js';
+import { TRANSPORTS, builtinComponent, standardPreset } from '../manifest_builders.js';
 
 const EIGHT = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
@@ -82,12 +83,7 @@ export const ROBOTINO_PLATFORMS: RobotPluginManifest[] = [
     supportsMultiSim: true,
     kinematics: 'omnidrive',
     supportedExtensions: [],
-    transports: [
-      {
-        kind: 'token-daemon',
-        labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
-      },
-    ],
+    transports: [TRANSPORTS.tokenDaemon],
     chassis: { file: 'omnidrive.svg', ids: OMNIDRIVE_SVG_IDS },
     simBackgrounds: ['square', 'maze'],
     customCategories: [],
@@ -103,50 +99,12 @@ export const ROBOTINO_PLATFORMS: RobotPluginManifest[] = [
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.standard,
     presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: 'robotino',
-          presetId: 'standard',
-          components: {
-            _O: {
-              id: 'rob_omni',
-              name: '_O',
-              componentType: 'OMNIDRIVE',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-            _OD: {
-              id: 'rob_odom',
-              name: '_OD',
-              componentType: 'ODOMETRY',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-            _T: {
-              id: 'rob_bump',
-              name: '_T',
-              componentType: 'TOUCH',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-            _IR: {
-              id: 'rob_ir',
-              name: '_IR',
-              componentType: 'INFRARED',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-          },
-        },
-      },
+      standardPreset('robotino', {
+        _O: builtinComponent('_O', 'rob_omni', 'OMNIDRIVE'),
+        _OD: builtinComponent('_OD', 'rob_odom', 'ODOMETRY'),
+        _T: builtinComponent('_T', 'rob_bump', 'TOUCH'),
+        _IR: builtinComponent('_IR', 'rob_ir', 'INFRARED'),
+      }),
     ],
   },
 ];

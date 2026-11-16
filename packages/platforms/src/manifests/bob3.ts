@@ -6,44 +6,54 @@ import {
   withColourPalette,
 } from '../common_blocks.js';
 import { STATIONARY_BOARD_SVG_IDS } from '../svg_ids.js';
+import { TRANSPORTS, builtinComponent, standardPreset } from '../manifest_builders.js';
 
 /** BOB3 and ROB3RTA share the same board; ROB3RTA's touch sensors are ears instead of arms. */
+/** What distinguishes the ROB3RTA from the BOB3: its simulation, and ears instead of arms. */
+const BOB3_VARIANTS: Record<
+  'bob3' | 'rob3rta',
+  {
+    manifest: Partial<Pick<RobotPluginManifest, 'hasSimulation' | 'chassis' | 'robotView'>>;
+    components: Record<string, ConfigComponentInstance>;
+  }
+> = {
+  bob3: {
+    manifest: {},
+    components: {
+      ARM_1: builtinComponent('ARM_1', 'arm1', 'TOUCH'),
+      ARM_2: builtinComponent('ARM_2', 'arm2', 'TOUCH'),
+    },
+  },
+  rob3rta: {
+    manifest: {
+      hasSimulation: true,
+      chassis: { file: 'stationary_board.svg', ids: STATIONARY_BOARD_SVG_IDS },
+      robotView: {
+        file: 'rob3rta.svg',
+        name: 'ROB3RTA',
+        leds: [
+          { port: 'EYE_1', elementId: 'eye1' },
+          { port: 'EYE_2', elementId: 'eye2' },
+        ],
+      },
+    },
+    components: {
+      EAR_1: builtinComponent('EAR_1', 'ear1', 'TOUCH'),
+      EAR_2: builtinComponent('EAR_2', 'ear2', 'TOUCH'),
+    },
+  },
+};
+
 function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPluginManifest {
+  const variant = BOB3_VARIANTS[id];
   const components: Record<string, ConfigComponentInstance> = {
-    EYE_1: {
-      id: 'eye1',
-      name: 'EYE_1',
-      componentType: 'RGBLED',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    EYE_2: {
-      id: 'eye2',
-      name: 'EYE_2',
-      componentType: 'RGBLED',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    IR: {
-      id: 'ir',
-      name: 'IR',
-      componentType: 'INFRARED',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _T: {
-      id: 'temp',
-      name: '_T',
-      componentType: 'TEMPERATURE',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
+    EYE_1: builtinComponent('EYE_1', 'eye1', 'RGBLED'),
+    EYE_2: builtinComponent('EYE_2', 'eye2', 'RGBLED'),
+    IR: builtinComponent('IR', 'ir', 'INFRARED'),
+    _T: builtinComponent('_T', 'temp', 'TEMPERATURE'),
+    ...variant.components,
   };
-  const manifest: RobotPluginManifest = {
+  return {
     id,
     group: id,
     displayName,
@@ -65,76 +75,15 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
         baudRate: 115200,
         usbFilters: [{ vendorId: 0x16d0, productId: 0x0963 }],
       },
-      {
-        kind: 'token-daemon',
-        labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
-      },
+      TRANSPORTS.tokenDaemon,
     ],
     customCategories: [],
     configBlocks: [],
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.bob3),
     dataTypes: DATA_TYPES.bob3,
-    presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: id,
-          presetId: 'standard',
-          components,
-        },
-      },
-    ],
+    presetConfigurations: [standardPreset(id, components)],
+    ...variant.manifest,
   };
-
-  if (id === 'rob3rta') {
-    manifest.hasSimulation = true;
-    manifest.chassis = { file: 'stationary_board.svg', ids: STATIONARY_BOARD_SVG_IDS };
-    manifest.robotView = {
-      file: 'rob3rta.svg',
-      name: 'ROB3RTA',
-      leds: [
-        { port: 'EYE_1', elementId: 'eye1' },
-        { port: 'EYE_2', elementId: 'eye2' },
-      ],
-    };
-    components.EAR_1 = {
-      id: 'ear1',
-      name: 'EAR_1',
-      componentType: 'TOUCH',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    };
-    components.EAR_2 = {
-      id: 'ear2',
-      name: 'EAR_2',
-      componentType: 'TOUCH',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    };
-  } else {
-    components.ARM_1 = {
-      id: 'arm1',
-      name: 'ARM_1',
-      componentType: 'TOUCH',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    };
-    components.ARM_2 = {
-      id: 'arm2',
-      name: 'ARM_2',
-      componentType: 'TOUCH',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    };
-  }
-  return manifest;
 }
 
 export const BOB3_PLATFORMS: RobotPluginManifest[] = [

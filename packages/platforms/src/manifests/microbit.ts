@@ -1,6 +1,4 @@
 import type {
-  Capability,
-  ComponentType,
   ComponentTypeDef,
   ConfigComponentInstance,
   Connector,
@@ -15,42 +13,19 @@ import {
 } from '../common_blocks.js';
 import {
   AB_BUTTONS,
+  LOGO_CONNECTOR,
   LOGO_TOUCH_TYPE,
   builtinType,
   connectors,
   onboardConnectors,
   onboardKeysType,
+  pinComponentTypes,
+  pinConnectors,
   singleConnectorType,
 } from '../hardware.js';
+import { MBED_KEYS, MBED_MATRIX, mbedBoardComponents } from './mbed_boards.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS, STATIONARY_BOARD_SVG_IDS } from '../svg_ids.js';
-
-/** Edge connector pins as `[id, label]`, and the ones with analog capabilities. */
-function pinConnectors(
-  pins: ReadonlyArray<readonly [string, string]>,
-  analog: readonly string[],
-): Connector[] {
-  return pins.map(([id, label]) => ({
-    id,
-    label,
-    kind: 'pin',
-    provides: analog.includes(id) ? ['digital', 'analog'] : ['digital'],
-  }));
-}
-
-/** Components on edge connector pins; legacy DIGITALIN and ANALOGIN write, the others read. */
-function pinComponentTypes(): ComponentTypeDef[] {
-  const pinType = (type: ComponentType, group: 'ACTION' | 'SENSORS', requires: Capability) =>
-    singleConnectorType(type, group, [requires], {
-      legacyBlockTypes: [`robConf_${type.toLowerCase()}`],
-      legacyKeys: ['PIN1'],
-    });
-  return [
-    pinType('DIGITALIN', 'ACTION', 'digital'),
-    pinType('ANALOGIN', 'ACTION', 'analog'),
-    pinType('DIGITALOUT', 'SENSORS', 'digital'),
-    pinType('ANALOGOUT', 'SENSORS', 'analog'),
-  ];
-}
+import { TRANSPORTS, builtinComponent, standardPreset } from '../manifest_builders.js';
 
 const MICROBIT_PINS: Array<[string, string]> = [
   ...Array.from({ length: 17 }, (_, n) => n),
@@ -71,9 +46,7 @@ function microbitHardware(v2: boolean): HardwareCatalogue {
   return {
     connectors: [
       ...pinConnectors(MICROBIT_PINS, ['0', '1', '2', '3', '4', '10']),
-      ...onboardConnectors(v2 ? [...AB_BUTTONS, ['LOGO', 'Logo', 'CONNECTOR_LOGO']] : AB_BUTTONS, [
-        'key',
-      ]),
+      ...onboardConnectors(v2 ? [...AB_BUTTONS, LOGO_CONNECTOR] : AB_BUTTONS, ['key']),
     ],
     componentTypes: [
       ...pinComponentTypes(),
@@ -196,71 +169,13 @@ function buildMicrobitManifest(
   id: 'microbit' | 'microbitv2',
   displayName: string,
 ): RobotPluginManifest {
+  // The V2 has a speaker and a microphone.
   const components: Record<string, ConfigComponentInstance> = {
-    A: {
-      id: 'btn_a',
-      name: 'A',
-      componentType: 'KEYS',
-      isBuiltin: true,
-      connections: { PORT: 'A' },
-      properties: {},
-    },
-    B: {
-      id: 'btn_b',
-      name: 'B',
-      componentType: 'KEYS',
-      isBuiltin: true,
-      connections: { PORT: 'B' },
-      properties: {},
-    },
-    _D: {
-      id: 'disp',
-      name: '_D',
-      componentType: 'DISPLAY',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _L: {
-      id: 'light',
-      name: '_L',
-      componentType: 'LIGHT',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _T: {
-      id: 'temp',
-      name: '_T',
-      componentType: 'TEMPERATURE',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _G: {
-      id: 'gyro',
-      name: '_G',
-      componentType: 'GYRO',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _C: {
-      id: 'compass',
-      name: '_C',
-      componentType: 'COMPASS',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _A: {
-      id: 'accel',
-      name: '_A',
-      componentType: 'ACCELEROMETER',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
+    ...mbedBoardComponents(),
+    ...(id === 'microbitv2' && {
+      _B: builtinComponent('_B', 'buzzer', 'BUZZER'),
+      _S: builtinComponent('_S', 'sound', 'SOUND'),
+    }),
   };
 
   const manifest: RobotPluginManifest = {
@@ -282,42 +197,13 @@ function buildMicrobitManifest(
     supportsMultiSim: false,
     kinematics: 'stationary',
     supportedExtensions: ['pxt'],
-    transports: [
-      {
-        kind: 'webusb-daplink',
-        labelI18nKey: 'TRANSPORT_WEBUSB_DAPLINK',
-        usbFilters: [{ vendorId: 0x0d28, productId: 0x0204 }],
-      },
-      {
-        kind: 'file-download',
-        labelI18nKey: 'TRANSPORT_FILE_DOWNLOAD',
-      },
-    ],
+    transports: [TRANSPORTS.daplink, TRANSPORTS.fileDownload],
     chassis: { file: 'stationary_board.svg', ids: STATIONARY_BOARD_SVG_IDS },
     robotView: {
       file: id === 'microbitv2' ? 'microbit_v2.svg' : 'microbit.svg',
       name: id === 'microbitv2' ? 'BBC micro:bit V2' : 'BBC micro:bit V1',
-      matrix: {
-        elementId: 'matrix',
-        rows: 5,
-        columns: 5,
-        colors: [
-          '#ffe263',
-          '#ffe300',
-          '#ffdb00',
-          '#ffc900',
-          '#ffb800',
-          '#ff8f00',
-          '#ff7100',
-          '#ff4c02',
-          '#ff0000',
-        ],
-      },
-      keys: [
-        { ports: ['A'], elementId: 'buttonA' },
-        { ports: ['B'], elementId: 'buttonB' },
-        { ports: ['A', 'B'], elementId: 'buttonAB' },
-      ],
+      matrix: MBED_MATRIX,
+      keys: MBED_KEYS,
     },
     customCategories: [],
     configBlocks: [
@@ -334,39 +220,9 @@ function buildMicrobitManifest(
     hardware: microbitHardware(id === 'microbitv2'),
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.microbit,
-    presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: id,
-          presetId: 'standard',
-          components,
-        },
-      },
-    ],
+    presetConfigurations: [standardPreset(id, components)],
   };
 
-  if (id === 'microbitv2') {
-    components._B = {
-      id: 'buzzer',
-      name: '_B',
-      componentType: 'BUZZER',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    };
-    components._S = {
-      id: 'sound',
-      name: '_S',
-      componentType: 'SOUND',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    };
-  }
   return manifest;
 }
 
@@ -393,17 +249,7 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
     supportsMultiSim: true,
     kinematics: 'differential',
     supportedExtensions: ['pxt'],
-    transports: [
-      {
-        kind: 'webusb-daplink',
-        labelI18nKey: 'TRANSPORT_WEBUSB_DAPLINK',
-        usbFilters: [{ vendorId: 0x0d28, productId: 0x0204 }],
-      },
-      {
-        kind: 'file-download',
-        labelI18nKey: 'TRANSPORT_FILE_DOWNLOAD',
-      },
-    ],
+    transports: [TRANSPORTS.daplink, TRANSPORTS.fileDownload],
     chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
     customCategories: [],
     configBlocks: [
@@ -429,78 +275,18 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
           wheelDiameterCm: 6.5,
           trackWidthCm: 15.0,
           components: {
-            A: {
-              id: 'jc_key_a',
-              name: 'A',
-              componentType: 'KEYS',
-              isBuiltin: true,
-              connections: { PORT: 'A' },
-              properties: {},
-            },
-            B: {
-              id: 'jc_key_b',
-              name: 'B',
-              componentType: 'KEYS',
-              isBuiltin: true,
-              connections: { PORT: 'B' },
-              properties: {},
-            },
-            ML: {
-              id: 'jc_motor_l',
-              name: 'ML',
-              componentType: 'MOTOR',
-              isBuiltin: true,
-              connections: { PORT: 'MOT_L' },
-              properties: {},
-            },
-            MR: {
-              id: 'jc_motor_r',
-              name: 'MR',
-              componentType: 'MOTOR',
-              isBuiltin: true,
-              connections: { PORT: 'MOT_R' },
-              properties: {},
-            },
-            _D: {
-              id: 'jc_drive',
-              name: '_D',
-              componentType: 'DIFFERENTIALDRIVE',
-              isBuiltin: true,
-              connections: { MOTOR_L: 'MOT_L', MOTOR_R: 'MOT_R' },
-              properties: {},
-            },
-            U: {
-              id: 'jc_ultra',
-              name: 'U',
-              componentType: 'ULTRASONIC',
-              isBuiltin: true,
-              connections: { PORT: 'US' },
-              properties: {},
-            },
-            IR_L: {
-              id: 'jc_irl',
-              name: 'IR_L',
-              componentType: 'INFRARED',
-              isBuiltin: true,
-              connections: { PORT: 'L' },
-              properties: {},
-            },
-            IR_R: {
-              id: 'jc_irr',
-              name: 'IR_R',
-              componentType: 'INFRARED',
-              isBuiltin: true,
-              connections: { PORT: 'R' },
-              properties: {},
-            },
-            _B: {
-              id: 'jc_buzzer',
-              name: '_B',
-              componentType: 'BUZZER',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
+            A: builtinComponent('A', 'jc_key_a', 'KEYS', { PORT: 'A' }),
+            B: builtinComponent('B', 'jc_key_b', 'KEYS', { PORT: 'B' }),
+            ML: builtinComponent('ML', 'jc_motor_l', 'MOTOR', { PORT: 'MOT_L' }),
+            MR: builtinComponent('MR', 'jc_motor_r', 'MOTOR', { PORT: 'MOT_R' }),
+            _D: builtinComponent('_D', 'jc_drive', 'DIFFERENTIALDRIVE', {
+              MOTOR_L: 'MOT_L',
+              MOTOR_R: 'MOT_R',
+            }),
+            U: builtinComponent('U', 'jc_ultra', 'ULTRASONIC', { PORT: 'US' }),
+            IR_L: builtinComponent('IR_L', 'jc_irl', 'INFRARED', { PORT: 'L' }),
+            IR_R: builtinComponent('IR_R', 'jc_irr', 'INFRARED', { PORT: 'R' }),
+            _B: builtinComponent('_B', 'jc_buzzer', 'BUZZER'),
           },
         },
       },

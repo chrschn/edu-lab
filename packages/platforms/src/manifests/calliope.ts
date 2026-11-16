@@ -7,20 +7,22 @@ import type {
   RobotId,
   RobotPluginManifest,
   RobotView,
-  RobotViewKey,
-  RobotViewMatrix,
 } from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import {
   AB_BUTTONS,
+  LOGO_CONNECTOR,
   LOGO_TOUCH_TYPE,
   builtinType,
   connectors,
   onboardConnectors,
   onboardKeysType,
+  pinConnectors,
   singleConnectorType,
 } from '../hardware.js';
+import { MBED_KEYS, MBED_MATRIX, mbedBoardComponents } from './mbed_boards.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS, STATIONARY_BOARD_SVG_IDS } from '../svg_ids.js';
+import { TRANSPORTS, builtinComponent, presetComponent } from '../manifest_builders.js';
 
 type CalliopeId = 'calliope2017NoBlue' | 'calliope2017' | 'calliope2016' | 'calliopev3';
 
@@ -67,14 +69,7 @@ const CALLIOPE_V3_CODEGEN: CodegenProfile = {
 };
 
 function calliopeHardware(id: CalliopeId): HardwareCatalogue {
-  const pins = CALLIOPE_PINS.map(
-    ([pin, label]): Connector => ({
-      id: pin,
-      label,
-      kind: 'pin',
-      provides: CALLIOPE_ANALOG_PINS.includes(pin) ? ['digital', 'analog'] : ['digital'],
-    }),
-  );
+  const pins = pinConnectors(CALLIOPE_PINS, CALLIOPE_ANALOG_PINS);
   // A1 is the Grove socket; legacy XML named it 1 for some sensors.
   const a1 = pins.find((pin) => pin.id === '5');
   if (a1) Object.assign(a1, { provides: [...a1.provides, 'grove'], legacyIds: ['1'] });
@@ -83,9 +78,7 @@ function calliopeHardware(id: CalliopeId): HardwareCatalogue {
     connectors: [
       ...pins,
       ...connectors(['A', 'B'], (port) => `Motor ${port}`, 'port', ['motor']),
-      ...onboardConnectors(v3 ? [...AB_BUTTONS, ['LOGO', 'Logo', 'CONNECTOR_LOGO']] : AB_BUTTONS, [
-        'key',
-      ]),
+      ...onboardConnectors(v3 ? [...AB_BUTTONS, LOGO_CONNECTOR] : AB_BUTTONS, ['key']),
       // Connectors of the Calli:bot, under the names programs use for them.
       ...onboardConnectors(
         [
@@ -172,94 +165,10 @@ function calliopeHardware(id: CalliopeId): HardwareCatalogue {
 
 function createCalliopeBaseComponents(): Record<string, ConfigComponentInstance> {
   return {
-    A: {
-      id: 'btn_a',
-      name: 'A',
-      componentType: 'KEYS',
-      isBuiltin: true,
-      connections: { PORT: 'A' },
-      properties: {},
-    },
-    B: {
-      id: 'btn_b',
-      name: 'B',
-      componentType: 'KEYS',
-      isBuiltin: true,
-      connections: { PORT: 'B' },
-      properties: {},
-    },
-    _D: {
-      id: 'disp',
-      name: '_D',
-      componentType: 'DISPLAY',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _L: {
-      id: 'light',
-      name: '_L',
-      componentType: 'LIGHT',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _T: {
-      id: 'temp',
-      name: '_T',
-      componentType: 'TEMPERATURE',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _B: {
-      id: 'buzzer',
-      name: '_B',
-      componentType: 'BUZZER',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _R: {
-      id: 'rgb',
-      name: '_R',
-      componentType: 'RGBLED',
-      isBuiltin: true,
-      connections: {},
-      properties: { LED_COUNT: 1 },
-    },
-    _G: {
-      id: 'gyro',
-      name: '_G',
-      componentType: 'GYRO',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _C: {
-      id: 'compass',
-      name: '_C',
-      componentType: 'COMPASS',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _A: {
-      id: 'accel',
-      name: '_A',
-      componentType: 'ACCELEROMETER',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
-    _S: {
-      id: 'sound',
-      name: '_S',
-      componentType: 'SOUND',
-      isBuiltin: true,
-      connections: {},
-      properties: {},
-    },
+    ...mbedBoardComponents(),
+    _B: builtinComponent('_B', 'buzzer', 'BUZZER'),
+    _R: builtinComponent('_R', 'rgb', 'RGBLED', {}, { LED_COUNT: 1 }),
+    _S: builtinComponent('_S', 'sound', 'SOUND'),
   };
 }
 
@@ -269,54 +178,24 @@ function createCalliopePresets(
 ): PresetConfiguration[] {
   const callibotComponents: Record<string, ConfigComponentInstance> = {
     ...stdComponents,
-    CALLIBOT: {
-      id: 'callibot2_bus',
-      name: 'C',
-      componentType: 'CALLIBOT',
-      isBuiltin: false,
-      connections: {},
-      properties: {},
-    },
-    M_L: {
-      id: 'cb_motor_l',
-      name: 'M_L',
-      componentType: 'MOTOR',
-      isBuiltin: false,
-      connections: { PORT: 'MOTOR_L' },
-      properties: { MOTOR_DRIVE: 'LEFT' },
-    },
-    M_R: {
-      id: 'cb_motor_r',
-      name: 'M_R',
-      componentType: 'MOTOR',
-      isBuiltin: false,
-      connections: { PORT: 'MOTOR_R' },
-      properties: { MOTOR_DRIVE: 'RIGHT' },
-    },
-    U: {
-      id: 'cb_ultra',
-      name: 'U',
-      componentType: 'ULTRASONIC',
-      isBuiltin: false,
-      connections: { PORT: 'U' },
-      properties: {},
-    },
-    IR_L: {
-      id: 'cb_ir_l',
-      name: 'IR_L',
-      componentType: 'INFRARED',
-      isBuiltin: false,
-      connections: { PORT: 'IR_L' },
-      properties: {},
-    },
-    IR_R: {
-      id: 'cb_ir_r',
-      name: 'IR_R',
-      componentType: 'INFRARED',
-      isBuiltin: false,
-      connections: { PORT: 'IR_R' },
-      properties: {},
-    },
+    CALLIBOT: presetComponent('C', 'callibot2_bus', 'CALLIBOT'),
+    M_L: presetComponent(
+      'M_L',
+      'cb_motor_l',
+      'MOTOR',
+      { PORT: 'MOTOR_L' },
+      { MOTOR_DRIVE: 'LEFT' },
+    ),
+    M_R: presetComponent(
+      'M_R',
+      'cb_motor_r',
+      'MOTOR',
+      { PORT: 'MOTOR_R' },
+      { MOTOR_DRIVE: 'RIGHT' },
+    ),
+    U: presetComponent('U', 'cb_ultra', 'ULTRASONIC', { PORT: 'U' }),
+    IR_L: presetComponent('IR_L', 'cb_ir_l', 'INFRARED', { PORT: 'IR_L' }),
+    IR_R: presetComponent('IR_R', 'cb_ir_r', 'INFRARED', { PORT: 'IR_R' }),
   };
 
   return [
@@ -350,58 +229,53 @@ function createCalliopePresets(
   ];
 }
 
-const CALLIOPE_MATRIX: RobotViewMatrix = {
-  elementId: 'matrix',
-  rows: 5,
-  columns: 5,
-  colors: [
-    '#ffe263',
-    '#ffe300',
-    '#ffdb00',
-    '#ffc900',
-    '#ffb800',
-    '#ff8f00',
-    '#ff7100',
-    '#ff4c02',
-    '#ff0000',
-  ],
-};
-
-const CALLIOPE_KEYS: RobotViewKey[] = [
-  { ports: ['A'], elementId: 'buttonA' },
-  { ports: ['B'], elementId: 'buttonB' },
-  { ports: ['A', 'B'], elementId: 'buttonAB' },
-];
-
 const CALLIOPE_VIEW: RobotView = {
   file: 'calliope.svg',
   name: 'Calliope mini',
-  matrix: CALLIOPE_MATRIX,
+  matrix: MBED_MATRIX,
   leds: [{ port: '_R', elementId: 'rgbLed' }],
-  keys: CALLIOPE_KEYS,
+  keys: MBED_KEYS,
 };
 
 const CALLIOPE_V3_VIEW: RobotView = {
   file: 'calliope_v3.svg',
   name: 'Calliope mini V3',
-  matrix: CALLIOPE_MATRIX,
+  matrix: MBED_MATRIX,
   leds: [
     { port: '_R', elementId: 'rgbLed0' },
     { port: '_R', elementId: 'rgbLed1' },
     { port: '_R', elementId: 'rgbLed2' },
   ],
-  keys: CALLIOPE_KEYS,
+  keys: MBED_KEYS,
+};
+
+/** The Calliope mini V3 runs MicroPython and has three RGB LEDs and a touch logo. */
+const CALLIOPE_V3: Partial<RobotPluginManifest> = {
+  announcement: 'new',
+  targetLanguage: 'python',
+  codegen: CALLIOPE_V3_CODEGEN,
+  sourceExtension: 'py',
+  compilerFamily: 'mbed-hex-merge',
+  robotView: CALLIOPE_V3_VIEW,
 };
 
 function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPluginManifest {
-  const components = createCalliopeBaseComponents();
-  const manifest: RobotPluginManifest = {
+  const v3 = id === 'calliopev3';
+  const base = createCalliopeBaseComponents();
+  const components: Record<string, ConfigComponentInstance> = v3
+    ? {
+        ...base,
+        _R: builtinComponent('_R', 'rgb', 'RGBLED', {}, { LED_COUNT: 3 }),
+        LOGO: builtinComponent('LOGO', 'touch_logo', 'TOUCH', { PORT: 'LOGO' }),
+      }
+    : base;
+  return {
     id,
     group: 'calliope',
     displayName,
     announcement: 'none',
     targetLanguage: 'cpp',
-    codegen: id === 'calliopev3' ? CALLIOPE_V3_CODEGEN : { runtime: 'calliope-mbed' },
+    codegen: { runtime: 'calliope-mbed' },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',
     compilerFamily: 'mbed-calliope',
@@ -410,19 +284,9 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
     supportsMultiSim: false,
     kinematics: 'stationary',
     supportedExtensions: ['nn', 'pxt'],
-    transports: [
-      {
-        kind: 'webusb-daplink',
-        labelI18nKey: 'TRANSPORT_WEBUSB_DAPLINK',
-        usbFilters: [{ vendorId: 0x0d28, productId: 0x0204 }],
-      },
-      {
-        kind: 'file-download',
-        labelI18nKey: 'TRANSPORT_FILE_DOWNLOAD',
-      },
-    ],
+    transports: [TRANSPORTS.daplink, TRANSPORTS.fileDownload],
     chassis: { file: 'stationary_board.svg', ids: STATIONARY_BOARD_SVG_IDS },
-    robotView: id === 'calliopev3' ? CALLIOPE_V3_VIEW : CALLIOPE_VIEW,
+    robotView: CALLIOPE_VIEW,
     customCategories: [],
     configBlocks: [
       'robConf_key',
@@ -445,28 +309,9 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
     hardware: calliopeHardware(id),
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.withImage,
-    presetConfigurations: [],
+    presetConfigurations: createCalliopePresets(id, components),
+    ...(v3 ? CALLIOPE_V3 : {}),
   };
-
-  if (id === 'calliopev3') {
-    manifest.announcement = 'new';
-    manifest.targetLanguage = 'python';
-    manifest.sourceExtension = 'py';
-    manifest.compilerFamily = 'mbed-hex-merge';
-    components._R.properties.LED_COUNT = 3;
-    components.LOGO = {
-      id: 'touch_logo',
-      name: 'LOGO',
-      componentType: 'TOUCH',
-      isBuiltin: true,
-      connections: { PORT: 'LOGO' },
-      properties: {},
-    };
-  }
-
-  // Presets copy the components, so they are created once all components are final.
-  manifest.presetConfigurations = createCalliopePresets(id, components);
-  return manifest;
 }
 
 export const CALLIOPE_PLATFORMS: RobotPluginManifest[] = [

@@ -1,11 +1,17 @@
 import type {
-  CodegenProfile,
   ConfigComponentInstance,
+  PresetConfiguration,
   HardwareCatalogue,
   RobotPluginManifest,
 } from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import { builtinType, connectors, onboardConnectors, singleConnectorType } from '../hardware.js';
+import {
+  TRANSPORTS,
+  builtinComponent,
+  presetComponent,
+  standardPreset,
+} from '../manifest_builders.js';
 
 /** The Bionics4Education kit has a built-in LED and servo ports 1 to 4. */
 const FESTO_V1_HARDWARE: HardwareCatalogue = {
@@ -57,56 +63,93 @@ const FESTO_V2_HARDWARE: HardwareCatalogue = {
   ],
 };
 
-/** The on-board hardware the generated code initialises. */
-const FESTO_CODEGEN: Record<'festobionic' | 'festobionicflower' | 'festobionicv2', CodegenProfile> =
-  {
-    festobionic: { runtime: 'festo-esp32', defaultServoPin: '25' },
-    festobionicflower: {
-      runtime: 'festo-esp32',
-      neopixel: { count: 5, pin: 16 },
-      defaultServoPin: '25',
+type FestoId = 'festobionic' | 'festobionicflower' | 'festobionicv2';
+
+/** What distinguishes the Festo boards: their hardware, code and preset components. */
+interface FestoVariant {
+  manifest: Pick<RobotPluginManifest, 'codegen' | 'configBlocks' | 'hardware'> &
+    Partial<Pick<RobotPluginManifest, 'group' | 'announcement'>>;
+  preset?: Pick<PresetConfiguration, 'name' | 'nameI18nKey'>;
+  components: Record<string, ConfigComponentInstance>;
+}
+
+const FESTO_VARIANTS: Record<FestoId, FestoVariant> = {
+  festobionic: {
+    manifest: {
+      codegen: { runtime: 'festo-esp32', defaultServoPin: '25' },
+      configBlocks: ['robConf_led', 'robConf_servo'],
+      hardware: FESTO_V1_HARDWARE,
     },
-    festobionicv2: {
-      runtime: 'festo-esp32',
-      neopixel: { count: 5, pin: 13 },
-      powerEnablePin: 33,
-      servoPins: {
-        S1: '14',
-        S2: '27',
-        S3: '26',
-        S4: '25',
-        '1': '14',
-        '2': '27',
-        '3': '26',
-        '4': '25',
+    components: {
+      L: builtinComponent('L', 'led_l', 'LED', { PORT: 'LED_BUILTIN' }),
+      S: presetComponent('S', 'servo_1', 'SERVO', { PORT: '1' }),
+    },
+  },
+  festobionicflower: {
+    manifest: {
+      codegen: {
+        runtime: 'festo-esp32',
+        neopixel: { count: 5, pin: 16 },
+        defaultServoPin: '25',
       },
+      configBlocks: ['robConf_rgbled', 'robConf_stepmotor', 'robConf_touch', 'robConf_light'],
+      hardware: FESTO_FLOWER_HARDWARE,
     },
-  };
+    components: {
+      R: builtinComponent('R', 'flower_rgb', 'RGBLED'),
+      S: builtinComponent('S', 'flower_step', 'MOTOR'),
+    },
+  },
+  festobionicv2: {
+    manifest: {
+      group: 'festobionic',
+      announcement: 'new',
+      codegen: {
+        runtime: 'festo-esp32',
+        neopixel: { count: 5, pin: 13 },
+        powerEnablePin: 33,
+        servoPins: {
+          S1: '14',
+          S2: '27',
+          S3: '26',
+          S4: '25',
+          '1': '14',
+          '2': '27',
+          '3': '26',
+          '4': '25',
+        },
+      },
+      configBlocks: [
+        'robConf_rgbled',
+        'robConf_servo',
+        'robConf_ultrasonic',
+        'robConf_light',
+        'robConf_touch',
+        'robConf_digitalin',
+        'robConf_analogin',
+      ],
+      hardware: FESTO_V2_HARDWARE,
+    },
+    preset: { name: 'Festo Bionics Kit V2', nameI18nKey: 'PRESET_FESTO_V2' },
+    components: {
+      R: builtinComponent('R', 'festo_v2_rgb', 'RGBLED', {}, { LED_COUNT: 5 }),
+      S1: presetComponent('S1', 'festo_v2_s1', 'SERVO', { PORT: 'S1' }),
+      S2: presetComponent('S2', 'festo_v2_s2', 'SERVO', { PORT: 'S2' }),
+      S3: presetComponent('S3', 'festo_v2_s3', 'SERVO', { PORT: 'S3' }),
+      S4: presetComponent('S4', 'festo_v2_s4', 'SERVO', { PORT: 'S4' }),
+    },
+  },
+};
 
 /** All Festo boards are ESP32-based and flashed the same way; they differ in their components. */
-function buildFestoManifest(
-  id: 'festobionic' | 'festobionicflower' | 'festobionicv2',
-  displayName: string,
-): RobotPluginManifest {
-  const components: Record<string, ConfigComponentInstance> = {};
-  const preset = {
-    id: 'standard',
-    name: 'Standard',
-    nameI18nKey: 'PRESET_STANDARD',
-    isDefault: true,
-    configuration: {
-      robot: id,
-      presetId: 'standard',
-      components,
-    },
-  };
-  const manifest: RobotPluginManifest = {
+function buildFestoManifest(id: FestoId, displayName: string): RobotPluginManifest {
+  const variant = FESTO_VARIANTS[id];
+  return {
     id,
     group: id,
     displayName,
     announcement: 'none',
     targetLanguage: 'cpp',
-    codegen: FESTO_CODEGEN[id],
     sourceExtension: 'cpp',
     binaryExtension: 'bin',
     compilerFamily: 'arm-esp32',
@@ -122,123 +165,14 @@ function buildFestoManifest(
         baudRate: 921600,
         boardFqbn: 'esp32:esp32:esp32',
       },
-      {
-        kind: 'token-daemon',
-        labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
-      },
+      TRANSPORTS.tokenDaemon,
     ],
     customCategories: [],
-    configBlocks: [],
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.standard,
-    presetConfigurations: [preset],
+    ...variant.manifest,
+    presetConfigurations: [{ ...standardPreset(id, variant.components), ...variant.preset }],
   };
-
-  switch (id) {
-    case 'festobionic':
-      manifest.configBlocks = ['robConf_led', 'robConf_servo'];
-      manifest.hardware = FESTO_V1_HARDWARE;
-      components.L = {
-        id: 'led_l',
-        name: 'L',
-        componentType: 'LED',
-        isBuiltin: true,
-        connections: { PORT: 'LED_BUILTIN' },
-        properties: {},
-      };
-      components.S = {
-        id: 'servo_1',
-        name: 'S',
-        componentType: 'SERVO',
-        isBuiltin: false,
-        connections: { PORT: '1' },
-        properties: {},
-      };
-      break;
-    case 'festobionicflower':
-      manifest.configBlocks = [
-        'robConf_rgbled',
-        'robConf_stepmotor',
-        'robConf_touch',
-        'robConf_light',
-      ];
-      manifest.hardware = FESTO_FLOWER_HARDWARE;
-      components.R = {
-        id: 'flower_rgb',
-        name: 'R',
-        componentType: 'RGBLED',
-        isBuiltin: true,
-        connections: {},
-        properties: {},
-      };
-      components.S = {
-        id: 'flower_step',
-        name: 'S',
-        componentType: 'MOTOR',
-        isBuiltin: true,
-        connections: {},
-        properties: {},
-      };
-      break;
-    // NEW: Festo Bionics Kit V2 (Issue #1753 & Festo DIY V2 Documentation)
-    case 'festobionicv2':
-      manifest.group = 'festobionic';
-      manifest.announcement = 'new';
-      manifest.configBlocks = [
-        'robConf_rgbled',
-        'robConf_servo',
-        'robConf_ultrasonic',
-        'robConf_light',
-        'robConf_touch',
-        'robConf_digitalin',
-        'robConf_analogin',
-      ];
-      manifest.hardware = FESTO_V2_HARDWARE;
-      preset.name = 'Festo Bionics Kit V2';
-      preset.nameI18nKey = 'PRESET_FESTO_V2';
-      components.R = {
-        id: 'festo_v2_rgb',
-        name: 'R',
-        componentType: 'RGBLED',
-        isBuiltin: true,
-        connections: {},
-        properties: { LED_COUNT: 5 },
-      };
-      components.S1 = {
-        id: 'festo_v2_s1',
-        name: 'S1',
-        componentType: 'SERVO',
-        isBuiltin: false,
-        connections: { PORT: 'S1' },
-        properties: {},
-      };
-      components.S2 = {
-        id: 'festo_v2_s2',
-        name: 'S2',
-        componentType: 'SERVO',
-        isBuiltin: false,
-        connections: { PORT: 'S2' },
-        properties: {},
-      };
-      components.S3 = {
-        id: 'festo_v2_s3',
-        name: 'S3',
-        componentType: 'SERVO',
-        isBuiltin: false,
-        connections: { PORT: 'S3' },
-        properties: {},
-      };
-      components.S4 = {
-        id: 'festo_v2_s4',
-        name: 'S4',
-        componentType: 'SERVO',
-        isBuiltin: false,
-        connections: { PORT: 'S4' },
-        properties: {},
-      };
-      break;
-  }
-  return manifest;
 }
 
 export const FESTO_PLATFORMS: RobotPluginManifest[] = [

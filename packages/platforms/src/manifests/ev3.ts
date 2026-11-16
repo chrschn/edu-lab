@@ -11,6 +11,12 @@ import {
 } from '../common_blocks.js';
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
 import { EV3_SVG_IDS } from '../svg_ids.js';
+import {
+  TRANSPORTS,
+  builtinComponent,
+  presetComponent,
+  standardPreset,
+} from '../manifest_builders.js';
 
 /** Sensor ports 1 to 4 take only sensors, motor ports A to D only motors. */
 const EV3_HARDWARE: HardwareCatalogue = {
@@ -55,125 +61,60 @@ const EV3_HARDWARE: HardwareCatalogue = {
 };
 
 const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
-  '1': {
-    id: 's1',
-    name: '1',
-    componentType: 'TOUCH',
-    isBuiltin: false,
-    connections: { PORT: '1' },
-    properties: {},
+  '1': presetComponent('1', 's1', 'TOUCH', { PORT: '1' }),
+  '2': presetComponent('2', 's2', 'GYRO', { PORT: '2' }),
+  '3': presetComponent('3', 's3', 'COLOR', { PORT: '3' }),
+  '4': presetComponent('4', 's4', 'ULTRASONIC', { PORT: '4' }),
+  B: presetComponent(
+    'B',
+    'mb',
+    'MOTOR',
+    { PORT: 'B' },
+    { MOTOR_DRIVE: 'RIGHT', MOTOR_REGULATION: 'TRUE' },
+  ),
+  C: presetComponent(
+    'C',
+    'mc',
+    'MOTOR',
+    { PORT: 'C' },
+    { MOTOR_DRIVE: 'LEFT', MOTOR_REGULATION: 'TRUE' },
+  ),
+  _D: builtinComponent('_D', 'ev3_disp', 'DISPLAY'),
+  _B: builtinComponent('_B', 'ev3_spk', 'SPEAKER'),
+  _L: builtinComponent('_L', 'ev3_led', 'BRICKLIGHT'),
+  ENTER: builtinComponent('ENTER', 'ev3_key_enter', 'KEYS'),
+  UP: builtinComponent('UP', 'ev3_key_up', 'KEYS'),
+  DOWN: builtinComponent('DOWN', 'ev3_key_down', 'KEYS'),
+  LEFT: builtinComponent('LEFT', 'ev3_key_left', 'KEYS'),
+  RIGHT: builtinComponent('RIGHT', 'ev3_key_right', 'KEYS'),
+  ESCAPE: builtinComponent('ESCAPE', 'ev3_key_escape', 'KEYS'),
+};
+
+const EV3_CONFIG_BLOCKS = [
+  'robBrick_EV3-Brick',
+  'robBrick_touch',
+  'robBrick_colour',
+  'robBrick_ultrasonic',
+  'robBrick_infrared',
+  'robBrick_gyro',
+  'robBrick_motor_big',
+  'robBrick_motor_middle',
+];
+
+/** How ev3dev (Python) and xNN (with neural networks, without a medium motor) differ. */
+const EV3_VARIANTS: Record<'ev3lejosv1' | 'ev3dev' | 'xNN', Partial<RobotPluginManifest>> = {
+  ev3lejosv1: {},
+  ev3dev: {
+    targetLanguage: 'python',
+    codegen: { runtime: 'ev3dev', features: ['volume'] },
+    sourceExtension: 'py',
+    binaryExtension: 'py',
+    compilerFamily: 'none',
   },
-  '2': {
-    id: 's2',
-    name: '2',
-    componentType: 'GYRO',
-    isBuiltin: false,
-    connections: { PORT: '2' },
-    properties: {},
-  },
-  '3': {
-    id: 's3',
-    name: '3',
-    componentType: 'COLOR',
-    isBuiltin: false,
-    connections: { PORT: '3' },
-    properties: {},
-  },
-  '4': {
-    id: 's4',
-    name: '4',
-    componentType: 'ULTRASONIC',
-    isBuiltin: false,
-    connections: { PORT: '4' },
-    properties: {},
-  },
-  B: {
-    id: 'mb',
-    name: 'B',
-    componentType: 'MOTOR',
-    isBuiltin: false,
-    connections: { PORT: 'B' },
-    properties: { MOTOR_DRIVE: 'RIGHT', MOTOR_REGULATION: 'TRUE' },
-  },
-  C: {
-    id: 'mc',
-    name: 'C',
-    componentType: 'MOTOR',
-    isBuiltin: false,
-    connections: { PORT: 'C' },
-    properties: { MOTOR_DRIVE: 'LEFT', MOTOR_REGULATION: 'TRUE' },
-  },
-  _D: {
-    id: 'ev3_disp',
-    name: '_D',
-    componentType: 'DISPLAY',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
-  _B: {
-    id: 'ev3_spk',
-    name: '_B',
-    componentType: 'SPEAKER',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
-  _L: {
-    id: 'ev3_led',
-    name: '_L',
-    componentType: 'BRICKLIGHT',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
-  ENTER: {
-    id: 'ev3_key_enter',
-    name: 'ENTER',
-    componentType: 'KEYS',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
-  UP: {
-    id: 'ev3_key_up',
-    name: 'UP',
-    componentType: 'KEYS',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
-  DOWN: {
-    id: 'ev3_key_down',
-    name: 'DOWN',
-    componentType: 'KEYS',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
-  LEFT: {
-    id: 'ev3_key_left',
-    name: 'LEFT',
-    componentType: 'KEYS',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
-  RIGHT: {
-    id: 'ev3_key_right',
-    name: 'RIGHT',
-    componentType: 'KEYS',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
-  },
-  ESCAPE: {
-    id: 'ev3_key_escape',
-    name: 'ESCAPE',
-    componentType: 'KEYS',
-    isBuiltin: true,
-    connections: {},
-    properties: {},
+  xNN: {
+    group: 'xNN',
+    builtinExtensions: ['nn'],
+    configBlocks: EV3_CONFIG_BLOCKS.filter((block) => block !== 'robBrick_motor_middle'),
   },
 };
 
@@ -187,7 +128,7 @@ function buildEv3Manifest(
     displayName,
     announcement: 'none',
     targetLanguage: 'java',
-    codegen: id === 'ev3dev' ? { runtime: 'ev3dev', features: ['volume'] } : { runtime: 'lejos' },
+    codegen: { runtime: 'lejos' },
     sourceExtension: 'java',
     binaryExtension: 'jar',
     compilerFamily: 'ev3-lejos',
@@ -196,12 +137,7 @@ function buildEv3Manifest(
     supportsMultiSim: true,
     kinematics: 'differential',
     supportedExtensions: ['nn'],
-    transports: [
-      {
-        kind: 'token-daemon',
-        labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
-      },
-    ],
+    transports: [TRANSPORTS.tokenDaemon],
     chassis: { file: 'ev3.svg', ids: EV3_SVG_IDS },
     robotView: {
       file: 'ev3.svg',
@@ -218,52 +154,16 @@ function buildEv3Manifest(
       ],
     },
     customCategories: [],
-    configBlocks: [
-      'robBrick_EV3-Brick',
-      'robBrick_touch',
-      'robBrick_colour',
-      'robBrick_ultrasonic',
-      'robBrick_infrared',
-      'robBrick_gyro',
-      'robBrick_motor_big',
-      'robBrick_motor_middle',
-    ],
+    configBlocks: EV3_CONFIG_BLOCKS,
     hardware: EV3_HARDWARE,
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.ev3),
     dataTypes: DATA_TYPES.standard,
     presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: id,
-          presetId: 'standard',
-          wheelDiameterCm: 5.6,
-          trackWidthCm: 18.0,
-          components: EV3_DEFAULT_COMPONENTS,
-        },
-      },
+      standardPreset(id, EV3_DEFAULT_COMPONENTS, { wheelDiameterCm: 5.6, trackWidthCm: 18.0 }),
     ],
   };
 
-  switch (id) {
-    case 'ev3dev':
-      manifest.targetLanguage = 'python';
-      manifest.sourceExtension = 'py';
-      manifest.binaryExtension = 'py';
-      manifest.compilerFamily = 'none';
-      break;
-    case 'xNN':
-      manifest.group = 'xNN';
-      manifest.builtinExtensions = ['nn'];
-      manifest.configBlocks = manifest.configBlocks.filter(
-        (block) => block !== 'robBrick_motor_middle',
-      );
-      break;
-  }
-  return manifest;
+  return { ...manifest, ...EV3_VARIANTS[id] };
 }
 
 export const EV3_PLATFORMS: RobotPluginManifest[] = [

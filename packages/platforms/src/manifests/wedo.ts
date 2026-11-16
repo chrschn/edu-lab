@@ -6,6 +6,7 @@ import {
   withColourPalette,
 } from '../common_blocks.js';
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
+import { builtinComponent, presetComponent, standardPreset } from '../manifest_builders.js';
 
 /** Connectors 1 and 2 of the hub take every external component. */
 const WEDO_HARDWARE: HardwareCatalogue = {
@@ -70,58 +71,13 @@ export const WEDO_PLATFORMS: RobotPluginManifest[] = [
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.wedo),
     dataTypes: DATA_TYPES.wedo,
     presetConfigurations: [
-      {
-        id: 'standard',
-        name: 'Standard',
-        nameI18nKey: 'PRESET_STANDARD',
-        isDefault: true,
-        configuration: {
-          robot: 'wedo',
-          presetId: 'standard',
-          components: {
-            W: {
-              id: 'wedo_hub',
-              name: 'W',
-              componentType: 'WEDO',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-            M: {
-              id: 'wedo_mot',
-              name: 'M',
-              componentType: 'MOTOR',
-              isBuiltin: false,
-              connections: { PORT: '1' },
-              properties: {},
-            },
-            I: {
-              id: 'wedo_ir',
-              name: 'I',
-              componentType: 'INFRARED',
-              isBuiltin: false,
-              connections: { PORT: '2' },
-              properties: {},
-            },
-            R: {
-              id: 'wedo_rgb',
-              name: 'R',
-              componentType: 'RGBLED',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-            B: {
-              id: 'wedo_buz',
-              name: 'B',
-              componentType: 'BUZZER',
-              isBuiltin: true,
-              connections: {},
-              properties: {},
-            },
-          },
-        },
-      },
+      standardPreset('wedo', {
+        W: builtinComponent('W', 'wedo_hub', 'WEDO'),
+        M: presetComponent('M', 'wedo_mot', 'MOTOR', { PORT: '1' }),
+        I: presetComponent('I', 'wedo_ir', 'INFRARED', { PORT: '2' }),
+        R: builtinComponent('R', 'wedo_rgb', 'RGBLED'),
+        B: builtinComponent('B', 'wedo_buz', 'BUZZER'),
+      }),
     ],
   },
 ];
