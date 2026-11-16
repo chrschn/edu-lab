@@ -6,9 +6,11 @@ import type {
 import { C, INTERNAL_VARIABLE_PREFIX } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../ast/nodes.js';
 import type { UnsupportedNode } from './codegens/unsupported.js';
+import { UNKNOWN_KINDS } from './codegens/unsupported.js';
 
 /** Node kinds the stack-machine generator (simulation) does not support yet. */
 export const STACK_MACHINE_UNSUPPORTED_KINDS = [
+  ...UNKNOWN_KINDS,
   // MakeCode extension blocks only provide C++ and Python code templates.
   'CustomExtensionExpr',
   'CustomExtensionStmt',

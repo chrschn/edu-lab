@@ -128,6 +128,7 @@ export function inferExprType(expr: NepoExpr, scope: TypeScope): NepoDataType {
     case 'MethodCallExpr':
       return scope.methods.get(expr.name)?.returnType ?? expr.returnType;
     case 'NullConst':
+    case 'UnknownExpr':
     case 'CustomExtensionExpr':
       return 'ANY';
   }

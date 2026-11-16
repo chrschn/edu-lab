@@ -286,7 +286,9 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
 ];
 
 /** Parsers of the numbers, logic, text, colours, images and variables blocks that are statements. */
-export const VALUES_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
+export const VALUES_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt | null>> = [
+  // A comment for the reader of the program, which generates no code.
+  { types: ['text_comment'], parse: () => null },
   {
     types: ['variables_set'],
     parse: (block, meta, parse) => {

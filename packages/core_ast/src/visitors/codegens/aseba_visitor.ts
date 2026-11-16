@@ -3,9 +3,11 @@ import { C, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import { ASEBA_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
+import { UNKNOWN_KINDS } from './unsupported.js';
 
 /** Node kinds the Aseba generator does not support yet. */
 export const ASEBA_UNSUPPORTED_KINDS = [
+  ...UNKNOWN_KINDS,
   // The legacy generator's timer-driven state machine, which implements waits and functions, is
   // not ported.
   'StringConst',

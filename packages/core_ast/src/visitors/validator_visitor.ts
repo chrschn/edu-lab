@@ -185,11 +185,26 @@ export function validateProgramAgainstConfiguration(
     usesNeuralNetwork: Boolean(program.neuralNetwork),
   };
 
+  // Blocks the parser doesn't know generate no code; the program runs without them.
+  const isUnknown = (node: NepoExpr | NepoStmt) =>
+    node.kind === 'UnknownExpr' || node.kind === 'UnknownStmt';
+  forEachNode(program, (node) => {
+    if (!isUnknown(node)) return;
+    diagnostics.push({
+      severity: 'warning',
+      code: 'UNKNOWN_BLOCK',
+      messageI18nKey: 'VALIDATION_UNKNOWN_BLOCK',
+      messageParams: {},
+      blockId: node.meta.blockId,
+    });
+  });
+
   // Blocks the robot's code generator or the simulation cannot translate yet
   if (manifest) {
     // `json` targets run the simulation bytecode, which the robot check already covers.
     const checkSimulation = manifest.hasSimulation && manifest.targetLanguage !== 'json';
     forEachNode(program, (node) => {
+      if (isUnknown(node)) return;
       if (!supportsNode(manifest.targetLanguage, node, manifest.codegen)) {
         diagnostics.push({
           severity: 'error',

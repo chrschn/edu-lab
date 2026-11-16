@@ -11,9 +11,11 @@ import type {
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
+import { UNKNOWN_KINDS } from './unsupported.js';
 
 /** Node kinds the Java generator does not support; see {@link javaSupports} for partial ones. */
 export const JAVA_UNSUPPORTED_KINDS = [
+  ...UNKNOWN_KINDS,
   // The EV3 has no RGB LEDs, pins, or 5x5 images; MakeCode extensions have no Java templates.
   'RgbColorExpr',
   'ImageConst',

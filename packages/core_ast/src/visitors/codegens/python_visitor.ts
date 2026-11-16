@@ -12,9 +12,12 @@ import {
   PYTHON_HELPERS,
 } from './python_robots.js';
 import type { UnsupportedNode } from './unsupported.js';
+import { UNKNOWN_KINDS } from './unsupported.js';
 
 /** Node kinds the Python generator does not support; see also {@link pythonSupports}. */
-export const PYTHON_UNSUPPORTED_KINDS = [] as const satisfies readonly NepoNodeKind[];
+export const PYTHON_UNSUPPORTED_KINDS = [
+  ...UNKNOWN_KINDS,
+] as const satisfies readonly NepoNodeKind[];
 
 /** Statements whose support depends on the robot ({@link pythonSupports}). */
 type RobotSpecificStmt = Extract<
@@ -189,6 +192,8 @@ export function generatePythonSource(
         return `Image("${expr.grid.map((row) => row.join('')).join(':')}")`;
       case 'NullConst':
         return 'None';
+      case 'UnknownExpr':
+        return '0';
       case 'MathConst': {
         const map: Record<string, string> = {
           PI: 'math.pi',
@@ -333,13 +338,12 @@ export function generatePythonSource(
   }
 
   function emitStmts(stmts: NepoStmt[], indent: string): void {
-    if (stmts.length === 0) {
-      lines.push(`${indent}pass`);
-      return;
-    }
+    const start = lines.length;
     for (const stmt of stmts) {
       emitStmt(stmt, indent);
     }
+    // A Python block needs a statement, also if none of its blocks generates code.
+    if (lines.length === start) lines.push(`${indent}pass`);
   }
 
   function emitStmt(stmt: NepoStmt, indent: string): void {
@@ -573,6 +577,8 @@ export function generatePythonSource(
         lines.push(
           `${indent}${stmt.codeTemplate?.python ? fillTemplate(stmt.codeTemplate.python, stmt.args, emitExpr) : `${stmt.symbol}()`}`,
         );
+        break;
+      case 'UnknownStmt':
         break;
       default:
         emitRobotStmt(stmt, indent);

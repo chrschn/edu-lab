@@ -14,6 +14,7 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
     case 'ColorConst':
     case 'ImageConst':
     case 'NullConst':
+    case 'UnknownExpr':
     case 'MathConst':
     case 'VarRef':
     case 'MathRandomFloatExpr':
@@ -61,6 +62,7 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
 export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
   switch (stmt.kind) {
     case 'FlowControlStmt':
+    case 'UnknownStmt':
     case 'StopDriveStmt':
     case 'MotorStopActionStmt':
     case 'ClearDisplayActionStmt':

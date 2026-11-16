@@ -324,6 +324,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   VALIDATION_VARIABLE_TYPE_MISMATCH:
     'Die Variable „{{name}}“ hat den Typ „{{actual}}“, braucht hier aber den Typ „{{expected}}“.',
   VALIDATION_RETURN_OUTSIDE_FUNCTION: 'Dieser Block kann nur in einer Funktion verwendet werden.',
+  VALIDATION_UNKNOWN_BLOCK: 'Dieser Block ist unbekannt, das Programm läuft ohne ihn.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'Dieser Block wird auf {{robot}} noch nicht unterstützt.',
   VALIDATION_UNSUPPORTED_IN_SIMULATION:
     'Dieser Block wird in der Simulation noch nicht unterstützt.',

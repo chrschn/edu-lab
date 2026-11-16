@@ -134,6 +134,11 @@ export type NepoExpr =
       meta: NepoSourceMeta;
     }
   | {
+      /** A value block the parser doesn't know, kept so that validation reports it. */
+      kind: 'UnknownExpr';
+      meta: NepoSourceMeta;
+    }
+  | {
       kind: 'MathConst';
       meta: NepoSourceMeta;
       constant: 'PI' | 'E' | 'GOLDEN_RATIO' | 'SQRT2' | 'SQRT1_2' | 'INFINITY';
@@ -358,6 +363,11 @@ export type NepoStmt =
       kind: 'FlowControlStmt';
       meta: NepoSourceMeta;
       mode: 'BREAK' | 'CONTINUE';
+    }
+  | {
+      /** A statement block the parser doesn't know, kept so that validation reports it. */
+      kind: 'UnknownStmt';
+      meta: NepoSourceMeta;
     }
   | {
       kind: 'MathChangeStmt';

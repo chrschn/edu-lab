@@ -12,9 +12,11 @@ import { fillTemplate } from './extension_templates.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
+import { UNKNOWN_KINDS } from './unsupported.js';
 
 /** Node kinds the C++ generator does not support; see {@link cppSupports} for per-robot ones. */
 export const CPP_UNSUPPORTED_KINDS = [
+  ...UNKNOWN_KINDS,
   'OmniDriveActionStmt',
   'StatusLightActionStmt',
   'PlayFileActionStmt',

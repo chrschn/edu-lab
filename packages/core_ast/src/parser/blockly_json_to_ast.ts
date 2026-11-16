@@ -48,8 +48,8 @@ const EXPRESSION_PARSERS = parserRegistry([
   EXTENSION_EXPRESSION,
 ]);
 
-/** The parsers of the statement blocks, looked up by block type. */
-const STATEMENT_PARSERS = parserRegistry([
+/** The parsers of the statement blocks, looked up by block type; `null` generates nothing. */
+const STATEMENT_PARSERS = parserRegistry<NepoStmt | null>([
   ...VALUES_STATEMENTS,
   ...LISTS_STATEMENTS,
   ...CONTROL_STATEMENTS,
@@ -102,19 +102,16 @@ export function parseExprBlock(block: BlocklyBlockState | NepoExpr | undefined):
     return block;
   }
   const parser = findParser(EXPRESSION_PARSERS, block.type);
-  return parser ? parser.parse(block, extractMeta(block), PARSE_CONTEXT) : defaultNumConst(0);
+  const meta = extractMeta(block);
+  return parser ? parser.parse(block, meta, PARSE_CONTEXT) : { kind: 'UnknownExpr', meta };
 }
 
 export function parseStatementChain(firstBlock: BlocklyBlockState | undefined): NepoStmt[] {
   const stmts: NepoStmt[] = [];
   let current = firstBlock;
   while (current) {
-    if (current.enabled !== false) {
-      const parsed = parseSingleStatement(current);
-      if (parsed) {
-        stmts.push(parsed);
-      }
-    }
+    const parsed = current.enabled === false ? null : parseSingleStatement(current);
+    if (parsed) stmts.push(parsed);
     current = current.next?.block;
   }
   return stmts;
@@ -122,7 +119,8 @@ export function parseStatementChain(firstBlock: BlocklyBlockState | undefined): 
 
 function parseSingleStatement(block: BlocklyBlockState): NepoStmt | null {
   const parser = findParser(STATEMENT_PARSERS, block.type);
-  return parser ? parser.parse(block, extractMeta(block), PARSE_CONTEXT) : null;
+  const meta = extractMeta(block);
+  return parser ? parser.parse(block, meta, PARSE_CONTEXT) : { kind: 'UnknownStmt', meta };
 }
 
 function parseGlobalDeclarations(firstBlock: BlocklyBlockState | undefined): NepoVarDecl[] {

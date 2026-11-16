@@ -4,6 +4,7 @@ import { ConfigurationModelSchema, RobotPluginManifestSchema } from './manifest.
 /** What a validation problem is about, independent of its wording. */
 export const ValidationCodeSchema = z.enum([
   // Program
+  'UNKNOWN_BLOCK',
   'UNSUPPORTED_ON_ROBOT',
   'UNSUPPORTED_IN_SIMULATION',
   'VARIABLE_OUT_OF_SCOPE',
