@@ -46,7 +46,7 @@ async function compileAndQueue(
 export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext): void {
   app.get('/api/init', async () => {
     return {
-      version: '1.0.0-next',
+      version: '1.0.0-edu',
       serverTime: new Date().toISOString(),
       defaultRobot: getDefaultPlatformId(),
       robots: getVisiblePlatforms(),
