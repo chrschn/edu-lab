@@ -1,6 +1,7 @@
 import type { ConfigurationModel, RobotId } from '@edulab/protocol';
 import { C, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
+import { ASEBA_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
 
 /** Node kinds the Aseba generator does not support yet. */
@@ -68,11 +69,19 @@ export const ASEBA_UNSUPPORTED_KINDS = [
   'CustomExtensionStmt',
 ] as const satisfies readonly NepoNodeKind[];
 
-/** Generates Aseba (`.aesl`) source code for the Thymio. */
-/** Whether the Aseba generator can translate the node: of the sensors, it reads the buttons. */
+/** Whether the Aseba generator can translate the node: arithmetic and, of the sensors, buttons. */
 export function asebaSupports(node: NepoExpr | NepoStmt, _robot: RobotId): boolean {
-  return node.kind !== 'SensorExpr' || node.sensorType === 'KEYS';
+  switch (node.kind) {
+    case 'BinaryExpr':
+      return ASEBA_BINARY_OPS[node.op] !== null;
+    case 'SensorExpr':
+      return node.sensorType === 'KEYS';
+    default:
+      return true;
+  }
 }
+
+/** Generates Aseba (`.aesl`) source code for the Thymio. */
 
 export function generateAsebaSource(program: NepoProgram, config: ConfigurationModel): string {
   const lines: string[] = [];
@@ -98,8 +107,11 @@ export function generateAsebaSource(program: NepoProgram, config: ConfigurationM
         return expr.value ? '1' : '0';
       case 'VarRef':
         return `___${expr.name}`;
-      case 'BinaryExpr':
-        return `(${emitExpr(expr.left)} + ${emitExpr(expr.right)})`;
+      case 'BinaryExpr': {
+        const op = ASEBA_BINARY_OPS[expr.op];
+        // asebaSupports reports the other operators as errors.
+        return op === null ? '0' : `(${emitExpr(expr.left)} ${op} ${emitExpr(expr.right)})`;
+      }
       case 'SensorExpr':
         return buttonPressed(expr.port);
       default:

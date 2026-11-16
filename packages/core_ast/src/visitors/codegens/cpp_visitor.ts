@@ -9,6 +9,7 @@ import type {
   NepoStmt,
 } from '../../ast/nodes.js';
 import { neuralNetworkLayers } from './neural_network.js';
+import { C_FAMILY_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
 
 /** Node kinds the C++ generator does not support; see {@link cppSupports} for per-robot ones. */
@@ -305,21 +306,7 @@ export function generateCppSource(program: NepoProgram, config: ConfigurationMod
         if (expr.op === 'MOD') {
           return `fmod(${emitExpr(expr.left)}, ${emitExpr(expr.right)})`;
         }
-        const opMap: Record<string, string> = {
-          ADD: '+',
-          MINUS: '-',
-          MULTIPLY: '*',
-          DIVIDE: '/',
-          EQ: '==',
-          NEQ: '!=',
-          LT: '<',
-          LTE: '<=',
-          GT: '>',
-          GTE: '>=',
-          AND: '&&',
-          OR: '||',
-        };
-        return `(${emitExpr(expr.left)} ${opMap[expr.op] ?? '+'} ${emitExpr(expr.right)})`;
+        return `(${emitExpr(expr.left)} ${C_FAMILY_BINARY_OPS[expr.op]} ${emitExpr(expr.right)})`;
       }
       case 'UnaryExpr':
         return expr.op === 'NOT' ? `(!${emitExpr(expr.expr)})` : `(-${emitExpr(expr.expr)})`;

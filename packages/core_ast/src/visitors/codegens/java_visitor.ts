@@ -9,6 +9,7 @@ import type {
   NepoStmt,
 } from '../../ast/nodes.js';
 import { neuralNetworkLayers } from './neural_network.js';
+import { C_FAMILY_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
 
 /** Node kinds the Java generator does not support; see {@link javaSupports} for partial ones. */
@@ -217,22 +218,10 @@ export function generateJavaSource(
       case 'VarRef':
         return `___${expr.name}`;
       case 'BinaryExpr': {
-        const opMap: Record<string, string> = {
-          ADD: '+',
-          MINUS: '-',
-          MULTIPLY: '*',
-          DIVIDE: '/',
-          MOD: '%',
-          EQ: '==',
-          NEQ: '!=',
-          LT: '<',
-          LTE: '<=',
-          GT: '>',
-          GTE: '>=',
-          AND: '&&',
-          OR: '||',
-        };
-        return `(${emitExpr(expr.left)} ${opMap[expr.op] ?? '+'} ${emitExpr(expr.right)})`;
+        const left = emitExpr(expr.left);
+        const right = emitExpr(expr.right);
+        if (expr.op === 'POWER') return `((float) Math.pow(${left}, ${right}))`;
+        return `(${left} ${C_FAMILY_BINARY_OPS[expr.op]} ${right})`;
       }
       case 'UnaryExpr':
         return expr.op === 'NOT' ? `(!${emitExpr(expr.expr)})` : `(-${emitExpr(expr.expr)})`;

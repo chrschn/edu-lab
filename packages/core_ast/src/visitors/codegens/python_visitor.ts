@@ -2,6 +2,7 @@ import type { ConfigurationModel, ConnectionKey } from '@edulab/protocol';
 import { isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import { neuralNetworkLayers } from './neural_network.js';
+import { PYTHON_BINARY_OPS } from './operators.js';
 import {
   CALLIOPE_V3_PINS,
   EDISON_TUNES,
@@ -221,25 +222,8 @@ export function generatePythonSource(program: NepoProgram, config: Configuration
       }
       case 'VarRef':
         return expr.name;
-      case 'BinaryExpr': {
-        const opMap: Record<string, string> = {
-          ADD: '+',
-          MINUS: '-',
-          MULTIPLY: '*',
-          DIVIDE: '/',
-          MOD: '%',
-          POWER: '**',
-          EQ: '==',
-          NEQ: '!=',
-          LT: '<',
-          LTE: '<=',
-          GT: '>',
-          GTE: '>=',
-          AND: 'and',
-          OR: 'or',
-        };
-        return `(${emitExpr(expr.left)} ${opMap[expr.op] ?? '+'} ${emitExpr(expr.right)})`;
-      }
+      case 'BinaryExpr':
+        return `(${emitExpr(expr.left)} ${PYTHON_BINARY_OPS[expr.op]} ${emitExpr(expr.right)})`;
       case 'UnaryExpr':
         return expr.op === 'NOT' ? `(not ${emitExpr(expr.expr)})` : `(-${emitExpr(expr.expr)})`;
       case 'MathSingleExpr': {
