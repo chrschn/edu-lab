@@ -4,7 +4,7 @@
   "private": true,
   "description": "Cloud-native reimplementation of the Open Roberta Lab (React 19, Official Blockly v11+, Fastify, Drizzle ORM, WebUSB/WebSerial/WebBluetooth)",
   "license": "Apache-2.0",
-  "packageManager": "pnpm@9.15.4",
+  "packageManager": "pnpm@12.21.0",
   "engines": {
     "node": ">=22.0.0"
   },
