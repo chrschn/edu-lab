@@ -1,3 +1,43 @@
+/**
+ * The robot manifest: everything the lab knows about one robot platform, in one data structure.
+ *
+ * The lab has no robot-specific code paths. Every part of it asks the robot's
+ * {@link RobotPluginManifest} what to do, so adding a robot means writing a manifest, and changing
+ * how a robot behaves means changing its data. This file defines the schema; the manifests
+ * themselves live in `packages/platforms/src/manifests/`, one file per robot family, and
+ * `config/platforms.json` decides per deployment which of them are visible, hidden or disabled.
+ *
+ * A manifest describes the robot along the path a program takes, and each step reads its part:
+ *
+ * - **Identity**: `id`, `group`, `displayName` and `announcement` name the robot in the robot
+ *   selector, and the API's `/api/init` serves the visible manifests to the web app.
+ * - **Hardware and configuration**: the {@link HardwareCatalogue} lists the robot's connectors,
+ *   with the capabilities they provide, and the component types users can configure, with the
+ *   connection slots they need. {@link PresetConfiguration}s are ready-made configurations, and
+ *   `configurationStyle` says how users edit them. The configuration editor offers only components
+ *   and connectors that fit, the configuration validator checks them, and the legacy importer maps
+ *   old configuration XML onto them.
+ * - **Toolbox and language**: `programmingBlocks` places each block in a tier and category, with an
+ *   {@link BlockAvailabilityRule} that ties it to configured components, a drive or an extension.
+ *   The toolbox shows only the blocks that the current configuration allows, and the validator
+ *   reports placed blocks that it no longer allows instead of deleting them. `dataTypes`,
+ *   `customCategories` and the supported and built-in extensions complete the language.
+ * - **Code generation**: `targetLanguage` selects the generator, and the {@link CodegenProfile}
+ *   names the runtime the generated code calls, plus the data in which robots of that runtime
+ *   differ, such as pin names or on-board LEDs. Generators and their checks of which blocks a robot
+ *   supports read only this profile, never the robot ID.
+ * - **Compiling and transfer**: `compilerFamily`, `sourceExtension` and `binaryExtension` tell the
+ *   compiler workers how to build the program, and the {@link TransportDescriptor}s tell the
+ *   browser drivers how to bring it onto the robot.
+ * - **Simulation**: `hasSimulation`, `kinematics`, the chassis SVG with its anchor contract, the
+ *   floor backgrounds and the front `robotView` tell the simulator how to draw and move the robot
+ *   and its sensors.
+ *
+ * Because all of these read the same manifest, they stay consistent: a component that the
+ * configuration offers has blocks in the toolbox, generated code for it, and a sensor in the
+ * simulation. Tests check the manifests against this schema and against each other, e.g. that every
+ * toolbox block has a parser and every runtime matches the target language.
+ */
 import { z } from 'zod';
 import { ROBOT_IDS } from './robots.js';
 
@@ -193,11 +233,11 @@ export const BlockAvailabilityRuleSchema = z.discriminatedUnion('kind', [
 ]);
 export type BlockAvailabilityRule = z.infer<typeof BlockAvailabilityRuleSchema>;
 
-/** A block in the toolbox of a tier; the expert tier groups blocks by `subcategory`. */
 /** The toolbox level: beginners see fewer blocks, experts all of them. */
 export const TierSchema = z.enum(['beginner', 'expert']);
 export type Tier = z.infer<typeof TierSchema>;
 
+/** A block in the toolbox of a tier; the expert tier groups blocks by `subcategory`. */
 export const BlockPlacementSchema = z.object({
   blockType: z.string().min(1),
   tier: TierSchema,
