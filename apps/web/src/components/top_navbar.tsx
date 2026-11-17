@@ -3,6 +3,8 @@ import { getVisiblePlatforms } from '@edulab/platforms';
 import type { ReactElement } from 'react';
 import eduLabLogoUrl from '../assets/edu_lab_logo.svg';
 import eduWordmarkUrl from '../assets/edu_wordmark.svg';
+import { hasRobotLink } from '../hardware/robot_link.js';
+import { RobotLinkIndicator } from '../hardware/robot_link_indicator.js';
 import { Icon } from '../icons/icon.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './top_navbar.css';
@@ -18,6 +20,11 @@ export function TopNavbar(): ReactElement {
   const setActiveDrawer = useLabStore((s) => s.setActiveDrawer);
   const toggleExtension = useLabStore((s) => s.toggleExtension);
   const setShowRobotModal = useLabStore((s) => s.setShowRobotModal);
+  const switchTooltip = t(
+    'MENU_ROBOT_SWITCH_TOOLTIP',
+    { count: getVisiblePlatforms().length },
+    locale,
+  );
 
   return (
     <header className="edu-navbar">
@@ -60,14 +67,28 @@ export function TopNavbar(): ReactElement {
       </div>
 
       <div className="edu-navbar-right">
-        <button
-          className="edu-robot-pill"
-          onClick={() => setShowRobotModal(true)}
-          title={t('MENU_ROBOT_SWITCH_TOOLTIP', { count: getVisiblePlatforms().length }, locale)}
-        >
-          <span>{manifest.displayName}</span>
-          <Icon name="chevronDown" />
-        </button>
+        {hasRobotLink(manifest.transports[0]?.kind) ? (
+          <div className="edu-robot-pill linked">
+            <RobotLinkIndicator />
+            <button
+              className="edu-robot-pill-name"
+              onClick={() => setShowRobotModal(true)}
+              title={switchTooltip}
+            >
+              <span>{manifest.displayName}</span>
+              <Icon name="chevronDown" />
+            </button>
+          </div>
+        ) : (
+          <button
+            className="edu-robot-pill"
+            onClick={() => setShowRobotModal(true)}
+            title={switchTooltip}
+          >
+            <span>{manifest.displayName}</span>
+            <Icon name="chevronDown" />
+          </button>
+        )}
 
         <select
           aria-label={t('MENU_LANGUAGE', undefined, locale)}

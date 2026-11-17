@@ -5,6 +5,7 @@ import { ToastRegion } from './components/toast_region.js';
 import { SubheaderTabBar } from './components/subheader_tab_bar.js';
 import { TopNavbar } from './components/top_navbar.js';
 import { TAB_PANELS } from './components/panels.js';
+import { RobotConnectDialog } from './hardware/robot_connect_dialog.js';
 import { SimRobotViewWindow } from './simulation/robot_view_window.js';
 import { SimValuesWindow } from './simulation/sim_values_panel.js';
 import { useSimulationEngine } from './simulation/simulation_engine.js';
@@ -35,6 +36,7 @@ export function App(): ReactElement {
 
       <ToastRegion />
       <RobotSelectorModal />
+      <RobotConnectDialog />
     </div>
   );
 }

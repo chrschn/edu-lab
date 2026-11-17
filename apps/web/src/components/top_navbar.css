@@ -113,6 +113,35 @@
   background: var(--edu-surface-highlight);
 }
 
+/* With a robot link: the same pill, split into the status dot and the robot's name. */
+.edu-robot-pill.linked {
+  padding: 0;
+  gap: 0;
+  cursor: default;
+}
+
+.edu-robot-pill.linked:hover {
+  background: var(--edu-surface);
+}
+
+.edu-robot-pill-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 4px;
+  border: none;
+  border-radius: 0 var(--edu-radius-pill) var(--edu-radius-pill) 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.edu-robot-pill-name:hover {
+  background: var(--edu-surface-highlight);
+}
+
 .edu-locale-select {
   padding: 6px 4px;
   border: none;

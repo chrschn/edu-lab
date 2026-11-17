@@ -168,6 +168,9 @@ export const PushCmdRequestSchema = z.object({
   firmwareversion: z.string().optional(),
   macaddr: z.string().optional(),
   nepoexitvalue: z.number().int().optional(),
+  // Daemon-defined names, so open strings; older daemons send `pluginname` for `firmwarename`.
+  robot: z.string().optional(),
+  pluginname: z.string().optional(),
 });
 export type PushCmdRequest = z.infer<typeof PushCmdRequestSchema>;
 
@@ -175,6 +178,39 @@ export const PushCmdResponseSchema = z.object({
   cmd: z.enum(['repeat', 'download', 'update', 'abort']),
 });
 export type PushCmdResponse = z.infer<typeof PushCmdResponseSchema>;
+
+/** Link of the web app to a token-daemon robot (`/api/robot/*`). */
+export const RobotLinkStateSchema = z.enum(['waiting', 'connected', 'busy', 'disconnected']);
+export type RobotLinkState = z.infer<typeof RobotLinkStateSchema>;
+
+export const RobotStatusSchema = z.object({
+  state: RobotLinkStateSchema,
+  brickName: z.string().optional(),
+  battery: z.string().optional(),
+  firmwareName: z.string().optional(),
+  lastExitValue: z.number().int().optional(),
+});
+export type RobotStatus = z.infer<typeof RobotStatusSchema>;
+
+export const RobotTokenRequestSchema = z.object({ token: z.string().min(1) });
+export type RobotTokenRequest = z.infer<typeof RobotTokenRequestSchema>;
+
+export const RobotApproveRequestSchema = z.object({
+  token: z.string().min(1),
+  // A platform ID from the client, checked against the loadable robots by the server.
+  robot: z.string().min(1),
+});
+export type RobotApproveRequest = z.infer<typeof RobotApproveRequestSchema>;
+
+export const RobotTokenErrorSchema = z.enum(['NO_ROBOT_WAITING', 'WRONG_ROBOT_TYPE']);
+export type RobotTokenError = z.infer<typeof RobotTokenErrorSchema>;
+
+export const RobotApproveErrorResponseSchema = z.object({
+  rc: z.literal('error'),
+  code: RobotTokenErrorSchema,
+  firmwareName: z.string().optional(),
+});
+export type RobotApproveErrorResponse = z.infer<typeof RobotApproveErrorResponseSchema>;
 
 /** Requests of the user, storage, legacy import and download endpoints. */
 export const RegisterRequestSchema = z.object({

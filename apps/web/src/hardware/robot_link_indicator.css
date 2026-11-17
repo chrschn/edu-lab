@@ -1,0 +1,131 @@
+/* The robot link's status dot in the robot pill, and its popover. */
+.edu-robot-link {
+  position: relative;
+  display: inline-flex;
+  align-self: stretch;
+}
+
+.edu-robot-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px 0 14px;
+  min-width: 32px;
+  border: none;
+  border-radius: var(--edu-radius-pill) 0 0 var(--edu-radius-pill);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.edu-robot-link-btn:hover {
+  background: var(--edu-surface-highlight);
+}
+
+.edu-robot-link-dot {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.edu-robot-link-dot.none {
+  border: 2px solid var(--edu-muted);
+}
+
+.edu-robot-link-dot.waiting {
+  background: var(--edu-warning);
+  animation: edu-robot-link-blink 1.2s ease-in-out infinite;
+}
+
+.edu-robot-link-dot.connected,
+.edu-robot-link-dot.busy {
+  background: var(--edu-success);
+}
+
+/* A ring that keeps spreading out while the program runs. */
+.edu-robot-link-dot.busy::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--edu-success);
+  border-radius: 50%;
+  animation: edu-robot-link-ripple 1.4s ease-out infinite;
+}
+
+.edu-robot-link-dot.disconnected {
+  background: var(--edu-danger);
+}
+
+@keyframes edu-robot-link-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes edu-robot-link-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edu-robot-link-dot,
+  .edu-robot-link-dot::after {
+    animation: none;
+  }
+}
+
+.edu-robot-link-popover {
+  position: absolute;
+  top: calc(100% + var(--edu-space-2));
+  left: 0;
+  z-index: 50;
+  min-width: 220px;
+  padding: var(--edu-space-3);
+  border-radius: var(--edu-radius-md);
+  background: var(--edu-surface);
+  box-shadow: var(--edu-shadow-md);
+  color: var(--edu-text);
+  font-size: 14px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.edu-robot-link-state {
+  display: flex;
+  align-items: center;
+  gap: var(--edu-space-2);
+  margin-bottom: var(--edu-space-2);
+  font-weight: 700;
+}
+
+.edu-robot-link-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--edu-space-4);
+  padding: 2px 0;
+}
+
+.edu-robot-link-row > :first-child {
+  color: var(--edu-muted);
+}
+
+.edu-robot-link-disconnect {
+  width: 100%;
+  margin-top: var(--edu-space-3);
+}
+
+.edu-robot-link-hint {
+  margin: 0;
+  color: var(--edu-muted);
+  white-space: normal;
+}

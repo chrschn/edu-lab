@@ -4,6 +4,7 @@ import type { ExtensionsSlice } from './extensions_slice.js';
 import type { LayoutSlice } from './layout_slice.js';
 import type { LocaleSlice } from './locale_slice.js';
 import type { ProgramSlice } from './program_slice.js';
+import type { RobotLinkSlice } from './robot_link_slice.js';
 import type { SimulationSlice } from './simulation_slice.js';
 import type { ToastSlice } from './toast_slice.js';
 
@@ -12,7 +13,8 @@ export type LabState = LocaleSlice &
   ExtensionsSlice &
   LayoutSlice &
   SimulationSlice &
-  ToastSlice;
+  ToastSlice &
+  RobotLinkSlice;
 
 /** Creates one slice of the lab's state, with access to the whole state. */
 export type LabSlice<T> = StateCreator<LabState, [], [], T>;

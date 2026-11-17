@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app.js';
 import { loadLabLocale } from './blockly/blockly_locale.js';
+import { initRobotLink } from './hardware/robot_link.js';
 import { loadSharedProgramFromUrl } from './share/share_link.js';
 import { useLabStore } from './store/use_lab_store.js';
 
@@ -25,5 +26,6 @@ export async function startApp(): Promise<void> {
     useLabStore.setState({ locale: 'en' });
   }
   await loadSharedProgramFromUrl();
+  initRobotLink();
   mount();
 }

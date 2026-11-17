@@ -15,8 +15,11 @@ export function registerDaemonRoutes(app: FastifyInstance, ctx: RouteContext): v
     if (!artifact) {
       return reply.status(404).send({ rc: 'error', message: 'No artifact queued for token' });
     }
+    const fileName = `${artifact.programName}.${artifact.binaryExtension}`;
     reply.header('pragma', 'public');
-    reply.header('Filename', `${artifact.programName}.${artifact.binaryExtension}`);
+    reply.header('Filename', fileName);
+    // Unquoted: the ev3dev connector takes everything after the `=` as the file name.
+    reply.header('Content-Disposition', `attachment; filename=${fileName}`);
     reply.header('Content-Type', 'application/octet-stream');
     return reply.send(artifact.binaryBuffer);
   });

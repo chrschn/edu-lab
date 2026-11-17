@@ -5,11 +5,13 @@ import type { LabState } from './lab_state.js';
 import { createLayoutSlice } from './layout_slice.js';
 import { createLocaleSlice } from './locale_slice.js';
 import { createProgramSlice } from './program_slice.js';
+import { createRobotLinkSlice } from './robot_link_slice.js';
 import { createSimulationSlice } from './simulation_slice.js';
 import { createToastSlice } from './toast_slice.js';
 
 export type { LabState } from './lab_state.js';
 export type { DrawerId, FloatingWindowId, TabId } from './layout_slice.js';
+export type { RobotLink, RobotLinkDisplayState } from './robot_link_slice.js';
 export type { ScreenPoint } from './simulation_slice.js';
 export type { StatusToast, ToastKind, ToastOptions, ToastPlacement } from './toast_slice.js';
 export { runError } from './toast_slice.js';
@@ -22,6 +24,7 @@ export const useLabStore = create<LabState>()((...args) => {
     ...createLayoutSlice(...args),
     ...createSimulationSlice(...args),
     ...createToastSlice(...args),
+    ...createRobotLinkSlice(...args),
   };
   // The robot's built-in extensions are always active.
   return { ...state, activeExtensions: [...(state.manifest.builtinExtensions ?? [])] };

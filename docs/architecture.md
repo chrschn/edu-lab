@@ -21,7 +21,7 @@ edu-lab/
 │   │   ├── drizzle/              # Committed Drizzle Kit SQL migrations & schema snapshots
 │   │   ├── drizzle.config.ts     # Drizzle Kit configuration pointing at src/db/schema.ts
 │   │   └── src/
-│   │       ├── app.ts            # Fastify routes (/api/init, /api/projectWorkflow, /api/programs, /rest/pushcmd)
+│   │       ├── app.ts            # Fastify routes (/api/init, /api/projectWorkflow, /api/programs, /api/robot/*, /rest/pushcmd)
 │   │       ├── auth/password.ts  # scrypt + scrypt-over-sha1 legacy password verification & login upgrade
 │   │       ├── db/               # schema.ts (Drizzle tables) & client.ts (pg Pool vs embedded PGlite + auto-migrator)
 │   │       └── cli/migrate_legacy_db.ts # Streaming HSQLDB .script -> PostgreSQL/PGlite migrator
@@ -129,6 +129,35 @@ edu-lab/
   - **WebBluetooth**: `webble-pybricks` (`spikePybricks` `.mpy` over GATT) and `webble-wedo` (`wedo` client-side `StackMachineInterpreter` over GATT).
   - **WebAudio (`webaudio-edison`)**: `edisonv2`, `edisonv3`.
   - **Local WebSocket / Robot Daemon**: `websocket-thymio` (`ws://localhost:8597` for `thymio`) and `token-daemon` (`/rest/pushcmd` & `/rest/download` in `RobotCommunicator` for `ev3lejosv1`, `ev3dev`, `xNN`, `txt4`, `robotino`).
+
+### Robot link and the play button
+
+There is no Connect button. The play button sets up the connection for robots whose first transport
+has a link (`hasRobotLink` in `apps/web/src/hardware/robot_link.ts`; `token-daemon` so far). For
+other transports it downloads the program file.
+
+Token-daemon flow, after the legacy lab's `RobotCommunicationData`:
+
+1. The daemon shows an 8-character code and sends `register` to `/rest/pushcmd`. The server holds
+   the request for up to 300 s, until the user approves the code.
+2. Play without a link opens the connect dialog. It sends the code and the selected platform to
+   `POST /api/robot/token`.
+   - The server rejects a code no robot is waiting with (`NO_ROBOT_WAITING`, 404).
+   - It rejects a robot whose `robot`/`firmwarename` don't match the platform (`WRONG_ROBOT_TYPE`,
+     409, using the legacy `checkRobotMatchesClient` rules). The robot then keeps waiting.
+   - On approval the held `register` gets `repeat`, and the dialog continues the run.
+3. Each `push` is held for up to 10 s. A program queued with `runnative` and the token answers it
+   with `download`, and the robot counts as busy until its next `push`, which carries
+   `nepoexitvalue`.
+4. The web app polls `GET /api/robot/status?token=` every 2 s. An idle robot that hasn't polled
+   for 11 s reads as `disconnected`.
+5. `POST /api/robot/disconnect` answers the robot's pending or next request with `abort`. So does an
+   unknown token, e.g. after a server restart, since sessions are kept in memory only.
+
+The status dot in the robot pill (`robot_link_indicator.tsx`) shows the link: grey ring (none),
+pulsing amber (waiting), green (connected), green with a spreading ring (program running), red
+(lost). Its popover has the brick name, battery and Disconnect. The token is kept in
+`sessionStorage`, so a reload keeps the link.
 
 ## 100% Client-Side MakeCode (`pxt`) Extension Loader (`packages/extensions_pxt`)
 

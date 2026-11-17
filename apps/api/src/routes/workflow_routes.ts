@@ -26,12 +26,20 @@ async function compileAndQueue(
     extensionFiles: req.extensionFiles,
   });
   if (req.token && result.compiledBase64) {
-    ctx.communicator.queueProgramForToken(req.token, {
+    const queued = ctx.communicator.queueProgramForToken(req.token, {
       programName: req.programName,
       binaryExtension: result.binaryExtension,
       binaryBuffer: Buffer.from(result.compiledBase64, 'base64'),
       queuedAt: Date.now(),
     });
+    if (!queued) {
+      return {
+        rc: 'error' as const,
+        message: 'ROBOT_NOT_CONNECTED',
+        sourceCode,
+        compilerOut: result.compilerOutput,
+      };
+    }
   }
   return {
     rc: result.success ? ('ok' as const) : ('error' as const),

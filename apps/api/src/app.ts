@@ -12,6 +12,7 @@ import { registerDaemonRoutes } from './routes/daemon_routes.js';
 import { registerLegacyRoutes } from './routes/legacy_routes.js';
 import { registerProgramRoutes } from './routes/program_routes.js';
 import type { RouteContext } from './routes/route_context.js';
+import { registerRobotRoutes } from './routes/robot_routes.js';
 import { registerUserRoutes } from './routes/user_routes.js';
 import { registerWorkflowRoutes } from './routes/workflow_routes.js';
 import { RobotCommunicator } from './services/robot_communicator.js';
@@ -50,5 +51,6 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
   registerProgramRoutes(app, ctx);
   registerLegacyRoutes(app, ctx);
   registerDaemonRoutes(app, ctx);
+  registerRobotRoutes(app, ctx);
   return app;
 }
