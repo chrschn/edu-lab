@@ -111,8 +111,8 @@ export async function runOnLinkedRobot(sourceCode: string): Promise<void> {
   const { setRobotLink } = useLabStore.getState();
   if (result.success && result.data.rc === 'ok') {
     programRunning = true;
+    // The play button shows that the program runs.
     setRobotLink({ ...useLabStore.getState().robotLink, state: 'busy' });
-    showToast('success', t('ROBOT_LINK_PROGRAM_SENT', { brick }, locale));
   } else if (result.success && result.data.message === 'ROBOT_NOT_CONNECTED') {
     setRobotLink({ ...useLabStore.getState().robotLink, state: 'disconnected' });
     showToast('error', t('ROBOT_NOT_CONNECTED', undefined, locale));

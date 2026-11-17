@@ -106,6 +106,7 @@ function showSearchResults(
 export function BlocklyWorkspacePane(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const manifest = useLabStore((s) => s.manifest);
+  const robotBusy = useLabStore((s) => s.robotLink.state === 'busy');
   const tier = useLabStore((s) => s.tier);
   const activeExtensions = useLabStore((s) => s.activeExtensions);
   const loadedPxtExtensions = useLabStore((s) => s.loadedPxtExtensions);
@@ -379,10 +380,11 @@ export function BlocklyWorkspacePane(): ReactElement {
           <Icon name="share" />
         </button>
         <button
-          className="edu-fab-btn icon"
+          className={`edu-fab-btn icon${robotBusy ? ' busy' : ''}`}
           onClick={runProgramOnRobot}
           title={t('MENU_RUN_ON_ROBOT', undefined, locale)}
           aria-label={t('MENU_RUN_ON_ROBOT', undefined, locale)}
+          aria-disabled={robotBusy}
         >
           <Icon name="play" />
         </button>

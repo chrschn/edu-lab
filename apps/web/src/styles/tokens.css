@@ -42,6 +42,7 @@
   --edu-success: #2e9d5b;
   --edu-stop: #e0533d;
   --edu-warning: #ffb300;
+  --edu-disabled: #b0bec5;
   /* The warning triangle on blocks */
   --edu-warning-icon: #ffd400;
   --edu-warning-icon-mark: #000000;

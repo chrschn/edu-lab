@@ -71,7 +71,6 @@ export const EN_MESSAGES = {
   ROBOT_LINK_CONNECTED_TOAST: 'Connected to {{brick}}.',
   ROBOT_LINK_LOST_TOAST: 'The connection to {{brick}} was lost.',
   ROBOT_LINK_BUSY_TOAST: '{{brick}} is still running a program.',
-  ROBOT_LINK_PROGRAM_SENT: 'Program sent to {{brick}}.',
   ROBOT_LINK_PROGRAM_STOPPED: 'The program on {{brick}} was stopped.',
   ROBOT_LINK_PROGRAM_FAILED: 'The program on {{brick}} ended with an error (code {{code}}).',
   ROBOT_LINK_RUN_FAILED: 'The program could not be sent to {{brick}}.',

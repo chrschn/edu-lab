@@ -120,7 +120,7 @@ describe('running on a token-daemon robot', () => {
     expect(state.robotLink).toMatchObject({ state: 'busy', token: TOKEN, brickName: 'ev3dev' });
     expect(state.statusToast).toMatchObject({
       kind: 'success',
-      message: t('ROBOT_LINK_PROGRAM_SENT', { brick: 'ev3dev' }),
+      message: t('ROBOT_LINK_CONNECTED_TOAST', { brick: 'ev3dev' }),
     });
   });
 

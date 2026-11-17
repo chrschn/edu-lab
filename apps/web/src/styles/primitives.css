@@ -153,6 +153,18 @@
   background: var(--edu-surface-hover);
 }
 
+/* Busy: looks disabled, e.g. play while the robot runs a program. */
+.edu-fab-btn.busy,
+.edu-fab-btn.busy:hover {
+  background: var(--edu-surface);
+  color: var(--edu-disabled);
+  cursor: default;
+}
+
+.edu-fab-btn.busy:active {
+  transform: none;
+}
+
 /* Icon-only variant: a 48px circle; put the label in `title` / `aria-label`. */
 .edu-fab-btn.icon {
   width: 48px;

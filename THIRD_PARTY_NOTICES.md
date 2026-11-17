@@ -36,7 +36,9 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
   - `packages/core_ast/src/__tests__/fixtures/legacy_configurations/`: the default robot
     configurations, from the Open Roberta Lab's `configuration.default.xml` files
   - Code throughout the repository that ports the Open Roberta Lab's behavior, such as block
-    definitions, code generators, the simulation, and robot protocols
+    definitions, code generators, the simulation, and robot protocols. For example, the ev3dev
+    Python generator (`packages/core_ast/src/visitors/codegens/ev3dev_python.ts`) ports the
+    lab's `Ev3PythonVisitor.java`.
 - **Changes:** the assets are adapted (e.g. resized, cleaned up, or given element IDs), the
   texts are partly reworded, and ported code is rewritten in TypeScript.
 

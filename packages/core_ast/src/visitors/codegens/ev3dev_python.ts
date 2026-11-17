@@ -1,0 +1,315 @@
+/**
+ * The `ev3dev` runtime of the Python generator: code for the `roberta.ev3` library that the
+ * robertalab-ev3dev connector runs on the EV3, ported from the legacy lab's `Ev3PythonVisitor`.
+ */
+import type { ComponentType, ConfigComponentInstance, ConfigurationModel } from '@edulab/protocol';
+import { isOfType } from '@edulab/protocol';
+import { forEachNode } from '../../ast/children.js';
+import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
+import { EV3_COLOURS } from './ev3_colours.js';
+
+/** The `Hal` factory of each sensor type, as in `Hal.makeTouchSensor`. */
+const SENSOR_FACTORIES: ReadonlyArray<readonly [ComponentType, string]> = [
+  ['TOUCH', 'TouchSensor'],
+  ['COLOR', 'ColorSensor'],
+  ['ULTRASONIC', 'UltrasonicSensor'],
+  ['INFRARED', 'InfraredSensor'],
+  ['GYRO', 'GyroSensor'],
+  ['SOUND', 'SoundSensor'],
+  ['COMPASS', 'CompassSensor'],
+];
+
+/** The sensor types the runtime reads, besides the keys. */
+export const EV3DEV_SENSOR_TYPES: readonly string[] = [
+  ...SENSOR_FACTORIES.map(([type]) => type),
+  'ENCODER',
+  'TIMER',
+];
+
+/** The `Hal` factory of a motor by its `MOTOR_TYPE`; large motors are the default. */
+const MOTOR_FACTORIES = {
+  LARGE: 'LargeMotor',
+  MEDIUM: 'MediumMotor',
+  OTHER: 'OtherConsumer',
+} as const;
+
+/** Converts an expression to Python. */
+type EmitExpr = (expr: NepoExpr) => string;
+
+/** The configured components the generated code needs, by the names the program uses. */
+export class Ev3devHardware {
+  private readonly motors = new Set<string>();
+  private readonly sensors = new Set<string>();
+
+  constructor(
+    program: NepoProgram,
+    private readonly config: ConfigurationModel,
+  ) {
+    forEachNode(program, (node) => {
+      switch (node.kind) {
+        case 'SensorExpr':
+          // Timers and keys are part of the brick; a timer's port is its number.
+          if (node.sensorType === 'ENCODER') this.motors.add(node.port);
+          else if (node.sensorType !== 'TIMER' && node.sensorType !== 'KEYS') {
+            this.sensors.add(node.port);
+          }
+          break;
+        case 'SensorResetStmt':
+          if (node.sensorType === 'ENCODER') this.motors.add(node.port);
+          if (node.sensorType === 'GYRO') this.sensors.add(node.port);
+          break;
+        case 'MotorOnActionStmt':
+        case 'MotorStopActionStmt':
+          this.motors.add(node.port);
+          break;
+        case 'DriveActionStmt':
+        case 'CurveActionStmt':
+        case 'TurnActionStmt':
+        case 'StopDriveStmt':
+          for (const side of ['LEFT', 'RIGHT'] as const) {
+            const motor = this.driveMotor(side);
+            if (motor) this.motors.add(motor);
+          }
+          break;
+      }
+    });
+  }
+
+  /** The port of the motor or sensor, the key under which `_brickConfiguration` holds it. */
+  port(name: string): string {
+    return this.component(name)?.connections.PORT ?? name;
+  }
+
+  /** The name of the first motor that drives the side, if one does. */
+  driveMotor(side: 'LEFT' | 'RIGHT'): string | undefined {
+    return Object.values(this.config.components).find(
+      (c) => isOfType(c, ['MOTOR']) && String(c.properties.MOTOR_DRIVE ?? '') === side,
+    )?.name;
+  }
+
+  isRegulated(motor: string): boolean {
+    const comp = this.component(motor);
+    return String(comp?.properties.MOTOR_REGULATION ?? 'TRUE') === 'TRUE' && !this.isOther(comp);
+  }
+
+  /** `_brickConfiguration` and `hal`, with the used motors and sensors. */
+  configurationLines(): string[] {
+    const lines = [
+      '_brickConfiguration = {',
+      `    'wheel-diameter': ${pythonFloat(this.config.wheelDiameterCm ?? 5.6)},`,
+      `    'track-width': ${pythonFloat(this.config.trackWidthCm ?? 18)},`,
+      "    'actors': {",
+    ];
+    for (const name of this.motors) {
+      const comp = this.component(name);
+      if (!comp || !isOfType(comp, ['MOTOR'])) continue;
+      const port = this.port(name);
+      const reverse =
+        String(comp.properties.MOTOR_REVERSE ?? 'OFF') === 'ON' && !this.isOther(comp);
+      lines.push(
+        `        '${port}': Hal.make${motorFactory(comp)}(ev3dev.OUTPUT_${port}, ` +
+          `'${this.isRegulated(name) ? 'on' : 'off'}', '${reverse ? 'backward' : 'foreward'}'),`,
+      );
+    }
+    lines.push('    },', "    'sensors': {");
+    for (const name of this.sensors) {
+      const comp = this.component(name);
+      const factory = comp && SENSOR_FACTORIES.find(([type]) => isOfType(comp, [type]))?.[1];
+      if (!factory) continue;
+      const port = this.port(name);
+      lines.push(`        '${port}': Hal.make${factory}(ev3dev.INPUT_${port}),`);
+    }
+    lines.push('    },', '}', 'hal = Hal(_brickConfiguration)');
+    return lines;
+  }
+
+  private component(name: string): ConfigComponentInstance | undefined {
+    return (
+      this.config.components[name] ??
+      Object.values(this.config.components).find((c) => c.name === name)
+    );
+  }
+
+  private isOther(comp: ConfigComponentInstance | undefined): boolean {
+    return comp ? motorFactory(comp) === MOTOR_FACTORIES.OTHER : false;
+  }
+}
+
+/** A number as a Python float literal, as the legacy lab writes the wheel dimensions. */
+function pythonFloat(value: number): string {
+  return Number.isInteger(value) ? `${value}.0` : String(value);
+}
+
+function motorFactory(comp: ConfigComponentInstance): string {
+  const type = String(comp.properties.MOTOR_TYPE ?? 'LARGE');
+  return type === 'MEDIUM' || type === 'OTHER' ? MOTOR_FACTORIES[type] : MOTOR_FACTORIES.LARGE;
+}
+
+/** The imports of the generated program. */
+export const EV3DEV_IMPORTS: readonly string[] = [
+  '#!/usr/bin/python3',
+  'from roberta.ev3 import Hal',
+  'from ev3dev import auto as ev3dev',
+  'import math',
+  'import random',
+  'import time',
+];
+
+/**
+ * Runs the program and shows an error on the brick until a key is pressed. The underscores keep
+ * these apart from user methods, which keep their names.
+ */
+export const EV3DEV_MAIN: readonly string[] = [
+  'def _main():',
+  '    try:',
+  '        _run()',
+  '    except Exception as e:',
+  "        hal.drawText('Error', 0, 0)",
+  '        hal.drawText(e.__class__.__name__, 0, 1)',
+  '        hal.drawText(str(e), 0, 2)',
+  "        hal.drawText('Press any key', 0, 4)",
+  "        while not hal.isKeyPressed('any'): hal.waitFor(500)",
+  '        raise',
+  '',
+  "if __name__ == '__main__':",
+  '    _main()',
+];
+
+/** A colour constant as the name the colour sensor returns, e.g. `'red'`. */
+export function ev3devColour(hexValue: string): string {
+  return `'${(EV3_COLOURS[hexValue.toUpperCase()] ?? 'NONE').toLowerCase()}'`;
+}
+
+/** The `Hal` call that reads the sensor, or `undefined` for sensors the runtime doesn't have. */
+export function ev3devSensor(
+  expr: Extract<NepoExpr, { kind: 'SensorExpr' }>,
+  hardware: Ev3devHardware,
+): string | undefined {
+  const port = hardware.port(expr.port);
+  const mode = expr.mode.toLowerCase();
+  switch (expr.sensorType) {
+    case 'TOUCH':
+      return `hal.isPressed('${port}')`;
+    case 'ULTRASONIC':
+      return expr.mode === 'PRESENCE'
+        ? `hal.getUltraSonicSensorPresence('${port}')`
+        : `hal.getUltraSonicSensorDistance('${port}')`;
+    case 'COLOR': {
+      const reads: Record<string, string> = {
+        LIGHT: 'Red',
+        AMBIENTLIGHT: 'Ambient',
+        RGB: 'Rgb',
+      };
+      return `hal.getColorSensor${reads[expr.mode] ?? 'Colour'}('${port}')`;
+    }
+    case 'INFRARED':
+      return expr.mode === 'PRESENCE'
+        ? `hal.getInfraredSensorSeek('${port}')`
+        : `hal.getInfraredSensorDistance('${port}')`;
+    case 'GYRO':
+      return `hal.getGyroSensorValue('${port}', '${mode === 'rate' ? 'rate' : 'angle'}')`;
+    case 'COMPASS':
+      return `hal.getHiTecCompassSensorValue('${port}', '${mode === 'compass' ? 'compass' : 'angle'}')`;
+    case 'SOUND':
+      return `hal.getSoundLevel('${port}')`;
+    case 'ENCODER': {
+      // The legacy runtime calls a rotation `rotation`, the blocks `ROTATIONS`.
+      const tacho = mode.startsWith('rotation')
+        ? 'rotation'
+        : mode === 'distance'
+          ? 'distance'
+          : 'degree';
+      return `hal.getMotorTachoValue('${port}', '${tacho}')`;
+    }
+    case 'TIMER':
+      return `hal.getTimerValue(${expr.port})`;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * The code of a statement that the runtime implements differently from the other Python
+ * runtimes; `null` for no code, `undefined` if the generic code fits.
+ */
+export function ev3devStatement(
+  stmt: NepoStmt,
+  hardware: Ev3devHardware,
+  emitExpr: EmitExpr,
+): string | null | undefined {
+  /** The drive motors' ports as call arguments, or null if the robot has no drive. */
+  const drive = (): string | null => {
+    const left = hardware.driveMotor('LEFT');
+    const right = hardware.driveMotor('RIGHT');
+    return left && right ? `'${hardware.port(left)}', '${hardware.port(right)}'` : null;
+  };
+  /** A text argument: constants as they are, everything else converted with `str`. */
+  const text = (expr: NepoExpr) =>
+    expr.kind === 'StringConst' ? emitExpr(expr) : `str(${emitExpr(expr)})`;
+
+  switch (stmt.kind) {
+    case 'WaitTimeStmt':
+      return `hal.waitFor(${emitExpr(stmt.durationMs)})`;
+    case 'DriveActionStmt': {
+      const motors = drive();
+      if (!motors) return null;
+      const direction = stmt.direction.toLowerCase();
+      const speed = emitExpr(stmt.speed);
+      return stmt.distance
+        ? `hal.driveDistance(${motors}, False, '${direction}', ${speed}, ${emitExpr(stmt.distance)})`
+        : `hal.regulatedDrive(${motors}, False, '${direction}', ${speed})`;
+    }
+    case 'TurnActionStmt': {
+      const motors = drive();
+      if (!motors) return null;
+      const direction = stmt.direction.toLowerCase();
+      const speed = emitExpr(stmt.speed);
+      // The runtime turns regulated also for unregulated motors; it has no unregulated turn.
+      return stmt.angle
+        ? `hal.rotateDirectionAngle(${motors}, False, '${direction}', ${speed}, ${emitExpr(stmt.angle)})`
+        : `hal.rotateDirectionRegulated(${motors}, False, '${direction}', ${speed})`;
+    }
+    case 'CurveActionStmt': {
+      const left = hardware.driveMotor('LEFT');
+      const right = hardware.driveMotor('RIGHT');
+      if (!left || !right) return null;
+      const distance = stmt.distance ? `, ${emitExpr(stmt.distance)}` : '';
+      return (
+        `hal.driveInCurve('${stmt.direction.toLowerCase()}', '${hardware.port(left)}', ` +
+        `${emitExpr(stmt.speedLeft)}, '${hardware.port(right)}', ${emitExpr(stmt.speedRight)}${distance})`
+      );
+    }
+    case 'StopDriveStmt': {
+      const motors = drive();
+      return motors ? `hal.stopMotors(${motors})` : null;
+    }
+    case 'MotorOnActionStmt': {
+      const port = hardware.port(stmt.port);
+      const regulation = hardware.isRegulated(stmt.port) ? 'Regulated' : 'Unregulated';
+      const speed = emitExpr(stmt.speed);
+      if (!stmt.durationValue) return `hal.turnOn${regulation}Motor('${port}', ${speed})`;
+      const unit = stmt.durationMode === 'DEGREE' ? 'degree' : 'rotations';
+      return `hal.rotate${regulation}Motor('${port}', ${speed}, '${unit}', ${emitExpr(stmt.durationValue)})`;
+    }
+    case 'MotorStopActionStmt':
+      return `hal.stopMotor('${hardware.port(stmt.port)}', '${stmt.mode === 'NONFLOAT' ? 'nonfloat' : 'float'}')`;
+    case 'DisplayTextActionStmt': {
+      const col = stmt.col ? emitExpr(stmt.col) : '0';
+      const row = stmt.row ? emitExpr(stmt.row) : '0';
+      return `hal.drawText(${text(stmt.text)}, ${col}, ${row})`;
+    }
+    case 'ClearDisplayActionStmt':
+      return 'hal.clearDisplay()';
+    case 'ToneActionStmt':
+      return `hal.playTone(${emitExpr(stmt.frequency)}, ${emitExpr(stmt.duration)})`;
+    case 'PlayNoteActionStmt':
+      return `hal.playTone(float(${stmt.frequency}), float(${stmt.duration}))`;
+    // Not supported on the EV3, see `pythonSupports`.
+    case 'DisplayImageActionStmt':
+    case 'LedOnActionStmt':
+    case 'LedOffActionStmt':
+      return null;
+    default:
+      return undefined;
+  }
+}

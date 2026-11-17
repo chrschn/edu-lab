@@ -271,7 +271,18 @@ describe('legacy configurations', () => {
     expect(components['3']?.componentType).toBe('COLOR');
     expect(components.B?.connections).toEqual({ PORT: 'B' });
     expect(components.B?.properties.MOTOR_DRIVE).toBe('RIGHT');
+    expect(components.B?.properties.MOTOR_TYPE).toBe('LARGE');
     expect(validateConfiguration(configuration, ev3)).toEqual([]);
+  });
+
+  it('keeps the size of legacy EV3 motors', () => {
+    const xml = fixture('ev3dev').replace('robBrick_motor_big', 'robBrick_motor_middle');
+    const { components } = migrateLegacyXml(xml, 'ev3dev').configuration;
+    const types = Object.values(components)
+      .filter((c) => c.componentType === 'MOTOR')
+      .map((c) => c.properties.MOTOR_TYPE)
+      .sort();
+    expect(types).toEqual(['LARGE', 'MEDIUM']);
   });
 });
 

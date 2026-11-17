@@ -66,6 +66,29 @@ export const SENSORS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
   },
 ];
 
+/** The sensor types of the block names and legacy `SENSORTYPE` values that differ from them. */
+const SENSOR_TYPES: Readonly<Record<string, string>> = {
+  COLOUR: 'COLOR',
+  COLOR: 'COLOR',
+  ULTRASONIC: 'ULTRASONIC',
+  TOUCH: 'TOUCH',
+  GYRO: 'GYRO',
+  INFRARED: 'INFRARED',
+  LIGHT: 'LIGHT',
+  COMPASS: 'COMPASS',
+  ENCODER: 'ENCODER',
+  KEY: 'KEYS',
+  KEYS: 'KEYS',
+  TIMER: 'TIMER',
+  SOUND: 'SOUND',
+  TEMPERATURE: 'TEMPERATURE',
+  PIN: 'PIN',
+  PINTOUCH: 'PINTOUCH',
+  GESTURE: 'GESTURE',
+  ODOMETRY: 'ODOMETRY',
+  OPTICAL: 'OPTICAL',
+};
+
 /** Generic sensor blocks: `robSensors_getSample` and `robSensors_<sensor>_getSample`. */
 export const GENERIC_SENSOR_EXPRESSION: BlockParser<NepoExpr> = {
   matches: (type) => /^robSensors_(\w+_)?getSample$/.test(type),
@@ -79,7 +102,7 @@ export const GENERIC_SENSOR_EXPRESSION: BlockParser<NepoExpr> = {
       return {
         kind: 'SensorExpr',
         meta,
-        sensorType: sensorType.toUpperCase(),
+        sensorType: SENSOR_TYPES[sensorType.toUpperCase()] ?? sensorType.toUpperCase(),
         mode: mode.toUpperCase(),
         port: port || 'NO_PORT',
         slot: slot || undefined,
@@ -88,28 +111,7 @@ export const GENERIC_SENSOR_EXPRESSION: BlockParser<NepoExpr> = {
     const match = /^robSensors_([a-zA-Z0-9]+)_getSample$/.exec(block.type);
     if (match) {
       const rawSensor = match[1].toUpperCase();
-      const sensorMap: Record<string, string> = {
-        COLOUR: 'COLOR',
-        COLOR: 'COLOR',
-        ULTRASONIC: 'ULTRASONIC',
-        TOUCH: 'TOUCH',
-        GYRO: 'GYRO',
-        INFRARED: 'INFRARED',
-        LIGHT: 'LIGHT',
-        COMPASS: 'COMPASS',
-        ENCODER: 'ENCODER',
-        KEY: 'KEYS',
-        KEYS: 'KEYS',
-        TIMER: 'TIMER',
-        SOUND: 'SOUND',
-        TEMPERATURE: 'TEMPERATURE',
-        PIN: 'PIN',
-        PINTOUCH: 'PINTOUCH',
-        GESTURE: 'GESTURE',
-        ODOMETRY: 'ODOMETRY',
-        OPTICAL: 'OPTICAL',
-      };
-      const sensorType = sensorMap[rawSensor] ?? rawSensor;
+      const sensorType = SENSOR_TYPES[rawSensor] ?? rawSensor;
       const defaultMode = sensorType === 'KEYS' ? 'PRESSED' : 'VALUE';
       const mode = getFieldString(block, 'MODE', defaultMode).toUpperCase();
       const port = getFieldString(block, 'SENSORPORT', 'NO_PORT');

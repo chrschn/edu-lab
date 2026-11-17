@@ -9,6 +9,7 @@ import type {
   NepoStmt,
 } from '../../ast/nodes.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
+import { EV3_COLOURS } from './ev3_colours.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
 import { UNKNOWN_KINDS } from './unsupported.js';
@@ -29,23 +30,11 @@ export const JAVA_UNSUPPORTED_KINDS = [
   'CustomExtensionStmt',
 ] as const satisfies readonly NepoNodeKind[];
 
-/** EV3 colours (`PickColor`) of the palette colours. */
-const PICK_COLORS: Record<string, string> = {
-  '#000000': 'BLACK',
-  '#0057A6': 'BLUE',
-  '#00642E': 'GREEN',
-  '#F7D117': 'YELLOW',
-  '#B30006': 'RED',
-  '#FFFFFF': 'WHITE',
-  '#532115': 'BROWN',
-  '#585858': 'NONE',
-};
-
 /** Whether the Java generator can translate the node. */
 export function javaSupports(node: NepoExpr | NepoStmt, _codegen: CodegenProfile): boolean {
   switch (node.kind) {
     case 'ColorConst':
-      return node.hexValue.toUpperCase() in PICK_COLORS;
+      return node.hexValue.toUpperCase() in EV3_COLOURS;
     case 'SensorResetStmt':
       return node.sensorType !== 'ODOMETRY';
     case 'MotorOnActionStmt':
@@ -215,7 +204,7 @@ export function generateJavaSource(
       case 'StringConst':
         return JSON.stringify(expr.value);
       case 'ColorConst':
-        return `PickColor.${PICK_COLORS[expr.hexValue.toUpperCase()] ?? 'NONE'}`;
+        return `PickColor.${EV3_COLOURS[expr.hexValue.toUpperCase()] ?? 'NONE'}`;
       case 'VarRef':
         return `___${expr.name}`;
       case 'BinaryExpr': {

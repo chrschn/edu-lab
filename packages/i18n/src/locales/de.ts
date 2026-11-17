@@ -72,7 +72,6 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   ROBOT_LINK_CONNECTED_TOAST: 'Mit {{brick}} verbunden.',
   ROBOT_LINK_LOST_TOAST: 'Die Verbindung zu {{brick}} wurde unterbrochen.',
   ROBOT_LINK_BUSY_TOAST: '{{brick}} führt schon ein Programm aus.',
-  ROBOT_LINK_PROGRAM_SENT: 'Programm an {{brick}} gesendet.',
   ROBOT_LINK_PROGRAM_STOPPED: 'Das Programm auf {{brick}} wurde gestoppt.',
   ROBOT_LINK_PROGRAM_FAILED: 'Das Programm auf {{brick}} endete mit einem Fehler (Code {{code}}).',
   ROBOT_LINK_RUN_FAILED: 'Das Programm konnte nicht an {{brick}} gesendet werden.',

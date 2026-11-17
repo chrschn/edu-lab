@@ -2,6 +2,8 @@
 import type { CodegenProfile, CodegenRuntime, ConfigurationModel } from '@edulab/protocol';
 import { C, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
+import { EV3DEV_SENSOR_TYPES } from './ev3dev_python.js';
+import { EV3_COLOURS } from './ev3_colours.js';
 
 /** Melodies of the MicroPython `music` module. */
 export const MBED_MELODIES = [
@@ -248,7 +250,15 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
     case 'OmniDriveActionStmt':
       return runtime === 'robotino';
     case 'SensorExpr':
-      return node.sensorType !== 'KEYS' || runtime in PYTHON_BUTTONS;
+      if (node.sensorType === 'KEYS') return runtime in PYTHON_BUTTONS;
+      return runtime !== 'ev3dev' || EV3DEV_SENSOR_TYPES.includes(node.sensorType);
+    case 'ColorConst':
+      return runtime !== 'ev3dev' || node.hexValue.toUpperCase() in EV3_COLOURS;
+    // The EV3 has no LEDs besides the brick light, and its pictures aren't ported yet.
+    case 'DisplayImageActionStmt':
+    case 'LedOnActionStmt':
+    case 'LedOffActionStmt':
+      return runtime !== 'ev3dev';
     default:
       return true;
   }

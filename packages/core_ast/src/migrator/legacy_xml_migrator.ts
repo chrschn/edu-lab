@@ -351,6 +351,12 @@ function hardwareOf(robot: RobotId): HardwareCatalogue | undefined {
   return ALL_ROBOT_PLATFORMS.find((manifest) => manifest.id === robot)?.hardware;
 }
 
+/** The `MOTOR_TYPE` of the legacy EV3 motor blocks. */
+const LEGACY_MOTOR_TYPES: Readonly<Record<string, 'LARGE' | 'MEDIUM'>> = {
+  robBrick_motor_big: 'LARGE',
+  robBrick_motor_middle: 'MEDIUM',
+};
+
 /** The component type of a legacy configuration block. */
 function legacyTypeDef(
   hardware: HardwareCatalogue | undefined,
@@ -427,6 +433,9 @@ function convertConfigBlockSetXml(
               props[f.attrs.name] = f.text;
             }
           }
+          // Both EV3 motor sizes are `MOTOR` components; the code needs to know which it is.
+          const motorType = LEGACY_MOTOR_TYPES[subBlock.attrs.type || ''];
+          if (motorType) props.MOTOR_TYPE = motorType;
 
           components[normalizedPort] = {
             id: subBlock.attrs.id || `port_${normalizedPort}`,

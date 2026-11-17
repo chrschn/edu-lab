@@ -1,6 +1,19 @@
-import type { CodegenProfile, ConfigurationModel, ConnectionKey } from '@edulab/protocol';
+import type {
+  CodegenProfile,
+  CodegenRuntime,
+  ConfigurationModel,
+  ConnectionKey,
+} from '@edulab/protocol';
 import { isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
+import {
+  EV3DEV_IMPORTS,
+  EV3DEV_MAIN,
+  Ev3devHardware,
+  ev3devColour,
+  ev3devSensor,
+  ev3devStatement,
+} from './ev3dev_python.js';
 import { fillTemplate } from './extension_templates.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { PYTHON_BINARY_OPS } from './operators.js';
@@ -57,6 +70,8 @@ export function generatePythonSource(
 ): string {
   const runtime = codegen.runtime;
   const lines: string[] = [];
+  // The motors and sensors of the EV3 that the program uses.
+  const ev3dev = runtime === 'ev3dev' ? new Ev3devHardware(program, config) : null;
 
   // Platform-specific imports & hardware initialization preamble
   switch (runtime) {
@@ -93,17 +108,7 @@ export function generatePythonSource(
       lines.push('import music');
       break;
     case 'ev3dev':
-      lines.push('#!/usr/bin/env python3');
-      lines.push('import math');
-      lines.push('import time');
-      lines.push(
-        'from ev3dev2.motor import LargeMotor, MediumMotor, MoveTank, OUTPUT_A, OUTPUT_B, OUTPUT_C, OUTPUT_D',
-      );
-      lines.push(
-        'from ev3dev2.sensor.lego import TouchSensor, ColorSensor, UltrasonicSensor, GyroSensor',
-      );
-      lines.push('from ev3dev2.sound import Sound');
-      lines.push('sound = Sound()');
+      lines.push(...EV3DEV_IMPORTS, '', ...(ev3dev?.configurationLines() ?? []));
       break;
     case 'edison':
       lines.push('import Ed');
@@ -182,7 +187,7 @@ export function generatePythonSource(
       case 'StringConst':
         return JSON.stringify(expr.value);
       case 'ColorConst':
-        return JSON.stringify(expr.hexValue);
+        return ev3dev ? ev3devColour(expr.hexValue) : JSON.stringify(expr.hexValue);
       case 'RgbColorExpr':
         return `(${emitExpr(expr.r)}, ${emitExpr(expr.g)}, ${emitExpr(expr.b)})`;
       case 'ImageConst':
@@ -305,6 +310,8 @@ export function generatePythonSource(
         if (expr.sensorType === 'KEYS') {
           return pythonButtonPressed(runtime, expr.port, config) ?? 'False';
         }
+        const ev3devRead = ev3dev ? ev3devSensor(expr, ev3dev) : undefined;
+        if (ev3devRead) return ev3devRead;
         switch (runtime) {
           case 'pybricks':
             if (expr.sensorType === 'ULTRASONIC')
@@ -347,6 +354,12 @@ export function generatePythonSource(
   }
 
   function emitStmt(stmt: NepoStmt, indent: string): void {
+    const ev3devCode = ev3dev ? ev3devStatement(stmt, ev3dev, emitExpr) : undefined;
+    if (ev3devCode !== undefined) {
+      // `null`: no code, e.g. for a drive statement on a robot without a drive.
+      if (ev3devCode !== null) lines.push(`${indent}${ev3devCode}`);
+      return;
+    }
     switch (stmt.kind) {
       case 'AssignStmt':
         lines.push(`${indent}${stmt.varName} = ${emitExpr(stmt.expr)}`);
@@ -404,7 +417,11 @@ export function generatePythonSource(
           emitStmts(branch.statements, `${indent}        `);
           lines.push(`${indent}        break`);
         });
-        lines.push(`${indent}    ${runtime === 'pybricks' ? 'wait(10)' : 'sleep(10)'}`);
+        const pause: Partial<Record<CodegenRuntime, string>> = {
+          pybricks: 'wait(10)',
+          ev3dev: 'hal.waitFor(15)',
+        };
+        lines.push(`${indent}    ${pause[runtime] ?? 'sleep(10)'}`);
         break;
       }
       case 'WaitTimeStmt': {
@@ -765,9 +782,16 @@ export function generatePythonSource(
     lines.push('');
   }
 
-  // Emit main statements
-  for (const stmt of program.mainStatements) {
-    emitStmt(stmt, '');
+  // Emit main statements; on the EV3 in `_run()`, which `_main()` calls and guards.
+  if (ev3dev) {
+    lines.push('def _run():');
+    if (methodGlobals.length > 0) lines.push(`    global ${methodGlobals.join(', ')}`);
+    emitStmts(program.mainStatements, '    ');
+    lines.push('', ...EV3DEV_MAIN);
+  } else {
+    for (const stmt of program.mainStatements) {
+      emitStmt(stmt, '');
+    }
   }
 
   const helpers = Object.keys(PYTHON_HELPERS).filter((name) => usedHelpers.has(name));
