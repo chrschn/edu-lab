@@ -74,6 +74,14 @@
   --edu-code-text: #eceff1;
 
   /* Blockly category colours: --edu-block-<category>, set at startup from category_colours.ts. */
+
+  /* Type hints on empty inputs and free outputs: the colour of the type's category */
+  --edu-type-number: var(--edu-block-math);
+  --edu-type-string: var(--edu-block-text);
+  --edu-type-boolean: var(--edu-block-logic);
+  --edu-type-colour: var(--edu-block-colour);
+  --edu-type-image: var(--edu-block-network);
+  --edu-type-array: var(--edu-block-lists);
 }
 
 /* Short screens (small laptops): tighter spacing, so the coding area keeps its height. */

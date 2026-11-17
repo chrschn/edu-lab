@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { BlocklyBlockState } from '../index.js';
 import {
   blocksRobotRun,
+  expressionType,
   parseBlocklyWorkspaceToAst,
+  parseExprBlock,
   statementTypeMismatches,
   validateProgramAgainstConfiguration,
 } from '../index.js';
@@ -255,5 +257,18 @@ describe('type checker', () => {
     expect(statementTypeMismatches(stmt, scope('STRING'))).toEqual([
       { blockId: 'g', expected: 'NUMBER', actual: 'STRING' },
     ]);
+  });
+
+  it('infers the type of an expression from the scope', () => {
+    const scope = { variables: new Map([['x', 'ARRAY_STRING' as const]]), methods: new Map() };
+    const getIndex: BlocklyBlockState = {
+      type: 'lists_getIndex',
+      id: 'gi',
+      fields: { MODE: 'GET', WHERE: 'FROM_START' },
+      inputs: { VALUE: { block: get('g', 'x') }, AT: { block: num('n') } },
+    };
+    expect(expressionType(parseExprBlock(get('g', 'x')), scope)).toBe('ARRAY_STRING');
+    expect(expressionType(parseExprBlock(getIndex), scope)).toBe('STRING');
+    expect(expressionType(parseExprBlock(get('g', 'y')), scope)).toBe('ANY');
   });
 });

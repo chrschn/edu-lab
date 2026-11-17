@@ -84,7 +84,7 @@ const ARITHMETIC_OPS: ReadonlySet<BinaryOp> = new Set<BinaryOp>([
 ]);
 
 /** The type of `expr`, or `ANY` if it is not known. */
-function inferExprType(expr: NepoExpr, scope: TypeScope): NepoDataType {
+export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
   switch (expr.kind) {
     case 'NumConst':
     case 'MathConst':
@@ -122,7 +122,7 @@ function inferExprType(expr: NepoExpr, scope: TypeScope): NepoDataType {
     case 'ListRepeatExpr':
       return listOf(expr.itemType);
     case 'ListGetIndexExpr':
-      return elementOf(inferExprType(expr.list, scope));
+      return elementOf(expressionType(expr.list, scope));
     case 'SensorExpr':
       return sensorType(expr.sensorType, expr.mode);
     case 'MethodCallExpr':
@@ -142,7 +142,7 @@ class TypeWalker {
   expr(expr: NepoExpr | undefined, expected: ExpectedType, scope: TypeScope): void {
     // Empty inputs are filled with synthetic placeholders, which have no block.
     if (!expr || expr.meta.disabled || expr.meta.blockId.startsWith('synthetic-')) return;
-    const actual = inferExprType(expr, scope);
+    const actual = expressionType(expr, scope);
     if (!fitsType(actual, expected)) {
       this.mismatches.push({ blockId: expr.meta.blockId, expected, actual });
     }
@@ -157,7 +157,7 @@ class TypeWalker {
       case 'BinaryExpr':
         if (expr.op === 'EQ' || expr.op === 'NEQ') {
           this.expr(expr.left, 'ANY', scope);
-          this.expr(expr.right, inferExprType(expr.left, scope), scope);
+          this.expr(expr.right, expressionType(expr.left, scope), scope);
         } else {
           const operand = expr.op === 'AND' || expr.op === 'OR' ? 'BOOLEAN' : 'NUMBER';
           this.expr(expr.left, operand, scope);
@@ -204,7 +204,7 @@ class TypeWalker {
         break;
       case 'ListIndexOfExpr':
         this.expr(expr.list, 'ARRAY', scope);
-        this.expr(expr.item, elementOf(inferExprType(expr.list, scope)), scope);
+        this.expr(expr.item, elementOf(expressionType(expr.list, scope)), scope);
         break;
       case 'MethodCallExpr':
         this.args(expr.name, expr.args, scope);
@@ -287,7 +287,7 @@ class TypeWalker {
       case 'ListSetIndexStmt':
         this.expr(stmt.list, 'ARRAY', scope);
         number(stmt.index);
-        this.expr(stmt.value, elementOf(inferExprType(stmt.list, scope)), scope);
+        this.expr(stmt.value, elementOf(expressionType(stmt.list, scope)), scope);
         break;
       case 'DriveActionStmt':
         number(stmt.speed, stmt.distance);

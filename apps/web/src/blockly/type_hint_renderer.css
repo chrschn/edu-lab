@@ -1,0 +1,39 @@
+/* Type hints: the notch of an empty input is outlined, a free output tab is filled. */
+.edu-type-hint {
+  pointer-events: none;
+}
+
+.edu-type-hint-input {
+  fill: none;
+  stroke: var(--edu-type-hint-colour);
+  stroke-width: 3px;
+}
+
+.edu-type-hint-output {
+  fill: var(--edu-type-hint-colour);
+  stroke: none;
+}
+
+.edu-type-number {
+  --edu-type-hint-colour: var(--edu-type-number);
+}
+
+.edu-type-string {
+  --edu-type-hint-colour: var(--edu-type-string);
+}
+
+.edu-type-boolean {
+  --edu-type-hint-colour: var(--edu-type-boolean);
+}
+
+.edu-type-colour {
+  --edu-type-hint-colour: var(--edu-type-colour);
+}
+
+.edu-type-image {
+  --edu-type-hint-colour: var(--edu-type-image);
+}
+
+.edu-type-array {
+  --edu-type-hint-colour: var(--edu-type-array);
+}

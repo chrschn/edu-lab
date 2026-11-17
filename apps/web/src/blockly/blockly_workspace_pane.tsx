@@ -24,6 +24,8 @@ import {
 import { flyoutLabel, loadWorkspaceState, saveWorkspaceState } from './blockly_typing.js';
 import { setBlocklyLocale } from './blockly_locale.js';
 import { searchToolbox } from './toolbox_search.js';
+import { TYPE_HINT_RENDERER } from './type_hint_renderer.js';
+import { watchTypeHints } from './type_hints.js';
 
 /** The options of the tier switch on top of the toolbox. */
 const TIERS: ReadonlyArray<{
@@ -146,6 +148,7 @@ export function BlocklyWorkspacePane(): ReactElement {
 
     const ws = Blockly.inject(blocklyDivRef.current, {
       media: `${import.meta.env.BASE_URL}blockly/media/`,
+      renderer: TYPE_HINT_RENDERER,
       toolbox: dynamicToolbox,
       trashcan: true,
       zoom: {
@@ -190,6 +193,7 @@ export function BlocklyWorkspacePane(): ReactElement {
       updateWorkspaceState(saveWorkspaceState(ws));
     };
     ws.addChangeListener(listener);
+    const stopTypeHints = watchTypeHints(ws);
 
     // Blockly only re-lays out on window resizes, so also follow container resizes, and keep the
     // run buttons left of the trashcan.
@@ -210,6 +214,7 @@ export function BlocklyWorkspacePane(): ReactElement {
     return () => {
       resizeObserver.disconnect();
       ws.removeChangeListener(listener);
+      stopTypeHints();
       ws.dispose();
       workspaceRef.current = null;
       setToolboxHeaderHost(null);

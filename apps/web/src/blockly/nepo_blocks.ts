@@ -10,6 +10,7 @@ import { registerProcedureBlocks } from './procedure_blocks.js';
 import { registerVariableBlocks } from './variable_blocks.js';
 import { registerToolboxCategories } from './toolbox_category.js';
 import { registerTypeChecks } from './type_checks.js';
+import { registerTypeHintRenderer } from './type_hint_renderer.js';
 import { getBlockDefinition } from './blockly_typing.js';
 import { ACTION_BLOCKS } from './blocks/action_blocks.js';
 import { SENSOR_BLOCKS } from './blocks/sensor_blocks.js';
@@ -62,6 +63,7 @@ export function registerNepoBlocks(): void {
   registerVariableBlocks();
   registerProcedureBlocks();
   registerTypeChecks();
+  registerTypeHintRenderer();
   registerToolboxCategories();
 
   /**
