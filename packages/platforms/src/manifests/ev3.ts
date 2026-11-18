@@ -93,6 +93,12 @@ const EV3_HARDWARE: HardwareCatalogue = {
     singleConnectorType('COMPASS', 'SENSORS', ['sensor'], {
       legacyBlockTypes: ['robBrick_compass'],
     }),
+    singleConnectorType('HT_COLOR', 'SENSORS', ['sensor'], {
+      legacyBlockTypes: ['robBrick_htcolour', 'robBrick_HiTechnic_colour'],
+    }),
+    singleConnectorType('IRSEEKER', 'SENSORS', ['sensor'], {
+      legacyBlockTypes: ['robBrick_irseeker'],
+    }),
     singleConnectorType('MOTOR', 'ACTION', ['motor'], {
       legacyBlockTypes: ['robBrick_motor_big', 'robBrick_motor_middle', 'robBrick_actor'],
       properties: EV3_MOTOR_PROPERTIES,

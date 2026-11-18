@@ -101,6 +101,43 @@ export const SENSOR_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.SENSORS,
   },
   {
+    type: 'robSensors_htcolour_getSample',
+    message0: '%{BKY_SENSOR_GET} %1 %{BKY_SENSOR_HTCOLOUR} %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'MODE',
+        options: [
+          ['%{BKY_MODE_COLOUR}', 'COLOUR'],
+          ['%{BKY_MODE_LIGHT} %', 'LIGHT'],
+          ['%{BKY_MODE_AMBIENTLIGHT} %', 'AMBIENTLIGHT'],
+          ['%{BKY_MODE_RGB}', 'RGB'],
+        ],
+      },
+      { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'HT_COLOR' },
+    ],
+    output: null,
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+  },
+  {
+    type: 'robSensors_irseeker_getSample',
+    message0: '%{BKY_SENSOR_GET} %1 ° %{BKY_SENSOR_IRSEEKER} %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'MODE',
+        options: [
+          ['%{BKY_MODE_MODULATED}', 'MODULATED'],
+          ['%{BKY_MODE_UNMODULATED}', 'UNMODULATED'],
+        ],
+      },
+      { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'IRSEEKER' },
+    ],
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    tooltip: '%{BKY_SENSOR_IRSEEKER_GETSAMPLE_TOOLTIP}',
+  },
+  {
     type: 'robSensors_temperature_getSample',
     message0: '%{BKY_SENSOR_GET} %{BKY_MODE_TEMPERATURE} °C %{BKY_SENSOR_TEMPERATURE} %1',
     args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'TEMPERATURE' }],

@@ -40,6 +40,9 @@ export function javaSupports(node: NepoExpr | NepoStmt, _codegen: CodegenProfile
       return node.hexValue.toUpperCase() in EV3_COLOURS;
     case 'SensorResetStmt':
       return node.sensorType !== 'ODOMETRY';
+    // The HiTechnic sensors are only ported to ev3dev.
+    case 'SensorExpr':
+      return node.sensorType !== 'HT_COLOR' && node.sensorType !== 'IRSEEKER';
     case 'MotorOnActionStmt':
       // EV3 motors turn for rotations, degrees, or a distance.
       return node.durationMode !== 'MILLISECONDS';

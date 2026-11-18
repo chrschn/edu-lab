@@ -333,4 +333,79 @@ describe('ev3dev Python generator', () => {
     expect(code).toContain("'D': Hal.makeOtherConsumer(ev3dev.OUTPUT_D, 'off', 'foreward'),");
     expect(code).toContain("hal.turnOnUnregulatedMotor('D', 100)");
   });
+
+  it('reads the HiTechnic colour sensor and IR seeker', () => {
+    const config = defaultConfig();
+    for (const [port, type] of [
+      ['1', 'HT_COLOR'],
+      ['2', 'IRSEEKER'],
+    ] as const) {
+      config.components[port] = {
+        id: port,
+        name: port,
+        componentType: type,
+        isBuiltin: false,
+        connections: { PORT: port },
+        properties: {},
+      };
+    }
+    const show = (value: NepoExpr): NepoStmt => ({
+      kind: 'DisplayTextActionStmt',
+      meta: meta('d'),
+      mode: 'TEXT',
+      text: value,
+    });
+    const code = python(
+      [
+        show(sensor('HT_COLOR', 'COLOUR', '1')),
+        show(sensor('HT_COLOR', 'AMBIENTLIGHT', '1')),
+        show(sensor('HT_COLOR', 'RGB', '1')),
+        show(sensor('IRSEEKER', 'MODULATED', '2')),
+        show(sensor('IRSEEKER', 'UNMODULATED', '2')),
+      ],
+      config,
+    );
+    expect(code).toContain("'1': Hal.makeHTColorSensorV2(ev3dev.INPUT_1),");
+    expect(code).toContain("'2': Hal.makeIRSeekerSensor(ev3dev.INPUT_2),");
+    expect(code).toContain("hal.getHiTecColorSensorV2Colour('1')");
+    expect(code).toContain("hal.getHiTecColorSensorV2Ambient('1')");
+    expect(code).toContain("hal.getHiTecColorSensorV2Rgb('1')");
+    expect(code).toContain("hal.getHiTecIRSeekerSensorValue('2', 'AC')");
+    expect(code).toContain("hal.getHiTecIRSeekerSensorValue('2', 'DC')");
+    expect(supportsNode('python', sensor('IRSEEKER', 'MODULATED', '2'), ev3dev.codegen)).toBe(true);
+    const lejos = getRequiredPlatformManifest('ev3lejosv1').codegen;
+    expect(supportsNode('java', sensor('IRSEEKER', 'MODULATED', '2'), lejos)).toBe(false);
+  });
+
+  it('reads legacy HiTechnic sensor blocks', () => {
+    const ast = parseBlocklyWorkspaceToAst({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 'start',
+            next: {
+              block: {
+                type: 'robActions_display_text',
+                id: 't',
+                inputs: {
+                  OUT: {
+                    block: {
+                      type: 'robSensors_htcolour_getSample',
+                      id: 's',
+                      fields: { MODE: 'LIGHT', SENSORPORT: '3' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(ast.mainStatements[0]).toMatchObject({
+      text: { kind: 'SensorExpr', sensorType: 'HT_COLOR', mode: 'LIGHT', port: '3' },
+    });
+  });
 });

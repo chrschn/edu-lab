@@ -312,11 +312,23 @@ describe('legacy configurations', () => {
 
   it('keeps and reports legacy components of unknown types', () => {
     const ev3 = manifestOf('ev3dev');
-    const xml = fixture('ev3dev').replace('robBrick_touch', 'robBrick_htcolour');
+    // The NXT light sensor.
+    const xml = fixture('ev3dev').replace('robBrick_touch', 'robBrick_light');
     const { configuration } = migrateLegacyXml(xml, 'ev3dev');
-    expect(configuration.components['1']?.componentType).toBe('HTCOLOUR');
+    expect(configuration.components['1']?.componentType).toBe('LIGHT');
     expect(configuration.components['1']?.connections).toEqual({ PORT: '1' });
     expect(codes(configuration, ev3)).toEqual(['UNKNOWN_COMPONENT']);
+  });
+
+  it('migrates the HiTechnic sensors of the EV3', () => {
+    const ev3 = manifestOf('ev3dev');
+    const xml = fixture('ev3dev')
+      .replace('robBrick_touch', 'robBrick_HiTechnic_colour')
+      .replace('robBrick_gyro', 'robBrick_irseeker');
+    const { components } = migrateLegacyXml(xml, 'ev3dev').configuration;
+    expect(components['1']?.componentType).toBe('HT_COLOR');
+    expect(components['2']?.componentType).toBe('IRSEEKER');
+    expect(validateConfiguration(migrateLegacyXml(xml, 'ev3dev').configuration, ev3)).toEqual([]);
   });
 
   it('migrates the legacy EV3 default with the catalogue', () => {

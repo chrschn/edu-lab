@@ -17,6 +17,8 @@ const SENSOR_FACTORIES: ReadonlyArray<readonly [ComponentType, string]> = [
   ['GYRO', 'GyroSensor'],
   ['SOUND', 'SoundSensor'],
   ['COMPASS', 'CompassSensor'],
+  ['HT_COLOR', 'HTColorSensorV2'],
+  ['IRSEEKER', 'IRSeekerSensor'],
 ];
 
 /** The sensor types the runtime reads, besides the keys. */
@@ -221,6 +223,17 @@ export function ev3devSensor(
       return `hal.getHiTecCompassSensorValue('${port}', '${mode === 'compass' ? 'compass' : 'angle'}')`;
     case 'SOUND':
       return `hal.getSoundLevel('${port}')`;
+    case 'HT_COLOR': {
+      const reads: Record<string, string> = {
+        LIGHT: 'Light',
+        AMBIENTLIGHT: 'Ambient',
+        RGB: 'Rgb',
+      };
+      return `hal.getHiTecColorSensorV2${reads[expr.mode] ?? 'Colour'}('${port}')`;
+    }
+    case 'IRSEEKER':
+      // Modulated is the 1200 Hz light of IR beacons (`AC`), unmodulated any light (`DC`).
+      return `hal.getHiTecIRSeekerSensorValue('${port}', '${expr.mode === 'UNMODULATED' ? 'DC' : 'AC'}')`;
     case 'ENCODER': {
       // The legacy runtime calls a rotation `rotation`, the blocks `ROTATIONS`.
       const tacho = mode.startsWith('rotation')

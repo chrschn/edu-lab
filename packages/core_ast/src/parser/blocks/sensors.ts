@@ -76,6 +76,8 @@ const SENSOR_TYPES: Readonly<Record<string, string>> = {
   INFRARED: 'INFRARED',
   LIGHT: 'LIGHT',
   COMPASS: 'COMPASS',
+  HTCOLOUR: 'HT_COLOR',
+  IRSEEKER: 'IRSEEKER',
   ENCODER: 'ENCODER',
   KEY: 'KEYS',
   KEYS: 'KEYS',

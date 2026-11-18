@@ -896,6 +896,18 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     },
   },
   {
+    blockType: 'robSensors_htcolour_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['HT_COLOR'], minCount: 1 },
+  },
+  {
+    blockType: 'robSensors_irseeker_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['IRSEEKER'], minCount: 1 },
+  },
+  {
     blockType: 'robSensors_temperature_getSample',
     tier: 'expert',
     category: 'SENSORS',
