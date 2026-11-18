@@ -572,6 +572,38 @@ export const ConnectionSlotSchema = z.object({
 });
 export type ConnectionSlot = z.infer<typeof ConnectionSlotSchema>;
 
+/** Settings of a component besides its connections, named like the fields of legacy configuration blocks. */
+export const ComponentPropertyKeySchema = z.enum([
+  /** EV3 motors: `LARGE`, `MEDIUM`, or `OTHER` for any other power consumer. */
+  'MOTOR_TYPE',
+  'MOTOR_REGULATION',
+  'MOTOR_REVERSE',
+  /** The side of the robot that the motor drives, if any. */
+  'MOTOR_DRIVE',
+]);
+export type ComponentPropertyKey = z.infer<typeof ComponentPropertyKeySchema>;
+
+/** A value a component property can take, with the message key of its label. */
+export const ComponentPropertyOptionSchema = z.object({
+  // Stored as-is in configurations, so it keeps the spelling of the legacy field values.
+  value: z.string().min(1),
+  labelI18nKey: z.string().min(1),
+});
+export type ComponentPropertyOption = z.infer<typeof ComponentPropertyOptionSchema>;
+
+/** A setting that every component of a type has, chosen from fixed values. */
+export const ComponentPropertyDefSchema = z
+  .object({
+    key: ComponentPropertyKeySchema,
+    labelI18nKey: z.string().min(1),
+    options: z.array(ComponentPropertyOptionSchema).min(1),
+    default: z.string().min(1),
+  })
+  .refine((def) => def.options.some((option) => option.value === def.default), {
+    message: 'The default must be one of the options.',
+  });
+export type ComponentPropertyDef = z.infer<typeof ComponentPropertyDefSchema>;
+
 /** A component type that can be configured, labelled `COMPONENT_<type>` in the UI. */
 export const ComponentTypeDefSchema = z.object({
   type: ComponentTypeSchema,
@@ -585,6 +617,8 @@ export const ComponentTypeDefSchema = z.object({
   maxCount: z.number().int().positive().optional(),
   /** Component types this component includes, so their blocks need no separate configuration. */
   parts: z.array(ComponentTypeSchema).optional(),
+  /** Settings each component of the type has; configurations store all of them. */
+  properties: z.array(ComponentPropertyDefSchema).optional(),
 });
 export type ComponentTypeDef = z.infer<typeof ComponentTypeDefSchema>;
 

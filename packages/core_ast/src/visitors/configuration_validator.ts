@@ -93,6 +93,20 @@ function validateComponent(
       );
     }
   }
+  // A missing setting has its default; one that isn't offered, e.g. from edited XML, is an error.
+  for (const prop of def.properties ?? []) {
+    const value = comp.properties[prop.key];
+    if (value === undefined || prop.options.some((option) => option.value === String(value))) {
+      continue;
+    }
+    diagnostics.push(
+      configError('PROPERTY_INVALID', 'CONFIGURATION_ERROR_PROPERTY_INVALID', [component], {
+        component,
+        property: `%{BKY_${prop.labelI18nKey}}`,
+        value: String(value),
+      }),
+    );
+  }
   return diagnostics;
 }
 

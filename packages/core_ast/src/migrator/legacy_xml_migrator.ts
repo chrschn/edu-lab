@@ -7,7 +7,7 @@ import type {
   HardwareCatalogue,
   RobotId,
 } from '@edulab/protocol';
-import { connectorFits, DEFAULT_ROBOT_ID, isRobotId } from '@edulab/protocol';
+import { connectorFits, DEFAULT_ROBOT_ID, defaultProperties, isRobotId } from '@edulab/protocol';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../parser/blockly_json_to_ast.js';
 import type { NeuralNetworkDefinition } from '../ast/nodes.js';
 
@@ -351,10 +351,11 @@ function hardwareOf(robot: RobotId): HardwareCatalogue | undefined {
   return ALL_ROBOT_PLATFORMS.find((manifest) => manifest.id === robot)?.hardware;
 }
 
-/** The `MOTOR_TYPE` of the legacy EV3 motor blocks. */
-const LEGACY_MOTOR_TYPES: Readonly<Record<string, 'LARGE' | 'MEDIUM'>> = {
+/** The `MOTOR_TYPE` of the legacy EV3 motor blocks and of other power consumers. */
+const LEGACY_MOTOR_TYPES: Readonly<Record<string, 'LARGE' | 'MEDIUM' | 'OTHER'>> = {
   robBrick_motor_big: 'LARGE',
   robBrick_motor_middle: 'MEDIUM',
+  robBrick_actor: 'OTHER',
 };
 
 /** The component type of a legacy configuration block. */
@@ -427,7 +428,10 @@ function convertConfigBlockSetXml(
             def?.type ?? (subBlock.attrs.type || '').replace(/^robBrick_/, '').toUpperCase();
           const slotKey = def?.slots.find((slot) => !slot.references)?.key ?? 'PORT';
 
-          const props: Record<string, string | number | boolean> = {};
+          // Settings the block lacks, e.g. the drive side of a medium motor, get their default.
+          const props: Record<string, string | number | boolean> = def
+            ? defaultProperties(def)
+            : {};
           for (const f of findChildren(subBlock, 'field')) {
             if (f.attrs.name) {
               props[f.attrs.name] = f.text;
@@ -491,7 +495,7 @@ function extractRobConfComponent(
 
   let name = bId;
   const connections: ConfigComponentInstance['connections'] = {};
-  const properties: Record<string, string | number | boolean> = {};
+  const properties: Record<string, string | number | boolean> = def ? defaultProperties(def) : {};
 
   for (const f of findChildren(blockEl, 'field')) {
     const fName = f.attrs.name;

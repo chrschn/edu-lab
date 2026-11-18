@@ -1,5 +1,6 @@
 import type {
   Capability,
+  ComponentPropertyDef,
   ComponentType,
   ComponentTypeDef,
   Connector,
@@ -27,6 +28,7 @@ interface SingleConnectorOptions {
   default?: string;
   legacyBlockTypes?: string[];
   legacyKeys?: string[];
+  properties?: ComponentPropertyDef[];
 }
 
 /** A component type that takes one connector, stored as `PORT`. */
@@ -41,6 +43,7 @@ export function singleConnectorType(
     group,
     legacyBlockTypes: options.legacyBlockTypes,
     slots: [{ key: 'PORT', requires, default: options.default, legacyKeys: options.legacyKeys }],
+    properties: options.properties,
   };
 }
 

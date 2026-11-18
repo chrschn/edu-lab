@@ -254,6 +254,62 @@ describe('legacy configurations', () => {
     expect(validateConfiguration(configuration, spike)).toEqual([]);
   });
 
+  it('gives legacy EV3 motors all their settings and reads other power consumers', () => {
+    const ev3 = manifestOf('ev3dev');
+    const xml = fixture('ev3dev')
+      .replace(
+        '<value name="MB">',
+        '<value name="MA"><block type="robBrick_motor_middle" id="m"></block></value>' +
+          '<value name="MD"><block type="robBrick_actor" id="o"></block></value>' +
+          '<value name="MB">',
+      )
+      .replace('<field name="MOTOR_REVERSE">OFF</field>', '<field name="MOTOR_REVERSE">ON</field>');
+    const { configuration } = migrateLegacyXml(xml, 'ev3dev');
+    const { components } = configuration;
+    expect(components.A?.properties).toEqual({
+      MOTOR_TYPE: 'MEDIUM',
+      MOTOR_REGULATION: 'TRUE',
+      MOTOR_REVERSE: 'OFF',
+      MOTOR_DRIVE: 'NONE',
+    });
+    expect(components.D?.componentType).toBe('MOTOR');
+    expect(components.D?.properties.MOTOR_TYPE).toBe('OTHER');
+    expect(components.B?.properties).toEqual({
+      MOTOR_TYPE: 'LARGE',
+      MOTOR_REGULATION: 'TRUE',
+      MOTOR_REVERSE: 'ON',
+      MOTOR_DRIVE: 'RIGHT',
+    });
+    expect(validateConfiguration(configuration, ev3)).toEqual([]);
+  });
+
+  it('reports component settings the robot does not offer', () => {
+    const ev3 = manifestOf('ev3dev');
+    const config = structuredClone(presetOf(ev3));
+    const motor = config.components.B;
+    if (!motor) throw new Error('No motor B');
+    motor.properties.MOTOR_TYPE = 'HUGE';
+    expect(validateConfiguration(config, ev3)).toMatchObject([
+      {
+        code: 'PROPERTY_INVALID',
+        componentNames: ['B'],
+        messageParams: { component: 'B', value: 'HUGE' },
+      },
+    ]);
+  });
+
+  it('suggests new components with the default settings of their type', () => {
+    const ev3 = manifestOf('ev3dev');
+    const hardware = ev3.hardware;
+    if (!hardware) throw new Error('No catalogue');
+    expect(suggestComponent(hardware, 'MOTOR', presetOf(ev3))?.properties).toEqual({
+      MOTOR_TYPE: 'LARGE',
+      MOTOR_REGULATION: 'TRUE',
+      MOTOR_REVERSE: 'OFF',
+      MOTOR_DRIVE: 'NONE',
+    });
+  });
+
   it('keeps and reports legacy components of unknown types', () => {
     const ev3 = manifestOf('ev3dev');
     const xml = fixture('ev3dev').replace('robBrick_touch', 'robBrick_htcolour');

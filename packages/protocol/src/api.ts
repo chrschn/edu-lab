@@ -29,6 +29,7 @@ export const ValidationCodeSchema = z.enum([
   'OVERLAPPING_PORTS',
   'TOO_MANY_COMPONENTS',
   'CONFLICTING_COMPONENTS',
+  'PROPERTY_INVALID',
 ]);
 export type ValidationCode = z.infer<typeof ValidationCodeSchema>;
 

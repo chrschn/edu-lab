@@ -180,7 +180,11 @@ export function generateJavaSource(
   const isRegulated = (port: string) => {
     const comp =
       config.components[port] ?? Object.values(config.components).find((c) => c.name === port);
-    return String(comp?.properties['MOTOR_REGULATION'] ?? 'TRUE') === 'TRUE';
+    // Other power consumers than motors have no regulation.
+    return (
+      String(comp?.properties['MOTOR_REGULATION'] ?? 'TRUE') === 'TRUE' &&
+      comp?.properties['MOTOR_TYPE'] !== 'OTHER'
+    );
   };
   /** Index of a list position. */
   const listIndex = (list: string, position: string, index: NepoExpr | undefined) => {

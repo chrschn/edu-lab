@@ -63,6 +63,31 @@ afterEach(() => {
 });
 
 describe('component editor', () => {
+  it('edits the declared settings of a motor', () => {
+    useLabStore.getState().setRobotPlatform('ev3dev');
+    render();
+    const [port, type, regulation, reverse, side] = selects(rowOf('B'));
+    expect(port?.value).toBe('B');
+    expect(optionTexts(type)).toEqual([
+      ['large motor', false],
+      ['medium motor', false],
+      ['other power consumer', false],
+    ]);
+    expect([type?.value, regulation?.value, reverse?.value, side?.value]).toEqual([
+      'LARGE',
+      'TRUE',
+      'OFF',
+      'RIGHT',
+    ]);
+
+    choose(type, 'MEDIUM');
+    choose(reverse, 'ON');
+    expect(useLabStore.getState().configuration.components.B?.properties).toMatchObject({
+      MOTOR_TYPE: 'MEDIUM',
+      MOTOR_REVERSE: 'ON',
+    });
+  });
+
   it('offers only free connectors that fit and stores one connection', () => {
     useLabStore.getState().setRobotPlatform('ev3dev');
     render();

@@ -216,6 +216,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     '„{{component}}“ verweist auf {{connector}}, an dem keine passende Komponente konfiguriert ist.',
   CONFIGURATION_ERROR_CONFLICTING_COMPONENTS:
     '{{components}} können nicht zusammen verwendet werden.',
+  CONFIGURATION_ERROR_PROPERTY_INVALID:
+    '"{{component}}" kann {{property}} "{{value}}" nicht haben.',
   CONFIGURATION_ERROR_TOO_MANY_COMPONENTS:
     'Nur {{count}} dieser Komponenten können konfiguriert werden: {{components}}.',
 
@@ -228,6 +230,9 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CONFIGURATION_REMOVE: 'Entfernen',
   CONFIGURATION_CONNECTOR_TAKEN: '{{connector}} (belegt von {{component}})',
   CONFIGURATION_NO_FREE_CONNECTOR: 'Für diese Komponente ist kein Anschluss mehr frei.',
+  CONFIGURATION_MOTOR_TYPE: 'Typ',
+  CONFIGURATION_MOTOR_LARGE: 'großer Motor',
+  CONFIGURATION_MOTOR_MEDIUM: 'mittlerer Motor',
   CONFIGURATION_NAME_TAKEN: 'Der Name „{{name}}“ wird schon verwendet.',
   // Configurable components and their connectors
   COMPONENT_ACCELEROMETER: 'Beschleunigungssensor',
@@ -426,17 +431,22 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   MODE_TEMPERATURE: 'Temperatur',
   MODE_VALUE: 'Wert',
   MOTOR_BACKWARD: 'rückwärts',
+  MOTOR_BRAKE: 'bremsen',
   MOTOR_DEGREE: 'Grad',
   MOTOR_DISTANCE: 'Strecke cm',
   MOTOR_DRIVE: 'Fahre',
-  MOTOR_BRAKE: 'bremsen',
   MOTOR_FLOAT: 'auslaufen',
   MOTOR_FOREWARD: 'vorwärts',
   MOTOR_GETPOWER_TOOLTIP: 'Liefert die aktuelle Leistung dieses Motors.',
   MOTOR_LEFT: 'links',
+  MOTOR_NONE: 'keine',
+  MOTOR_OTHER: 'anderer Stromverbraucher',
+  MOTOR_REGULATION: 'Regulierung',
   MOTOR_RIGHT: 'rechts',
   MOTOR_ROTATION: 'Umdrehungen',
+  MOTOR_ROTATION_REVERSE: 'Drehrichtung',
   MOTOR_SETPOWER_TOOLTIP: 'Setzt die Leistung dieses Motors.',
+  MOTOR_SIDE: 'Seite',
   MOTOR_SPEED: 'Tempo %',
   MOTOR_STEER: 'Steure',
   MOTOR_STOP: 'Stoppe',
@@ -450,6 +460,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   NN_SET_WEIGHT: 'Schreibe Gewicht von',
   NN_STEP: 'Mache einen NN Schritt',
   NN_TARGET: 'nach',
+  NO: 'nein',
   OFF: 'aus',
   ON: 'an',
   PIN_WRITE: 'Schreibe',
@@ -493,9 +504,10 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   START_PROGRAM: 'Start',
   TO: 'auf',
   TURN_BRICKLIGHT: 'Schalte Statusleuchte',
+  VARIABLES_TITLE: 'Variable',
   VOICE_PITCH: 'Stimmlage',
   VOICE_SPEED: 'Sprechgeschwindigkeit',
-  VARIABLES_TITLE: 'Variable',
+  YES: 'ja',
   // Name of new global variables. Must be a valid name: an ASCII letter, then ASCII letters, digits, _ or $.
   VARIABLES_DEFAULT_NAME: 'Element',
   // Default texts of toolbox blocks; the leading space makes joining both read "Hallo Welt".

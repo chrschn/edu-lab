@@ -312,4 +312,25 @@ describe('ev3dev Python generator', () => {
     // A language of the NAO.
     expect(block('JAPANESE')).toMatchObject({ language: 'ENGLISH' });
   });
+
+  it('switches other power consumers on and off unregulated', () => {
+    const config = defaultConfig();
+    config.components.D = {
+      id: 'D',
+      name: 'D',
+      componentType: 'MOTOR',
+      isBuiltin: false,
+      connections: { PORT: 'D' },
+      properties: { MOTOR_TYPE: 'OTHER', MOTOR_REGULATION: 'TRUE', MOTOR_REVERSE: 'ON' },
+    };
+    const code = python(
+      [
+        { kind: 'MotorOnActionStmt', meta: meta('m'), port: 'D', speed: num(100) },
+        { kind: 'MotorStopActionStmt', meta: meta('s'), port: 'D' },
+      ],
+      config,
+    );
+    expect(code).toContain("'D': Hal.makeOtherConsumer(ev3dev.OUTPUT_D, 'off', 'foreward'),");
+    expect(code).toContain("hal.turnOnUnregulatedMotor('D', 100)");
+  });
 });

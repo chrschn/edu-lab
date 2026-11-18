@@ -1,4 +1,5 @@
 import type {
+  ComponentPropertyDef,
   ConfigComponentInstance,
   HardwareCatalogue,
   RobotPluginManifest,
@@ -17,6 +18,48 @@ import {
   presetComponent,
   standardPreset,
 } from '../manifest_builders.js';
+
+/** The settings of the legacy EV3 motor blocks; `OTHER` is any other power consumer. */
+const EV3_MOTOR_PROPERTIES: ComponentPropertyDef[] = [
+  {
+    key: 'MOTOR_TYPE',
+    labelI18nKey: 'CONFIGURATION_MOTOR_TYPE',
+    options: [
+      { value: 'LARGE', labelI18nKey: 'CONFIGURATION_MOTOR_LARGE' },
+      { value: 'MEDIUM', labelI18nKey: 'CONFIGURATION_MOTOR_MEDIUM' },
+      { value: 'OTHER', labelI18nKey: 'MOTOR_OTHER' },
+    ],
+    default: 'LARGE',
+  },
+  {
+    key: 'MOTOR_REGULATION',
+    labelI18nKey: 'MOTOR_REGULATION',
+    options: [
+      { value: 'TRUE', labelI18nKey: 'YES' },
+      { value: 'FALSE', labelI18nKey: 'NO' },
+    ],
+    default: 'TRUE',
+  },
+  {
+    key: 'MOTOR_REVERSE',
+    labelI18nKey: 'MOTOR_ROTATION_REVERSE',
+    options: [
+      { value: 'OFF', labelI18nKey: 'MOTOR_FOREWARD' },
+      { value: 'ON', labelI18nKey: 'MOTOR_BACKWARD' },
+    ],
+    default: 'OFF',
+  },
+  {
+    key: 'MOTOR_DRIVE',
+    labelI18nKey: 'MOTOR_SIDE',
+    options: [
+      { value: 'NONE', labelI18nKey: 'MOTOR_NONE' },
+      { value: 'LEFT', labelI18nKey: 'MOTOR_LEFT' },
+      { value: 'RIGHT', labelI18nKey: 'MOTOR_RIGHT' },
+    ],
+    default: 'NONE',
+  },
+];
 
 /** Sensor ports 1 to 4 take only sensors, motor ports A to D only motors. */
 const EV3_HARDWARE: HardwareCatalogue = {
@@ -51,7 +94,8 @@ const EV3_HARDWARE: HardwareCatalogue = {
       legacyBlockTypes: ['robBrick_compass'],
     }),
     singleConnectorType('MOTOR', 'ACTION', ['motor'], {
-      legacyBlockTypes: ['robBrick_motor_big', 'robBrick_motor_middle'],
+      legacyBlockTypes: ['robBrick_motor_big', 'robBrick_motor_middle', 'robBrick_actor'],
+      properties: EV3_MOTOR_PROPERTIES,
     }),
     builtinType('DISPLAY'),
     builtinType('SPEAKER'),
@@ -70,14 +114,14 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
     'mb',
     'MOTOR',
     { PORT: 'B' },
-    { MOTOR_DRIVE: 'RIGHT', MOTOR_REGULATION: 'TRUE' },
+    { MOTOR_TYPE: 'LARGE', MOTOR_REGULATION: 'TRUE', MOTOR_REVERSE: 'OFF', MOTOR_DRIVE: 'RIGHT' },
   ),
   C: presetComponent(
     'C',
     'mc',
     'MOTOR',
     { PORT: 'C' },
-    { MOTOR_DRIVE: 'LEFT', MOTOR_REGULATION: 'TRUE' },
+    { MOTOR_TYPE: 'LARGE', MOTOR_REGULATION: 'TRUE', MOTOR_REVERSE: 'OFF', MOTOR_DRIVE: 'LEFT' },
   ),
   _D: builtinComponent('_D', 'ev3_disp', 'DISPLAY'),
   _B: builtinComponent('_B', 'ev3_spk', 'SPEAKER'),

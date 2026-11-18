@@ -180,6 +180,11 @@ export function suggestComponent(
     componentType: type,
     isBuiltin: false,
     connections,
-    properties: {},
+    properties: defaultProperties(def),
   };
+}
+
+/** The declared properties of a component type, each set to its default. */
+export function defaultProperties(def: ComponentTypeDef): Record<string, string> {
+  return Object.fromEntries((def.properties ?? []).map((prop) => [prop.key, prop.default]));
 }

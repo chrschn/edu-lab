@@ -1,6 +1,7 @@
 import { validateConfiguration } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
 import type {
+  ComponentPropertyDef,
   ComponentTypeDef,
   ConfigComponentInstance,
   ConfigurationModel,
@@ -94,6 +95,32 @@ function SlotSelect(props: SlotSelectProps): ReactElement {
                   { connector: connectorLabel(connector, locale), component: takenBy },
                   locale,
                 )}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+interface PropertySelectProps {
+  property: ComponentPropertyDef;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/** A choice of value for one setting of a component, e.g. the size of a motor. */
+function PropertySelect({ property, value, onChange }: PropertySelectProps): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  // A value the robot doesn't offer stays visible, so the error can be seen and fixed.
+  const known = property.options.some((option) => option.value === value);
+  return (
+    <label className="edu-field edu-config-slot">
+      {t(property.labelI18nKey, undefined, locale)}
+      <select className="edu-input" value={value} onChange={(e) => onChange(e.target.value)}>
+        {!known && <option value={value}>{value}</option>}
+        {property.options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {t(option.labelI18nKey, undefined, locale)}
           </option>
         ))}
       </select>
@@ -223,6 +250,7 @@ export function ComponentEditor(): ReactElement {
   const configuration = useLabStore((s) => s.configuration);
   const removeConfigComponent = useLabStore((s) => s.removeConfigComponent);
   const setComponentConnection = useLabStore((s) => s.setComponentConnection);
+  const setComponentProperty = useLabStore((s) => s.setComponentProperty);
   const { hardware } = manifest;
   const errors = useMemo(
     () => validateConfiguration(configuration, manifest),
@@ -249,6 +277,7 @@ export function ComponentEditor(): ReactElement {
           {Object.values(configuration.components).map((comp) => {
             const def = hardware && componentTypeDef(hardware, comp.componentType);
             const slots = def?.slots.filter((slot) => !slot.hidden) ?? [];
+            const properties = def?.properties ?? [];
             const messages = errors
               .filter((d) => d.componentNames?.includes(comp.name))
               .map((d) => t(d.messageI18nKey, d.messageParams, locale));
@@ -259,7 +288,7 @@ export function ComponentEditor(): ReactElement {
                 </td>
                 <td>{componentLabel(comp.componentType, locale)}</td>
                 <td>
-                  {editable && !comp.isBuiltin && slots.length > 0 ? (
+                  {editable && !comp.isBuiltin && slots.length + properties.length > 0 ? (
                     <div className="edu-config-slots">
                       {slots.map((slot) => (
                         <SlotSelect
@@ -270,6 +299,14 @@ export function ComponentEditor(): ReactElement {
                           configuration={configuration}
                           componentName={comp.name}
                           onChange={(id) => setComponentConnection(comp.name, slot.key, id)}
+                        />
+                      ))}
+                      {properties.map((property) => (
+                        <PropertySelect
+                          key={property.key}
+                          property={property}
+                          value={String(comp.properties[property.key] ?? property.default)}
+                          onChange={(value) => setComponentProperty(comp.name, property.key, value)}
                         />
                       ))}
                     </div>

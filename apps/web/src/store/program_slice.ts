@@ -15,6 +15,7 @@ import {
   simBackgroundsFor,
 } from '@edulab/platforms';
 import type {
+  ComponentPropertyKey,
   ConfigComponentInstance,
   ConfigurationModel,
   RobotPluginManifest,
@@ -69,6 +70,7 @@ export interface ProgramSlice {
   addConfigComponent: (comp: ConfigComponentInstance) => void;
   removeConfigComponent: (name: string) => void;
   setComponentConnection: (name: string, slotKey: string, connectorId: string) => void;
+  setComponentProperty: (name: string, key: ComponentPropertyKey, value: string) => void;
   saveCurrentConfigurationAs: (name: string) => void;
   updateWorkspaceState: (ws: BlocklyWorkspaceState) => void;
   setNativeCodeOverride: (code: string | null) => void;
@@ -257,6 +259,19 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
         components: {
           ...configuration.components,
           [name]: { ...comp, connections: { ...comp.connections, [slotKey]: connectorId } },
+        },
+      });
+    },
+
+    setComponentProperty: (name, key, value) => {
+      const { configuration } = get();
+      const comp = configuration.components[name];
+      if (!comp) return;
+      get().updateConfiguration({
+        ...configuration,
+        components: {
+          ...configuration.components,
+          [name]: { ...comp, properties: { ...comp.properties, [key]: value } },
         },
       });
     },

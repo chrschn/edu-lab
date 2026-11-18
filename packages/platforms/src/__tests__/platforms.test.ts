@@ -12,6 +12,7 @@ import {
   StandardCategorySchema,
 } from '@edulab/protocol';
 import { PlatformAvailabilityConfigSchema } from '@edulab/protocol';
+import { EN_MESSAGES } from '@edulab/i18n';
 import { afterEach, describe, expect, it } from 'vitest';
 import { measureChassisSvg } from '../../scripts/svg_geometry.js';
 import { validateAllPlatformSvgAssets, validateRobotViews } from '../../scripts/validate_svg.js';
@@ -33,6 +34,37 @@ import {
 } from '../index.js';
 
 describe('@edulab/platforms', () => {
+  it('gives each preset component every declared property, with an offered value', () => {
+    const problems: string[] = [];
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      for (const preset of manifest.presetConfigurations) {
+        for (const comp of Object.values(preset.configuration.components)) {
+          const def = manifest.hardware?.componentTypes.find((d) => d.type === comp.componentType);
+          for (const prop of def?.properties ?? []) {
+            const value = comp.properties[prop.key];
+            if (!prop.options.some((option) => option.value === value)) {
+              problems.push(`${manifest.id}/${preset.id}/${comp.name}: ${prop.key}=${value}`);
+            }
+          }
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('labels component properties and their values with existing messages', () => {
+    const keys = ALL_ROBOT_PLATFORMS.flatMap((m) =>
+      (m.hardware?.componentTypes ?? []).flatMap((def) =>
+        (def.properties ?? []).flatMap((prop) => [
+          prop.labelI18nKey,
+          ...prop.options.map((option) => option.labelI18nKey),
+        ]),
+      ),
+    );
+    expect(keys.length).toBeGreaterThan(0);
+    expect(keys.filter((key) => !(key in EN_MESSAGES))).toEqual([]);
+  });
+
   it('has exactly one manifest per robot ID', () => {
     expect(ALL_ROBOT_PLATFORMS.map((m) => m.id).sort()).toEqual([...ROBOT_IDS].sort());
   });
