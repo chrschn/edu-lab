@@ -58,6 +58,8 @@ const DEFAULT_VALUES: Record<string, Blockly.serialization.blocks.State> = {
   Boolean: { type: 'logic_boolean', fields: { BOOL: 'TRUE' } },
   String: { type: 'text', fields: { TEXT: '' } },
   Colour: { type: 'robColour_picker' },
+  // A connection only comes from connecting to a robot.
+  Connection: { type: 'logic_null' },
   Array_Number: { type: 'robLists_create_with', fields: { LIST_TYPE: 'NUMBER' } },
   Array_Boolean: { type: 'robLists_create_with', fields: { LIST_TYPE: 'BOOLEAN' } },
   Array_String: { type: 'robLists_create_with', fields: { LIST_TYPE: 'STRING' } },

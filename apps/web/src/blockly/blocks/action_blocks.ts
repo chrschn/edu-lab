@@ -460,6 +460,54 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.ACTION,
     tooltip: '%{BKY_SAY_PARAMETERS_TOOLTIP}',
   },
+  // MESSAGES blocks: Bluetooth connections, which send texts
+  {
+    type: 'robCommunication_startConnection',
+    message0: '%{BKY_CONNECTION_CONNECT} %1',
+    args0: [{ type: 'input_value', name: 'ADDRESS', check: 'String' }],
+    output: 'Connection',
+    colour: STANDARD_CATEGORY_COLORS.MESSAGES,
+    tooltip: '%{BKY_CONNECTION_START_TOOLTIP}',
+  },
+  {
+    type: 'robCommunication_waitForConnection',
+    message0: '%{BKY_CONNECTION_WAIT_FOR_CONNECTION}',
+    output: 'Connection',
+    colour: STANDARD_CATEGORY_COLORS.MESSAGES,
+    tooltip: '%{BKY_CONNECTION_WAIT_TOOLTIP}',
+  },
+  {
+    type: 'robCommunication_sendBlock',
+    message0: '%{BKY_CONNECTION_SEND_DATA} %1 %2 %{BKY_CONNECTION_TO_CONNECTION} %3',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'TYPE',
+        options: [['%{BKY_VARIABLES_TYPE_STRING}', 'String']],
+      },
+      { type: 'input_value', name: 'sendData' },
+      { type: 'input_value', name: 'CONNECTION', check: 'Connection', align: 'RIGHT' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.MESSAGES,
+    tooltip: '%{BKY_CONNECTION_SEND_TOOLTIP}',
+  },
+  {
+    type: 'robCommunication_receiveBlock',
+    message0: '%{BKY_CONNECTION_RECEIVED_DATA} %1 %{BKY_CONNECTION_FROM_CONNECTION} %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'TYPE',
+        options: [['%{BKY_VARIABLES_TYPE_STRING}', 'String']],
+      },
+      { type: 'input_value', name: 'CONNECTION', check: 'Connection' },
+    ],
+    output: 'String',
+    colour: STANDARD_CATEGORY_COLORS.MESSAGES,
+    tooltip: '%{BKY_CONNECTION_RECEIVE_TOOLTIP}',
+  },
   // ACTION > PIN blocks
   {
     type: 'robActions_write_pin',

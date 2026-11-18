@@ -442,4 +442,63 @@ describe('ev3dev Python generator', () => {
     expect(images?.match(/'(\w+)':/g)).toEqual(["'EYESOPEN':", "'TACHO':"]);
     expect(images?.split('\n')[0]?.match(/\\x[0-9a-f]{2}/g)).toHaveLength(23 * 128);
   });
+
+  it('connects and sends messages over Bluetooth, as legacy programs do', () => {
+    const variable = (name: string, type: string) =>
+      `<block type="variables_get"><mutation datatype="${type}"></mutation><field name="VAR">${name}</field></block>`;
+    const show = (value: string, id: string) =>
+      `<block type="robActions_display_text" id="${id}"><value name="OUT">${value}</value></block>`;
+    const { programWorkspace } = migrateLegacyXml(
+      `<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="ev3dev">
+        <instance x="0" y="0">
+          <block type="robControls_start" id="start">
+            <mutation declare="true"></mutation>
+            <field name="DEBUG">FALSE</field>
+            <statement name="ST">
+              <block type="robGlobalVariables_declare" id="v1">
+                <mutation next="true" declaration_type="String"></mutation>
+                <field name="VAR">name</field>
+                <field name="TYPE">String</field>
+                <value name="VALUE"><block type="text"><field name="TEXT">ev3</field></block></value>
+              </block>
+              <block type="robGlobalVariables_declare" id="v2">
+                <mutation next="false" declaration_type="Connection"></mutation>
+                <field name="VAR">connection</field>
+                <field name="TYPE">Connection</field>
+                <value name="VALUE"><block type="logic_null"></block></value>
+              </block>
+            </statement>
+          </block>
+          ${show(`<block type="robCommunication_startConnection" id="c"><value name="ADDRESS">${variable('name', 'String')}</value></block>`, 's1')}
+          <block type="robCommunication_sendBlock" id="send">
+            <mutation datatype="String"></mutation>
+            <field name="TYPE">String</field>
+            <field name="PROTOCOL">BLUETOOTH</field>
+            <field name="CHANNEL">-1</field>
+            <value name="sendData">${variable('name', 'String')}</value>
+            <value name="CONNECTION">${variable('connection', 'Connection')}</value>
+          </block>
+          ${show(`<block type="robCommunication_receiveBlock" id="r"><mutation datatype="String"></mutation><field name="TYPE">String</field><field name="PROTOCOL">BLUETOOTH</field><field name="CHANNEL">-1</field><value name="CONNECTION">${variable('connection', 'Connection')}</value></block>`, 's2')}
+          ${show('<block type="robCommunication_waitForConnection" id="w"></block>', 's3')}
+        </instance>
+      </block_set>`,
+      'ev3dev',
+    );
+    const ast = parseBlocklyWorkspaceToAst(programWorkspace);
+    expect(ast.globalVariables.map((v) => v.varType)).toEqual(['STRING', 'CONNECTION']);
+    const { diagnostics } = validateProgramAgainstConfiguration(ast, defaultConfig(), ev3dev);
+    expect(diagnostics.filter((d) => d.code !== 'UNSUPPORTED_IN_SIMULATION')).toEqual([]);
+
+    const code = generatePythonSource(ast, defaultConfig(), ev3dev.codegen);
+    expect(code).toContain('connection = None');
+    expect(code).toContain('hal.drawText(str(hal.establishConnectionTo(str(name))), 0, 0)');
+    expect(code).toContain('hal.sendMessage(connection, str(name))');
+    expect(code).toContain('hal.drawText(str(hal.readMessage(connection)), 0, 0)');
+    expect(code).toContain('hal.drawText(str(hal.waitForConnection()), 0, 0)');
+    const lejos = getRequiredPlatformManifest('ev3lejosv1');
+    const send = ast.mainStatements.find((stmt) => stmt.kind === 'BluetoothSendStmt');
+    if (!send) throw new Error('No send block');
+    expect(supportsNode('python', send, ev3dev.codegen)).toBe(true);
+    expect(supportsNode('java', send, lejos.codegen)).toBe(false);
+  });
 });

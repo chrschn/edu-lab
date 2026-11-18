@@ -227,6 +227,8 @@ export const CodegenFeatureSchema = z.enum([
   'motor-power',
   /** Shows the predefined pictures of the EV3 display instead of 5x5 images. */
   'ev3-pictures',
+  /** Sends text messages to other robots over Bluetooth connections. */
+  'bluetooth',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 
@@ -542,6 +544,8 @@ export const DataTypeSchema = z.enum([
   'Array_String',
   'Array_Colour',
   'Array_Image',
+  'Connection',
+  'Array_Connection',
 ]);
 export type DataType = z.infer<typeof DataTypeSchema>;
 

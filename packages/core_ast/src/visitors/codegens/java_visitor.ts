@@ -29,6 +29,10 @@ export const JAVA_UNSUPPORTED_KINDS = [
   'DisplayImageActionStmt',
   // Only ported to ev3dev.
   'ShowPictureActionStmt',
+  'BluetoothConnectExpr',
+  'BluetoothWaitForConnectionExpr',
+  'BluetoothReceiveExpr',
+  'BluetoothSendStmt',
   'LedOnActionStmt',
   'LedOffActionStmt',
   'PinWriteActionStmt',

@@ -24,6 +24,9 @@ export type NepoDataType =
   | 'ARRAY_BOOLEAN'
   | 'ARRAY_COLOUR'
   | 'ARRAY_IMAGE'
+  /** A Bluetooth connection to another robot. */
+  | 'CONNECTION'
+  | 'ARRAY_CONNECTION'
   | 'VOID'
   | 'ANY';
 
@@ -273,6 +276,23 @@ export type NepoExpr =
       port: string;
     }
   | {
+      /** Connects to the robot with the Bluetooth name. */
+      kind: 'BluetoothConnectExpr';
+      meta: NepoSourceMeta;
+      address: NepoExpr;
+    }
+  | {
+      /** Waits until another robot connects. */
+      kind: 'BluetoothWaitForConnectionExpr';
+      meta: NepoSourceMeta;
+    }
+  | {
+      /** Waits for a text message on the connection. */
+      kind: 'BluetoothReceiveExpr';
+      meta: NepoSourceMeta;
+      connection: NepoExpr;
+    }
+  | {
       kind: 'GetVolumeExpr';
       meta: NepoSourceMeta;
       port?: string;
@@ -441,6 +461,13 @@ export type NepoStmt =
       durationMode?: 'DEGREE' | 'ROTATIONS' | 'DISTANCE' | 'MILLISECONDS';
       durationValue?: NepoExpr;
       isServo?: boolean;
+    }
+  | {
+      /** Sends a text message on the connection. */
+      kind: 'BluetoothSendStmt';
+      meta: NepoSourceMeta;
+      connection: NepoExpr;
+      message: NepoExpr;
     }
   | {
       /** Changes the power of a running motor, or starts it. */

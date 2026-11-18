@@ -47,6 +47,7 @@ type RobotSpecificStmt = Extract<
       | 'SayTextActionStmt'
       | 'SetLanguageActionStmt'
       | 'ShowPictureActionStmt'
+      | 'BluetoothSendStmt'
       | 'MotorSetPowerActionStmt'
       | 'StatusLightActionStmt'
       | 'PinWriteActionStmt'
@@ -186,6 +187,11 @@ export function generatePythonSource(
   const componentConnection = (name: string, key: ConnectionKey): string | undefined =>
     (config.components[name] ?? Object.values(config.components).find((c) => c.name === name))
       ?.connections[key];
+
+  /** A text argument: constants as they are, everything else converted with `str`. */
+  function pythonText(expr: NepoExpr): string {
+    return expr.kind === 'StringConst' ? emitExpr(expr) : `str(${emitExpr(expr)})`;
+  }
 
   function emitExpr(expr: NepoExpr): string {
     switch (expr.kind) {
@@ -351,6 +357,12 @@ export function generatePythonSource(
         return ev3dev ? ev3devMotorPower(expr, ev3dev) : '0';
       case 'GetVolumeExpr':
         return runtime === 'mbot2' ? 'cyberpi.audio.get_vol()' : 'hal.getVolume()';
+      case 'BluetoothConnectExpr':
+        return `hal.establishConnectionTo(${pythonText(expr.address)})`;
+      case 'BluetoothWaitForConnectionExpr':
+        return 'hal.waitForConnection()';
+      case 'BluetoothReceiveExpr':
+        return `hal.readMessage(${emitExpr(expr.connection)})`;
       case 'CustomExtensionExpr':
         return expr.codeTemplate?.python
           ? fillTemplate(expr.codeTemplate.python, expr.args, emitExpr)
@@ -733,17 +745,18 @@ export function generatePythonSource(
       case 'SetLanguageActionStmt':
         add(`hal.setLanguage("${SPEECH_VOICES[stmt.language]}")`);
         break;
+      case 'BluetoothSendStmt':
+        add(`hal.sendMessage(${emitExpr(stmt.connection)}, ${pythonText(stmt.message)})`);
+        break;
       case 'ShowPictureActionStmt':
         add(
           `hal.drawPicture(predefinedImages['${stmt.picture}'], ${emitExpr(stmt.x)}, ${emitExpr(stmt.y)})`,
         );
         break;
       case 'SayTextActionStmt': {
-        const text =
-          stmt.text.kind === 'StringConst' ? emitExpr(stmt.text) : `str(${emitExpr(stmt.text)})`;
         const voice =
           stmt.speed && stmt.pitch ? `,${emitExpr(stmt.speed)},${emitExpr(stmt.pitch)}` : '';
-        add(`hal.sayText(${text}${voice})`);
+        add(`hal.sayText(${pythonText(stmt.text)}${voice})`);
         break;
       }
       case 'StatusLightActionStmt':

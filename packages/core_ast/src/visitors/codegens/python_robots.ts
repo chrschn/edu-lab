@@ -247,6 +247,11 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
     case 'MotorSetPowerActionStmt':
     case 'MotorGetPowerExpr':
       return runtime === 'ev3dev';
+    case 'BluetoothConnectExpr':
+    case 'BluetoothWaitForConnectionExpr':
+    case 'BluetoothReceiveExpr':
+    case 'BluetoothSendStmt':
+      return codegen.features?.includes('bluetooth') ?? false;
     case 'SayTextActionStmt':
     case 'SetLanguageActionStmt':
     case 'ShowPictureActionStmt':

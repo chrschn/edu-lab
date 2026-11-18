@@ -16,6 +16,11 @@ export const STACK_MACHINE_UNSUPPORTED_KINDS = [
   'CustomExtensionStmt',
   // The robot view has no bitmap display yet.
   'ShowPictureActionStmt',
+  // The simulation has no other robots to connect to.
+  'BluetoothConnectExpr',
+  'BluetoothWaitForConnectionExpr',
+  'BluetoothReceiveExpr',
+  'BluetoothSendStmt',
 ] as const satisfies readonly NepoNodeKind[];
 
 const numConst = (value: number): NepoExpr => ({

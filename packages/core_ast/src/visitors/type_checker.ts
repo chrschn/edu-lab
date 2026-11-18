@@ -34,6 +34,7 @@ const LIST_TYPES: ReadonlyArray<readonly [element: NepoDataType, list: NepoDataT
   ['BOOLEAN', 'ARRAY_BOOLEAN'],
   ['COLOUR', 'ARRAY_COLOUR'],
   ['IMAGE', 'ARRAY_IMAGE'],
+  ['CONNECTION', 'ARRAY_CONNECTION'],
 ];
 
 const listOf = (element: NepoDataType): NepoDataType =>
@@ -130,6 +131,11 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
     case 'MotorGetPowerExpr':
     case 'GetVolumeExpr':
       return 'NUMBER';
+    case 'BluetoothConnectExpr':
+    case 'BluetoothWaitForConnectionExpr':
+      return 'CONNECTION';
+    case 'BluetoothReceiveExpr':
+      return 'STRING';
     case 'MethodCallExpr':
       return scope.methods.get(expr.name)?.returnType ?? expr.returnType;
     case 'NullConst':
@@ -213,6 +219,12 @@ class TypeWalker {
         break;
       case 'MethodCallExpr':
         this.args(expr.name, expr.args, scope);
+        break;
+      case 'BluetoothConnectExpr':
+        this.expr(expr.address, 'PRIM', scope);
+        break;
+      case 'BluetoothReceiveExpr':
+        this.expr(expr.connection, 'CONNECTION', scope);
         break;
       case 'CustomExtensionExpr':
         this.extensionArgs(expr.args, scope);
@@ -308,6 +320,10 @@ class TypeWalker {
         break;
       case 'MotorSetPowerActionStmt':
         number(stmt.power);
+        break;
+      case 'BluetoothSendStmt':
+        this.expr(stmt.message, 'PRIM', scope);
+        this.expr(stmt.connection, 'CONNECTION', scope);
         break;
       case 'OmniDriveActionStmt':
         number(stmt.xSpeed, stmt.ySpeed, stmt.thetaSpeed, stmt.distance);

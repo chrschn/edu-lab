@@ -21,6 +21,7 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
     case 'SensorExpr':
     case 'MotorGetPowerExpr':
     case 'GetVolumeExpr':
+    case 'BluetoothWaitForConnectionExpr':
     case 'PinReadExpr':
     case 'NnGetOutputNeuronExpr':
     case 'NnGetWeightExpr':
@@ -55,6 +56,10 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
       return [expr.list, expr.item];
     case 'MethodCallExpr':
       return expr.args;
+    case 'BluetoothConnectExpr':
+      return [expr.address];
+    case 'BluetoothReceiveExpr':
+      return [expr.connection];
     case 'CustomExtensionExpr':
       return extensionExprs(expr.args);
   }
@@ -102,6 +107,8 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
       return [stmt.speed, stmt.durationValue];
     case 'MotorSetPowerActionStmt':
       return [stmt.power];
+    case 'BluetoothSendStmt':
+      return [stmt.message, stmt.connection];
     case 'OmniDriveActionStmt':
       return [stmt.xSpeed, stmt.ySpeed, stmt.thetaSpeed, stmt.distance];
     case 'DisplayTextActionStmt':

@@ -71,3 +71,19 @@ describe('EV3 picture block', () => {
     expect(toolboxTypes('microbit')).toContain('robActions_display_picture_new');
   });
 });
+
+describe('Bluetooth blocks', () => {
+  it('are offered with the connection type only where the code generation connects', () => {
+    expect(toolboxTypes('ev3dev')).toEqual(
+      expect.arrayContaining([
+        'robCommunication_startConnection',
+        'robCommunication_sendBlock',
+        'robCommunication_receiveBlock',
+        'robCommunication_waitForConnection',
+      ]),
+    );
+    expect(getRequiredPlatformManifest('ev3dev').dataTypes).toContain('Connection');
+    expect(toolboxTypes('ev3lejosv1')).not.toContain('robCommunication_sendBlock');
+    expect(getRequiredPlatformManifest('ev3lejosv1').dataTypes).not.toContain('Connection');
+  });
+});

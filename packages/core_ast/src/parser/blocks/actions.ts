@@ -12,6 +12,12 @@ import {
 /** Name of the EV3's built-in brick light in its configuration. */
 const EV3_BRICK_LIGHT_PORT = '_L';
 
+/** The value of an empty connection input. */
+const NO_CONNECTION: NepoExpr = {
+  kind: 'NullConst',
+  meta: { blockId: 'synthetic-null', blockType: 'logic_null' },
+};
+
 /** Parsers of the robot actions and the neural network blocks that are statements. */
 export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
   // Differential Drive Actions
@@ -112,6 +118,17 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
           ? parse.expr(getInputBlock(block, 'VALUE'))
           : undefined,
         isServo,
+      };
+    },
+  },
+  {
+    types: ['robCommunication_sendBlock'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'BluetoothSendStmt',
+        meta,
+        message: parse.expr(getInputBlock(block, 'sendData') ?? defaultStringConst('')),
+        connection: parse.expr(getInputBlock(block, 'CONNECTION') ?? NO_CONNECTION),
       };
     },
   },
@@ -421,6 +438,33 @@ export const ACTIONS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
         kind: 'GetVolumeExpr',
         meta,
         port: getFieldString(block, 'ACTORPORT', '') || undefined,
+      };
+    },
+  },
+  // Bluetooth connections of the EV3; messages are texts.
+  {
+    types: ['robCommunication_startConnection'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'BluetoothConnectExpr',
+        meta,
+        address: parse.expr(getInputBlock(block, 'ADDRESS') ?? defaultStringConst('')),
+      };
+    },
+  },
+  {
+    types: ['robCommunication_waitForConnection'],
+    parse: (_block, meta) => {
+      return { kind: 'BluetoothWaitForConnectionExpr', meta };
+    },
+  },
+  {
+    types: ['robCommunication_receiveBlock'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'BluetoothReceiveExpr',
+        meta,
+        connection: parse.expr(getInputBlock(block, 'CONNECTION') ?? NO_CONNECTION),
       };
     },
   },

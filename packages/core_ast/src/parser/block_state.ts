@@ -141,6 +141,10 @@ export function normalizeDataType(raw: string | undefined): NepoDataType {
       return 'ARRAY_COLOUR';
     case 'ARRAY_IMAGE':
       return 'ARRAY_IMAGE';
+    case 'CONNECTION':
+      return 'CONNECTION';
+    case 'ARRAY_CONNECTION':
+      return 'ARRAY_CONNECTION';
     case 'VOID':
       return 'VOID';
     default:

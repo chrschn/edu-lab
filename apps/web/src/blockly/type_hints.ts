@@ -34,7 +34,9 @@ export function typeHintKind(type: ExpectedType): TypeHintKind | undefined {
     case 'ARRAY_BOOLEAN':
     case 'ARRAY_COLOUR':
     case 'ARRAY_IMAGE':
+    case 'ARRAY_CONNECTION':
       return 'array';
+    case 'CONNECTION':
     case 'PRIM':
     case 'VOID':
     case 'ANY':

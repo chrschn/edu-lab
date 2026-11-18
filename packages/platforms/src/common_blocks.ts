@@ -117,6 +117,19 @@ export const DATA_TYPES = {
     'Array_String',
     'Array_Image',
   ],
+  /** The EV3 with ev3dev, which connects to other robots over Bluetooth. */
+  ev3dev: [
+    'Number',
+    'Boolean',
+    'String',
+    'Colour',
+    'Connection',
+    'Array_Number',
+    'Array_Boolean',
+    'Array_String',
+    'Array_Colour',
+    'Array_Connection',
+  ],
   bob3: ['Number', 'Boolean', 'Colour'],
   wedo: ['Number', 'Boolean', 'String', 'Colour'],
   edison: ['Number', 'Boolean', 'Array_Number'],
@@ -801,6 +814,22 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
     defaultInputs: { OUT: text('DEFAULT_TEXT_HELLO'), VOICESPEED: num(30), VOICEPITCH: num(50) },
   },
+
+  // MESSAGES
+  ...[
+    'robCommunication_startConnection',
+    'robCommunication_sendBlock',
+    'robCommunication_receiveBlock',
+    'robCommunication_waitForConnection',
+  ].map(
+    (blockType): BlockPlacement => ({
+      blockType,
+      tier: 'expert',
+      category: 'MESSAGES',
+      availabilityRule: { kind: 'always' },
+      codegenFeature: 'bluetooth',
+    }),
+  ),
 
   // ACTION -> PIN
   {
