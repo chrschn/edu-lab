@@ -46,6 +46,7 @@ type RobotSpecificStmt = Extract<
       | 'SetVolumeActionStmt'
       | 'SayTextActionStmt'
       | 'SetLanguageActionStmt'
+      | 'ShowPictureActionStmt'
       | 'MotorSetPowerActionStmt'
       | 'StatusLightActionStmt'
       | 'PinWriteActionStmt'
@@ -731,6 +732,11 @@ export function generatePythonSource(
         break;
       case 'SetLanguageActionStmt':
         add(`hal.setLanguage("${SPEECH_VOICES[stmt.language]}")`);
+        break;
+      case 'ShowPictureActionStmt':
+        add(
+          `hal.drawPicture(predefinedImages['${stmt.picture}'], ${emitExpr(stmt.x)}, ${emitExpr(stmt.y)})`,
+        );
         break;
       case 'SayTextActionStmt': {
         const text =

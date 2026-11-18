@@ -6,7 +6,9 @@ import type { ComponentType, ConfigComponentInstance, ConfigurationModel } from 
 import { isOfType } from '@edulab/protocol';
 import { forEachNode } from '../../ast/children.js';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
+import type { Ev3Picture } from '../../ast/ev3_picture.js';
 import { EV3_COLOURS } from './ev3_colours.js';
+import { EV3_PICTURE_DATA } from './ev3_pictures.js';
 
 /** The `Hal` factory of each sensor type, as in `Hal.makeTouchSensor`. */
 const SENSOR_FACTORIES: ReadonlyArray<readonly [ComponentType, string]> = [
@@ -42,6 +44,7 @@ type EmitExpr = (expr: NepoExpr) => string;
 export class Ev3devHardware {
   private readonly motors = new Set<string>();
   private readonly sensors = new Set<string>();
+  private readonly pictures = new Set<Ev3Picture>();
   private voice: string | undefined;
 
   constructor(
@@ -60,6 +63,9 @@ export class Ev3devHardware {
         case 'SensorResetStmt':
           if (node.sensorType === 'ENCODER') this.motors.add(node.port);
           if (node.sensorType === 'GYRO') this.sensors.add(node.port);
+          break;
+        case 'ShowPictureActionStmt':
+          this.pictures.add(node.picture);
           break;
         case 'MotorOnActionStmt':
         case 'MotorStopActionStmt':
@@ -104,12 +110,13 @@ export class Ev3devHardware {
 
   /** `_brickConfiguration` and `hal`, with the used motors and sensors. */
   configurationLines(): string[] {
-    const lines = [
+    const lines = [...this.pictureLines()];
+    lines.push(
       '_brickConfiguration = {',
       `    'wheel-diameter': ${pythonFloat(this.config.wheelDiameterCm ?? 5.6)},`,
       `    'track-width': ${pythonFloat(this.config.trackWidthCm ?? 18)},`,
       "    'actors': {",
-    ];
+    );
     for (const name of this.motors) {
       const comp = this.component(name);
       if (!comp || !isOfType(comp, ['MOTOR'])) continue;
@@ -132,6 +139,21 @@ export class Ev3devHardware {
     lines.push('    },', '}', 'hal = Hal(_brickConfiguration)');
     if (this.voice) lines.push(`hal.setLanguage("${this.voice}")`);
     return lines;
+  }
+
+  /** `predefinedImages` with the pictures the program shows, as the runtime's `drawPicture` reads them. */
+  private pictureLines(): string[] {
+    if (this.pictures.size === 0) return [];
+    const literal = (picture: Ev3Picture) =>
+      Array.from(
+        atob(EV3_PICTURE_DATA[picture]),
+        (char) => `\\x${char.charCodeAt(0).toString(16).padStart(2, '0')}`,
+      ).join('');
+    return [
+      'predefinedImages = {',
+      ...[...this.pictures].map((picture) => `    '${picture}': u'${literal(picture)}',`),
+      '}',
+    ];
   }
 
   private component(name: string): ConfigComponentInstance | undefined {

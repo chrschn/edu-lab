@@ -1,4 +1,5 @@
 import type { RobotId } from '@edulab/protocol';
+import type { Ev3Picture } from './ev3_picture.js';
 import type { SpeechLanguage } from './speech_language.js';
 
 /** The Blockly block a node comes from. */
@@ -478,6 +479,14 @@ export type NepoStmt =
       mode: 'IMAGE' | 'ANIMATION';
       image: NepoExpr;
       port?: string;
+    }
+  | {
+      /** Shows a predefined picture of the EV3 display with its top left corner at x, y. */
+      kind: 'ShowPictureActionStmt';
+      meta: NepoSourceMeta;
+      picture: Ev3Picture;
+      x: NepoExpr;
+      y: NepoExpr;
     }
   | {
       kind: 'ClearDisplayActionStmt';

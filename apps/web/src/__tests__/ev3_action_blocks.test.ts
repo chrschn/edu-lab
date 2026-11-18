@@ -62,3 +62,12 @@ describe('EV3 motor power blocks', () => {
     expect(toolboxTypes('calliope2017')).not.toContain('robActions_motor_setPower');
   });
 });
+
+describe('EV3 picture block', () => {
+  it('replaces the image block where the code generation shows EV3 pictures', () => {
+    expect(toolboxTypes('ev3dev')).toContain('robActions_display_picture');
+    expect(toolboxTypes('ev3dev')).not.toContain('robActions_display_picture_new');
+    expect(toolboxTypes('microbit')).not.toContain('robActions_display_picture');
+    expect(toolboxTypes('microbit')).toContain('robActions_display_picture_new');
+  });
+});

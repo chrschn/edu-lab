@@ -669,6 +669,16 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       componentTypes: ['DISPLAY', 'LEDMATRIX'],
       minCount: 1,
     },
+    unlessCodegenFeature: 'ev3-pictures',
+  },
+  {
+    blockType: 'robActions_display_picture',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['DISPLAY'], minCount: 1 },
+    codegenFeature: 'ev3-pictures',
+    defaultInputs: { X: num(0), Y: num(0) },
   },
   {
     blockType: 'robActions_display_clear',

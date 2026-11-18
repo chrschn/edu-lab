@@ -316,6 +316,9 @@ class TypeWalker {
         this.expr(stmt.text, 'ANY', scope);
         number(stmt.col, stmt.row);
         break;
+      case 'ShowPictureActionStmt':
+        number(stmt.x, stmt.y);
+        break;
       case 'DisplayImageActionStmt':
         this.expr(stmt.image, stmt.mode === 'ANIMATION' ? 'ARRAY_IMAGE' : 'IMAGE', scope);
         break;

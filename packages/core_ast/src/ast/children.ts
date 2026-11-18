@@ -108,6 +108,8 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
       return [stmt.text, stmt.col, stmt.row];
     case 'DisplayImageActionStmt':
       return [stmt.image];
+    case 'ShowPictureActionStmt':
+      return [stmt.x, stmt.y];
     case 'LedOnActionStmt':
       return [stmt.color, stmt.brightness, stmt.ledIndex];
     case 'LedOffActionStmt':

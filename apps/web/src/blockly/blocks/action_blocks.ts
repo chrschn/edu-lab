@@ -228,6 +228,29 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.ACTION,
   },
   {
+    type: 'robActions_display_picture',
+    message0: '%{BKY_DISPLAY_SHOW} %{BKY_DISPLAY_PICTURE} %1 x %2 y %3',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'PICTURE',
+        options: [
+          ['%{BKY_DISPLAY_PICTURE_GLASSES}', 'OLDGLASSES'],
+          ['%{BKY_DISPLAY_PICTURE_EYES_OPEN}', 'EYESOPEN'],
+          ['%{BKY_DISPLAY_PICTURE_EYES_CLOSED}', 'EYESCLOSED'],
+          ['%{BKY_DISPLAY_PICTURE_FLOWERS}', 'FLOWERS'],
+          ['%{BKY_DISPLAY_PICTURE_TACHO}', 'TACHO'],
+        ],
+      },
+      { type: 'input_value', name: 'X', check: 'Number', align: 'RIGHT' },
+      { type: 'input_value', name: 'Y', check: 'Number', align: 'RIGHT' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_DISPLAY_PICTURE_TOOLTIP}',
+  },
+  {
     type: 'robActions_display_clear',
     message0: '%{BKY_DISPLAY_CLEAR}',
     previousStatement: null,

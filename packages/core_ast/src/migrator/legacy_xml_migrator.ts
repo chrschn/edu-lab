@@ -248,6 +248,10 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
     ...(Object.keys(inputs).length > 0 ? { inputs } : {}),
   };
 
+  // The EV3 block that chooses a predefined picture is `robActions_display_picture` here.
+  if (type === 'robActions_display_picture_new' && fields.PICTURE !== undefined) {
+    return { ...blockState, type: 'robActions_display_picture' };
+  }
   const variableFieldType = VARIABLE_INPUT_BLOCKS[type];
   return variableFieldType ? withVariableField(blockState, variableFieldType) : blockState;
 }

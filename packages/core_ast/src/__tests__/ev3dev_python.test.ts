@@ -408,4 +408,38 @@ describe('ev3dev Python generator', () => {
       text: { kind: 'SensorExpr', sensorType: 'HT_COLOR', mode: 'LIGHT', port: '3' },
     });
   });
+
+  it('shows the predefined pictures of the EV3 display, also from legacy programs', () => {
+    const { programWorkspace } = migrateLegacyXml(
+      `<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="ev3dev">
+        <instance x="0" y="0">
+          <block type="robControls_start" id="start"><field name="DEBUG">FALSE</field></block>
+          <block type="robActions_display_picture_new" id="p">
+            <field name="PICTURE">EYESOPEN</field>
+          </block>
+          <block type="robActions_display_picture" id="q">
+            <field name="PICTURE">TACHO</field>
+            <value name="X"><block type="math_number" id="x"><field name="NUM">10</field></block></value>
+            <value name="Y"><block type="math_number" id="y"><field name="NUM">20</field></block></value>
+          </block>
+        </instance>
+      </block_set>`,
+      'ev3dev',
+    );
+    expect(programWorkspace.blocks.blocks[0]?.next?.block?.type).toBe('robActions_display_picture');
+    const ast = parseBlocklyWorkspaceToAst(programWorkspace);
+    // The robot shows them, the simulation doesn't yet.
+    const { diagnostics } = validateProgramAgainstConfiguration(ast, defaultConfig(), ev3dev);
+    expect(diagnostics.map((d) => [d.code, d.blockId])).toEqual([
+      ['UNSUPPORTED_IN_SIMULATION', 'p'],
+      ['UNSUPPORTED_IN_SIMULATION', 'q'],
+    ]);
+    const code = generatePythonSource(ast, defaultConfig(), ev3dev.codegen);
+    expect(code).toContain("hal.drawPicture(predefinedImages['EYESOPEN'], 0, 0)");
+    expect(code).toContain("hal.drawPicture(predefinedImages['TACHO'], 10, 20)");
+    // Only the shown pictures, each 128 rows of 23 bytes.
+    const images = /^predefinedImages = \{\n((?: {4}'\w+': u'[^']*',\n)*)\}$/m.exec(code)?.[1];
+    expect(images?.match(/'(\w+)':/g)).toEqual(["'EYESOPEN':", "'TACHO':"]);
+    expect(images?.split('\n')[0]?.match(/\\x[0-9a-f]{2}/g)).toHaveLength(23 * 128);
+  });
 });

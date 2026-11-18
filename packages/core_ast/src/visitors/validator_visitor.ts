@@ -518,10 +518,9 @@ export function filterToolboxPlacements(
       return false;
     }
 
-    if (
-      placement.codegenFeature &&
-      !manifest.codegen.features?.includes(placement.codegenFeature)
-    ) {
+    const features = manifest.codegen.features ?? [];
+    if (placement.codegenFeature && !features.includes(placement.codegenFeature)) return false;
+    if (placement.unlessCodegenFeature && features.includes(placement.unlessCodegenFeature)) {
       return false;
     }
 

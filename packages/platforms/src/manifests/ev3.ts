@@ -145,7 +145,10 @@ const EV3_VARIANTS: Record<'ev3lejosv1' | 'ev3dev' | 'xNN', Partial<RobotPluginM
   ev3lejosv1: {},
   ev3dev: {
     targetLanguage: 'python',
-    codegen: { runtime: 'ev3dev', features: ['volume', 'motor-stop-mode', 'motor-power'] },
+    codegen: {
+      runtime: 'ev3dev',
+      features: ['volume', 'motor-stop-mode', 'motor-power', 'ev3-pictures'],
+    },
     sourceExtension: 'py',
     binaryExtension: 'py',
     compilerFamily: 'none',

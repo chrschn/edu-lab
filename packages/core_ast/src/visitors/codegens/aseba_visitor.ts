@@ -56,6 +56,7 @@ export const ASEBA_UNSUPPORTED_KINDS = [
   'OmniDriveActionStmt',
   'DisplayTextActionStmt',
   'DisplayImageActionStmt',
+  'ShowPictureActionStmt',
   'ClearDisplayActionStmt',
   'StatusLightActionStmt',
   'PlayNoteActionStmt',

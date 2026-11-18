@@ -225,6 +225,8 @@ export const CodegenFeatureSchema = z.enum([
   'motor-stop-mode',
   /** Reads and changes the power of a single motor. */
   'motor-power',
+  /** Shows the predefined pictures of the EV3 display instead of 5x5 images. */
+  'ev3-pictures',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 
@@ -261,6 +263,8 @@ export const BlockPlacementSchema = z.object({
   availabilityRule: BlockAvailabilityRuleSchema,
   /** Offered only if the robot's code generation has this feature. */
   codegenFeature: CodegenFeatureSchema.optional(),
+  /** Not offered if the robot's code generation has this feature, whose blocks replace it. */
+  unlessCodegenFeature: CodegenFeatureSchema.optional(),
   defaultFields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
   defaultInputs: z.record(z.string(), z.unknown()).optional(),
 });

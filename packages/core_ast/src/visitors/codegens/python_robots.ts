@@ -249,6 +249,7 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
       return runtime === 'ev3dev';
     case 'SayTextActionStmt':
     case 'SetLanguageActionStmt':
+    case 'ShowPictureActionStmt':
     case 'StatusLightActionStmt':
       return runtime === 'ev3dev';
     case 'PinWriteActionStmt':
@@ -260,7 +261,7 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
       return runtime !== 'ev3dev' || EV3DEV_SENSOR_TYPES.includes(node.sensorType);
     case 'ColorConst':
       return runtime !== 'ev3dev' || node.hexValue.toUpperCase() in EV3_COLOURS;
-    // The EV3 has no LEDs besides the brick light, and its pictures aren't ported yet.
+    // The EV3 has no LEDs besides the brick light, and shows its own pictures instead of images.
     case 'DisplayImageActionStmt':
     case 'LedOnActionStmt':
     case 'LedOffActionStmt':

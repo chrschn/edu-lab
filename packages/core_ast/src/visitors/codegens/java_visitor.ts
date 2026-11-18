@@ -27,6 +27,8 @@ export const JAVA_UNSUPPORTED_KINDS = [
   'CustomExtensionExpr',
   'OmniDriveActionStmt',
   'DisplayImageActionStmt',
+  // Only ported to ev3dev.
+  'ShowPictureActionStmt',
   'LedOnActionStmt',
   'LedOffActionStmt',
   'PinWriteActionStmt',

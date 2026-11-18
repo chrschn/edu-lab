@@ -14,6 +14,8 @@ export const STACK_MACHINE_UNSUPPORTED_KINDS = [
   // MakeCode extension blocks only provide C++ and Python code templates.
   'CustomExtensionExpr',
   'CustomExtensionStmt',
+  // The robot view has no bitmap display yet.
+  'ShowPictureActionStmt',
 ] as const satisfies readonly NepoNodeKind[];
 
 const numConst = (value: number): NepoExpr => ({

@@ -1,4 +1,5 @@
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
+import { isEv3Picture } from '../../ast/ev3_picture.js';
 import { isSpeechLanguage } from '../../ast/speech_language.js';
 import type { BlockParser, StmtField } from '../block_state.js';
 import {
@@ -155,8 +156,24 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
     },
   },
   {
-    types: ['robActions_display_picture_new', 'mbedActions_display_image'],
+    types: [
+      'robActions_display_picture',
+      'robActions_display_picture_new',
+      'mbedActions_display_image',
+    ],
     parse: (block, meta, parse) => {
+      // The EV3 blocks choose a predefined picture, the others take an image.
+      const picture = getFieldString(block, 'PICTURE');
+      if (picture || block.type === 'robActions_display_picture') {
+        return {
+          kind: 'ShowPictureActionStmt',
+          meta,
+          // An unknown picture, e.g. from edited XML, shows the first one.
+          picture: isEv3Picture(picture) ? picture : 'OLDGLASSES',
+          x: parse.expr(getInputBlock(block, 'X') ?? defaultNumConst(0)),
+          y: parse.expr(getInputBlock(block, 'Y') ?? defaultNumConst(0)),
+        };
+      }
       return {
         kind: 'DisplayImageActionStmt',
         meta,
