@@ -166,6 +166,8 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     previousStatement: null,
     nextStatement: null,
     colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_MOTOR_STOP_TOOLTIP}',
+    extensions: ['edu_motor_stop_mode'],
   },
   {
     type: 'robActions_servo_on_for_ardu',
@@ -326,6 +328,58 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     previousStatement: null,
     nextStatement: null,
     colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  {
+    type: 'robActions_play_file',
+    message0: '%{BKY_PLAY} %{BKY_PLAY_FILE} %1',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'FILE',
+        options: [
+          ['1', '0'],
+          ['2', '1'],
+          ['3', '2'],
+          ['4', '3'],
+          ['5', '4'],
+        ],
+      },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_PLAY_FILE_TOOLTIP}',
+  },
+  {
+    type: 'robActions_play_setVolume',
+    message0: '%{BKY_SET} %{BKY_PLAY_VOLUME} %{BKY_SENSOR_UNIT_PERCENT} %1',
+    args0: [{ type: 'input_value', name: 'VOLUME', check: 'Number' }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_PLAY_SETVOLUME_TOOLTIP}',
+  },
+  {
+    type: 'robActions_sayText',
+    message0: '%{BKY_SAY} %1',
+    args0: [{ type: 'input_value', name: 'OUT' }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_SAY_TOOLTIP}',
+  },
+  {
+    type: 'robActions_sayText_parameters',
+    message0: '%{BKY_SAY} %1 %{BKY_VOICE_SPEED} %2 %{BKY_VOICE_PITCH} %3',
+    args0: [
+      { type: 'input_value', name: 'OUT' },
+      { type: 'input_value', name: 'VOICESPEED', check: 'Number', align: 'RIGHT' },
+      { type: 'input_value', name: 'VOICEPITCH', check: 'Number', align: 'RIGHT' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_SAY_PARAMETERS_TOOLTIP}',
   },
   // ACTION > PIN blocks
   {

@@ -482,6 +482,8 @@ export const CodegenFeatureSchema = z.enum([
   'volume',
   /** Plays the sound expressions of micro:bit V2 and Calliope mini V3, besides melodies. */
   'sound-expressions',
+  /** Stops a motor either floating or braking. */
+  'motor-stop-mode',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 

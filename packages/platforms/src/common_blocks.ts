@@ -729,6 +729,38 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     },
   },
 
+  {
+    blockType: 'robActions_play_file',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'SOUND',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
+  },
+  {
+    blockType: 'robActions_play_setVolume',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'SOUND',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
+    defaultInputs: { VOLUME: num(50) },
+  },
+  {
+    blockType: 'robActions_sayText',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'SOUND',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
+    defaultInputs: { OUT: text('DEFAULT_TEXT_HELLO') },
+  },
+  {
+    blockType: 'robActions_sayText_parameters',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'SOUND',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
+    defaultInputs: { OUT: text('DEFAULT_TEXT_HELLO'), VOICESPEED: num(30), VOICEPITCH: num(50) },
+  },
+
   // ACTION -> PIN
   {
     blockType: 'robActions_write_pin',

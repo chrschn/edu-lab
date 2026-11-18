@@ -20,6 +20,7 @@ import { LIST_BLOCKS } from './blocks/list_blocks.js';
 import { NN_BLOCKS } from './blocks/nn_blocks.js';
 import type { NepoBlockJson } from './blocks/nepo_block_json.js';
 import { FieldComponentPort, syncSensorCompare } from './sensor_ports.js';
+import { hasCodegenFeature } from './robot_features.js';
 
 let blocksRegistered = false;
 
@@ -82,6 +83,19 @@ export function registerNepoBlocks(): void {
   if (!Blockly.Extensions.isRegistered('edu_sensor_compare_sync')) {
     Blockly.Extensions.register('edu_sensor_compare_sync', function (this: Blockly.Block) {
       this.setOnChange(syncSensorCompare);
+    });
+  }
+
+  if (!Blockly.Extensions.isRegistered('edu_motor_stop_mode')) {
+    // Only robots that can let a motor float offer the choice between floating and braking.
+    Blockly.Extensions.register('edu_motor_stop_mode', function (this: Blockly.Block) {
+      if (!hasCodegenFeature('motor-stop-mode')) return;
+      const label = Blockly.utils.parsing.replaceMessageReferences;
+      const mode = new Blockly.FieldDropdown([
+        [label('%{BKY_MOTOR_FLOAT}'), 'FLOAT'],
+        [label('%{BKY_MOTOR_BRAKE}'), 'NONFLOAT'],
+      ]);
+      this.inputList[0]?.appendField(mode, 'MODE');
     });
   }
 

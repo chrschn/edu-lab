@@ -95,7 +95,7 @@ const EV3_VARIANTS: Record<'ev3lejosv1' | 'ev3dev' | 'xNN', Partial<RobotPluginM
   ev3lejosv1: {},
   ev3dev: {
     targetLanguage: 'python',
-    codegen: { runtime: 'ev3dev', features: ['volume'] },
+    codegen: { runtime: 'ev3dev', features: ['volume', 'motor-stop-mode'] },
     sourceExtension: 'py',
     binaryExtension: 'py',
     compilerFamily: 'none',
@@ -116,7 +116,7 @@ function buildEv3Manifest(
     displayName,
     announcement: 'none',
     targetLanguage: 'java',
-    codegen: { runtime: 'lejos' },
+    codegen: { runtime: 'lejos', features: ['motor-stop-mode'] },
     sourceExtension: 'java',
     binaryExtension: 'jar',
     compilerFamily: 'ev3-lejos',
