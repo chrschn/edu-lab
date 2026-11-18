@@ -1,4 +1,6 @@
+import { BatteryTypeSchema } from '@edulab/protocol';
 import type {
+  BatteryType,
   PushCmdRequest,
   PushCmdResponse,
   RobotLinkState,
@@ -49,6 +51,7 @@ interface RobotSession extends DaemonIdentity {
   state: 'waiting' | 'connected' | 'busy' | 'aborted';
   brickName?: string;
   battery?: string;
+  batteryType?: BatteryType;
   firmwareVersion?: string;
   lastExitValue?: number;
   /** When the robot last sent a request or got a reply. */
@@ -153,6 +156,7 @@ export class RobotCommunicator {
       state,
       brickName: session.brickName,
       battery: session.battery,
+      batteryType: session.batteryType,
       firmwareName: session.firmwareName,
       lastExitValue: session.lastExitValue,
     };
@@ -208,6 +212,8 @@ export class RobotCommunicator {
     session.lastSeenAt = Date.now();
     if (req.brickname) session.brickName = req.brickname;
     if (req.battery) session.battery = req.battery;
+    const batteryType = BatteryTypeSchema.safeParse(req.batterytype);
+    if (batteryType.success) session.batteryType = batteryType.data;
     if (req.firmwareversion) session.firmwareVersion = req.firmwareversion;
   }
 

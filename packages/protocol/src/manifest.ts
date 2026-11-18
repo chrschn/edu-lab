@@ -411,6 +411,16 @@ export const TransportDescriptorSchema = z.object({
 });
 export type TransportDescriptor = z.infer<typeof TransportDescriptorSchema>;
 
+/** The batteries a robot reports: a rechargeable Li-Ion pack, or anything else. */
+export const BatteryTypeSchema = z.enum(['li-ion', 'unknown']);
+export type BatteryType = z.infer<typeof BatteryTypeSchema>;
+
+/** Voltages of an empty and a full battery, in volts. */
+export const VoltageRangeSchema = z
+  .object({ empty: z.number().positive(), full: z.number().positive() })
+  .refine((range) => range.full > range.empty, 'full must be above empty');
+export type VoltageRange = z.infer<typeof VoltageRangeSchema>;
+
 /** Language of the generated code. */
 export const TargetLanguageSchema = z.enum(['python', 'cpp', 'java', 'aseba', 'json']);
 export type TargetLanguage = z.infer<typeof TargetLanguageSchema>;
@@ -604,6 +614,7 @@ export const RobotPluginManifestSchema = z.object({
   robotView: RobotViewSchema.optional(),
   customCategories: z.array(CustomCategoryDefSchema).default([]),
   hardware: HardwareCatalogueSchema.optional(),
+  batteryVoltages: z.record(BatteryTypeSchema, VoltageRangeSchema).optional(),
   programmingBlocks: z.array(BlockPlacementSchema),
   dataTypes: z.array(DataTypeSchema).min(1),
   presetConfigurations: z.array(PresetConfigurationSchema).min(1),

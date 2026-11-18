@@ -126,6 +126,7 @@ function buildEv3Manifest(
     kinematics: 'differential',
     supportedExtensions: ['nn'],
     transports: [TRANSPORTS.tokenDaemon],
+    batteryVoltages: { 'li-ion': { empty: 7.1, full: 7.8 } },
     chassis: { file: 'ev3.svg', ids: EV3_SVG_IDS },
     robotView: {
       file: 'ev3.svg',

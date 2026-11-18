@@ -150,6 +150,7 @@ function applyStatus(token: string, status: RobotStatus): void {
     token,
     brickName: status.brickName ?? robotLink.brickName,
     battery: status.battery ?? robotLink.battery,
+    batteryType: status.batteryType ?? robotLink.batteryType,
   };
   setRobotLink(next);
   const brick = next.brickName || manifest.displayName;

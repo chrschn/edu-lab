@@ -1,5 +1,6 @@
 import { t } from '@edulab/i18n';
-import type { MessageKey } from '@edulab/i18n';
+import type { LocaleCode, MessageKey } from '@edulab/i18n';
+import type { VoltageRange } from '@edulab/protocol';
 import type { ReactElement } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -16,10 +17,17 @@ const STATE_KEYS: Record<RobotLinkDisplayState, MessageKey> = {
   disconnected: 'ROBOT_LINK_STATE_DISCONNECTED',
 };
 
+/** Below these charges in percent, the gauge turns to warning and danger colours. */
+const BATTERY_LOW_PERCENT = 30;
+const BATTERY_CRITICAL_PERCENT = 10;
+
 /** The status dot of the robot link, which opens a popover with the robot's details. */
 export function RobotLinkIndicator(): ReactElement {
   const locale = useLabStore((s) => s.locale);
-  const { state, token, brickName, battery } = useLabStore(useShallow((s) => s.robotLink));
+  const batteryVoltages = useLabStore((s) => s.manifest.batteryVoltages);
+  const { state, token, brickName, battery, batteryType } = useLabStore(
+    useShallow((s) => s.robotLink),
+  );
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement>(null);
 
@@ -69,10 +77,11 @@ export function RobotLinkIndicator(): ReactElement {
                 </div>
               )}
               {battery && (
-                <div className="edu-robot-link-row">
-                  <span>{t('ROBOT_LINK_BATTERY', undefined, locale)}</span>
-                  <span>{t('ROBOT_LINK_BATTERY_VALUE', { volts: battery }, locale)}</span>
-                </div>
+                <BatteryRow
+                  volts={battery}
+                  range={batteryType && batteryVoltages?.[batteryType]}
+                  locale={locale}
+                />
               )}
               <button
                 type="button"
@@ -92,4 +101,60 @@ export function RobotLinkIndicator(): ReactElement {
       )}
     </span>
   );
+}
+
+interface BatteryRowProps {
+  volts: string;
+  /** The platform's voltage range for the reported battery type, if it has one. */
+  range?: VoltageRange;
+  locale: LocaleCode;
+}
+
+/** A charge gauge if the battery's voltage range is known, else just its voltage. */
+function BatteryRow({ volts, range, locale }: BatteryRowProps): ReactElement {
+  const formatted = formatVolts(volts, locale);
+  const percent = range ? batteryPercent(volts, range) : null;
+  const label = t('ROBOT_LINK_BATTERY', undefined, locale);
+  if (percent === null) {
+    return (
+      <div className="edu-robot-link-row">
+        <span>{label}</span>
+        <span>{t('ROBOT_LINK_BATTERY_VALUE', { volts: formatted }, locale)}</span>
+      </div>
+    );
+  }
+  const level =
+    percent < BATTERY_CRITICAL_PERCENT ? 'critical' : percent < BATTERY_LOW_PERCENT ? 'low' : 'ok';
+  const charge = t('ROBOT_LINK_BATTERY_CHARGE', { percent, volts: formatted }, locale);
+  return (
+    <div className="edu-robot-link-row">
+      <span>{label}</span>
+      <span
+        className={`edu-battery-gauge ${level}`}
+        style={{ '--edu-battery-level': `${percent}%` }}
+        role="img"
+        aria-label={charge}
+        title={charge}
+      />
+    </div>
+  );
+}
+
+/** Returns the charge in percent (0–100), or null if the voltage isn't a number. */
+export function batteryPercent(volts: string, range: VoltageRange): number | null {
+  const value = Number(volts);
+  if (volts.trim() === '' || !Number.isFinite(value)) return null;
+  // The discharge curve isn't linear, so this is a rough estimate.
+  const fraction = (value - range.empty) / (range.full - range.empty);
+  return Math.round(Math.min(1, Math.max(0, fraction)) * 100);
+}
+
+/** The voltage for display in the locale, with one decimal; unchanged if it isn't a number. */
+function formatVolts(volts: string, locale: string): string {
+  const value = Number(volts);
+  if (volts.trim() === '' || !Number.isFinite(value)) return volts;
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value);
 }

@@ -115,6 +115,21 @@ describe('RobotCommunicator', () => {
     expect(communicator.queueProgramForToken(TOKEN, ARTIFACT)).toBe(false);
   });
 
+  it('reports the battery and its type, ignoring unknown types', async () => {
+    const communicator = new RobotCommunicator(SHORT_TIMINGS);
+    const registered = communicator.handlePushCmd(
+      request('register', { battery: '7.912', batterytype: 'li-ion' }),
+    );
+    expect(communicator.getStatus(TOKEN)).toMatchObject({
+      battery: '7.912',
+      batteryType: 'li-ion',
+    });
+    communicator.approveToken(TOKEN, 'ev3dev');
+    await registered;
+    void communicator.handlePushCmd(request('push', { battery: '7.8', batterytype: 'nimh' }));
+    expect(communicator.getStatus(TOKEN)).toMatchObject({ battery: '7.8', batteryType: 'li-ion' });
+  });
+
   it('aborts polls with unknown tokens', async () => {
     const communicator = new RobotCommunicator(SHORT_TIMINGS);
     expect(await communicator.handlePushCmd(request('push'))).toEqual({ cmd: 'abort' });

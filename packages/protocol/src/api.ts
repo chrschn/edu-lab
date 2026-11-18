@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { ConfigurationModelSchema, RobotPluginManifestSchema } from './manifest.js';
+import {
+  BatteryTypeSchema,
+  ConfigurationModelSchema,
+  RobotPluginManifestSchema,
+} from './manifest.js';
 import { ROBOT_IDS } from './robots.js';
 
 /** What a validation problem is about, independent of its wording. */
@@ -163,6 +167,8 @@ export const PushCmdRequestSchema = z.object({
   token: z.string().min(1),
   brickname: z.string().optional(),
   battery: z.string().optional(),
+  // An open string: daemons may send other values, which the server ignores.
+  batterytype: z.string().optional(),
   menuversion: z.string().optional(),
   firmwarename: z.string().optional(),
   firmwareversion: z.string().optional(),
@@ -186,7 +192,9 @@ export type RobotLinkState = z.infer<typeof RobotLinkStateSchema>;
 export const RobotStatusSchema = z.object({
   state: RobotLinkStateSchema,
   brickName: z.string().optional(),
+  /** Battery voltage in volts. */
   battery: z.string().optional(),
+  batteryType: BatteryTypeSchema.optional(),
   firmwareName: z.string().optional(),
   lastExitValue: z.number().int().optional(),
 });

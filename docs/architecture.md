@@ -156,8 +156,9 @@ Token-daemon flow, after the legacy lab's `RobotCommunicationData`:
 
 The status dot in the robot pill (`robot_link_indicator.tsx`) shows the link: grey ring (none),
 pulsing amber (waiting), green (connected), green with a spreading ring (program running), red
-(lost). Its popover has the brick name, battery and Disconnect. The token is kept in
-`sessionStorage`, so a reload keeps the link.
+(lost). Its popover has the brick name, battery and Disconnect. When the daemon sends
+`batterytype` and the manifest's `batteryVoltages` has a range for that type, the battery shows a charge gauge estimated from the voltage;
+otherwise, just the voltage. The token is kept in `sessionStorage`, so a reload keeps the link.
 
 ## 100% Client-Side MakeCode (`pxt`) Extension Loader (`packages/extensions_pxt`)
 

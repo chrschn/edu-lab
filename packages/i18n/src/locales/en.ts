@@ -67,6 +67,7 @@ export const EN_MESSAGES = {
   ROBOT_LINK_NAME: 'Name',
   ROBOT_LINK_BATTERY: 'Battery',
   ROBOT_LINK_BATTERY_VALUE: '{{volts}} V',
+  ROBOT_LINK_BATTERY_CHARGE: '{{percent}} % ({{volts}} V)',
   ROBOT_LINK_DISCONNECT: 'Disconnect',
   ROBOT_LINK_CONNECTED_TOAST: 'Connected to {{brick}}.',
   ROBOT_LINK_LOST_TOAST: 'The connection to {{brick}} was lost.',

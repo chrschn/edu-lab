@@ -129,3 +129,45 @@
   color: var(--edu-muted);
   white-space: normal;
 }
+
+/* A battery outline whose fill shows the charge; the tip sits on its right. */
+.edu-battery-gauge {
+  position: relative;
+  align-self: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 13px;
+  margin-right: 3px;
+  padding: 2px;
+  border: 1.5px solid var(--edu-muted);
+  border-radius: 3px;
+}
+
+.edu-battery-gauge::before {
+  content: '';
+  display: block;
+  width: var(--edu-battery-level, 0%);
+  height: 100%;
+  border-radius: 1px;
+  background: var(--edu-success);
+}
+
+.edu-battery-gauge.low::before {
+  background: var(--edu-warning);
+}
+
+.edu-battery-gauge.critical::before {
+  background: var(--edu-danger);
+}
+
+.edu-battery-gauge::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -4.5px;
+  width: 2.5px;
+  height: 5px;
+  border-radius: 0 1px 1px 0;
+  background: var(--edu-muted);
+  transform: translateY(-50%);
+}
