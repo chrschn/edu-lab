@@ -333,6 +333,12 @@ export function generateJavaSource(
         return `____w_${expr.fromNeuron}_${expr.toNeuron}`;
       case 'NnGetBiasExpr':
         return `____b_${expr.neuronName}`;
+      case 'MotorGetPowerExpr': {
+        const regulated = isRegulated(expr.port) ? 'Regulated' : 'Unregulated';
+        return `hal.get${regulated}MotorSpeed(ActorPort.${expr.port})`;
+      }
+      case 'GetVolumeExpr':
+        return 'hal.getVolume()';
       default:
         expr satisfies UnsupportedNode<NepoExpr, typeof JAVA_UNSUPPORTED_KINDS>;
         return '0f';
@@ -502,6 +508,13 @@ export function generateJavaSource(
         } else {
           lines.push(`${indent}hal.turnOn${regulated}Motor(ActorPort.${stmt.port}, ${speed});`);
         }
+        break;
+      }
+      case 'MotorSetPowerActionStmt': {
+        const regulated = isRegulated(stmt.port) ? 'Regulated' : 'Unregulated';
+        lines.push(
+          `${indent}hal.set${regulated}MotorSpeed(ActorPort.${stmt.port}, ${emitExpr(stmt.power)});`,
+        );
         break;
       }
       case 'MotorStopActionStmt': {

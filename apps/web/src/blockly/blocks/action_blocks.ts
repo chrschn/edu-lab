@@ -160,6 +160,26 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.ACTION,
   },
   {
+    type: 'robActions_motor_getPower',
+    message0: '%{BKY_SENSOR_GET} %{BKY_ACTION_MOTOR} %1 %{BKY_MOTOR_SPEED}',
+    args0: [componentPortArg('MOTORPORT', ['MOTOR'])],
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_MOTOR_GETPOWER_TOOLTIP}',
+  },
+  {
+    type: 'robActions_motor_setPower',
+    message0: '%{BKY_SET} %{BKY_ACTION_MOTOR} %1 %{BKY_MOTOR_SPEED} %2',
+    args0: [
+      componentPortArg('MOTORPORT', ['MOTOR']),
+      { type: 'input_value', name: 'POWER', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_MOTOR_SETPOWER_TOOLTIP}',
+  },
+  {
     type: 'robActions_motor_stop',
     message0: '%{BKY_MOTOR_STOP} %{BKY_ACTION_MOTOR} %1',
     args0: [componentPortArg('MOTORPORT', ['MOTOR', 'ENCODER'])],
@@ -358,6 +378,13 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     nextStatement: null,
     colour: STANDARD_CATEGORY_COLORS.ACTION,
     tooltip: '%{BKY_PLAY_SETVOLUME_TOOLTIP}',
+  },
+  {
+    type: 'robActions_play_getVolume',
+    message0: '%{BKY_SENSOR_GET} %{BKY_PLAY_VOLUME} %{BKY_SENSOR_UNIT_PERCENT}',
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_PLAY_GETVOLUME_TOOLTIP}',
   },
   {
     type: 'robActions_sayText',

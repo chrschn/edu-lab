@@ -23,7 +23,7 @@ import {
   getInputBlock,
   normalizeDataType,
 } from './block_state.js';
-import { ACTIONS_STATEMENTS } from './blocks/actions.js';
+import { ACTIONS_EXPRESSIONS, ACTIONS_STATEMENTS } from './blocks/actions.js';
 import { CONTROL_STATEMENTS } from './blocks/control.js';
 import { EXTENSION_EXPRESSION, EXTENSION_STATEMENT } from './blocks/extensions.js';
 import { FUNCTIONS_EXPRESSIONS, FUNCTIONS_STATEMENTS } from './blocks/functions.js';
@@ -44,6 +44,7 @@ const EXPRESSION_PARSERS = parserRegistry([
   ...LISTS_EXPRESSIONS,
   ...SENSORS_EXPRESSIONS,
   ...FUNCTIONS_EXPRESSIONS,
+  ...ACTIONS_EXPRESSIONS,
   GENERIC_SENSOR_EXPRESSION,
   EXTENSION_EXPRESSION,
 ]);

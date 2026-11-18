@@ -125,6 +125,9 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
       return elementOf(expressionType(expr.list, scope));
     case 'SensorExpr':
       return sensorType(expr.sensorType, expr.mode);
+    case 'MotorGetPowerExpr':
+    case 'GetVolumeExpr':
+      return 'NUMBER';
     case 'MethodCallExpr':
       return scope.methods.get(expr.name)?.returnType ?? expr.returnType;
     case 'NullConst':
@@ -300,6 +303,9 @@ class TypeWalker {
         break;
       case 'MotorOnActionStmt':
         number(stmt.speed, stmt.durationValue);
+        break;
+      case 'MotorSetPowerActionStmt':
+        number(stmt.power);
         break;
       case 'OmniDriveActionStmt':
         number(stmt.xSpeed, stmt.ySpeed, stmt.thetaSpeed, stmt.distance);

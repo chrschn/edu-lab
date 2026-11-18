@@ -606,6 +606,23 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     defaultInputs: { POWER: num(30), VALUE: num(1) },
   },
   {
+    blockType: 'robActions_motor_getPower',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'MOVE',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['MOTOR'], minCount: 1 },
+    codegenFeature: 'motor-power',
+  },
+  {
+    blockType: 'robActions_motor_setPower',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'MOVE',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['MOTOR'], minCount: 1 },
+    codegenFeature: 'motor-power',
+    defaultInputs: { POWER: num(30) },
+  },
+  {
     blockType: 'robActions_motor_stop',
     tier: 'expert',
     category: 'ACTION',
@@ -743,6 +760,13 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     subcategory: 'SOUND',
     availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
     defaultInputs: { VOLUME: num(50) },
+  },
+  {
+    blockType: 'robActions_play_getVolume',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'SOUND',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
   },
   {
     blockType: 'robActions_sayText',

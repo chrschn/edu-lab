@@ -265,6 +265,17 @@ export type NepoExpr =
       slot?: string;
     }
   | {
+      /** Power of a motor in percent, as the last motor block or setting left it. */
+      kind: 'MotorGetPowerExpr';
+      meta: NepoSourceMeta;
+      port: string;
+    }
+  | {
+      kind: 'GetVolumeExpr';
+      meta: NepoSourceMeta;
+      port?: string;
+    }
+  | {
       kind: 'PinReadExpr';
       meta: NepoSourceMeta;
       pin: string;
@@ -428,6 +439,13 @@ export type NepoStmt =
       durationMode?: 'DEGREE' | 'ROTATIONS' | 'DISTANCE' | 'MILLISECONDS';
       durationValue?: NepoExpr;
       isServo?: boolean;
+    }
+  | {
+      /** Changes the power of a running motor, or starts it. */
+      kind: 'MotorSetPowerActionStmt';
+      meta: NepoSourceMeta;
+      port: string;
+      power: NepoExpr;
     }
   | {
       kind: 'MotorStopActionStmt';

@@ -60,6 +60,8 @@ export class Ev3devHardware {
           break;
         case 'MotorOnActionStmt':
         case 'MotorStopActionStmt':
+        case 'MotorSetPowerActionStmt':
+        case 'MotorGetPowerExpr':
           this.motors.add(node.port);
           break;
         case 'DriveActionStmt':
@@ -228,6 +230,15 @@ export function ev3devSensor(
   }
 }
 
+/** The `Hal` call that reads the power of a motor in percent. */
+export function ev3devMotorPower(
+  expr: Extract<NepoExpr, { kind: 'MotorGetPowerExpr' }>,
+  hardware: Ev3devHardware,
+): string {
+  const regulation = hardware.isRegulated(expr.port) ? 'Regulated' : 'Unregulated';
+  return `hal.get${regulation}MotorSpeed('${hardware.port(expr.port)}')`;
+}
+
 /**
  * The code of a statement that the runtime implements differently from the other Python
  * runtimes; `null` for no code, `undefined` if the generic code fits.
@@ -290,6 +301,10 @@ export function ev3devStatement(
       if (!stmt.durationValue) return `hal.turnOn${regulation}Motor('${port}', ${speed})`;
       const unit = stmt.durationMode === 'DEGREE' ? 'degree' : 'rotations';
       return `hal.rotate${regulation}Motor('${port}', ${speed}, '${unit}', ${emitExpr(stmt.durationValue)})`;
+    }
+    case 'MotorSetPowerActionStmt': {
+      const regulation = hardware.isRegulated(stmt.port) ? 'Regulated' : 'Unregulated';
+      return `hal.set${regulation}MotorSpeed('${hardware.port(stmt.port)}', ${emitExpr(stmt.power)})`;
     }
     case 'MotorStopActionStmt':
       return `hal.stopMotor('${hardware.port(stmt.port)}', '${stmt.mode === 'NONFLOAT' ? 'nonfloat' : 'float'}')`;

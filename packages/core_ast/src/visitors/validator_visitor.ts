@@ -280,6 +280,20 @@ export function validateProgramAgainstConfiguration(
     });
   }
 
+  /** Records the use of a motor and reports it if it isn't configured. */
+  function useMotor(port: string, blockId: string): void {
+    usedHardware.usedActors.push({ port, actorType: 'MOTOR' });
+    if (!findComponentForPortOrType(config, port, ['MOTOR', 'ENCODER'], manifest)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'MISSING_CONFIG_COMPONENT',
+        messageI18nKey: 'VALIDATION_MISSING_COMPONENT',
+        messageParams: { componentType: 'MOTOR', port },
+        blockId,
+      });
+    }
+  }
+
   function visitExpr(expr: NepoExpr | undefined): void {
     if (!expr || expr.meta.disabled) return;
     exprChildren(expr).forEach(visitExpr);
@@ -287,6 +301,9 @@ export function validateProgramAgainstConfiguration(
     switch (expr.kind) {
       case 'VarRef':
         checkVariableScope(expr.name, expr.meta.blockId);
+        break;
+      case 'MotorGetPowerExpr':
+        useMotor(expr.port, expr.meta.blockId);
         break;
       case 'PinReadExpr':
         usedHardware.usedPins.push({ pin: expr.pin, direction: 'IN', mode: expr.mode });
@@ -401,19 +418,10 @@ export function validateProgramAgainstConfiguration(
         }
         break;
       }
-      case 'MotorStopActionStmt': {
-        usedHardware.usedActors.push({ port: stmt.port, actorType: 'MOTOR' });
-        if (!findComponentForPortOrType(config, stmt.port, ['MOTOR', 'ENCODER'], manifest)) {
-          diagnostics.push({
-            severity: 'error',
-            code: 'MISSING_CONFIG_COMPONENT',
-            messageI18nKey: 'VALIDATION_MISSING_COMPONENT',
-            messageParams: { componentType: 'MOTOR', port: stmt.port },
-            blockId: stmt.meta.blockId,
-          });
-        }
+      case 'MotorStopActionStmt':
+      case 'MotorSetPowerActionStmt':
+        useMotor(stmt.port, stmt.meta.blockId);
         break;
-      }
       case 'OmniDriveActionStmt':
         usedHardware.usesOmniDrive = true;
         break;
@@ -507,6 +515,13 @@ export function filterToolboxPlacements(
   return manifest.programmingBlocks.filter((placement) => {
     // The expert tier also offers the beginner blocks.
     if (tier === 'beginner' && placement.tier === 'expert') {
+      return false;
+    }
+
+    if (
+      placement.codegenFeature &&
+      !manifest.codegen.features?.includes(placement.codegenFeature)
+    ) {
       return false;
     }
 

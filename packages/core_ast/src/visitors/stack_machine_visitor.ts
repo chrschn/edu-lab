@@ -235,6 +235,16 @@ export function generateStackMachineBytecode(
           [C.BLOCK_ID]: expr.meta.blockId,
         });
         break;
+      case 'MotorGetPowerExpr':
+        emit({
+          opc: C.MOTOR_GET_POWER,
+          [C.PORT]: expr.port.toLowerCase(),
+          [C.BLOCK_ID]: expr.meta.blockId,
+        });
+        break;
+      case 'GetVolumeExpr':
+        emit({ opc: C.GET_VOLUME, [C.BLOCK_ID]: expr.meta.blockId });
+        break;
       case 'PinReadExpr':
         emit({
           opc: C.GET_SAMPLE,
@@ -548,6 +558,14 @@ export function generateStackMachineBytecode(
           [C.PORT]: stmt.port.toLowerCase(),
           [C.SPEED_ONLY]: !stmt.durationValue,
           ...(stmt.durationMode ? { [C.MOTOR_DURATION]: stmt.durationMode.toLowerCase() } : {}),
+          [C.BLOCK_ID]: stmt.meta.blockId,
+        });
+        break;
+      case 'MotorSetPowerActionStmt':
+        visitExpr(stmt.power);
+        emit({
+          opc: C.MOTOR_SET_POWER,
+          [C.PORT]: stmt.port.toLowerCase(),
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
         break;

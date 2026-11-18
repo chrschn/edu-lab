@@ -242,6 +242,11 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
       );
     case 'SetVolumeActionStmt':
       return codegen.features?.includes('volume') ?? false;
+    case 'GetVolumeExpr':
+      return runtime === 'ev3dev' || runtime === 'mbot2';
+    case 'MotorSetPowerActionStmt':
+    case 'MotorGetPowerExpr':
+      return runtime === 'ev3dev';
     case 'SayTextActionStmt':
     case 'StatusLightActionStmt':
       return runtime === 'ev3dev';

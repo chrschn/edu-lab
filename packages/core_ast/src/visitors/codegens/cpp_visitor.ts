@@ -22,6 +22,9 @@ export const CPP_UNSUPPORTED_KINDS = [
   'PlayFileActionStmt',
   'SetVolumeActionStmt',
   'SayTextActionStmt',
+  'MotorSetPowerActionStmt',
+  'MotorGetPowerExpr',
+  'GetVolumeExpr',
 ] as const satisfies readonly NepoNodeKind[];
 
 /** How the C++ code of a robot reads its built-in buttons, by configured name and pin. */

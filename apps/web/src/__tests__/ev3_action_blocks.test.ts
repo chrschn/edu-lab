@@ -52,3 +52,13 @@ describe('robActions_motor_stop', () => {
     expect(stopBlock('mbot').getField('MODE')).toBeNull();
   });
 });
+
+describe('EV3 motor power blocks', () => {
+  it('are offered only where the code generation reads and sets the power', () => {
+    expect(toolboxTypes('ev3dev')).toEqual(
+      expect.arrayContaining(['robActions_motor_getPower', 'robActions_motor_setPower']),
+    );
+    expect(toolboxTypes('ev3dev')).toContain('robActions_play_getVolume');
+    expect(toolboxTypes('calliope2017')).not.toContain('robActions_motor_setPower');
+  });
+});

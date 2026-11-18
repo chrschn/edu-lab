@@ -19,6 +19,8 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
     case 'VarRef':
     case 'MathRandomFloatExpr':
     case 'SensorExpr':
+    case 'MotorGetPowerExpr':
+    case 'GetVolumeExpr':
     case 'PinReadExpr':
     case 'NnGetOutputNeuronExpr':
     case 'NnGetWeightExpr':
@@ -97,6 +99,8 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
       return [stmt.speed, stmt.angle];
     case 'MotorOnActionStmt':
       return [stmt.speed, stmt.durationValue];
+    case 'MotorSetPowerActionStmt':
+      return [stmt.power];
     case 'OmniDriveActionStmt':
       return [stmt.xSpeed, stmt.ySpeed, stmt.thetaSpeed, stmt.distance];
     case 'DisplayTextActionStmt':

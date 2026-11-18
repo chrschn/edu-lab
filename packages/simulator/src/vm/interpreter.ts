@@ -535,6 +535,15 @@ export class StackMachineInterpreter {
         this.setMotorPower(toText(op[C.PORT], 'a').toLowerCase(), 0);
         return false;
 
+      // Changes the power, but not how far a motor block still turns the motor.
+      case C.MOTOR_SET_POWER:
+        this.motor(toText(op[C.PORT], 'a').toLowerCase()).power = Number(this.stack.pop() ?? 0);
+        return false;
+
+      case C.MOTOR_GET_POWER:
+        this.stack.push(this.motor(toText(op[C.PORT], 'a').toLowerCase()).power);
+        return false;
+
       case C.SHOW_TEXT_ACTION: {
         const text = toText(this.stack.pop(), '');
         const kind = op[C.MODE] === 'character' ? 'character' : 'text';
@@ -605,6 +614,10 @@ export class StackMachineInterpreter {
 
       case C.PLAY_FILE_ACTION:
         this.hardwareState.actions.playFile = toText(op[C.FILE], '');
+        return false;
+
+      case C.GET_VOLUME:
+        this.stack.push(this.hardwareState.actions.volume);
         return false;
 
       case C.SET_VOLUME_ACTION:

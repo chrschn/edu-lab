@@ -2,7 +2,14 @@ import { getPresetConfiguration, getRequiredPlatformManifest } from '@edulab/pla
 import type { ConfigurationModel } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../index.js';
-import { generatePythonSource, parseBlocklyWorkspaceToAst, supportsNode } from '../index.js';
+import {
+  generatePythonSource,
+  generateTargetSourceCode,
+  migrateLegacyXml,
+  parseBlocklyWorkspaceToAst,
+  supportsNode,
+  validateProgramAgainstConfiguration,
+} from '../index.js';
 
 const meta = (blockId: string) => ({ blockId, blockType: 'test' });
 const num = (value: number): NepoExpr => ({ kind: 'NumConst', meta: meta('n'), value });
@@ -179,5 +186,71 @@ describe('ev3dev Python generator', () => {
     expect(generatePythonSource(ast, defaultConfig(), ev3dev.codegen)).toContain(
       "hal.drawText(str(hal.getColorSensorColour('3')), 0, 0)",
     );
+  });
+
+  it('reads and sets the power of motors and reads the volume, from legacy programs', () => {
+    const { programWorkspace } = migrateLegacyXml(
+      `<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="ev3dev">
+        <instance x="0" y="0">
+          <block type="robControls_start" id="start"><field name="DEBUG">FALSE</field></block>
+          <block type="robActions_motor_setPower" id="set">
+            <field name="MOTORPORT">B</field>
+            <value name="POWER">
+              <block type="robActions_play_getVolume" id="volume"/>
+            </value>
+          </block>
+          <block type="robActions_display_text" id="show">
+            <value name="OUT">
+              <block type="robActions_motor_getPower" id="get"><field name="MOTORPORT">A</field></block>
+            </value>
+          </block>
+        </instance>
+      </block_set>`,
+      'ev3dev',
+    );
+    const ast = parseBlocklyWorkspaceToAst(programWorkspace);
+    const config = defaultConfig();
+    config.components.A = {
+      id: 'A',
+      name: 'A',
+      componentType: 'MOTOR',
+      isBuiltin: false,
+      connections: { PORT: 'A' },
+      properties: { MOTOR_TYPE: 'MEDIUM', MOTOR_REGULATION: 'FALSE' },
+    };
+    expect(validateProgramAgainstConfiguration(ast, config, ev3dev).diagnostics).toEqual([]);
+
+    const code = generatePythonSource(ast, config, ev3dev.codegen);
+    expect(code).toContain("'A': Hal.makeMediumMotor(ev3dev.OUTPUT_A, 'off', 'foreward'),");
+    expect(code).toContain("hal.setRegulatedMotorSpeed('B', hal.getVolume())");
+    expect(code).toContain("hal.drawText(str(hal.getUnregulatedMotorSpeed('A')), 0, 0)");
+
+    const lejos = getRequiredPlatformManifest('ev3lejosv1');
+    const java = generateTargetSourceCode(ast, config, lejos);
+    expect(java).toContain('hal.setRegulatedMotorSpeed(ActorPort.B, hal.getVolume());');
+    expect(java).toContain('hal.getUnregulatedMotorSpeed(ActorPort.A)');
+  });
+
+  it('reports motor power blocks for an unconfigured motor and on other robots', () => {
+    const setPower: NepoStmt = {
+      kind: 'MotorSetPowerActionStmt',
+      meta: meta('p'),
+      port: 'D',
+      power: num(30),
+    };
+    const program: NepoProgram = {
+      robot: 'ev3dev',
+      startMeta: meta('start'),
+      globalVariables: [],
+      methods: [],
+      mainStatements: [setPower],
+    };
+    const { diagnostics } = validateProgramAgainstConfiguration(program, defaultConfig(), ev3dev);
+    expect(diagnostics.map((d) => [d.code, d.blockId])).toEqual([
+      ['MISSING_CONFIG_COMPONENT', 'p'],
+    ]);
+    const mbot2 = getRequiredPlatformManifest('mbot2').codegen;
+    expect(supportsNode('python', setPower, mbot2)).toBe(false);
+    expect(supportsNode('python', { kind: 'GetVolumeExpr', meta: meta('v') }, mbot2)).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import type { NepoStmt } from '../../ast/nodes.js';
+import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
 import type { BlockParser, StmtField } from '../block_state.js';
 import {
   defaultNumConst,
@@ -110,6 +110,17 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
           ? parse.expr(getInputBlock(block, 'VALUE'))
           : undefined,
         isServo,
+      };
+    },
+  },
+  {
+    types: ['robActions_motor_setPower'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'MotorSetPowerActionStmt',
+        meta,
+        port: getFieldString(block, 'MOTORPORT', 'B'),
+        power: parse.expr(getInputBlock(block, 'POWER') ?? defaultNumConst(30)),
       };
     },
   },
@@ -360,6 +371,26 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
         meta,
         neuronName: getFieldString(block, 'NAME', 'o1'),
         value: parse.expr(getInputBlock(block, 'VALUE') ?? defaultNumConst(0)),
+      };
+    },
+  },
+];
+
+/** Parsers of the robot actions that are values. */
+export const ACTIONS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
+  {
+    types: ['robActions_motor_getPower'],
+    parse: (block, meta) => {
+      return { kind: 'MotorGetPowerExpr', meta, port: getFieldString(block, 'MOTORPORT', 'B') };
+    },
+  },
+  {
+    types: ['robActions_play_getVolume'],
+    parse: (block, meta) => {
+      return {
+        kind: 'GetVolumeExpr',
+        meta,
+        port: getFieldString(block, 'ACTORPORT', '') || undefined,
       };
     },
   },

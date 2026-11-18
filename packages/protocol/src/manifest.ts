@@ -213,6 +213,19 @@ export type ConnectionKey = z.infer<typeof ConnectionKeySchema>;
 export const ExtensionIdSchema = z.enum(['nn', 'pxt']);
 export type ExtensionId = z.infer<typeof ExtensionIdSchema>;
 
+/** Optional abilities of a robot that its runtime doesn't imply. */
+export const CodegenFeatureSchema = z.enum([
+  /** Sets the speaker volume. */
+  'volume',
+  /** Plays the sound expressions of micro:bit V2 and Calliope mini V3, besides melodies. */
+  'sound-expressions',
+  /** Stops a motor either floating or braking. */
+  'motor-stop-mode',
+  /** Reads and changes the power of a single motor. */
+  'motor-power',
+]);
+export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
+
 /** When a block is offered in the toolbox and valid in a program. */
 export const BlockAvailabilityRuleSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -244,6 +257,8 @@ export const BlockPlacementSchema = z.object({
   category: CategoryIdSchema,
   subcategory: z.string().optional(),
   availabilityRule: BlockAvailabilityRuleSchema,
+  /** Offered only if the robot's code generation has this feature. */
+  codegenFeature: CodegenFeatureSchema.optional(),
   defaultFields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
   defaultInputs: z.record(z.string(), z.unknown()).optional(),
 });
@@ -475,17 +490,6 @@ export const CODEGEN_RUNTIME_LANGUAGES: Readonly<Record<CodegenRuntime, TargetLa
   aseba: 'aseba',
   'stack-machine': 'json',
 };
-
-/** Optional abilities of a robot that its runtime doesn't imply. */
-export const CodegenFeatureSchema = z.enum([
-  /** Sets the speaker volume. */
-  'volume',
-  /** Plays the sound expressions of micro:bit V2 and Calliope mini V3, besides melodies. */
-  'sound-expressions',
-  /** Stops a motor either floating or braking. */
-  'motor-stop-mode',
-]);
-export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 
 /** How code is generated for a robot. */
 export const CodegenProfileSchema = z.object({
