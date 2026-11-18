@@ -93,7 +93,10 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
     const ast = parseBlocklyWorkspaceToAst(workspaceState, manifest.id);
     const validation = validateProgramAgainstConfiguration(ast, req.configuration, manifest);
 
-    const sourceCode = generateTargetSourceCode(ast, req.configuration, manifest, req.programName);
+    const sourceCode = generateTargetSourceCode(ast, req.configuration, manifest, {
+      programName: req.programName,
+      locale: req.language,
+    });
 
     if (req.workflow === 'showsource') {
       return {

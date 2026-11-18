@@ -1,5 +1,5 @@
 /** The robot, its configuration, the program, and the artifacts derived from them. */
-import type { BlocklyWorkspaceState } from '@edulab/core-ast';
+import type { BlocklyWorkspaceState, CodegenOptions } from '@edulab/core-ast';
 import {
   generateStackMachineBytecode,
   generateTargetSourceCode,
@@ -79,11 +79,11 @@ function computeArtifacts(
   ws: BlocklyWorkspaceState,
   config: ConfigurationModel,
   manifest: RobotPluginManifest,
-  progName: string,
+  options: CodegenOptions,
 ) {
   const ast = parseBlocklyWorkspaceToAst(ws, manifest.id);
   const validation = validateProgramAgainstConfiguration(ast, config, manifest);
-  const generatedSourceCode = generateTargetSourceCode(ast, config, manifest, progName);
+  const generatedSourceCode = generateTargetSourceCode(ast, config, manifest, options);
   const simBytecode = generateStackMachineBytecode(ast, config);
   return {
     diagnostics: validation.diagnostics,
@@ -132,12 +132,9 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
     configuration: initial.configuration,
     savedConfigurations: [],
     nativeCodeOverride: null,
-    ...computeArtifacts(
-      DEFAULT_START_WORKSPACE,
-      initial.configuration,
-      initial.manifest,
-      DEFAULT_PROGRAM_NAME,
-    ),
+    ...computeArtifacts(DEFAULT_START_WORKSPACE, initial.configuration, initial.manifest, {
+      programName: DEFAULT_PROGRAM_NAME,
+    }),
 
     // Switching robots resets all state.
     setRobotPlatform: (robotId, presetName) => {
@@ -147,7 +144,10 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
       const configuration = structuredClone(preset.configuration);
       const workspaceState = structuredClone(DEFAULT_START_WORKSPACE);
       const programName = DEFAULT_PROGRAM_NAME;
-      const artifacts = computeArtifacts(workspaceState, configuration, manifest, programName);
+      const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
+        programName,
+        locale: get().locale,
+      });
       set((state) => ({
         robotId: manifest.id,
         manifest,
@@ -174,12 +174,10 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
           ? structuredClone(shared.configuration)
           : get().configuration;
       const workspaceState = restoreBlockIds(shared.program);
-      const artifacts = computeArtifacts(
-        workspaceState,
-        configuration,
-        manifest,
-        get().programName,
-      );
+      const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
+        programName: get().programName,
+        locale: get().locale,
+      });
       const { background, robotPose, obstacles } = shared.sim ?? {};
       const backgroundIndex = background
         ? simBackgroundsFor(manifest).findIndex((bg) => bg.id === background)
@@ -219,13 +217,19 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
       const configuration = userSaved
         ? structuredClone(userSaved.configuration)
         : structuredClone(getPresetConfiguration(manifest.id, presetIdOrName).configuration);
-      const artifacts = computeArtifacts(workspaceState, configuration, manifest, programName);
+      const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
+        programName,
+        locale: get().locale,
+      });
       set({ configuration, ...artifacts });
     },
 
     updateConfiguration: (configuration) => {
       const { workspaceState, manifest, programName } = get();
-      const artifacts = computeArtifacts(workspaceState, configuration, manifest, programName);
+      const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
+        programName,
+        locale: get().locale,
+      });
       set({ configuration, ...artifacts });
     },
 
@@ -269,7 +273,10 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
 
     updateWorkspaceState: (workspaceState) => {
       const { configuration, manifest, programName } = get();
-      const artifacts = computeArtifacts(workspaceState, configuration, manifest, programName);
+      const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
+        programName,
+        locale: get().locale,
+      });
       set({ workspaceState, ...artifacts });
     },
 

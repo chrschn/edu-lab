@@ -22,6 +22,7 @@ export const CPP_UNSUPPORTED_KINDS = [
   'PlayFileActionStmt',
   'SetVolumeActionStmt',
   'SayTextActionStmt',
+  'SetLanguageActionStmt',
   'MotorSetPowerActionStmt',
   'MotorGetPowerExpr',
   'GetVolumeExpr',

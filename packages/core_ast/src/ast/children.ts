@@ -68,6 +68,7 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
     case 'StopDriveStmt':
     case 'MotorStopActionStmt':
     case 'ClearDisplayActionStmt':
+    case 'SetLanguageActionStmt':
     case 'StatusLightActionStmt':
     case 'PlayNoteActionStmt':
     case 'PlayFileActionStmt':

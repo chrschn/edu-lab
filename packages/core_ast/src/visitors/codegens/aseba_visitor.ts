@@ -62,6 +62,7 @@ export const ASEBA_UNSUPPORTED_KINDS = [
   'PlayFileActionStmt',
   'SetVolumeActionStmt',
   'SayTextActionStmt',
+  'SetLanguageActionStmt',
   'PinWriteActionStmt',
   'SerialWriteActionStmt',
   'SensorResetStmt',

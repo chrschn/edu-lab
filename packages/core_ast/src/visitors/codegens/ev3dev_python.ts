@@ -40,6 +40,7 @@ type EmitExpr = (expr: NepoExpr) => string;
 export class Ev3devHardware {
   private readonly motors = new Set<string>();
   private readonly sensors = new Set<string>();
+  private voice: string | undefined;
 
   constructor(
     program: NepoProgram,
@@ -94,6 +95,11 @@ export class Ev3devHardware {
     return String(comp?.properties.MOTOR_REGULATION ?? 'TRUE') === 'TRUE' && !this.isOther(comp);
   }
 
+  /** Makes the robot speak with the espeak voice until the program sets another language. */
+  speakIn(voice: string): void {
+    this.voice = voice;
+  }
+
   /** `_brickConfiguration` and `hal`, with the used motors and sensors. */
   configurationLines(): string[] {
     const lines = [
@@ -122,6 +128,7 @@ export class Ev3devHardware {
       lines.push(`        '${port}': Hal.make${factory}(ev3dev.INPUT_${port}),`);
     }
     lines.push('    },', '}', 'hal = Hal(_brickConfiguration)');
+    if (this.voice) lines.push(`hal.setLanguage("${this.voice}")`);
     return lines;
   }
 

@@ -253,4 +253,63 @@ describe('ev3dev Python generator', () => {
     expect(supportsNode('python', setPower, mbot2)).toBe(false);
     expect(supportsNode('python', { kind: 'GetVolumeExpr', meta: meta('v') }, mbot2)).toBe(true);
   });
+
+  it('speaks in the UI language until the program sets another one', () => {
+    const say: NepoStmt = {
+      kind: 'SayTextActionStmt',
+      meta: meta('say'),
+      text: { kind: 'StringConst', meta: meta('t'), value: 'Hallo' },
+    };
+    const program: NepoProgram = {
+      robot: 'ev3dev',
+      startMeta: meta('start'),
+      globalVariables: [],
+      methods: [],
+      mainStatements: [
+        say,
+        { kind: 'SetLanguageActionStmt', meta: meta('l'), language: 'PORTUGUESE' },
+        say,
+      ],
+    };
+    const config = defaultConfig();
+    const code = generateTargetSourceCode(program, config, ev3dev, { locale: 'de' });
+    expect(code).toContain('hal = Hal(_brickConfiguration)\nhal.setLanguage("de")\n');
+    expect(code).toContain('    hal.setLanguage("pt-pt")\n    hal.sayText("Hallo")');
+    // Languages the robot can't speak fall back to English.
+    expect(generateTargetSourceCode(program, config, ev3dev, { locale: 'ja' })).toContain(
+      'hal.setLanguage("en")',
+    );
+    const java = generateTargetSourceCode(
+      program,
+      config,
+      getRequiredPlatformManifest('ev3lejosv1'),
+      { locale: 'fr' },
+    );
+    expect(java).toContain('public void run() throws Exception {\n        hal.setLanguage("fr");');
+    expect(java).toContain('hal.setLanguage("pt-pt");');
+
+    // Without speech, the language isn't set.
+    expect(python([])).not.toContain('setLanguage');
+  });
+
+  it('reads the language of legacy setLanguage blocks', () => {
+    const block = (language: string) =>
+      parseBlocklyWorkspaceToAst({
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: 'robControls_start',
+              id: 'start',
+              next: {
+                block: { type: 'robActions_setLanguage', id: 'l', fields: { LANGUAGE: language } },
+              },
+            },
+          ],
+        },
+      }).mainStatements[0];
+    expect(block('DANISH')).toMatchObject({ kind: 'SetLanguageActionStmt', language: 'DANISH' });
+    // A language of the NAO.
+    expect(block('JAPANESE')).toMatchObject({ language: 'ENGLISH' });
+  });
 });

@@ -1,4 +1,5 @@
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
+import { isSpeechLanguage } from '../../ast/speech_language.js';
 import type { BlockParser, StmtField } from '../block_state.js';
 import {
   defaultNumConst,
@@ -288,6 +289,18 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
         meta,
         volume: parse.expr(getInputBlock(block, 'VOLUME') ?? defaultNumConst(50)),
         port: getFieldString(block, 'ACTORPORT', '') || undefined,
+      };
+    },
+  },
+  {
+    types: ['robActions_setLanguage'],
+    parse: (block, meta) => {
+      const language = getFieldString(block, 'LANGUAGE', 'ENGLISH').toUpperCase();
+      return {
+        kind: 'SetLanguageActionStmt',
+        meta,
+        // Languages of other robots, e.g. of the NAO, fall back to English.
+        language: isSpeechLanguage(language) ? language : 'ENGLISH',
       };
     },
   },

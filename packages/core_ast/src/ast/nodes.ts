@@ -1,4 +1,5 @@
 import type { RobotId } from '@edulab/protocol';
+import type { SpeechLanguage } from './speech_language.js';
 
 /** The Blockly block a node comes from. */
 export interface NepoSourceMeta {
@@ -529,6 +530,11 @@ export type NepoStmt =
       meta: NepoSourceMeta;
       volume: NepoExpr;
       port?: string;
+    }
+  | {
+      kind: 'SetLanguageActionStmt';
+      meta: NepoSourceMeta;
+      language: SpeechLanguage;
     }
   | {
       kind: 'SayTextActionStmt';

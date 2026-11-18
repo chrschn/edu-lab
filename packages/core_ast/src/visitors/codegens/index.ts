@@ -9,6 +9,7 @@ import {
   generateStackMachineBytecode,
   STACK_MACHINE_UNSUPPORTED_KINDS,
 } from '../stack_machine_visitor.js';
+import type { CodegenOptions } from './codegen_options.js';
 import { ASEBA_UNSUPPORTED_KINDS, asebaSupports, generateAsebaSource } from './aseba_visitor.js';
 import { CPP_UNSUPPORTED_KINDS, cppSupports, generateCppSource } from './cpp_visitor.js';
 import { generateJavaSource, JAVA_UNSUPPORTED_KINDS, javaSupports } from './java_visitor.js';
@@ -50,15 +51,15 @@ export function generateTargetSourceCode(
   program: NepoProgram,
   config: ConfigurationModel,
   manifest: Pick<RobotPluginManifest, 'targetLanguage' | 'codegen'>,
-  progName = 'NEPOprog',
+  options: CodegenOptions = {},
 ): string {
   switch (manifest.targetLanguage) {
     case 'python':
-      return generatePythonSource(program, config, manifest.codegen);
+      return generatePythonSource(program, config, manifest.codegen, options);
     case 'cpp':
       return generateCppSource(program, config, manifest.codegen);
     case 'java':
-      return generateJavaSource(program, config, manifest.codegen, progName);
+      return generateJavaSource(program, config, manifest.codegen, options);
     case 'aseba':
       return generateAsebaSource(program, config);
     case 'json':
@@ -67,3 +68,4 @@ export function generateTargetSourceCode(
 }
 
 export { generatePythonSource, generateCppSource, generateJavaSource, generateAsebaSource };
+export type { CodegenOptions } from './codegen_options.js';

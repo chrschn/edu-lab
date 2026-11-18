@@ -39,7 +39,10 @@ export const createLocaleSlice: LabSlice<LocaleSlice> = (set, get) => {
       try {
         // Switched only once loaded, so that all texts change at once.
         await loadLabLocale(locale);
-        if (requestedLocale === locale) set({ locale });
+        if (requestedLocale !== locale) return;
+        set({ locale });
+        // The generated code speaks in the UI language.
+        get().updateWorkspaceState(get().workspaceState);
       } catch (error) {
         console.error(error);
         if (requestedLocale !== locale) return;

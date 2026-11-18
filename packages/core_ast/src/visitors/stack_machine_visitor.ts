@@ -734,6 +734,13 @@ export function generateStackMachineBytecode(
         visitExpr(stmt.volume);
         emit({ opc: C.SET_VOLUME_ACTION, [C.BLOCK_ID]: stmt.meta.blockId });
         break;
+      case 'SetLanguageActionStmt':
+        emit({
+          opc: C.SET_LANGUAGE_ACTION,
+          [C.LANGUAGE]: stmt.language.toLowerCase(),
+          [C.BLOCK_ID]: stmt.meta.blockId,
+        });
+        break;
       case 'SayTextActionStmt':
         visitExpr(stmt.text);
         visitExpr(stmt.speed ?? numConst(30));

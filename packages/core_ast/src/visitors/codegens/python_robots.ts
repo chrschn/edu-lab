@@ -248,6 +248,7 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
     case 'MotorGetPowerExpr':
       return runtime === 'ev3dev';
     case 'SayTextActionStmt':
+    case 'SetLanguageActionStmt':
     case 'StatusLightActionStmt':
       return runtime === 'ev3dev';
     case 'PinWriteActionStmt':

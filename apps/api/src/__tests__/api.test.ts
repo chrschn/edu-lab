@@ -248,3 +248,38 @@ describe('saved programs', () => {
     }
   });
 });
+
+describe('project workflow', () => {
+  it('generates code that speaks in the requested UI language', async () => {
+    const conn = await createDatabaseClient('memory://');
+    try {
+      const app = await buildFastifyApp({ db: conn.db });
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/projectWorkflow',
+        payload: {
+          workflow: 'showsource',
+          robot: 'ev3dev',
+          language: 'de',
+          configuration: getPresetConfiguration('ev3dev').configuration,
+          programJson: {
+            blocks: {
+              languageVersion: 0,
+              blocks: [
+                {
+                  type: 'robControls_start',
+                  id: 'start',
+                  next: { block: { type: 'robActions_sayText', id: 'say' } },
+                },
+              ],
+            },
+          },
+        },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json<{ sourceCode: string }>().sourceCode).toContain('hal.setLanguage("de")');
+    } finally {
+      await conn.close();
+    }
+  });
+});

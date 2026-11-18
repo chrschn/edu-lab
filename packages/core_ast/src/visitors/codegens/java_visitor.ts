@@ -13,6 +13,9 @@ import { EV3_COLOURS } from './ev3_colours.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
 import { UNKNOWN_KINDS } from './unsupported.js';
+import type { CodegenOptions } from './codegen_options.js';
+import { usesSpeech } from './speech.js';
+import { SPEECH_VOICES, speechVoiceOfLocale } from '../../ast/speech_language.js';
 
 /** Node kinds the Java generator does not support; see {@link javaSupports} for partial ones. */
 export const JAVA_UNSUPPORTED_KINDS = [
@@ -140,9 +143,9 @@ export function generateJavaSource(
   program: NepoProgram,
   config: ConfigurationModel,
   codegen: CodegenProfile,
-  progName = 'NEPOprog',
+  { programName = 'NEPOprog', locale }: CodegenOptions = {},
 ): string {
-  const safeClass = progName.replace(/[^A-Za-z0-9_]/g, '_') || 'NEPOprog';
+  const safeClass = programName.replace(/[^A-Za-z0-9_]/g, '_') || 'NEPOprog';
   const lines: string[] = [];
 
   lines.push('package generated.main;');
@@ -549,6 +552,9 @@ export function generateJavaSource(
       case 'SetVolumeActionStmt':
         lines.push(`${indent}hal.setVolume(${emitExpr(stmt.volume)});`);
         break;
+      case 'SetLanguageActionStmt':
+        lines.push(`${indent}hal.setLanguage("${SPEECH_VOICES[stmt.language]}");`);
+        break;
       case 'SayTextActionStmt': {
         const text =
           stmt.text.kind === 'StringConst'
@@ -637,6 +643,7 @@ export function generateJavaSource(
   lines.push('    }');
   lines.push('');
   lines.push('    public void run() throws Exception {');
+  if (usesSpeech(program)) lines.push(`        hal.setLanguage("${speechVoiceOfLocale(locale)}");`);
   for (const gv of program.globalVariables) {
     if (gv.value) lines.push(`        ___${gv.name} = ${emitExpr(gv.value)};`);
   }

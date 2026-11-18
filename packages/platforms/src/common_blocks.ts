@@ -769,6 +769,13 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
   },
   {
+    blockType: 'robActions_setLanguage',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'SOUND',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
+  },
+  {
     blockType: 'robActions_sayText',
     tier: 'beginner',
     category: 'ACTION',

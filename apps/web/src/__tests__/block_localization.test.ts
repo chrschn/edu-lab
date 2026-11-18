@@ -107,4 +107,25 @@ describe('block localization', () => {
     expect(useLabStore.getState().locale).toBe('de');
     await setLocale('en');
   });
+
+  it('generates code that speaks in the lab language', async () => {
+    const { setRobotPlatform, updateWorkspaceState, setLocale } = useLabStore.getState();
+    setRobotPlatform('ev3dev');
+    updateWorkspaceState({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 'start',
+            next: { block: { type: 'robActions_sayText', id: 'say' } },
+          },
+        ],
+      },
+    });
+    expect(useLabStore.getState().generatedSourceCode).toContain('hal.setLanguage("en")');
+    await setLocale('de');
+    expect(useLabStore.getState().generatedSourceCode).toContain('hal.setLanguage("de")');
+    await setLocale('en');
+  });
 });
