@@ -6,6 +6,7 @@ import type { BlocklyWorkspaceState, NepoProgram } from '../index.js';
 import {
   generateCppSource,
   generateJavaSource,
+  generatePythonSource,
   generateStackMachineBytecode,
   parseBlocklyWorkspaceToAst,
   validateProgramAgainstConfiguration,
@@ -133,6 +134,21 @@ describe('functions in the code generators', () => {
     expect(code).toContain('if ((___x > 0f)) return (___x * 2f);');
     expect(code).toContain('___item = ____twice(21f);');
   });
+
+  it.each(['microbit', 'ev3dev'] as const)(
+    'prefixes the names of variables and functions in Python for %s',
+    (robot) => {
+      const ast = parseBlocklyWorkspaceToAst(functionProgram(robot));
+      const code = generatePythonSource(
+        ast,
+        { robot, components: {} },
+        getRequiredPlatformManifest(robot).codegen,
+      );
+      expect(code).toContain('___item = 0\n');
+      expect(code).toContain('def ____twice(___x):\n    global ___item\n');
+      expect(code).toContain('___item = ____twice(21)');
+    },
+  );
 
   it('compiles calls to the simulation bytecode', () => {
     const ast = parseBlocklyWorkspaceToAst(functionProgram('ev3lejosv1'));

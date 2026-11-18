@@ -490,10 +490,10 @@ describe('ev3dev Python generator', () => {
     expect(diagnostics.filter((d) => d.code !== 'UNSUPPORTED_IN_SIMULATION')).toEqual([]);
 
     const code = generatePythonSource(ast, defaultConfig(), ev3dev.codegen);
-    expect(code).toContain('connection = None');
-    expect(code).toContain('hal.drawText(str(hal.establishConnectionTo(str(name))), 0, 0)');
-    expect(code).toContain('hal.sendMessage(connection, str(name))');
-    expect(code).toContain('hal.drawText(str(hal.readMessage(connection)), 0, 0)');
+    expect(code).toContain('___connection = None');
+    expect(code).toContain('hal.drawText(str(hal.establishConnectionTo(str(___name))), 0, 0)');
+    expect(code).toContain('hal.sendMessage(___connection, str(___name))');
+    expect(code).toContain('hal.drawText(str(hal.readMessage(___connection)), 0, 0)');
     expect(code).toContain('hal.drawText(str(hal.waitForConnection()), 0, 0)');
     const lejos = getRequiredPlatformManifest('ev3lejosv1');
     const send = ast.mainStatements.find((stmt) => stmt.kind === 'BluetoothSendStmt');

@@ -189,8 +189,8 @@ export const EV3DEV_IMPORTS: readonly string[] = [
 ];
 
 /**
- * Runs the program and shows an error on the brick until a key is pressed. The underscores keep
- * these apart from user methods, which keep their names.
+ * Runs the program and shows an error on the brick until a key is pressed. The single underscore
+ * keeps these apart from user functions, which have four.
  */
 export const EV3DEV_MAIN: readonly string[] = [
   'def _main():',

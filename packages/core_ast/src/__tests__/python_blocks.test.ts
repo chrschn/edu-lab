@@ -90,10 +90,10 @@ describe('Python generator', () => {
         },
       },
     ]);
-    expect(code).toContain('l[-1 - 1] = 5');
-    expect(code).toContain('l.append(6)');
-    expect(code).toContain('l.pop(0)');
-    expect(code).toContain('x = l.pop(-1)');
+    expect(code).toContain('___l[-1 - 1] = 5');
+    expect(code).toContain('___l.append(6)');
+    expect(code).toContain('___l.pop(0)');
+    expect(code).toContain('___x = ___l.pop(-1)');
   });
 
   it('generates robot-specific statements', () => {

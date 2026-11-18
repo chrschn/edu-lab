@@ -37,20 +37,20 @@ function source(
 }
 
 const PYTHON: Record<BinaryOp, string> = {
-  ADD: '(a + b)',
-  MINUS: '(a - b)',
-  MULTIPLY: '(a * b)',
-  DIVIDE: '(a / b)',
-  MOD: '(a % b)',
-  POWER: '(a ** b)',
-  EQ: '(a == b)',
-  NEQ: '(a != b)',
-  LT: '(a < b)',
-  LTE: '(a <= b)',
-  GT: '(a > b)',
-  GTE: '(a >= b)',
-  AND: '(a and b)',
-  OR: '(a or b)',
+  ADD: '(___a + ___b)',
+  MINUS: '(___a - ___b)',
+  MULTIPLY: '(___a * ___b)',
+  DIVIDE: '(___a / ___b)',
+  MOD: '(___a % ___b)',
+  POWER: '(___a ** ___b)',
+  EQ: '(___a == ___b)',
+  NEQ: '(___a != ___b)',
+  LT: '(___a < ___b)',
+  LTE: '(___a <= ___b)',
+  GT: '(___a > ___b)',
+  GTE: '(___a >= ___b)',
+  AND: '(___a and ___b)',
+  OR: '(___a or ___b)',
 };
 
 const C_FAMILY: Record<BinaryOp, string> = {

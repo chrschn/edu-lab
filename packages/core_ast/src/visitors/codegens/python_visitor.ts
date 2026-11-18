@@ -70,6 +70,19 @@ function listIndex(position: string, index: string): string {
   }
 }
 
+/**
+ * A user variable or parameter in Python. The prefix keeps user names apart from the names of
+ * the runtimes and of Python, e.g. `hal` or `print`, as in the legacy lab.
+ */
+function pyVar(name: string): string {
+  return `___${name}`;
+}
+
+/** A user function in Python, prefixed like {@link pyVar} but apart from variables. */
+function pyMethod(name: string): string {
+  return `____${name}`;
+}
+
 /** Generates Python source code (MicroPython, Pybricks, EdPy, and others) for the robot. */
 export function generatePythonSource(
   program: NepoProgram,
@@ -226,7 +239,7 @@ export function generatePythonSource(
         return map[expr.constant] ?? 'math.pi';
       }
       case 'VarRef':
-        return expr.name;
+        return pyVar(expr.name);
       case 'BinaryExpr':
         return `(${emitExpr(expr.left)} ${PYTHON_BINARY_OPS[expr.op]} ${emitExpr(expr.right)})`;
       case 'UnaryExpr':
@@ -320,7 +333,7 @@ export function generatePythonSource(
       case 'ListIndexOfExpr':
         return `${emitExpr(expr.list)}.index(${emitExpr(expr.item)})`;
       case 'MethodCallExpr':
-        return `${expr.name}(${expr.args.map(emitExpr).join(', ')})`;
+        return `${pyMethod(expr.name)}(${expr.args.map(emitExpr).join(', ')})`;
       case 'SensorExpr': {
         if (expr.sensorType === 'KEYS') {
           return pythonButtonPressed(runtime, expr.port, config) ?? 'False';
@@ -388,10 +401,10 @@ export function generatePythonSource(
     }
     switch (stmt.kind) {
       case 'AssignStmt':
-        lines.push(`${indent}${stmt.varName} = ${emitExpr(stmt.expr)}`);
+        lines.push(`${indent}${pyVar(stmt.varName)} = ${emitExpr(stmt.expr)}`);
         break;
       case 'VarDeclarationStmt':
-        lines.push(`${indent}${stmt.name} = ${emitExpr(stmt.value)}`);
+        lines.push(`${indent}${pyVar(stmt.name)} = ${emitExpr(stmt.value)}`);
         break;
       case 'IfStmt': {
         stmt.branches.forEach((branch, idx) => {
@@ -421,14 +434,14 @@ export function generatePythonSource(
           );
           emitStmts(stmt.statements, `${indent}    `);
         } else if (stmt.mode === 'FOR') {
-          const v = stmt.varName || 'i';
+          const v = pyVar(stmt.varName || 'i');
           const from = stmt.from ? emitExpr(stmt.from) : '0';
           const to = stmt.to ? emitExpr(stmt.to) : '10';
           const step = stmt.step ? emitExpr(stmt.step) : '1';
           lines.push(`${indent}for ${v} in range(int(${from}), int(${to}), int(${step})):`);
           emitStmts(stmt.statements, `${indent}    `);
         } else if (stmt.mode === 'FOR_EACH') {
-          const v = stmt.varName || 'item';
+          const v = pyVar(stmt.varName || 'item');
           const list = stmt.listExpr ? emitExpr(stmt.listExpr) : '[]';
           lines.push(`${indent}for ${v} in ${list}:`);
           emitStmts(stmt.statements, `${indent}    `);
@@ -469,10 +482,10 @@ export function generatePythonSource(
         lines.push(`${indent}${stmt.mode === 'BREAK' ? 'break' : 'continue'}`);
         break;
       case 'MathChangeStmt':
-        lines.push(`${indent}${stmt.varName} += ${emitExpr(stmt.delta)}`);
+        lines.push(`${indent}${pyVar(stmt.varName)} += ${emitExpr(stmt.delta)}`);
         break;
       case 'TextAppendStmt':
-        lines.push(`${indent}${stmt.varName} += str(${emitExpr(stmt.text)})`);
+        lines.push(`${indent}${pyVar(stmt.varName)} += str(${emitExpr(stmt.text)})`);
         break;
       case 'DriveActionStmt': {
         const sign = stmt.direction === 'BACKWARD' ? '-' : '';
@@ -577,7 +590,7 @@ export function generatePythonSource(
         lines.push(`${indent}print(${emitExpr(stmt.value)})`);
         break;
       case 'MethodCallVoidStmt':
-        lines.push(`${indent}${stmt.name}(${stmt.args.map(emitExpr).join(', ')})`);
+        lines.push(`${indent}${pyMethod(stmt.name)}(${stmt.args.map(emitExpr).join(', ')})`);
         break;
       case 'MethodReturnStmt':
         if (stmt.condition) {
@@ -800,16 +813,16 @@ export function generatePythonSource(
 
   // Emit global variables
   for (const gv of program.globalVariables) {
-    lines.push(`${gv.name} = ${gv.value ? emitExpr(gv.value) : '0'}`);
+    lines.push(`${pyVar(gv.name)} = ${gv.value ? emitExpr(gv.value) : '0'}`);
   }
   if (program.globalVariables.length > 0) {
     lines.push('');
   }
 
   // Emit user methods
-  const methodGlobals = [...program.globalVariables.map((v) => v.name), ...nnGlobals];
+  const methodGlobals = [...program.globalVariables.map((v) => pyVar(v.name)), ...nnGlobals];
   for (const m of program.methods) {
-    lines.push(`def ${m.name}(${m.parameters.map((p) => p.name).join(', ')}):`);
+    lines.push(`def ${pyMethod(m.name)}(${m.parameters.map((p) => pyVar(p.name)).join(', ')}):`);
     if (methodGlobals.length > 0) {
       lines.push(`    global ${methodGlobals.join(', ')}`);
     }
