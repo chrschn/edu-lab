@@ -293,6 +293,12 @@ export type NepoExpr =
       connection: NepoExpr;
     }
   | {
+      /** Whether the connection is still active. */
+      kind: 'BluetoothCheckConnectExpr';
+      meta: NepoSourceMeta;
+      connection: NepoExpr;
+    }
+  | {
       kind: 'GetVolumeExpr';
       meta: NepoSourceMeta;
       port?: string;

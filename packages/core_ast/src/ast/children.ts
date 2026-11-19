@@ -59,6 +59,7 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
     case 'BluetoothConnectExpr':
       return [expr.address];
     case 'BluetoothReceiveExpr':
+    case 'BluetoothCheckConnectExpr':
       return [expr.connection];
     case 'CustomExtensionExpr':
       return extensionExprs(expr.args);

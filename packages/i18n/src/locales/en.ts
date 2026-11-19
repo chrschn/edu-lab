@@ -385,6 +385,8 @@ export const EN_MESSAGES = {
   BRICKLIGHT_ON_TOOLTIP: 'Turns the bricklight on and changes the color.',
   BRICKLIGHT_ORANGE: 'orange',
   BRICKLIGHT_RED: 'red',
+  CONNECTION_CHECK: 'connection to robot %1 active?',
+  CONNECTION_CHECK_TOOLTIP: 'Checks whether the connection to the robot is active.',
   CONNECTION_CONNECT: 'connect to robot name',
   CONNECTION_FROM_CONNECTION: 'from connection',
   CONNECTION_RECEIVED_DATA: 'receive message',

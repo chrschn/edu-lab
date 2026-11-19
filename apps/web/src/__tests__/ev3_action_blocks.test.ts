@@ -80,6 +80,7 @@ describe('Bluetooth blocks', () => {
         'robCommunication_sendBlock',
         'robCommunication_receiveBlock',
         'robCommunication_waitForConnection',
+        'robCommunication_checkConnection',
       ]),
     );
     expect(getRequiredPlatformManifest('ev3dev').dataTypes).toContain('Connection');

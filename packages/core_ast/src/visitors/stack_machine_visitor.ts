@@ -18,6 +18,7 @@ export const STACK_MACHINE_UNSUPPORTED_KINDS = [
   'BluetoothConnectExpr',
   'BluetoothWaitForConnectionExpr',
   'BluetoothReceiveExpr',
+  'BluetoothCheckConnectExpr',
   'BluetoothSendStmt',
 ] as const satisfies readonly NepoNodeKind[];
 

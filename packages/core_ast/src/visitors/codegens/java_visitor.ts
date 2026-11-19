@@ -32,6 +32,7 @@ export const JAVA_UNSUPPORTED_KINDS = [
   'BluetoothConnectExpr',
   'BluetoothWaitForConnectionExpr',
   'BluetoothReceiveExpr',
+  'BluetoothCheckConnectExpr',
   'BluetoothSendStmt',
   'LedOnActionStmt',
   'LedOffActionStmt',

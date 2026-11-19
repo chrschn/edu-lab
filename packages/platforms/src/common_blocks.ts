@@ -821,6 +821,7 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     'robCommunication_sendBlock',
     'robCommunication_receiveBlock',
     'robCommunication_waitForConnection',
+    'robCommunication_checkConnection',
   ].map(
     (blockType): BlockPlacement => ({
       blockType,

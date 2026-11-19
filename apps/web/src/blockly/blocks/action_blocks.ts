@@ -508,6 +508,14 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.MESSAGES,
     tooltip: '%{BKY_CONNECTION_RECEIVE_TOOLTIP}',
   },
+  {
+    type: 'robCommunication_checkConnection',
+    message0: '%{BKY_CONNECTION_CHECK}',
+    args0: [{ type: 'input_value', name: 'CONNECTION', check: 'Connection' }],
+    output: 'Boolean',
+    colour: STANDARD_CATEGORY_COLORS.MESSAGES,
+    tooltip: '%{BKY_CONNECTION_CHECK_TOOLTIP}',
+  },
   // ACTION > PIN blocks
   {
     type: 'robActions_write_pin',

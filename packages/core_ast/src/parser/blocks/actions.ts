@@ -468,4 +468,14 @@ export const ACTIONS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
       };
     },
   },
+  {
+    types: ['robCommunication_checkConnection'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'BluetoothCheckConnectExpr',
+        meta,
+        connection: parse.expr(getInputBlock(block, 'CONNECTION') ?? NO_CONNECTION),
+      };
+    },
+  },
 ];

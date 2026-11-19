@@ -395,6 +395,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   BRICKLIGHT_ON_TOOLTIP: 'Schaltet die Statusleuchte ein und wechselt zur ausgewählten Farbe.',
   BRICKLIGHT_ORANGE: 'orange',
   BRICKLIGHT_RED: 'rot',
+  CONNECTION_CHECK: 'Verbindung zu Roboter %1 aktiv?',
+  CONNECTION_CHECK_TOOLTIP: 'Prüft, ob die Verbindung zu dem Roboter aktiv ist.',
   CONNECTION_CONNECT: 'Verbinde mit Robotername',
   CONNECTION_FROM_CONNECTION: 'von Verbindung',
   CONNECTION_RECEIVED_DATA: 'Empfange Nachricht',

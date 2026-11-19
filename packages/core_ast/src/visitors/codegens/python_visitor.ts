@@ -376,6 +376,8 @@ export function generatePythonSource(
         return 'hal.waitForConnection()';
       case 'BluetoothReceiveExpr':
         return `hal.readMessage(${emitExpr(expr.connection)})`;
+      case 'BluetoothCheckConnectExpr':
+        return `${useHelper('_isConnected')}(${emitExpr(expr.connection)})`;
       case 'CustomExtensionExpr':
         return expr.codeTemplate?.python
           ? fillTemplate(expr.codeTemplate.python, expr.args, emitExpr)

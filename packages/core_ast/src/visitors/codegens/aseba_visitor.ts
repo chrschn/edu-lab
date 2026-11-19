@@ -60,6 +60,7 @@ export const ASEBA_UNSUPPORTED_KINDS = [
   'BluetoothConnectExpr',
   'BluetoothWaitForConnectionExpr',
   'BluetoothReceiveExpr',
+  'BluetoothCheckConnectExpr',
   'BluetoothSendStmt',
   'ClearDisplayActionStmt',
   'StatusLightActionStmt',

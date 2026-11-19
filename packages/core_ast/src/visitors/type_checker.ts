@@ -136,6 +136,8 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
       return 'CONNECTION';
     case 'BluetoothReceiveExpr':
       return 'STRING';
+    case 'BluetoothCheckConnectExpr':
+      return 'BOOLEAN';
     case 'MethodCallExpr':
       return scope.methods.get(expr.name)?.returnType ?? expr.returnType;
     case 'NullConst':
@@ -224,6 +226,7 @@ class TypeWalker {
         this.expr(expr.address, 'PRIM', scope);
         break;
       case 'BluetoothReceiveExpr':
+      case 'BluetoothCheckConnectExpr':
         this.expr(expr.connection, 'CONNECTION', scope);
         break;
       case 'CustomExtensionExpr':

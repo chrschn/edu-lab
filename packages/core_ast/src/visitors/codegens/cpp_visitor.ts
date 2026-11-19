@@ -27,6 +27,7 @@ export const CPP_UNSUPPORTED_KINDS = [
   'BluetoothConnectExpr',
   'BluetoothWaitForConnectionExpr',
   'BluetoothReceiveExpr',
+  'BluetoothCheckConnectExpr',
   'BluetoothSendStmt',
   'MotorSetPowerActionStmt',
   'MotorGetPowerExpr',

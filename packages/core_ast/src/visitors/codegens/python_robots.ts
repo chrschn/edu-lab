@@ -71,6 +71,12 @@ export const PYTHON_HELPERS: Record<string, { code: string; uses?: string[] }> =
         i += 2
     return True`,
   },
+  // Connections are indices of `hal.bt_connections`; a failed connection is -1, a lost one None.
+  _isConnected: {
+    code: `def _isConnected(connection):
+    return (connection is not None and 0 <= connection < len(hal.bt_connections)
+            and hal.bt_connections[connection] is not None)`,
+  },
   // Robotino View helpers
   setSpeedOmnidrivePercent: {
     code: `def setSpeedOmnidrivePercent(x, y, z):
@@ -250,6 +256,7 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
     case 'BluetoothConnectExpr':
     case 'BluetoothWaitForConnectionExpr':
     case 'BluetoothReceiveExpr':
+    case 'BluetoothCheckConnectExpr':
     case 'BluetoothSendStmt':
       return codegen.features?.includes('bluetooth') ?? false;
     case 'SayTextActionStmt':

@@ -486,6 +486,7 @@ describe('ev3dev Python generator', () => {
           </block>
           ${show(`<block type="robCommunication_receiveBlock" id="r"><mutation datatype="String"></mutation><field name="TYPE">String</field><field name="PROTOCOL">BLUETOOTH</field><field name="CHANNEL">-1</field><value name="CONNECTION">${variable('connection', 'Connection')}</value></block>`, 's2')}
           ${show('<block type="robCommunication_waitForConnection" id="w"></block>', 's3')}
+          ${show(`<block type="robCommunication_checkConnection" id="k"><value name="CONNECTION">${variable('connection', 'Connection')}</value></block>`, 's4')}
         </instance>
       </block_set>`,
       'ev3dev',
@@ -501,6 +502,12 @@ describe('ev3dev Python generator', () => {
     expect(code).toContain('hal.sendMessage(___connection, str(___name))');
     expect(code).toContain('hal.drawText(str(hal.readMessage(___connection)), 0, 0)');
     expect(code).toContain('hal.drawText(str(hal.waitForConnection()), 0, 0)');
+    expect(code).toContain('hal.drawText(str(_isConnected(___connection)), 0, 0)');
+    expect(code).toContain('def _isConnected(connection):');
+    // The simulation has no other robots to connect to.
+    expect(
+      diagnostics.filter((d) => d.code === 'UNSUPPORTED_IN_SIMULATION').map((d) => d.blockId),
+    ).toContain('k');
     const lejos = getRequiredPlatformManifest('ev3lejosv1');
     const send = ast.mainStatements.find((stmt) => stmt.kind === 'BluetoothSendStmt');
     if (!send) throw new Error('No send block');
