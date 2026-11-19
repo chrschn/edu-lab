@@ -63,6 +63,9 @@ const DEFAULT_VALUES: Record<string, Blockly.serialization.blocks.State> = {
   Array_Number: { type: 'robLists_create_with', fields: { LIST_TYPE: 'NUMBER' } },
   Array_Boolean: { type: 'robLists_create_with', fields: { LIST_TYPE: 'BOOLEAN' } },
   Array_String: { type: 'robLists_create_with', fields: { LIST_TYPE: 'STRING' } },
+  Array_Colour: { type: 'robLists_create_with', fields: { LIST_TYPE: 'COLOUR' } },
+  Array_Image: { type: 'robLists_create_with', fields: { LIST_TYPE: 'IMAGE' } },
+  Array_Connection: { type: 'robLists_create_with', fields: { LIST_TYPE: 'CONNECTION' } },
 };
 
 const DEFAULT_VALUE_TYPES = new Set(Object.values(DEFAULT_VALUES).map((s) => s.type));
@@ -101,6 +104,32 @@ export class FieldDataType extends FieldDynamicDropdown {
       if (value && !types.includes(value)) types.push(value);
       return types.map((t) => [Blockly.Msg[DATA_TYPE_LABEL_KEYS(t)] || t, t]);
     });
+  }
+}
+
+const ARRAY_PREFIX = 'Array_';
+
+/** Element type dropdown of list blocks, offering the types of the robot's lists in upper case. */
+export class FieldListType extends FieldDynamicDropdown {
+  constructor() {
+    super(function (this: Blockly.FieldDropdown) {
+      const types = dataTypeSource()
+        .filter((t) => t.startsWith(ARRAY_PREFIX))
+        .map((t) => t.slice(ARRAY_PREFIX.length).toUpperCase());
+      const value = this.getValue();
+      // Keep a type the robot does not offer, so loading never alters a program.
+      if (value && !types.includes(value)) types.push(value);
+      return types.map((t) => [Blockly.Msg[DATA_TYPE_LABEL_KEYS(t)] || t, t]);
+    });
+  }
+
+  static override fromJson(_options: Blockly.FieldDropdownFromJsonConfig): FieldListType {
+    return new FieldListType();
+  }
+
+  // Legacy programs name the types in mixed case, like `Colour`.
+  protected override doClassValidation_(newValue?: string): string | null {
+    return newValue ? newValue.toUpperCase() : null;
   }
 }
 

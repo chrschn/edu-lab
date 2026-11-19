@@ -55,15 +55,7 @@ export const CONTROL_BLOCKS: NepoBlockJson[] = [
     type: 'robControls_forEach',
     message0: '%{BKY_CONTROLS_FOREACH_TYPED_TITLE} %{BKY_CONTROLS_REPEAT_INPUT_DO} %4',
     args0: [
-      {
-        type: 'field_dropdown',
-        name: 'TYPE',
-        options: [
-          ['%{BKY_VARIABLES_TYPE_NUMBER}', 'NUMBER'],
-          ['%{BKY_VARIABLES_TYPE_STRING}', 'STRING'],
-          ['%{BKY_VARIABLES_TYPE_BOOLEAN}', 'BOOLEAN'],
-        ],
-      },
+      { type: 'field_list_type', name: 'TYPE' },
       { type: 'field_input', name: 'VAR', text: 'item' },
       { type: 'input_value', name: 'LIST' },
       { type: 'input_statement', name: 'DO' },

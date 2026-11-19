@@ -7,7 +7,7 @@ import { StandardCategorySchema } from '@edulab/protocol';
 import * as Blockly from 'blockly';
 import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import { registerProcedureBlocks } from './procedure_blocks.js';
-import { registerVariableBlocks } from './variable_blocks.js';
+import { FieldListType, registerVariableBlocks } from './variable_blocks.js';
 import { registerToolboxCategories } from './toolbox_category.js';
 import { registerTypeChecks } from './type_checks.js';
 import { registerTypeHintRenderer } from './type_hint_renderer.js';
@@ -59,6 +59,9 @@ export function registerNepoBlocks(): void {
   registerFieldColour();
   if (!Blockly.registry.hasItem(Blockly.registry.Type.FIELD, 'field_component_port')) {
     Blockly.fieldRegistry.register('field_component_port', FieldComponentPort);
+  }
+  if (!Blockly.registry.hasItem(Blockly.registry.Type.FIELD, 'field_list_type')) {
+    Blockly.fieldRegistry.register('field_list_type', FieldListType);
   }
   const builtinDefs = new Map(Object.entries(Blockly.Blocks));
   registerVariableBlocks();

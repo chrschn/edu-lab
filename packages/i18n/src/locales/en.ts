@@ -428,6 +428,7 @@ export const EN_MESSAGES = {
   LED_OFF: 'turn LED off',
   LED_ON: 'turn LED on',
   LISTS_CREATE_TITLE: 'list',
+  LISTS_REPEAT_TYPED_TITLE: 'create list with item %1 %2 repeated %3 times',
   LOOP_FOREVER: 'repeat indefinitely',
   MODE_AMBIENTLIGHT: 'ambient light',
   MODE_ANALOG: 'analog value',

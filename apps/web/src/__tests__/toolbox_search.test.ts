@@ -2,6 +2,7 @@ import type { Tier } from '@edulab/protocol';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import * as Blockly from 'blockly';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { loadLabLocale, setBlocklyLocale } from '../blockly/blockly_locale.js';
 import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
 import { buildDynamicBlocklyToolbox } from '../blockly/toolbox_builder.js';
 import { FUNCTIONS_CATEGORY, functionsFlyout } from '../blockly/procedure_blocks.js';
@@ -35,7 +36,11 @@ const search = (tier: Tier, query: string) =>
   summary(searchToolbox(calliopeToolbox(tier), query, dynamicContentsOf(new Blockly.Workspace())));
 
 describe('toolbox search', () => {
-  beforeAll(() => registerNepoBlocks());
+  beforeAll(async () => {
+    await loadLabLocale('en');
+    setBlocklyLocale('en');
+    registerNepoBlocks();
+  });
 
   it('lists the matching blocks of the tier under their category, in toolbox order', () => {
     expect(search('beginner', 'wait')).toEqual([
@@ -51,6 +56,7 @@ describe('toolbox search', () => {
     ]);
     expect(search('expert', 'repeat')).toEqual([
       '# Control › Loops',
+      'robControls_loopForever',
       'controls_repeat_ext',
       'controls_whileUntil',
       '# Lists',

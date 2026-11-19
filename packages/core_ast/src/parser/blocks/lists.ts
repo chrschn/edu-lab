@@ -1,11 +1,16 @@
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
-import type { BlockParser, ExprField, StmtField } from '../block_state.js';
+import type { BlocklyBlockState, BlockParser, ExprField, StmtField } from '../block_state.js';
 import {
   getExtraStateString,
   getFieldString,
   getInputBlock,
   normalizeDataType,
 } from '../block_state.js';
+
+/** Element type of a list block without a type field: its legacy `list_type` mutation, if any. */
+function listTypeOfState(block: BlocklyBlockState): string {
+  return getExtraStateString(block, 'listType', getExtraStateString(block, 'list_type', 'NUMBER'));
+}
 
 /** Parsers of the lists blocks that are values. */
 export const LISTS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
@@ -21,7 +26,7 @@ export const LISTS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
         }
       }
       const listType = normalizeDataType(
-        getFieldString(block, 'LIST_TYPE', getExtraStateString(block, 'listType', 'NUMBER')),
+        getFieldString(block, 'LIST_TYPE', listTypeOfState(block)),
       );
       return { kind: 'ListCreateExpr', meta, itemType: listType, items };
     },
@@ -32,7 +37,7 @@ export const LISTS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
       return {
         kind: 'ListRepeatExpr',
         meta,
-        itemType: normalizeDataType(getFieldString(block, 'LIST_TYPE', 'NUMBER')),
+        itemType: normalizeDataType(getFieldString(block, 'LIST_TYPE', listTypeOfState(block))),
         item: parse.expr(getInputBlock(block, 'ITEM')),
         count: parse.expr(getInputBlock(block, 'NUM')),
       };

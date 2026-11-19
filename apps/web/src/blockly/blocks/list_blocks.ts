@@ -8,15 +8,7 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
     type: 'robLists_create_with',
     message0: '%{BKY_LISTS_CREATE_TITLE} %1 %2 %3',
     args0: [
-      {
-        type: 'field_dropdown',
-        name: 'LIST_TYPE',
-        options: [
-          ['%{BKY_VARIABLES_TYPE_NUMBER}', 'NUMBER'],
-          ['%{BKY_VARIABLES_TYPE_STRING}', 'STRING'],
-          ['%{BKY_VARIABLES_TYPE_BOOLEAN}', 'BOOLEAN'],
-        ],
-      },
+      { type: 'field_list_type', name: 'LIST_TYPE' },
       { type: 'input_value', name: 'ADD0' },
       { type: 'input_value', name: 'ADD1' },
     ],
@@ -25,8 +17,9 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
   },
   {
     type: 'robLists_repeat',
-    message0: '%{BKY_LISTS_REPEAT_TITLE}',
+    message0: '%{BKY_LISTS_REPEAT_TYPED_TITLE}',
     args0: [
+      { type: 'field_list_type', name: 'LIST_TYPE' },
       { type: 'input_value', name: 'ITEM' },
       { type: 'input_value', name: 'NUM', check: 'Number' },
     ],

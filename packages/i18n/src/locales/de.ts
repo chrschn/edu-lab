@@ -438,6 +438,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   LED_OFF: 'Schalte LED aus',
   LED_ON: 'Schalte LED an',
   LISTS_CREATE_TITLE: 'Liste',
+  LISTS_REPEAT_TYPED_TITLE: 'Erzeuge Liste mit Element %1 %2 wiederhole es %3 mal',
   LOOP_FOREVER: 'Wiederhole unendlich oft',
   MODE_AMBIENTLIGHT: 'Umgebungslicht',
   MODE_ANALOG: 'analogen Wert',
