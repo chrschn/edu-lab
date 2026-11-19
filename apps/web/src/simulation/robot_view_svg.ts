@@ -1,5 +1,6 @@
 /** Inlined robot view SVGs, with prefixed IDs, buttons marked with their ports, and lit LEDs. */
 import type { RobotView } from '@edulab/protocol';
+import { ev3PicturePath } from './ev3_picture_path.js';
 import type { RobotViewState } from './robot_view_state.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -168,7 +169,8 @@ export class RobotViewPainter {
   private readonly cells: Light[][] = [];
   private readonly leds: Array<Light | undefined>;
   private readonly display: Element | null;
-  private shownLines: string | undefined;
+  /** What the display shows, to repaint it only when it changes. */
+  private shownDisplay: string | undefined;
 
   constructor(
     host: Element,
@@ -197,14 +199,25 @@ export class RobotViewPainter {
       }),
     );
     state.leds.forEach((color, i) => this.leds[i]?.show(color));
-    this.paintDisplay(state.lines);
+    this.paintDisplay(state);
   }
 
-  private paintDisplay(lines: readonly string[]): void {
+  private paintDisplay({ lines, picture }: RobotViewState): void {
     const { display } = this;
-    const text = lines.join('\n');
-    if (!display || text === this.shownLines) return;
-    this.shownLines = text;
+    const shown = picture
+      ? `picture:${picture.name}:${picture.x}:${picture.y}`
+      : `text:${lines.join('\n')}`;
+    if (!display || shown === this.shownDisplay) return;
+    this.shownDisplay = shown;
+    if (picture) {
+      display.replaceChildren(
+        svgElement(display.ownerDocument, 'path', {
+          d: ev3PicturePath(picture.name),
+          transform: `translate(${picture.x}, ${picture.y})`,
+        }),
+      );
+      return;
+    }
     const lineHeight = this.view.display?.lineHeight ?? 0;
     display.replaceChildren(
       ...lines.map((line, i) => {

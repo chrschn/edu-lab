@@ -198,6 +198,8 @@ export function matrixDisplayFrame(display: SimDisplay | null, nowMs: number): M
       const image = display.images[step(ANIMATION_STEP_MS, display.images.length)];
       return image ? imageFrame(image) : blankFrame();
     }
+    case 'picture':
+      return blankFrame();
   }
 }
 

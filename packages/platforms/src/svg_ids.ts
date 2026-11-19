@@ -1,4 +1,4 @@
-import type { ConfigurationModel, SvgAnchorContract } from '@edulab/protocol';
+import type { ComponentType, ConfigurationModel, SvgAnchorContract } from '@edulab/protocol';
 import { isComponentType } from '@edulab/protocol';
 
 /**
@@ -122,30 +122,38 @@ export interface SensorElementAssignment {
   svgElementId: string;
 }
 
+/** Component types shown by the mounts of another type, such as the HiTechnic colour sensor. */
+const SHARED_SENSOR_MOUNTS: Partial<Record<ComponentType, ComponentType>> = {
+  HT_COLOR: 'COLOR',
+};
+
 /** Assigns the sensors configured in `config` to the candidate elements of `contract`. */
 export function assignSensorElements(
   config: ConfigurationModel,
   contract: SvgAnchorContract,
 ): SensorElementAssignment[] {
-  const byType = new Map<string, string[]>();
+  const byMount = new Map<string, Array<{ port: string; componentType: ComponentType }>>();
   for (const comp of Object.values(config.components)) {
     const type = comp.componentType;
-    if (isComponentType(type) && contract.sensorMounts[type]) {
-      byType.set(type, [...(byType.get(type) ?? []), comp.connections.PORT || comp.name]);
+    if (!isComponentType(type)) continue;
+    const mountType = contract.sensorMounts[type] ? type : SHARED_SENSOR_MOUNTS[type];
+    if (mountType && contract.sensorMounts[mountType]) {
+      const sensor = { port: comp.connections.PORT || comp.name, componentType: type };
+      byMount.set(mountType, [...(byMount.get(mountType) ?? []), sensor]);
     }
   }
 
   const assignments: SensorElementAssignment[] = [];
-  for (const [componentType, mountSpec] of Object.entries(contract.sensorMounts)) {
-    const ports = byType.get(componentType) ?? [];
-    const count = ports.length;
+  for (const [mountType, mountSpec] of Object.entries(contract.sensorMounts)) {
+    const sensors = byMount.get(mountType) ?? [];
+    const count = sensors.length;
     if (count === 0) continue;
     const maxKey = String(Math.min(count, mountSpec.candidates.length));
     const activeIds =
       mountSpec.cardinalityMap[String(count)] ??
       mountSpec.cardinalityMap[maxKey] ??
       mountSpec.candidates.slice(0, count);
-    ports.forEach((port, idx) => {
+    sensors.forEach(({ port, componentType }, idx) => {
       const svgElementId =
         activeIds[idx] ?? mountSpec.candidates[idx % mountSpec.candidates.length];
       assignments.push({ port, componentType, svgElementId });

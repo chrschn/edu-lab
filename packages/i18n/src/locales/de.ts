@@ -37,6 +37,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   SIM_VALUES_FALSE: 'falsch',
   SIM_VALUES_SENSOR_ULTRASONIC: 'Ultraschallsensor',
   SIM_VALUES_SENSOR_COLOR: 'Farbsensor',
+  SIM_VALUES_SENSOR_HT_COLOR: 'HiTechnic-Farbsensor',
   SIM_VALUES_SENSOR_INFRARED: 'Infrarotsensor',
   SIM_VALUES_SENSOR_TOUCH: 'Berührungssensor',
   SIM_VALUES_SENSOR_GYRO: 'Kreiselsensor',

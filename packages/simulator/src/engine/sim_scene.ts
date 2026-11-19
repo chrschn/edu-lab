@@ -600,27 +600,40 @@ export class SimulationScene {
           distance: distCm,
           presence: distCm < DISTANCE_SENSOR_RANGE_CM,
         });
-      } else if (mount.componentType === 'COLOR' || mount.componentType === 'INFRARED') {
+      } else if (
+        mount.componentType === 'COLOR' ||
+        mount.componentType === 'HT_COLOR' ||
+        mount.componentType === 'INFRARED'
+      ) {
         const rgb = this.groundRgbAt(worldX, worldY);
         const sensed = senseColor(rgb);
         const colour = sensedColorValue(sensed, robot.colourPalette);
-        if (mount.componentType === 'COLOR') {
+        if (mount.componentType !== 'INFRARED') {
           const fill = sensed === 'NONE' ? undefined : paletteColor(sensed, robot.colourPalette);
           robot.sensorFills[mount.svgElementId] = fill ?? UNKNOWN_COLOR_FILL;
         }
         const light = Math.round(lightPercent(rgb));
-        setSensorValues(state, mount.port, 'color', {
-          color: colour,
-          colour,
-          light,
-          rgb: rgb.map(Math.round),
-          ambientlight: 0,
-        });
-        setSensorValues(state, mount.port, 'infrared', {
-          distance: this.raycastDistanceCm(worldX, worldY, worldAngle),
-          line: light < LINE_LIGHT_THRESHOLD ? 1 : 0,
-          light,
-        });
+        if (mount.componentType === 'HT_COLOR') {
+          setSensorValues(state, mount.port, 'ht_color', {
+            colour,
+            light,
+            rgb: rgb.map(Math.round),
+            ambientlight: 0,
+          });
+        } else {
+          setSensorValues(state, mount.port, 'color', {
+            color: colour,
+            colour,
+            light,
+            rgb: rgb.map(Math.round),
+            ambientlight: 0,
+          });
+          setSensorValues(state, mount.port, 'infrared', {
+            distance: this.raycastDistanceCm(worldX, worldY, worldAngle),
+            line: light < LINE_LIGHT_THRESHOLD ? 1 : 0,
+            light,
+          });
+        }
       } else if (mount.componentType === 'TOUCH') {
         const pressed =
           mount.outline !== undefined &&

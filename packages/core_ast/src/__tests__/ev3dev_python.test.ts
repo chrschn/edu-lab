@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../index.js';
 import {
   generatePythonSource,
+  generateStackMachineBytecode,
   generateTargetSourceCode,
   migrateLegacyXml,
   parseBlocklyWorkspaceToAst,
@@ -375,6 +376,11 @@ describe('ev3dev Python generator', () => {
     expect(supportsNode('python', sensor('IRSEEKER', 'MODULATED', '2'), ev3dev.codegen)).toBe(true);
     const lejos = getRequiredPlatformManifest('ev3lejosv1').codegen;
     expect(supportsNode('java', sensor('IRSEEKER', 'MODULATED', '2'), lejos)).toBe(false);
+    // The simulation has a HiTechnic colour sensor, but no infrared ball for the IR seeker.
+    expect(supportsNode('simulation', sensor('HT_COLOR', 'RGB', '1'), ev3dev.codegen)).toBe(true);
+    expect(supportsNode('simulation', sensor('IRSEEKER', 'MODULATED', '2'), ev3dev.codegen)).toBe(
+      false,
+    );
   });
 
   it('reads legacy HiTechnic sensor blocks', () => {
@@ -428,11 +434,11 @@ describe('ev3dev Python generator', () => {
     );
     expect(programWorkspace.blocks.blocks[0]?.next?.block?.type).toBe('robActions_display_picture');
     const ast = parseBlocklyWorkspaceToAst(programWorkspace);
-    // The robot shows them, the simulation doesn't yet.
     const { diagnostics } = validateProgramAgainstConfiguration(ast, defaultConfig(), ev3dev);
-    expect(diagnostics.map((d) => [d.code, d.blockId])).toEqual([
-      ['UNSUPPORTED_IN_SIMULATION', 'p'],
-      ['UNSUPPORTED_IN_SIMULATION', 'q'],
+    expect(diagnostics).toEqual([]);
+    expect(generateStackMachineBytecode(ast).ops.filter((op) => op.picture)).toEqual([
+      { opc: 'ShowPictureAction', picture: 'EYESOPEN', BLOCK_ID: 'p' },
+      { opc: 'ShowPictureAction', picture: 'TACHO', BLOCK_ID: 'q' },
     ]);
     const code = generatePythonSource(ast, defaultConfig(), ev3dev.codegen);
     expect(code).toContain("hal.drawPicture(predefinedImages['EYESOPEN'], 0, 0)");

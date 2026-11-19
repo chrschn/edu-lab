@@ -78,6 +78,30 @@ describe('ground color sensing', () => {
     expect(color()).toMatchObject({ colour: '#ffffff', light: 100 });
   });
 
+  it('feeds the HiTechnic colour sensor like the colour sensor, on its mount', () => {
+    const manifest = getRequiredPlatformManifest('ev3dev');
+    const configuration = structuredClone(manifest.presetConfigurations[0].configuration);
+    const colour = Object.values(configuration.components).find(
+      (comp) => comp.componentType === 'COLOR',
+    );
+    if (!colour) throw new Error('No colour sensor');
+    colour.componentType = 'HT_COLOR';
+    const scene = new SimulationScene(SIM_BACKGROUNDS.simple);
+    scene.groundSampler = () => [250, 0, 10];
+    const robot = scene.addRobot({ manifest, configuration, bytecode: { ops: [{ opc: C.STOP }] } });
+    const mount = robot.activeSensorMounts.find((m) => m.componentType === 'HT_COLOR');
+    expect(mount?.svgElementId).toBe('sensor-color-center');
+    if (!mount) return;
+    const { sensors } = robot.interpreter.hardwareState;
+    expect(sensors[mount.port]?.[C.HT_COLOR]?.values).toMatchObject({
+      colour: '#b30006',
+      rgb: [250, 0, 10],
+      ambientlight: 0,
+    });
+    expect(sensors[mount.port]?.[C.COLOR]).toBeUndefined();
+    expect(robot.sensorFills[mount.svgElementId]).toBe('#b30006');
+  });
+
   it('names the palette colours a color sensor tells apart, by lowercase hex value', () => {
     // The EV3 yellow (#f7d117) is too pale for a color sensor to see it as yellow.
     expect(

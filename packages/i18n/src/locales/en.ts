@@ -36,6 +36,7 @@ export const EN_MESSAGES = {
   SIM_VALUES_FALSE: 'false',
   SIM_VALUES_SENSOR_ULTRASONIC: 'ultrasonic sensor',
   SIM_VALUES_SENSOR_COLOR: 'colour sensor',
+  SIM_VALUES_SENSOR_HT_COLOR: 'HiTechnic colour sensor',
   SIM_VALUES_SENSOR_INFRARED: 'infrared sensor',
   SIM_VALUES_SENSOR_TOUCH: 'touch sensor',
   SIM_VALUES_SENSOR_GYRO: 'gyroscope',

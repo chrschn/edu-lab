@@ -27,3 +27,7 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
 | **Other**   | `robotino`                                                     | `robotino`     | `py` / `py`     | `none`           | `new-visual`  | Yes (omnidrive)         | `token-daemon`                            |
 | **Other**   | `thymio`                                                       | `thymio`       | `aesl` / `aesl` | `none`           | `fixed`       | Yes (multisim)          | `websocket-thymio`                        |
 | **Other**   | `wedo`                                                         | `wedo`         | `json` / `json` | `none`           | `new-visual`  | No                      | `webble-wedo`                             |
+
+## Simulation limits
+
+- **EV3**: the simulation shows the predefined pictures of the display and reads the HiTechnic colour sensor V2 like the colour sensor. It does not support the HiTechnic IR seeker (no infrared ball) or Bluetooth messages (one robot per scene), and reports their blocks as `UNSUPPORTED_IN_SIMULATION`.

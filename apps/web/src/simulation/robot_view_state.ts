@@ -7,6 +7,8 @@ export interface RobotViewState {
   matrix?: MatrixFrame;
   leds: Array<string | undefined>;
   lines: string[];
+  /** Predefined picture on the display, with its top left corner at x, y. */
+  picture?: { name: string; x: number; y: number };
 }
 
 /** What `view` shows of `robot` at the time `nowMs`. */
@@ -26,5 +28,8 @@ export function robotViewState(
       return led && ledLit(led.mode, nowMs) ? led.color : undefined;
     }),
     lines: view.display && showsText ? (actions?.displayText ?? '').split('\n') : [],
+    ...(view.display && display?.kind === 'picture'
+      ? { picture: { name: display.picture, x: display.x, y: display.y } }
+      : {}),
   };
 }

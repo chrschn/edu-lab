@@ -118,6 +118,8 @@ export const C = {
   GYRO_SENSOR_RESET: 'createResetGyroSensor',
   HIGHTLIGHT_PLUS: '+',
   HIGHTLIGHT_MINUS: '-',
+  // The HiTechnic colour sensor V2, which the legacy stack machine did not support.
+  HT_COLOR: 'ht_color',
   ID: 'id',
   IF_RETURN: 'createMethodIfReturn',
   IF_STMT: 'IfStatement',
@@ -301,6 +303,7 @@ export const C = {
   SET_VOLUME_ACTION: 'SetVolumeAction',
   SHAKE: 'shake',
   SHOW_IMAGE_ACTION: 'ShowImageAction',
+  SHOW_PICTURE_ACTION: 'ShowPictureAction',
   SHOW_TEXT_ACTION: 'ShowTextAction',
   SINGLE_FUNCTION: 'SingleFunction',
   SIZE: 'size',

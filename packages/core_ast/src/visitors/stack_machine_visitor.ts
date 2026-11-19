@@ -14,14 +14,18 @@ export const STACK_MACHINE_UNSUPPORTED_KINDS = [
   // MakeCode extension blocks only provide C++ and Python code templates.
   'CustomExtensionExpr',
   'CustomExtensionStmt',
-  // The robot view has no bitmap display yet.
-  'ShowPictureActionStmt',
   // The simulation has no other robots to connect to.
   'BluetoothConnectExpr',
   'BluetoothWaitForConnectionExpr',
   'BluetoothReceiveExpr',
   'BluetoothSendStmt',
 ] as const satisfies readonly NepoNodeKind[];
+
+/** Whether the simulation can run the node, for nodes of kinds it supports in general. */
+export function stackMachineSupports(node: NepoExpr | NepoStmt): boolean {
+  // The scene has no infrared ball for the HiTechnic IR seeker to sense.
+  return node.kind !== 'SensorExpr' || node.sensorType !== 'IRSEEKER';
+}
 
 const numConst = (value: number): NepoExpr => ({
   kind: 'NumConst',
@@ -608,6 +612,15 @@ export function generateStackMachineBytecode(
         emit({
           opc: C.SHOW_IMAGE_ACTION,
           [C.MODE]: stmt.mode.toLowerCase(),
+          [C.BLOCK_ID]: stmt.meta.blockId,
+        });
+        break;
+      case 'ShowPictureActionStmt':
+        visitExpr(stmt.x);
+        visitExpr(stmt.y);
+        emit({
+          opc: C.SHOW_PICTURE_ACTION,
+          [C.PICTURE]: stmt.picture,
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
         break;

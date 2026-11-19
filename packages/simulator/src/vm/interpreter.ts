@@ -37,6 +37,7 @@ export type SimSensorType =
   | typeof C.ODOMETRY
   | typeof C.ULTRASONIC
   | typeof C.COLOR
+  | typeof C.HT_COLOR
   | typeof C.INFRARED
   | typeof C.TOUCH
   | typeof C.KEYS;
@@ -49,10 +50,15 @@ export interface Sensor {
   offsets?: Record<string, number>;
 }
 
-/** What the robot's display shows since `sinceMs`: text or images (rows of brightness 0..9). */
+/**
+ * What the robot's display shows since `sinceMs`: text, images (rows of brightness 0..9), or a
+ * predefined picture of the EV3 display with its top left corner at x, y.
+ */
 export type SimDisplay =
   | { kind: 'text' | 'character'; text: string; sinceMs: number }
-  | { kind: 'image' | 'animation'; images: number[][][]; sinceMs: number };
+  | { kind: 'image' | 'animation'; images: number[][][]; sinceMs: number }
+  // The picture name comes from the bytecode, which the simulator takes as it is.
+  | { kind: 'picture'; picture: string; x: number; y: number; sinceMs: number };
 
 export interface SimHardwareState {
   sensors: Record<string, Record<string, Sensor>>;
@@ -558,6 +564,16 @@ export class StackMachineInterpreter {
         this.hardwareState.actions.displayText = '';
         return this.showOnDisplay(
           { kind: animated ? 'animation' : 'image', images, sinceMs: nowMs },
+          nowMs,
+        );
+      }
+
+      case C.SHOW_PICTURE_ACTION: {
+        const y = Number(this.stack.pop() ?? 0);
+        const x = Number(this.stack.pop() ?? 0);
+        this.hardwareState.actions.displayText = '';
+        return this.showOnDisplay(
+          { kind: 'picture', picture: toText(op[C.PICTURE], ''), x, y, sinceMs: nowMs },
           nowMs,
         );
       }

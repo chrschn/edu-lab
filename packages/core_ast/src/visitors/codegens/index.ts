@@ -8,6 +8,7 @@ import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/no
 import {
   generateStackMachineBytecode,
   STACK_MACHINE_UNSUPPORTED_KINDS,
+  stackMachineSupports,
 } from '../stack_machine_visitor.js';
 import type { CodegenOptions } from './codegen_options.js';
 import { ASEBA_UNSUPPORTED_KINDS, asebaSupports, generateAsebaSource } from './aseba_visitor.js';
@@ -43,7 +44,8 @@ export function supportsNode(
   codegen: CodegenProfile,
 ): boolean {
   if (UNSUPPORTED_KINDS[target].has(node.kind)) return false;
-  return target === 'simulation' || (ROBOT_SUPPORT[target]?.(node, codegen) ?? true);
+  if (target === 'simulation' || target === 'json') return stackMachineSupports(node);
+  return ROBOT_SUPPORT[target]?.(node, codegen) ?? true;
 }
 
 /** Generates the source code of the program in the robot's target language. */

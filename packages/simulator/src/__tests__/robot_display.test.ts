@@ -82,6 +82,35 @@ describe('display on an LED matrix', () => {
   });
 });
 
+describe('EV3 pictures', () => {
+  it('show a predefined picture at x, y instead of text', () => {
+    const num = (value: number): StackMachineInstruction => ({
+      opc: C.EXPR,
+      [C.EXPR]: C.NUM_CONST,
+      [C.VALUE]: value,
+    });
+    const lcd = new StackMachineInterpreter({
+      ops: [
+        text('Hi'),
+        { opc: C.SHOW_TEXT_ACTION, [C.MODE]: 'text' },
+        num(10),
+        num(20),
+        { opc: C.SHOW_PICTURE_ACTION, [C.PICTURE]: 'TACHO' },
+      ],
+    });
+    lcd.stepFrame(0);
+    expect(lcd.isTerminated()).toBe(true);
+    expect(lcd.hardwareState.actions.displayText).toBe('');
+    expect(lcd.hardwareState.actions.display).toEqual({
+      kind: 'picture',
+      picture: 'TACHO',
+      x: 10,
+      y: 20,
+      sinceMs: 0,
+    });
+  });
+});
+
 describe('buttons', () => {
   it('are read as pressed while held down, also after a restart', () => {
     const manifest = getRequiredPlatformManifest('calliope2017NoBlue');
