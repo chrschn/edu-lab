@@ -58,7 +58,7 @@ edu-lab/
     │   └── src/manifests/        # One file per robot family (calliope.ts, ev3.ts, …); index.ts orders ALL_ROBOT_PLATFORMS
     ├── extensions_pxt/           # 100% client-side MakeCode loader (pxt.json + edulab.json + //% TS parser)
     ├── simulator/                # StackMachineInterpreter VM & SVG-driven 2D <canvas> SimulationScene
-    └── hardware_web/             # Direct browser drivers: WebUSB (DAPLink), WebSerial (STK500/ProgBob/BOSSA/ESP32), WebBLE, WebAudio
+    └── hardware_web/             # Browser drivers (Pybricks over Web Bluetooth, MicroPython raw REPL over Web Serial) and transport helpers
 ```
 
 - **Dependency Graph**: `@edulab/protocol` has no internal dependencies. `@edulab/i18n`, `@edulab/core-ast`, `@edulab/platforms`, and `@edulab/extensions-pxt` are 100% isomorphic (run identically in browser, Fastify API, and CLI).
@@ -103,9 +103,10 @@ edu-lab/
    - **Types** (`packages/core_ast/src/visitors/type_checker.ts`): `inferExprType` gives the type of each expression (`ANY` when unknown), and the checker knows the types each input accepts (one type, `PRIM` for Number, Boolean or String, or `ARRAY` for any list), following the legacy type checker. The validator reports a value of another type as a `TYPE_MISMATCH` error, and a change or append block with a variable of the wrong type as `VARIABLE_TYPE_MISMATCH`. In the editor, `apps/web/src/blockly/type_checks.ts` runs the same rules on the block being dragged and its target block, so a block that doesn't fit is refused. This happens only while dragging: loading a program and changing a variable's type never unplug a block, and the validator reports the mismatch instead. The variable dropdowns offer only variables of a fitting type.
 4. **Target Code & Bytecode Generation**:
    - `generateTargetSourceCode(ast, config, manifest)` dispatches to `generatePythonSource`, `generateCppSource`, `generateJavaSource`, or `generateAsebaSource`.
-   - Each manifest's `codegen` profile (`CodegenProfileSchema` in `packages/protocol/src/manifest.ts`) names the **runtime** the generated code calls (e.g. `calliope-mbed`, `arduino`, `micropython-mbed`, `pybricks`, `ev3dev`) plus the data in which robots of one runtime differ: optional `features` (`volume`, `sound-expressions`), the Python `boardModule`, `pinNames`, `musicPin`, on-board `neopixel` LEDs, `powerEnablePin`, and `servoPins`. Generators and their per-robot support checks branch on the runtime, never on robot IDs. Each runtime belongs to one target language (`CODEGEN_RUNTIME_LANGUAGES`).
+   - Each manifest's `codegen` profile (`CodegenProfileSchema` in `packages/protocol/src/manifest.ts`) names the **runtime** the generated code calls (e.g. `calliope-mbed`, `arduino`, `micropython-mbed`, `pybricks`, `ev3dev`) plus the data in which robots of one runtime differ: optional `features` (e.g. `volume`, `sound-expressions`, or the SPIKE hub's `motor-regulation`, `imu-gestures` and `matrix-images`, which also decide which blocks and block fields the editor offers, see `apps/web/src/blockly/blocks/feature_blocks.ts`), the Python `boardModule`, `pinNames`, `musicPin`, on-board `neopixel` LEDs, `powerEnablePin`, and `servoPins`. Generators and their per-robot support checks branch on the runtime, never on robot IDs. Each runtime belongs to one target language (`CODEGEN_RUNTIME_LANGUAGES`).
    - A component type of a hardware catalogue can list its `parts` (e.g. the Calli:bot's motors, LEDs and sensors); a configured component then serves the blocks of its parts.
-   - `generateStackMachineBytecode(ast, config)` emits `StackMachineProgram` (`{ ops }`) using `C` opcodes (`packages/protocol/src/opcodes.ts`).
+   - The Python runtimes with much of their own code have their own module next to `python_visitor.ts`: `ev3dev_python.ts`, `pybricks_python.ts` and `spike_python.ts` (the two SPIKE firmwares, which share `hub_hardware.ts`). Each sets up only the hardware a program uses and adds the helper functions it calls.
+   - `generateStackMachineBytecode(ast, config)` emits `StackMachineProgram` (`{ ops }`) using `C` opcodes (`packages/protocol/src/opcodes.ts`). Motors and sensors are named by their configured ports, as the simulation knows them.
 
 ## SVG-Driven `<canvas>` 2D Simulation Pipeline
 
@@ -123,18 +124,43 @@ edu-lab/
 
 ## Direct Browser Hardware Connectivity (`packages/hardware_web`)
 
-- Supports direct browser flashing/communication without local connector software:
-  - **WebUSB (`webusb-daplink`)**: `calliope*`, `microbit*`, `joycar`, `edisonv3` (with `.hex` download fallback).
-  - **WebSerial**: `webserial-stk500` (`uno`, `nano`, `mega`, `mbot`, `botnroll`), `webserial-progbob` (`bob3`, `rob3rta` via ProgBob ISP), `webserial-bossa` (`nano33ble`), `webserial-esptool` (`festobionic`, `festobionicflower`, `festobionicv2`), and `webserial-repl` (`spike`, `mbot2`).
-  - **WebBluetooth**: `webble-pybricks` (`spikePybricks` `.mpy` over GATT) and `webble-wedo` (`wedo` client-side `StackMachineInterpreter` over GATT).
-  - **WebAudio (`webaudio-edison`)**: `edisonv2`, `edisonv3`.
-  - **Local WebSocket / Robot Daemon**: `websocket-thymio` (`ws://localhost:8597` for `thymio`) and `token-daemon` (`/rest/pushcmd` & `/rest/download` in `RobotCommunicator` for `ev3lejosv1`, `ev3dev`, `xNN`, `txt4`, `robotino`).
+- Each manifest lists its `transports` in order of preference. A transport kind can have a browser
+  driver (`HardwareTransportDriver` in `packages/hardware_web/src/transport.ts`), registered in
+  `connection_manager.ts`. A driver connects from the play button's click, sends and starts a
+  program, stops it, and reports a lost device, whether a program runs and what it prints. Its
+  failures are `HardwareError`s with a closed `HardwareErrorCode`, which the lab shows as
+  `HARDWARE_ERROR_<code>`. Web Bluetooth and Web Serial are typed in `web_bluetooth.ts` and
+  `web_serial.ts`, as the DOM typings lack them.
+- Drivers so far:
+  - **`webble-pybricks`** (`drivers/pybricks_ble.ts`, `spikePybricks`): the Pybricks protocol over
+    GATT, ported from the legacy lab, for Pybricks firmware 3.2 or later. It writes the `.mpy`
+    program in chunks of the hub's write size, starts it again without writing when it is
+    unchanged, and follows the hub's status and stdout events.
+  - **`webserial-repl`** (`drivers/micropython_repl_serial.ts`, `spike`): runs the source in the
+    MicroPython raw REPL and reads its output; Ctrl-C stops it. Only transports with `rawRepl: true`
+    use it, as the `mbot2` speaks another protocol on its serial port.
+- The other transport kinds have no driver yet: `webusb-daplink`, `webserial-stk500`,
+  `webserial-progbob`, `webserial-bossa`, `webserial-esptool`, `webble-wedo`, `webble-uart`,
+  `webaudio-edison`, `websocket-thymio`. `token-daemon` goes through the lab server
+  (`/rest/pushcmd` and `/rest/download` in `RobotCommunicator`).
+- **`.mpy` bytecode**: programs of `python-mpy` robots are compiled in the browser by
+  `apps/web/src/hardware/mpy_compiler.ts` with the WebAssembly build of mpy-cross (ABI v6, npm
+  `@pybricks/mpy-cross-v6`), whose `.wasm` Vite serves from the lab's origin. The server's
+  `LocalProcessCompilerRunner` calls `mpy-cross-v6` (or `MPY_CROSS_PATH`) as a fallback.
 
 ### Robot link and the play button
 
-There is no Connect button. The play button sets up the connection for robots whose first transport
-has a link (`hasRobotLink` in `apps/web/src/hardware/robot_link.ts`; `token-daemon` so far). For
-other transports it downloads the program file.
+There is no Connect button. The play button takes the first of the robot's transports that the
+browser can use (`WebHardwareConnectionManager.pickTransport`): one with a driver, or the token
+daemon. A robot that lists a driver before the daemon falls back to the daemon in browsers without
+that driver's API. If the robot has drivers but the browser supports none and there is no daemon,
+a dialog lists them with the API each needs and offers the download instead. Robots without either
+download the program file.
+
+The robot link (`RobotLink` in `apps/web/src/store/robot_link_slice.ts`) records whether it goes
+`via` the daemon or a direct driver, so the status dot, its disconnect action and the stop button
+work for both. Direct links live in `apps/web/src/hardware/direct_link.ts`; when a program's
+output ends with a Python traceback, its last line is shown.
 
 Token-daemon flow, after the legacy lab's `RobotCommunicationData`:
 

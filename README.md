@@ -23,7 +23,7 @@ edu-lab/
     ├── platforms/          # All 31 active robot plugins (one manifest file per robot family), preset configurations, SVG assets, & validate:svg
     ├── extensions_pxt/     # 100% client-side MakeCode (pxt.json + edulab.json + //% TS) loader
     ├── simulator/          # Stack-Machine VM & SVG-driven 2D <canvas> physics/sensor engine
-    └── hardware_web/       # WebUSB (DAPLink), WebSerial (STK500, ProgBob, BOSSA, ESP32), WebBLE (Pybricks, WeDo), WebAudio (Edison)
+    └── hardware_web/       # Browser drivers: Pybricks over Web Bluetooth, MicroPython raw REPL over Web Serial
 ```
 
 Directories and source/asset files (`.ts`, `.tsx`, `.css`, `.svg`) are named in snake_case, e.g. `packages/core_ast/src/parser/blockly_json_to_ast.ts`; npm package names stay kebab-case (`@edulab/core-ast`).
