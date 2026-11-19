@@ -1,0 +1,19 @@
+/* The dialog that lists the robot's drivers this browser can't run. */
+.edu-transport-unsupported {
+  width: 440px;
+}
+
+.edu-transport-unsupported .edu-modal-body p {
+  margin: 0 0 var(--edu-space-3);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--edu-text);
+}
+
+.edu-transport-unsupported-list {
+  margin: 0 0 var(--edu-space-3);
+  padding-left: var(--edu-space-5);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--edu-text);
+}

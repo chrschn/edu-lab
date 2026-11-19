@@ -1,12 +1,16 @@
 /** Sends the current program to a physical robot. */
 import { blocksRobotRun } from '@edulab/core-ast';
-import { WebHardwareConnectionManager } from '@edulab/hardware-web';
+import type { FlashPayload } from '@edulab/hardware-web';
 import { t } from '@edulab/i18n';
+import type { RobotPluginManifest, TransportDescriptor } from '@edulab/protocol';
 import { runError, useLabStore } from '../store/use_lab_store.js';
-import { hasRobotLink, robotLinkName, runOnLinkedRobot } from './robot_link.js';
+import { hardwareManager, runOnDirectRobot, stopDirectRobot } from './direct_link.js';
+import { robotLinkName, runOnLinkedRobot } from './robot_link.js';
 
-/** The connection manager of all robot transports. */
-const hardwareManager = new WebHardwareConnectionManager();
+/** How the play button reaches the robot; undefined if it downloads the program. */
+export function robotTransport(manifest: RobotPluginManifest): TransportDescriptor | undefined {
+  return hardwareManager.pickTransport(manifest.transports);
+}
 
 /** Runs the program on the robot, connecting it first if needed, or downloads it. */
 export function runProgramOnRobot(): void {
@@ -15,10 +19,10 @@ export function runProgramOnRobot(): void {
     diagnostics,
     locale,
     manifest,
-    programName,
     nativeCodeOverride,
     generatedSourceCode,
     showToast,
+    setTransportUnsupportedOpen,
   } = useLabStore.getState();
 
   if (diagnostics.some(blocksRobotRun)) {
@@ -29,16 +33,30 @@ export function runProgramOnRobot(): void {
 
   // Code edited by hand in the CODE drawer takes precedence.
   const sourceCode = nativeCodeOverride ?? generatedSourceCode;
-  if (hasRobotLink(manifest.transports[0]?.kind)) {
+  const transport = robotTransport(manifest);
+  if (transport?.kind === 'token-daemon') {
     runOverRobotLink(sourceCode);
     return;
   }
+  if (transport) {
+    void runOnDirectRobot(transport, () => Promise.resolve(sourcePayload(sourceCode)));
+    return;
+  }
+  // The robot has drivers, but none works in this browser: the dialog offers the download.
+  if (hardwareManager.unsupportedDriverTransports(manifest.transports).length > 0) {
+    setTransportUnsupportedOpen(true);
+    return;
+  }
+  downloadProgram();
+}
 
-  hardwareManager.triggerBrowserFileDownload({
-    programName,
-    sourceCode,
-    binaryExtension: manifest.binaryExtension,
-  });
+/** Downloads the program as a file, for the user to copy to the robot. */
+export function downloadProgram(): void {
+  const { locale, manifest, programName, nativeCodeOverride, generatedSourceCode, showToast } =
+    useLabStore.getState();
+  hardwareManager.triggerBrowserFileDownload(
+    sourcePayload(nativeCodeOverride ?? generatedSourceCode),
+  );
   const file = `${programName}.${manifest.binaryExtension}`;
   showToast(
     'success',
@@ -64,9 +82,19 @@ function runOverRobotLink(sourceCode: string): void {
   }
 }
 
+/** The program's source, to send as it is. */
+function sourcePayload(sourceCode: string): FlashPayload {
+  const { programName, manifest } = useLabStore.getState();
+  return { programName, sourceCode, binaryExtension: manifest.binaryExtension };
+}
+
 /** Stops the program on the robot, if its transport supports that. */
 export function stopProgramOnRobot(): void {
-  const { locale, manifest, showToast } = useLabStore.getState();
-  if (!manifest.transports[0]?.supportsInterrupt) return;
+  const { locale, manifest, robotLink, showToast } = useLabStore.getState();
+  if (!robotTransport(manifest)?.supportsInterrupt) return;
+  if (robotLink.via === 'direct') {
+    void stopDirectRobot();
+    return;
+  }
   showToast('info', `${manifest.displayName}: ${t('MENU_STOP_ROBOT', undefined, locale)}`);
 }

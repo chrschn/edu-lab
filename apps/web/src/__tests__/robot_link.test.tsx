@@ -183,9 +183,13 @@ describe('battery', () => {
 
   it('shows a gauge for a Li-Ion pack, labelled with its charge', () => {
     act(() =>
-      useLabStore
-        .getState()
-        .setRobotLink({ state: 'connected', token: TOKEN, battery: '7.12', batteryType: 'li-ion' }),
+      useLabStore.getState().setRobotLink({
+        state: 'connected',
+        via: 'daemon',
+        token: TOKEN,
+        battery: '7.12',
+        batteryType: 'li-ion',
+      }),
     );
     openPopover();
     const gauge = container.querySelector('.edu-battery-gauge');
@@ -199,9 +203,13 @@ describe('battery', () => {
     'shows only the voltage for other batteries (%o)',
     (type) => {
       act(() =>
-        useLabStore
-          .getState()
-          .setRobotLink({ state: 'connected', token: TOKEN, battery: '7.912', ...type }),
+        useLabStore.getState().setRobotLink({
+          state: 'connected',
+          via: 'daemon',
+          token: TOKEN,
+          battery: '7.912',
+          ...type,
+        }),
       );
       expect(openPopover()).toContain(t('ROBOT_LINK_BATTERY_VALUE', { volts: '7.9' }));
       expect(container.querySelector('.edu-battery-gauge')).toBeNull();
@@ -213,6 +221,7 @@ describe('battery', () => {
     act(() =>
       useLabStore.getState().setRobotLink({
         state: 'connected',
+        via: 'daemon',
         token: TOKEN,
         battery: '7.912',
         batteryType: 'li-ion',

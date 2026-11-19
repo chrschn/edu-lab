@@ -1,0 +1,82 @@
+/** What drivers that transfer programs to robots have in common. */
+import type { TransportDescriptor, TransportKind } from '@edulab/protocol';
+
+export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'running';
+
+/** A program to transfer: compiled bytes if the robot runs a binary, else its source. */
+export interface FlashPayload {
+  programName: string;
+  sourceCode?: string;
+  compiledBase64?: string;
+  binaryExtension: string;
+  token?: string;
+}
+
+/** Why a driver failed, as a key the UI translates (`HARDWARE_ERROR_<code>`). */
+export type HardwareErrorCode =
+  | 'NOT_SUPPORTED'
+  | 'NO_DEVICE_SELECTED'
+  | 'NOT_CONNECTED'
+  | 'CAPABILITIES'
+  | 'PROGRAM_TOO_LARGE'
+  | 'BUSY'
+  | 'COMMUNICATION'
+  | 'STOP_FAILED';
+
+/** A failure of a driver, with the code the UI shows. */
+export class HardwareError extends Error {
+  constructor(
+    readonly code: HardwareErrorCode,
+    message: string = code,
+  ) {
+    super(message);
+    this.name = 'HardwareError';
+  }
+}
+
+/** Something a connected robot reports by itself. */
+export type DriverEvent =
+  | { kind: 'disconnected' }
+  | { kind: 'running'; running: boolean }
+  | { kind: 'output'; text: string };
+
+export type DriverEventListener = (event: DriverEvent) => void;
+
+/** A driver that connects to a robot from the browser and transfers programs to it. */
+export interface HardwareTransportDriver {
+  readonly kind: TransportKind;
+  /** Asks the user for the device, so it must be called from a user gesture. */
+  connect(descriptor: TransportDescriptor): Promise<void>;
+  isConnected(): boolean;
+  /** The device's name, once connected. */
+  deviceName(): string | undefined;
+  /** Transfers the program and starts it. */
+  flashAndRun(payload: FlashPayload, onProgress?: (fraction: number) => void): Promise<void>;
+  /** Stops the running program. */
+  interrupt?(): Promise<void>;
+  disconnect(): Promise<void>;
+  /** Subscribes to the robot's events; returns the unsubscribe function. */
+  onEvent(listener: DriverEventListener): () => void;
+}
+
+/** The payload's bytes: the compiled program, else the UTF-8 source. */
+export function payloadBytes(payload: FlashPayload): Uint8Array<ArrayBuffer> {
+  if (payload.compiledBase64) {
+    return Uint8Array.from(atob(payload.compiledBase64), (c) => c.charCodeAt(0));
+  }
+  return new TextEncoder().encode(payload.sourceCode ?? '');
+}
+
+/** Listeners of a driver's events. */
+export class DriverEvents {
+  private readonly listeners = new Set<DriverEventListener>();
+
+  subscribe(listener: DriverEventListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  emit(event: DriverEvent): void {
+    for (const listener of this.listeners) listener(event);
+  }
+}

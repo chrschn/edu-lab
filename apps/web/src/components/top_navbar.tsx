@@ -3,6 +3,7 @@ import { getVisiblePlatforms } from '@edulab/platforms';
 import type { ReactElement } from 'react';
 import eduLabLogoUrl from '../assets/edu_lab_logo.svg';
 import eduWordmarkUrl from '../assets/edu_wordmark.svg';
+import { robotTransport } from '../hardware/hardware_runner.js';
 import { hasRobotLink } from '../hardware/robot_link.js';
 import { RobotLinkIndicator } from '../hardware/robot_link_indicator.js';
 import { Icon } from '../icons/icon.js';
@@ -67,7 +68,7 @@ export function TopNavbar(): ReactElement {
       </div>
 
       <div className="edu-navbar-right">
-        {hasRobotLink(manifest.transports[0]?.kind) ? (
+        {hasRobotLink(robotTransport(manifest)) ? (
           <div className="edu-robot-pill linked">
             <RobotLinkIndicator />
             <button

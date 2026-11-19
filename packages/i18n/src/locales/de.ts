@@ -79,6 +79,28 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   ROBOT_LINK_RUN_FAILED: 'Das Programm konnte nicht an {{brick}} gesendet werden.',
   ROBOT_LINK_SERVER_UNREACHABLE:
     'Der Lab-Server ist nicht erreichbar. Bitte versuche es noch einmal.',
+  // Roboter, mit denen sich der Browser selbst verbindet, z. B. über Bluetooth
+  TRANSPORT_UNSUPPORTED_TITLE: '{{robot}} kann in diesem Browser nicht verbunden werden',
+  TRANSPORT_UNSUPPORTED_TEXT: 'Diesem Browser fehlt, was diese Verbindungen brauchen:',
+  TRANSPORT_UNSUPPORTED_ITEM: '{{transport}}: braucht {{api}}',
+  TRANSPORT_UNSUPPORTED_HINT:
+    'Nutze eine aktuelle Version von Chrome oder Edge, oder lade das Programm herunter und kopiere es selbst auf den Roboter.',
+  TRANSPORT_UNSUPPORTED_DOWNLOAD: 'Programm herunterladen',
+  ROBOT_DIRECT_SENDING: 'Sende das Programm an {{brick}} …',
+  ROBOT_DIRECT_STARTED: 'Das Programm läuft auf {{brick}}.',
+  ROBOT_DIRECT_PROGRAM_FAILED:
+    'Das Programm auf {{brick}} wurde mit einem Fehler beendet: {{error}}',
+  HARDWARE_ERROR_NOT_SUPPORTED:
+    'Dieser Browser kann sich nicht mit {{brick}} verbinden. Bitte nutze eine aktuelle Version von Chrome oder Edge.',
+  HARDWARE_ERROR_NO_DEVICE_SELECTED: 'Es wurde kein Roboter ausgewählt.',
+  HARDWARE_ERROR_NOT_CONNECTED: '{{brick}} ist nicht verbunden.',
+  HARDWARE_ERROR_CAPABILITIES:
+    'Die Firmware von {{brick}} wird nicht unterstützt. Bitte aktualisiere sie.',
+  HARDWARE_ERROR_PROGRAM_TOO_LARGE: 'Das Programm ist zu groß für {{brick}}.',
+  HARDWARE_ERROR_BUSY: 'Es wird noch ein Programm an {{brick}} gesendet.',
+  HARDWARE_ERROR_COMMUNICATION:
+    'Die Verbindung zu {{brick}} ist fehlgeschlagen. Bitte versuche es noch einmal.',
+  HARDWARE_ERROR_STOP_FAILED: 'Das Programm auf {{brick}} konnte nicht gestoppt werden.',
   ROBOT_NOT_CONNECTED:
     'Der Roboter ist nicht mehr verbunden. Klicke auf die Start-Taste, um ihn zu verbinden.',
   CONNECT_DIALOG_TITLE: '{{robot}} verbinden',

@@ -5,9 +5,10 @@ import {
   RobotApproveErrorResponseSchema,
   RobotStatusSchema,
 } from '@edulab/protocol';
-import type { RobotStatus, RobotTokenError, TransportKind } from '@edulab/protocol';
+import type { RobotStatus, RobotTokenError, TransportDescriptor } from '@edulab/protocol';
 import type { RobotLink } from '../store/use_lab_store.js';
 import { useLabStore } from '../store/use_lab_store.js';
+import { disconnectDirectRobot, hardwareManager } from './direct_link.js';
 
 const POLL_INTERVAL_MS = 2000;
 const STORAGE_KEY = 'edu-robot-link';
@@ -33,9 +34,9 @@ interface StoredLink {
   robot: string;
 }
 
-/** Whether robots with this transport have a link the lab shows and the play button sets up. */
-export function hasRobotLink(kind: TransportKind | undefined): boolean {
-  return kind === 'token-daemon';
+/** Whether the play button's transport has a link the lab shows: the daemon or a browser driver. */
+export function hasRobotLink(transport: TransportDescriptor | undefined): boolean {
+  return transport !== undefined;
 }
 
 /** The robot's name for messages: its brick name, else the platform's name. */
@@ -73,6 +74,10 @@ export async function approveRobotToken(token: string): Promise<ApproveOutcome> 
 /** Ends the link to the robot, which then disconnects. */
 export async function disconnectRobot(): Promise<void> {
   const { robotLink, clearRobotLink } = useLabStore.getState();
+  if (robotLink.via === 'direct') {
+    await disconnectDirectRobot();
+    return;
+  }
   stopRobotLinkPolling();
   storeLink(null);
   clearRobotLink();
@@ -125,8 +130,12 @@ export async function runOnLinkedRobot(sourceCode: string): Promise<void> {
 export function initRobotLink(): void {
   const stored = readStoredLink();
   const { manifest, setRobotLink } = useLabStore.getState();
-  if (stored && stored.robot === manifest.id && hasRobotLink(manifest.transports[0]?.kind)) {
-    setRobotLink({ state: 'waiting', token: stored.token });
+  if (
+    stored &&
+    stored.robot === manifest.id &&
+    hardwareManager.pickTransport(manifest.transports)?.kind === 'token-daemon'
+  ) {
+    setRobotLink({ state: 'waiting', via: 'daemon', token: stored.token });
     void poll();
   }
   useLabStore.subscribe((state, previous) => {
@@ -147,6 +156,7 @@ function applyStatus(token: string, status: RobotStatus): void {
   const previous = robotLink.state;
   const next: RobotLink = {
     state: status.state,
+    via: 'daemon',
     token,
     brickName: status.brickName ?? robotLink.brickName,
     battery: status.battery ?? robotLink.battery,

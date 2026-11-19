@@ -1,5 +1,13 @@
+import type { TransportDescriptor } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
-import { buildStk500v1FlashPackets, parseIntelHex, WedoBleProtocol } from '../index.js';
+import type { HardwareTransportDriver } from '../index.js';
+import {
+  WebHardwareConnectionManager,
+  WedoBleProtocol,
+  buildStk500v1FlashPackets,
+  parseIntelHex,
+  registerDriver,
+} from '../index.js';
 
 describe('@edulab/hardware-web', () => {
   it('parses Intel HEX and builds STK500v1 AVR flash packets', () => {
@@ -22,5 +30,45 @@ describe('@edulab/hardware-web', () => {
     expect(toneCmd[0]).toBe(0x05);
     expect(toneCmd[3] | (toneCmd[4] << 8)).toBe(440);
     expect(toneCmd[5] | (toneCmd[6] << 8)).toBe(500);
+  });
+});
+
+describe('WebHardwareConnectionManager', () => {
+  const noApis = { webusb: false, webserial: false, webbluetooth: false, webaudio: false };
+  const ble: TransportDescriptor = { kind: 'webble-uart', labelI18nKey: 'TRANSPORT_WEBBLE_UART' };
+  const daemon: TransportDescriptor = {
+    kind: 'token-daemon',
+    labelI18nKey: 'TRANSPORT_TOKEN_DAEMON',
+  };
+  const download: TransportDescriptor = {
+    kind: 'file-download',
+    labelI18nKey: 'TRANSPORT_FILE_DOWNLOAD',
+  };
+
+  it('picks the first transport with a driver that the browser supports, else the daemon', () => {
+    const fake: HardwareTransportDriver = {
+      kind: 'webble-uart',
+      connect: () => Promise.resolve(),
+      isConnected: () => false,
+      deviceName: () => undefined,
+      flashAndRun: () => Promise.resolve(),
+      disconnect: () => Promise.resolve(),
+      onEvent: () => () => undefined,
+    };
+    registerDriver('webble-uart', () => fake);
+    const withBle = new WebHardwareConnectionManager(() => ({ ...noApis, webbluetooth: true }));
+    const withoutBle = new WebHardwareConnectionManager(() => noApis);
+
+    expect(withBle.pickTransport([ble, daemon])).toBe(ble);
+    expect(withoutBle.pickTransport([ble, daemon])).toBe(daemon);
+    expect(withBle.pickTransport([download])).toBeUndefined();
+    expect(withBle.createDriver('webble-uart')).toBe(fake);
+    expect(withBle.createDriver('webusb-daplink')).toBeUndefined();
+
+    // Only robots that can't use any transport list their drivers as unsupported.
+    expect(withoutBle.unsupportedDriverTransports([ble])).toEqual([ble]);
+    expect(withoutBle.unsupportedDriverTransports([ble, daemon])).toEqual([]);
+    expect(withBle.unsupportedDriverTransports([ble])).toEqual([]);
+    expect(withoutBle.unsupportedDriverTransports([download])).toEqual([]);
   });
 });

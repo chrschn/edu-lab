@@ -5,7 +5,11 @@ import * as Blockly from 'blockly';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
-import { runProgramOnRobot, stopProgramOnRobot } from '../hardware/hardware_runner.js';
+import {
+  robotTransport,
+  runProgramOnRobot,
+  stopProgramOnRobot,
+} from '../hardware/hardware_runner.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import { shareProgramLink } from '../share/share_button.js';
@@ -390,7 +394,7 @@ export function BlocklyWorkspacePane(): ReactElement {
         >
           <Icon name="play" />
         </button>
-        {manifest.transports[0]?.supportsInterrupt && (
+        {robotTransport(manifest)?.supportsInterrupt && (
           <button
             className="edu-fab-btn icon stop"
             onClick={stopProgramOnRobot}

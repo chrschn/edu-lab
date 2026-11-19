@@ -1,0 +1,189 @@
+// @vitest-environment jsdom
+import { DriverEvents, HardwareError, registerDriver } from '@edulab/hardware-web';
+import type { FlashPayload, HardwareTransportDriver } from '@edulab/hardware-web';
+import { t } from '@edulab/i18n';
+import type { TransportDescriptor } from '@edulab/protocol';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  robotTransport,
+  runProgramOnRobot,
+  stopProgramOnRobot,
+} from '../hardware/hardware_runner.js';
+import { hardwareManager } from '../hardware/direct_link.js';
+import { disconnectRobot } from '../hardware/robot_link.js';
+import { TransportUnsupportedDialog } from '../hardware/transport_unsupported_dialog.js';
+import { useLabStore } from '../store/use_lab_store.js';
+
+// Tells React that `act` drives the rendering.
+Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+
+/** A Bluetooth robot that records what the lab asked it to do. */
+class FakeDriver implements HardwareTransportDriver {
+  readonly kind = 'webble-pybricks';
+  readonly events = new DriverEvents();
+  readonly flashed: FlashPayload[] = [];
+  connectError: HardwareError | null = null;
+  connected = false;
+  interrupts = 0;
+
+  connect(_descriptor: TransportDescriptor): Promise<void> {
+    if (this.connectError) return Promise.reject(this.connectError);
+    this.connected = true;
+    return Promise.resolve();
+  }
+  isConnected(): boolean {
+    return this.connected;
+  }
+  deviceName(): string {
+    return 'Pybricks Hub';
+  }
+  flashAndRun(payload: FlashPayload): Promise<void> {
+    this.flashed.push(payload);
+    return Promise.resolve();
+  }
+  interrupt(): Promise<void> {
+    this.interrupts++;
+    return Promise.resolve();
+  }
+  disconnect(): Promise<void> {
+    this.connected = false;
+    return Promise.resolve();
+  }
+  onEvent(listener: Parameters<HardwareTransportDriver['onEvent']>[0]): () => void {
+    return this.events.subscribe(listener);
+  }
+}
+
+let fake: FakeDriver;
+
+/** Lets the driver's promises resolve. */
+function settle(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+beforeEach(() => {
+  fake = new FakeDriver();
+  registerDriver('webble-pybricks', () => fake);
+  Object.defineProperty(navigator, 'bluetooth', { value: {}, configurable: true });
+  useLabStore.getState().setRobotPlatform('spikePybricks');
+  useLabStore.getState().clearRobotLink();
+  useLabStore.getState().dismissToast();
+});
+
+afterEach(async () => {
+  await disconnectRobot();
+  Reflect.deleteProperty(navigator, 'bluetooth');
+  vi.restoreAllMocks();
+});
+
+describe('running on a robot the browser connects to', () => {
+  it('uses the Bluetooth driver when the browser has Web Bluetooth', () => {
+    expect(robotTransport(useLabStore.getState().manifest)?.kind).toBe('webble-pybricks');
+    Reflect.deleteProperty(navigator, 'bluetooth');
+    expect(robotTransport(useLabStore.getState().manifest)).toBeUndefined();
+  });
+
+  it('lists the drivers the browser lacks and offers the download instead', () => {
+    Reflect.deleteProperty(navigator, 'bluetooth');
+    const downloaded = vi
+      .spyOn(hardwareManager, 'triggerBrowserFileDownload')
+      .mockImplementation(() => undefined);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    act(() => root.render(<TransportUnsupportedDialog />));
+
+    act(() => runProgramOnRobot());
+    expect(useLabStore.getState().statusToast).toBeNull();
+    const item = t('TRANSPORT_UNSUPPORTED_ITEM', {
+      transport: t('TRANSPORT_WEBBLE_PYBRICKS'),
+      api: 'Web Bluetooth',
+    });
+    expect(container.querySelector('.edu-transport-unsupported-list')?.textContent).toBe(item);
+
+    const download = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent === t('TRANSPORT_UNSUPPORTED_DOWNLOAD'),
+    );
+    act(() => download?.click());
+    expect(useLabStore.getState().transportUnsupportedOpen).toBe(false);
+    expect(container.querySelector('.edu-transport-unsupported')).toBeNull();
+    expect(downloaded).toHaveBeenCalledOnce();
+    expect(useLabStore.getState().statusToast?.message).toContain('NEPOprog.mpy');
+
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it('connects on the first run, sends the program and reports that it runs', async () => {
+    runProgramOnRobot();
+    await settle();
+    expect(fake.flashed).toHaveLength(1);
+    expect(fake.flashed[0].sourceCode).toBe(useLabStore.getState().generatedSourceCode);
+    expect(useLabStore.getState().robotLink).toMatchObject({
+      state: 'busy',
+      via: 'direct',
+      brickName: 'Pybricks Hub',
+    });
+    expect(useLabStore.getState().statusToast?.message).toBe(
+      t('ROBOT_DIRECT_STARTED', { brick: 'Pybricks Hub' }),
+    );
+
+    // The second run reuses the connection.
+    runProgramOnRobot();
+    await settle();
+    expect(fake.flashed).toHaveLength(2);
+  });
+
+  it('stops the program, and shows the traceback line when the program fails', async () => {
+    runProgramOnRobot();
+    await settle();
+    stopProgramOnRobot();
+    await settle();
+    expect(fake.interrupts).toBe(1);
+
+    fake.events.emit({ kind: 'output', text: 'Traceback (most recent call last):\n' });
+    fake.events.emit({ kind: 'output', text: "NameError: name 'x' isn't defined\n" });
+    fake.events.emit({ kind: 'running', running: false });
+    expect(useLabStore.getState().robotLink.state).toBe('connected');
+    expect(useLabStore.getState().statusToast).toMatchObject({
+      kind: 'error',
+      message: t('ROBOT_DIRECT_PROGRAM_FAILED', {
+        brick: 'Pybricks Hub',
+        error: "NameError: name 'x' isn't defined",
+      }),
+    });
+  });
+
+  it('reports a lost robot and connects anew on the next run', async () => {
+    runProgramOnRobot();
+    await settle();
+    fake.connected = false;
+    fake.events.emit({ kind: 'disconnected' });
+    expect(useLabStore.getState().robotLink.state).toBe('disconnected');
+
+    runProgramOnRobot();
+    await settle();
+    expect(fake.flashed).toHaveLength(2);
+    expect(useLabStore.getState().robotLink.state).toBe('busy');
+  });
+
+  it('ends the link quietly if the user selects no robot, and shows other errors', async () => {
+    fake.connectError = new HardwareError('NO_DEVICE_SELECTED');
+    runProgramOnRobot();
+    await settle();
+    expect(useLabStore.getState().robotLink.state).toBe('none');
+    expect(useLabStore.getState().statusToast).toBeNull();
+
+    fake.connectError = new HardwareError('CAPABILITIES');
+    runProgramOnRobot();
+    await settle();
+    expect(useLabStore.getState().statusToast).toMatchObject({
+      kind: 'error',
+      message: t('HARDWARE_ERROR_CAPABILITIES', {
+        brick: useLabStore.getState().manifest.displayName,
+      }),
+    });
+  });
+});
