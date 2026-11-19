@@ -6,25 +6,10 @@ import type { ComponentType, ConfigurationModel } from '@edulab/protocol';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import type { HelperCode } from './hub_hardware.js';
 import { SpikeHubHardware } from './hub_hardware.js';
+import { PYBRICKS_COLOURS } from './pybricks_colours.js';
 
 /** Converts an expression to Python. */
 type EmitExpr = (expr: NepoExpr) => string;
-
-/** The colours of the SPIKE palette as Pybricks colours. */
-export const PYBRICKS_COLOURS: Readonly<Record<string, string>> = {
-  '#E701A7': 'Color.MAGENTA',
-  '#571CC1': 'Color.VIOLET',
-  '#3590F5': 'Color.BLUE',
-  '#77E7FF': 'Color.AZURE',
-  '#0FCB54': 'Color.CYAN',
-  '#0BA845': 'Color.GREEN',
-  '#F7F700': 'Color.YELLOW',
-  '#FAAC01': 'Color.ORANGE',
-  '#FA010C': 'Color.RED',
-  '#000000': 'Color.BLACK',
-  '#FFFFFF': 'Color.WHITE',
-  '#EBC300': 'Color.NONE',
-};
 
 /** The sensor types the runtime reads. */
 export const PYBRICKS_SENSOR_TYPES: readonly string[] = [

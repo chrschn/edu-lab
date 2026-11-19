@@ -363,7 +363,6 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
       {
         type: 'field_dropdown',
         name: 'DURATION',
-        // As in the legacy lab, a whole note takes 2 s.
         options: [
           ['%{BKY_PLAY_WHOLE}', '2000'],
           ['%{BKY_PLAY_HALF}', '1000'],

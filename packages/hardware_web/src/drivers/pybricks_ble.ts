@@ -1,6 +1,5 @@
 /**
- * Runs programs on hubs with Pybricks firmware (3.2 or later) over Bluetooth, with the Pybricks
- * protocol; ported from the Open Roberta Lab's `SpikePybricksWebBleConnection`.
+ * Runs programs on hubs with Pybricks firmware (3.2 or later) over Bluetooth.
  */
 import type { TransportDescriptor } from '@edulab/protocol';
 import { DriverEvents, HardwareError, payloadBytes } from '../transport.js';
@@ -27,6 +26,7 @@ const EVENT_WRITE_STDOUT = 1;
 
 /** Status flag that a user program runs. */
 const STATUS_USER_PROGRAM_RUNNING = 1 << 6;
+
 /** Feature flag that the hub runs programs in the multi-file MicroPython ABI v6 format. */
 const FEATURE_MULTI_MPY_V6 = 1 << 1;
 

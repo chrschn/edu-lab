@@ -464,7 +464,6 @@ export type NepoStmt =
       kind: 'StopDriveStmt';
       meta: NepoSourceMeta;
       actorPort?: string;
-      /** `NONFLOAT` brakes, `FLOAT` coasts. */
       mode?: 'FLOAT' | 'NONFLOAT';
     }
   | {

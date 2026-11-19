@@ -7,25 +7,10 @@ import type { ComponentType, ConfigurationModel } from '@edulab/protocol';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import type { HelperCode } from './hub_hardware.js';
 import { SpikeHubHardware } from './hub_hardware.js';
+import { SPIKE_COLOURS } from './spike_colours.js';
 
 /** Converts an expression to Python. */
 type EmitExpr = (expr: NepoExpr) => string;
-
-/** The colours of the SPIKE palette as the colour names of the LEGO firmware. */
-export const SPIKE_COLOURS: Readonly<Record<string, string>> = {
-  '#E701A7': "'pink'",
-  '#571CC1': "'violet'",
-  '#3590F5': "'blue'",
-  '#77E7FF': "'azure'",
-  '#0FCB54': "'cyan'",
-  '#0BA845': "'green'",
-  '#F7F700': "'yellow'",
-  '#FAAC01': "'orange'",
-  '#FA010C': "'red'",
-  '#000000': "'black'",
-  '#FFFFFF': "'white'",
-  '#EBC300': 'None',
-};
 
 /** The sensor types the runtime reads. */
 export const SPIKE_SENSOR_TYPES: readonly string[] = [

@@ -99,11 +99,8 @@ export const C = {
   FORWARD: 'FORWARD',
   FOR_EACH: 'FOR_EACH',
   FREEFALL: 'freefall',
-  /** A motor stop mode: the motor runs out. */
   FLOAT: 'float',
-  /** A motor stop mode: the motor brakes. */
   NONFLOAT: 'nonfloat',
-  /** Whether motors hold their speed (`true`, the default) or run at their power. */
   REGULATED: 'regulated',
   FORCE: 'force',
   FREQUENCY: 'frequency',
@@ -124,7 +121,6 @@ export const C = {
   GYRO_SENSOR_RESET: 'createResetGyroSensor',
   HIGHTLIGHT_PLUS: '+',
   HIGHTLIGHT_MINUS: '-',
-  // The HiTechnic colour sensor V2, which the legacy stack machine did not support.
   HT_COLOR: 'ht_color',
   ID: 'id',
   IF_RETURN: 'createMethodIfReturn',

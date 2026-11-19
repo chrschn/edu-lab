@@ -3,8 +3,10 @@ import type { CodegenProfile, CodegenRuntime, ConfigurationModel } from '@edulab
 import { C, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
 import { EV3DEV_SENSOR_TYPES } from './ev3dev_python.js';
-import { PYBRICKS_COLOURS, PYBRICKS_SENSOR_TYPES } from './pybricks_python.js';
-import { SPIKE_COLOURS, SPIKE_SENSOR_TYPES } from './spike_python.js';
+import { PYBRICKS_SENSOR_TYPES } from './pybricks_python.js';
+import { PYBRICKS_COLOURS } from './pybricks_colours.js';
+import { SPIKE_SENSOR_TYPES } from './spike_python.js';
+import { SPIKE_COLOURS } from './spike_colours.js';
 import { EV3_COLOURS } from './ev3_colours.js';
 
 /** Melodies of the MicroPython `music` module. */

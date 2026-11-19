@@ -72,7 +72,6 @@ const SENSOR_MODES: Readonly<Record<SimSensorType, ReadonlyArray<[SimSensorMode,
       ['theta', '°'],
     ],
     [C.ENCODER_SENSOR_SAMPLE]: [['degree', '°']],
-    // The robot's view shows the gestures.
     [C.GESTURE]: [],
   };
 
