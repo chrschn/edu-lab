@@ -31,6 +31,16 @@ export function resolveDriveTrain(
     if (side === 'LEFT') driveTrain.leftPort = port;
     else if (side === 'RIGHT') driveTrain.rightPort = port;
   }
+  // A drive component, as on SPIKE, names the ports of its motors.
+  const drive = Object.values(config.components).find(
+    (comp) => comp.componentType === 'DIFFERENTIALDRIVE',
+  );
+  const left = drive?.connections.MOTOR_L;
+  const right = drive?.connections.MOTOR_R;
+  if (left && right) {
+    driveTrain.leftPort = left.toLowerCase();
+    driveTrain.rightPort = right.toLowerCase();
+  }
   return driveTrain;
 }
 

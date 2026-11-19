@@ -99,6 +99,12 @@ export const C = {
   FORWARD: 'FORWARD',
   FOR_EACH: 'FOR_EACH',
   FREEFALL: 'freefall',
+  /** A motor stop mode: the motor runs out. */
+  FLOAT: 'float',
+  /** A motor stop mode: the motor brakes. */
+  NONFLOAT: 'nonfloat',
+  /** Whether motors hold their speed (`true`, the default) or run at their power. */
+  REGULATED: 'regulated',
   FORCE: 'force',
   FREQUENCY: 'frequency',
   FROM_END: 'from_end',

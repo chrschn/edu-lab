@@ -20,7 +20,8 @@ export type SimSensorMode =
   | 'x'
   | 'y'
   | 'theta'
-  | 'degree';
+  | 'degree'
+  | 'force';
 
 /** One reading of a sensor. */
 export interface SimSensorModeValue {
@@ -61,7 +62,7 @@ const SENSOR_MODES: Readonly<Record<SimSensorType, ReadonlyArray<[SimSensorMode,
       ['light', '%'],
     ],
     [C.INFRARED]: [['line'], ['light', '%']],
-    [C.TOUCH]: [['pressed']],
+    [C.TOUCH]: [['pressed'], ['force', '%']],
     [C.KEYS]: [['pressed']],
     [C.GYRO]: [['angle', '°']],
     [C.COMPASS]: [['angle', '°']],
@@ -71,6 +72,8 @@ const SENSOR_MODES: Readonly<Record<SimSensorType, ReadonlyArray<[SimSensorMode,
       ['theta', '°'],
     ],
     [C.ENCODER_SENSOR_SAMPLE]: [['degree', '°']],
+    // The robot's view shows the gestures.
+    [C.GESTURE]: [],
   };
 
 /** Simulated sensor type of a configured component type, if the scene simulates it. */

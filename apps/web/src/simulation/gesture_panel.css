@@ -1,0 +1,31 @@
+/* The hub's position and gesture buttons below the robot view. */
+.edu-gesture-panel {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--edu-space-2);
+  align-items: center;
+  padding: 0 var(--edu-space-2) var(--edu-space-2);
+  font-size: 13px;
+  color: var(--edu-text);
+}
+
+.edu-gesture-select {
+  min-width: 0;
+  padding: var(--edu-space-1);
+  border: 1px solid var(--edu-border);
+  border-radius: var(--edu-radius-sm);
+  background: var(--edu-surface);
+  color: var(--edu-text);
+}
+
+.edu-gesture-events {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--edu-space-1);
+}
+
+.edu-gesture-btn {
+  flex: 1;
+  padding: var(--edu-space-1) var(--edu-space-2);
+}

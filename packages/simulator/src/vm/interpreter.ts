@@ -25,6 +25,10 @@ export interface Motor {
   power: number;
   /** Degrees left for the current motion block (always positive). */
   target?: number;
+  /** False for a motor that runs at its power, which stalls under load; regulated otherwise. */
+  regulated?: boolean;
+  /** Stopped floating: the motor runs out, and the scene lowers its power to 0. */
+  coasting?: boolean;
 }
 
 export type SensorValue = number | string | boolean | number[];
@@ -40,7 +44,8 @@ export type SimSensorType =
   | typeof C.HT_COLOR
   | typeof C.INFRARED
   | typeof C.TOUCH
-  | typeof C.KEYS;
+  | typeof C.KEYS
+  | typeof C.GESTURE;
 
 /** State of a simulated sensor of one type on one port. */
 export interface Sensor {
@@ -89,13 +94,15 @@ export function readSensorValue(
   sensor: Sensor | undefined,
   sensorType: string,
   mode: string,
+  signedGyroAngle = false,
 ): SensorValue {
   const val = sensor?.values[mode] ?? 0;
-  const offset = sensor?.offsets?.[mode];
-  if (typeof val !== 'number' || offset === undefined) return val;
-  // The scene reports gyro angles in [0, 360).
-  if (sensorType === C.GYRO) return (((val - offset) % 360) + 360) % 360;
-  return val - offset;
+  const offset = sensor?.offsets?.[mode] ?? 0;
+  if (typeof val !== 'number') return val;
+  if (sensorType !== C.GYRO || mode !== C.ANGLE) return val - offset;
+  // The scene reports the heading in [0, 360); some robots report it from -180 to 180.
+  const angle = (((val - offset) % 360) + 360) % 360;
+  return signedGyroAngle && angle > 180 ? angle - 360 : angle;
 }
 
 /** Updates the readings of a sensor, keeping its reset offsets. */
@@ -275,6 +282,13 @@ function isImage(value: unknown): value is number[][] {
 export interface InterpreterOptions {
   /** The robot shows text and animations on an LED matrix, which the program waits for. */
   matrixDisplay?: boolean;
+  /** The gyro's heading goes from -180 to 180 degrees, as on the SPIKE hub. */
+  signedGyroAngle?: boolean;
+}
+
+/** Whether a motor instruction runs its motors regulated, which is the default. */
+function regulated(op: StackMachineInstruction): boolean {
+  return op[C.REGULATED] !== false;
 }
 
 /** Runs stack-machine bytecode on a simulated robot's hardware state. */
@@ -458,12 +472,17 @@ export class StackMachineInterpreter {
           return false;
         }
         const sensor = this.findSensor(port, sensorType);
-        // Odometry selects its value (x, y, or theta) by the slot instead of the mode.
+        const slot = op[C.SLOT] === undefined ? undefined : String(op[C.SLOT]).toLowerCase();
+        // Odometry selects its value (x, y, or theta) by the slot, the gyro its axis besides z.
         const key =
-          sensorType === C.ODOMETRY && op[C.SLOT] !== undefined
-            ? String(op[C.SLOT]).toLowerCase()
-            : mode;
-        this.stack.push(readSensorValue(sensor, sensorType, key));
+          sensorType === C.ODOMETRY && slot !== undefined
+            ? slot
+            : sensorType === C.GYRO && (slot === 'x' || slot === 'y')
+              ? `${mode}_${slot}`
+              : mode;
+        this.stack.push(
+          readSensorValue(sensor, sensorType, key, this.options.signedGyroAngle ?? false),
+        );
         return false;
       }
 
@@ -474,7 +493,7 @@ export class StackMachineInterpreter {
         const sign = this.driveDirectionSign(op);
         const degrees = dist === undefined ? undefined : this.cmToMotorDegrees(Math.abs(dist));
         const reverse = dist !== undefined && dist < 0;
-        return this.runWheels(sign * speed, sign * speed, degrees, degrees, reverse);
+        return this.runWheels(sign * speed, sign * speed, degrees, degrees, reverse, regulated(op));
       }
 
       case C.CURVE_ACTION: {
@@ -499,6 +518,7 @@ export class StackMachineInterpreter {
           wheelDegrees(speedL),
           wheelDegrees(speedR),
           reverse,
+          regulated(op),
         );
       }
 
@@ -512,12 +532,12 @@ export class StackMachineInterpreter {
         const degrees =
           angle === undefined ? undefined : (Math.abs(angle) * trackWidthCm) / wheelDiameterCm;
         const reverse = angle !== undefined && angle < 0;
-        return this.runWheels(dir * speed, -dir * speed, degrees, degrees, reverse);
+        return this.runWheels(dir * speed, -dir * speed, degrees, degrees, reverse, regulated(op));
       }
 
       case C.STOP_DRIVE:
-        this.setMotorPower(this.driveTrain.leftPort, 0);
-        this.setMotorPower(this.driveTrain.rightPort, 0);
+        this.stopMotor(this.driveTrain.leftPort, op);
+        this.stopMotor(this.driveTrain.rightPort, op);
         return false;
 
       case C.MOTOR_ON_ACTION: {
@@ -526,7 +546,11 @@ export class StackMachineInterpreter {
         const speed = Number(this.stack.pop() ?? 0);
         const port = toText(op[C.PORT], 'a').toLowerCase();
         const unit = toText(op[C.MOTOR_DURATION], C.ROTATIONS).toLowerCase();
-        this.setMotorPower(port, amount !== undefined && amount < 0 ? -speed : speed);
+        this.setMotorPower(
+          port,
+          amount !== undefined && amount < 0 ? -speed : speed,
+          regulated(op),
+        );
         if (amount === undefined) return false;
         const degrees =
           unit === C.ROTATIONS
@@ -538,7 +562,7 @@ export class StackMachineInterpreter {
       }
 
       case C.MOTOR_STOP:
-        this.setMotorPower(toText(op[C.PORT], 'a').toLowerCase(), 0);
+        this.stopMotor(toText(op[C.PORT], 'a').toLowerCase(), op);
         return false;
 
       // Changes the power, but not how far a motor block still turns the motor.
@@ -796,11 +820,12 @@ export class StackMachineInterpreter {
     degreesLeft: number | undefined,
     degreesRight: number | undefined,
     reverse: boolean,
+    regulatedMotors: boolean,
   ): boolean {
     const { leftPort, rightPort } = this.driveTrain;
     const sign = reverse ? -1 : 1;
-    this.setMotorPower(leftPort, sign * powerLeft);
-    this.setMotorPower(rightPort, sign * powerRight);
+    this.setMotorPower(leftPort, sign * powerLeft, regulatedMotors);
+    this.setMotorPower(rightPort, sign * powerRight, regulatedMotors);
     if (degreesLeft === undefined || degreesRight === undefined) return false;
     const left = this.startMotorTarget(leftPort, degreesLeft);
     const right = this.startMotorTarget(rightPort, degreesRight);
@@ -820,10 +845,23 @@ export class StackMachineInterpreter {
   }
 
   /** Sets the power of a motor, cancelling the target of an earlier motion block. */
-  private setMotorPower(port: string, power: number): void {
+  private setMotorPower(port: string, power: number, regulatedMotor = true): void {
     const motor = this.motor(port);
     motor.power = power;
+    motor.regulated = regulatedMotor;
     delete motor.target;
+    delete motor.coasting;
+  }
+
+  /** Stops a motor: braking at once, or floating, so that it runs out. */
+  private stopMotor(port: string, op: StackMachineInstruction): void {
+    if (op[C.MODE] !== C.FLOAT) {
+      this.setMotorPower(port, 0);
+      return;
+    }
+    const motor = this.motor(port);
+    delete motor.target;
+    if (motor.power) motor.coasting = true;
   }
 
   private motor(port: string): Motor {

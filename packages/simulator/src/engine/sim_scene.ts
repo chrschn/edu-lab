@@ -9,7 +9,7 @@ import type {
 import { C, isOfType } from '@edulab/protocol';
 import type { ChassisGeometry, SimBackground } from '@edulab/platforms';
 import { assignSensorElements, resolveChassis, unusedSensorElementIds } from '@edulab/platforms';
-import type { InterpreterOptions, SimDriveTrain } from '../vm/interpreter.js';
+import type { InterpreterOptions, SensorValue, SimDriveTrain } from '../vm/interpreter.js';
 import { motorDegPerSec, resolveDriveTrain, robotDrives } from './drive_train.js';
 import type { Point, SimRobotFootprint } from './geometry.js';
 import {
@@ -23,6 +23,8 @@ import {
 import type { GroundRgbSampler, Rgb } from './ground_color.js';
 import { lightPercent, paletteColor, senseColor, sensedColorValue } from './ground_color.js';
 import { setSensorValues, StackMachineInterpreter } from '../vm/interpreter.js';
+import type { SimGestureEvent, SimGestures, SimHubOrientation } from './gestures.js';
+import { GESTURE_EVENT_MS, gestureValues, hubTilt } from './gestures.js';
 
 /** Start position of robots on a background, in cm from its top and left edge. */
 const BACKGROUND_START_CM = 50;
@@ -125,6 +127,10 @@ export interface SimRobotInstance {
   colourPalette: string[];
   interpreter: StackMachineInterpreter;
   pressedKeys: Set<string>;
+  /** How the hub lies and the gestures it senses, set in the robot's view. */
+  gestures: SimGestures;
+  /** The heading at the last sensor update, for the gyro's rate. */
+  lastHeading?: { deg: number; atMs: number };
   trail: Array<Array<{ x: number; y: number }>>;
 }
 
@@ -132,8 +138,18 @@ export interface SimRobotInstance {
 const KEY_COMPONENT_TYPES: readonly ComponentType[] = ['KEYS'];
 
 function interpreterOptions(manifest: RobotPluginManifest): InterpreterOptions {
-  return { matrixDisplay: !!manifest.robotView?.matrix };
+  return {
+    matrixDisplay: !!manifest.robotView?.matrix,
+    // Hubs with a motion sensor report the heading from -180 to 180 degrees.
+    signedGyroAngle: manifest.codegen.features?.includes('imu-gestures') ?? false,
+  };
 }
+
+/** A coasting motor's power falls to 1/e of its value within this time, in seconds. */
+const COAST_TIME_CONSTANT_S = 0.15;
+
+/** Below this power in percent, a coasting motor stands still. */
+const COAST_STOP_POWER = 1;
 
 const TRAIL_POINT_SPACING_CM = 0.5;
 
@@ -268,6 +284,7 @@ export class SimulationScene {
         interpreterOptions(params.manifest),
       ),
       pressedKeys: new Set(),
+      gestures: { orientation: 'front', eventUntilMs: {} },
       trail: [],
     };
 
@@ -312,6 +329,16 @@ export class SimulationScene {
     if (pressed) robot.pressedKeys.add(port);
     else robot.pressedKeys.delete(port);
     this.updateKeySensors(robot);
+  }
+
+  /** Lays the hub of `robot` with the side up. */
+  setHubOrientation(robot: SimRobotInstance, orientation: SimHubOrientation): void {
+    robot.gestures.orientation = orientation;
+  }
+
+  /** Makes the hub of `robot` sense the gesture for a moment. */
+  triggerGesture(robot: SimRobotInstance, event: SimGestureEvent, nowMs = Date.now()): void {
+    robot.gestures.eventUntilMs[event] = nowMs + GESTURE_EVENT_MS;
   }
 
   /** Writes the state of the configured and of the pressed buttons of `robot`. */
@@ -452,9 +479,28 @@ export class SimulationScene {
   step(dtSeconds = 1 / 60, nowMs = Date.now()): void {
     if (!this.isProgramFinished()) this.programSeconds += dtSeconds;
     for (const robot of this.robots) {
-      this.updateRobotSensors(robot);
+      this.updateRobotSensors(robot, nowMs);
       robot.interpreter.stepFrame(nowMs);
-      this.moveRobot(robot, this.turnMotors(robot, dtSeconds));
+      const rotations = this.turnMotors(robot, dtSeconds);
+      const moved = this.moveRobot(robot, rotations);
+      this.stallUnregulatedWheels(robot, rotations, moved);
+    }
+  }
+
+  /**
+   * Unregulated drive motors run at their power, so what blocks the robot stops them; regulated
+   * ones keep their speed, and their wheels slip.
+   */
+  private stallUnregulatedWheels(
+    robot: SimRobotInstance,
+    rotations: Record<string, number>,
+    moved: number,
+  ): void {
+    if (moved >= 1) return;
+    const { motors } = robot.interpreter.hardwareState;
+    for (const port of [robot.driveTrain.leftPort, robot.driveTrain.rightPort]) {
+      const motor = motors[port];
+      if (motor && motor.regulated === false) motor.angle -= (rotations[port] ?? 0) * (1 - moved);
     }
   }
 
@@ -463,6 +509,13 @@ export class SimulationScene {
     const rotations: Record<string, number> = {};
     for (const [port, motor] of Object.entries(robot.interpreter.hardwareState.motors)) {
       let degrees = motorDegPerSec(motor.power) * dtSeconds;
+      if (motor.coasting) {
+        motor.power *= Math.exp(-dtSeconds / COAST_TIME_CONSTANT_S);
+        if (Math.abs(motor.power) < COAST_STOP_POWER) {
+          motor.power = 0;
+          delete motor.coasting;
+        }
+      }
       if (motor.target !== undefined) {
         // Stop at the target of the motion block.
         if (Math.abs(degrees) >= motor.target) {
@@ -479,14 +532,14 @@ export class SimulationScene {
     return rotations;
   }
 
-  /** Moves the robot by the rotation of its wheel motors. */
-  private moveRobot(robot: SimRobotInstance, rotations: Record<string, number>): void {
-    if (!robotDrives(robot)) return;
+  /** Moves the robot by the rotation of its wheel motors; returns the share of the move made. */
+  private moveRobot(robot: SimRobotInstance, rotations: Record<string, number>): number {
+    if (!robotDrives(robot)) return 1;
     const { leftPort, rightPort, wheelDiameterCm, trackWidthCm } = robot.driveTrain;
     const wheelCm = (port: string) => ((rotations[port] ?? 0) / 360) * Math.PI * wheelDiameterCm;
     const leftCm = wheelCm(leftPort);
     const rightCm = wheelCm(rightPort);
-    if (leftCm === 0 && rightCm === 0) return;
+    if (leftCm === 0 && rightCm === 0) return 1;
 
     // Canvas y points down, so a positive change of heading turns clockwise (to the right).
     const deltaTheta = (leftCm - rightCm) / Math.max(trackWidthCm, 1);
@@ -503,6 +556,7 @@ export class SimulationScene {
     };
 
     let next = poseAt(1);
+    let moved = 1;
     if (!this.isPoseFree(robot, next)) {
       // Blocked: move as far as is free, so the robot ends up touching what blocks it. The wheels
       // still turn.
@@ -518,15 +572,17 @@ export class SimulationScene {
         if (this.isPoseFree(robot, { ...start, thetaRad: start.thetaRad + deltaTheta })) {
           robot.pose.thetaRad = start.thetaRad + deltaTheta;
         }
-        return;
+        return 0;
       }
       next = poseAt(free);
+      moved = free;
     }
 
     robot.pose.x = next.x;
     robot.pose.y = next.y;
     robot.pose.thetaRad = next.thetaRad;
     this.extendTrail(robot);
+    return moved;
   }
 
   /** Adds the robot's position to its current trail line, if the pen is down. */
@@ -551,7 +607,7 @@ export class SimulationScene {
     }
   }
 
-  updateRobotSensors(robot: SimRobotInstance): void {
+  updateRobotSensors(robot: SimRobotInstance, nowMs = Date.now()): void {
     const state = robot.interpreter.hardwareState;
     const cosT = Math.cos(robot.pose.thetaRad);
     const sinT = Math.sin(robot.pose.thetaRad);
@@ -562,7 +618,16 @@ export class SimulationScene {
 
     // Always update Gyro/Compass
     const deg = ((((robot.pose.thetaRad * 180) / Math.PI) % 360) + 360) % 360;
-    setSensorValues(state, 'NO_PORT', 'gyro', { angle: Math.round(deg), rate: 0 });
+    const [tiltX, tiltY] = hubTilt(robot.gestures.orientation);
+    setSensorValues(state, 'NO_PORT', 'gyro', {
+      angle: Math.round(deg),
+      rate: Math.round(this.turnRate(robot, deg, nowMs)),
+      angle_x: tiltX,
+      angle_y: tiltY,
+      rate_x: 0,
+      rate_y: 0,
+    });
+    setSensorValues(state, 'NO_PORT', C.GESTURE, gestureValues(robot.gestures, nowMs));
     setSensorValues(state, 'NO_PORT', 'compass', { angle: Math.round(deg) });
 
     // Odometry in cm and degrees since the start of the program, in canvas orientation.
@@ -627,6 +692,10 @@ export class SimulationScene {
             light,
             rgb: rgb.map(Math.round),
             ambientlight: 0,
+            // The channels in percent, as SPIKE reads them.
+            redchannel: Math.round(rgb[0] / 2.55),
+            greenchannel: Math.round(rgb[1] / 2.55),
+            bluechannel: Math.round(rgb[2] / 2.55),
           });
           setSensorValues(state, mount.port, 'infrared', {
             distance: this.raycastDistanceCm(worldX, worldY, worldAngle),
@@ -638,10 +707,24 @@ export class SimulationScene {
         const pressed =
           mount.outline !== undefined &&
           this.touchesObstacleOrWall(placeFootprint(mount.outline, robot.pose));
-        setSensorValues(state, mount.port, 'touch', { pressed });
+        // Sensors that measure the force are pressed all the way, with full force.
+        const values: Record<string, SensorValue> = { pressed };
+        if (robot.manifest.codegen.features?.includes('touch-force'))
+          values.force = pressed ? 100 : 0;
+        setSensorValues(state, mount.port, 'touch', values);
         if (pressed) robot.sensorFills[mount.svgElementId] = PRESSED_TOUCH_FILL;
       }
     }
+  }
+
+  /** How fast the robot turns, in degrees per second, from the heading since the last update. */
+  private turnRate(robot: SimRobotInstance, deg: number, nowMs: number): number {
+    const last = robot.lastHeading;
+    robot.lastHeading = { deg, atMs: nowMs };
+    if (!last || nowMs <= last.atMs) return 0;
+    // The shorter way round, so that crossing 0° is no jump.
+    const delta = ((deg - last.deg + 540) % 360) - 180;
+    return (delta * 1000) / (nowMs - last.atMs);
   }
 
   /** Whether the convex `shape` in scene coordinates touches a wall or an obstacle. */

@@ -4,6 +4,7 @@ import type { RobotView } from '@edulab/protocol';
 import type { PointerEvent, ReactElement } from 'react';
 import { useLabStore } from '../store/use_lab_store.js';
 import { FloatingWindow } from './floating_window.js';
+import { GesturePanel } from './gesture_panel.js';
 import { KEY_PORTS_ATTRIBUTE, prepareRobotViewSvg, RobotViewPainter } from './robot_view_svg.js';
 import { robotViewState } from './robot_view_state.js';
 import { getSimulationScene } from './simulation_engine.js';
@@ -129,6 +130,7 @@ function SimRobotViewFrame({ view }: { view: RobotView }): ReactElement {
       initialCorner="bottom-right"
     >
       <RobotViewPicture view={view} />
+      <GesturePanel />
     </FloatingWindow>
   );
 }

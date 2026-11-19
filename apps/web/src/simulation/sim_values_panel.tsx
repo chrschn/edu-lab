@@ -34,6 +34,7 @@ const MODE_LABEL_KEYS: Readonly<Record<SimSensorMode, string>> = {
   y: 'SIM_VALUES_MODE_Y',
   theta: 'SIM_VALUES_MODE_THETA',
   degree: 'SIM_VALUES_MODE_DEGREE',
+  force: 'SIM_VALUES_MODE_FORCE',
 };
 
 /** `value` with at most `decimals` decimal places, without trailing zeros. */

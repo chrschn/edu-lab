@@ -116,7 +116,8 @@ export const GENERIC_SENSOR_EXPRESSION: BlockParser<NepoExpr> = {
       const sensorType = SENSOR_TYPES[rawSensor] ?? rawSensor;
       const defaultMode = sensorType === 'KEYS' ? 'PRESSED' : 'VALUE';
       const mode = getFieldString(block, 'MODE', defaultMode).toUpperCase();
-      const port = getFieldString(block, 'SENSORPORT', 'NO_PORT');
+      // Legacy blocks of built-in sensors, e.g. gestures, have an empty port.
+      const port = getFieldString(block, 'SENSORPORT') || 'NO_PORT';
       const slot = getFieldString(block, 'SLOT', '');
       if (sensorType === 'PIN') {
         return {

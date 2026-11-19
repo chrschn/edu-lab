@@ -188,6 +188,7 @@ function buildSpikeManifest(
         { ports: ['L'], elementId: 'left' },
         { ports: ['R'], elementId: 'right' },
       ],
+      leds: [{ port: '_R', elementId: 'rgbLed' }],
     },
     customCategories: [],
     hardware: SPIKE_HARDWARE,

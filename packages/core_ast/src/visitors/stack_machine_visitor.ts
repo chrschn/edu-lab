@@ -40,9 +40,22 @@ const needsIndex = (position: string) => position === 'FROM_START' || position =
 /** Compiles the program into the stack-machine bytecode of the simulation and the WeDo. */
 export function generateStackMachineBytecode(
   program: NepoProgram,
-  _config?: ConfigurationModel,
+  config?: ConfigurationModel,
 ): StackMachineProgram {
   const ops: StackMachineInstruction[] = [];
+  /** The port of a configured motor or sensor, under which the simulation knows it; else `name`. */
+  const portOf = (name: string): string => {
+    const comp =
+      config?.components[name] ??
+      Object.values(config?.components ?? {}).find((c) => c.name === name);
+    return comp?.connections.PORT || name;
+  };
+  /** Unregulated motor blocks say so; the others are regulated. */
+  const regulation = (node: { regulated?: boolean }) =>
+    node.regulated === false ? { [C.REGULATED]: false } : {};
+  /** The stop mode of a block that has one. */
+  const stopMode = (mode: 'FLOAT' | 'NONFLOAT' | undefined) =>
+    mode ? { [C.MODE]: mode === 'FLOAT' ? C.FLOAT : C.NONFLOAT } : {};
   const loopBreakTargets: number[][] = [];
   const loopContinueTargets: number[][] = [];
   /** Indices of the `call` ops per function name, patched with the function's start. */
@@ -242,7 +255,11 @@ export function generateStackMachineBytecode(
           opc: C.GET_SAMPLE,
           [C.SENSOR_TYPE]: expr.sensorType.toLowerCase(),
           [C.SENSOR_MODE]: expr.mode.toLowerCase(),
-          [C.PORT]: expr.port,
+          // Keys are known by their name, timers by their number.
+          [C.PORT]:
+            expr.sensorType === 'KEYS' || expr.sensorType === 'TIMER'
+              ? expr.port
+              : portOf(expr.port),
           ...(expr.slot ? { [C.SLOT]: expr.slot } : {}),
           [C.BLOCK_ID]: expr.meta.blockId,
         });
@@ -250,7 +267,7 @@ export function generateStackMachineBytecode(
       case 'MotorGetPowerExpr':
         emit({
           opc: C.MOTOR_GET_POWER,
-          [C.PORT]: expr.port.toLowerCase(),
+          [C.PORT]: portOf(expr.port).toLowerCase(),
           [C.BLOCK_ID]: expr.meta.blockId,
         });
         break;
@@ -529,6 +546,7 @@ export function generateStackMachineBytecode(
           opc: C.DRIVE_ACTION,
           [C.DRIVE_DIRECTION]: stmt.direction,
           [C.SPEED_ONLY]: !stmt.distance,
+          ...regulation(stmt),
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
         break;
@@ -542,6 +560,7 @@ export function generateStackMachineBytecode(
           opc: C.CURVE_ACTION,
           [C.DRIVE_DIRECTION]: stmt.direction,
           [C.SPEED_ONLY]: !stmt.distance,
+          ...regulation(stmt),
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
         break;
@@ -554,11 +573,12 @@ export function generateStackMachineBytecode(
           opc: C.TURN_ACTION,
           [C.TURN_DIRECTION]: stmt.direction.toLowerCase(),
           [C.SPEED_ONLY]: !stmt.angle,
+          ...regulation(stmt),
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
         break;
       case 'StopDriveStmt':
-        emit({ opc: C.STOP_DRIVE, [C.BLOCK_ID]: stmt.meta.blockId });
+        emit({ opc: C.STOP_DRIVE, ...stopMode(stmt.mode), [C.BLOCK_ID]: stmt.meta.blockId });
         break;
       case 'MotorOnActionStmt':
         visitExpr(stmt.speed);
@@ -567,8 +587,9 @@ export function generateStackMachineBytecode(
         }
         emit({
           opc: C.MOTOR_ON_ACTION,
-          [C.PORT]: stmt.port.toLowerCase(),
+          [C.PORT]: portOf(stmt.port).toLowerCase(),
           [C.SPEED_ONLY]: !stmt.durationValue,
+          ...regulation(stmt),
           ...(stmt.durationMode ? { [C.MOTOR_DURATION]: stmt.durationMode.toLowerCase() } : {}),
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
@@ -577,14 +598,15 @@ export function generateStackMachineBytecode(
         visitExpr(stmt.power);
         emit({
           opc: C.MOTOR_SET_POWER,
-          [C.PORT]: stmt.port.toLowerCase(),
+          [C.PORT]: portOf(stmt.port).toLowerCase(),
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
         break;
       case 'MotorStopActionStmt':
         emit({
           opc: C.MOTOR_STOP,
-          [C.PORT]: stmt.port.toLowerCase(),
+          [C.PORT]: portOf(stmt.port).toLowerCase(),
+          ...stopMode(stmt.mode),
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
         break;
@@ -689,7 +711,7 @@ export function generateStackMachineBytecode(
         if (stmt.sensorType === 'ENCODER') {
           emit({
             opc: C.ENCODER_SENSOR_RESET,
-            [C.PORT]: stmt.port,
+            [C.PORT]: portOf(stmt.port),
             [C.BLOCK_ID]: stmt.meta.blockId,
           });
         } else if (stmt.sensorType === 'GYRO') {
