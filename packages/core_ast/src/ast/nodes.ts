@@ -436,6 +436,8 @@ export type NepoStmt =
       speed: NepoExpr;
       distance?: NepoExpr;
       actorPort?: string;
+      /** Whether the motors hold their speed; unset is regulated. */
+      regulated?: boolean;
     }
   | {
       kind: 'CurveActionStmt';
@@ -445,6 +447,8 @@ export type NepoStmt =
       speedRight: NepoExpr;
       distance?: NepoExpr;
       actorPort?: string;
+      /** Whether the motors hold their speed; unset is regulated. */
+      regulated?: boolean;
     }
   | {
       kind: 'TurnActionStmt';
@@ -453,11 +457,15 @@ export type NepoStmt =
       speed: NepoExpr;
       angle?: NepoExpr;
       actorPort?: string;
+      /** Whether the motors hold their speed; unset is regulated. */
+      regulated?: boolean;
     }
   | {
       kind: 'StopDriveStmt';
       meta: NepoSourceMeta;
       actorPort?: string;
+      /** `NONFLOAT` brakes, `FLOAT` coasts. */
+      mode?: 'FLOAT' | 'NONFLOAT';
     }
   | {
       kind: 'MotorOnActionStmt';
@@ -467,6 +475,8 @@ export type NepoStmt =
       durationMode?: 'DEGREE' | 'ROTATIONS' | 'DISTANCE' | 'MILLISECONDS';
       durationValue?: NepoExpr;
       isServo?: boolean;
+      /** Whether the motor holds its speed; unset is regulated. */
+      regulated?: boolean;
     }
   | {
       /** Sends a text message on the connection. */

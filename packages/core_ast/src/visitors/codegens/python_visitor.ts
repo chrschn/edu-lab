@@ -4,7 +4,6 @@ import type {
   ConfigurationModel,
   ConnectionKey,
 } from '@edulab/protocol';
-import { isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import {
   EV3DEV_IMPORTS,
@@ -16,6 +15,14 @@ import {
   ev3devStatement,
 } from './ev3dev_python.js';
 import { fillTemplate } from './extension_templates.js';
+import {
+  PYBRICKS_MAIN,
+  PybricksHardware,
+  pybricksColour,
+  pybricksImage,
+  pybricksSensor,
+  pybricksStatement,
+} from './pybricks_python.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { PYTHON_BINARY_OPS } from './operators.js';
 import {
@@ -95,34 +102,13 @@ export function generatePythonSource(
   // The motors and sensors of the EV3 that the program uses.
   const ev3dev = runtime === 'ev3dev' ? new Ev3devHardware(program, config) : null;
   if (ev3dev && usesSpeech(program)) ev3dev.speakIn(speechVoiceOfLocale(locale));
+  // The hub's motors, sensors and features that the program uses.
+  const pybricks = runtime === 'pybricks' ? new PybricksHardware(program, config) : null;
 
   // Platform-specific imports & hardware initialization preamble
   switch (runtime) {
     case 'pybricks':
-      lines.push('from pybricks.hubs import PrimeHub');
-      lines.push(
-        'from pybricks.pupdevices import Motor, ColorSensor, UltrasonicSensor, ForceSensor',
-      );
-      lines.push('from pybricks.parameters import Button, Color, Direction, Port, Side, Stop');
-      lines.push('from pybricks.robotics import DriveBase');
-      lines.push('from pybricks.tools import wait, StopWatch');
-      lines.push('import umath as math');
-      lines.push('');
-      lines.push('hub = PrimeHub()');
-      lines.push('stopwatch = StopWatch()');
-      for (const comp of Object.values(config.components)) {
-        const port = comp.connections.PORT || comp.name;
-        if (!/^[A-F]$/.test(port)) continue;
-        if (isOfType(comp, ['MOTOR'])) {
-          lines.push(`motor_${port} = Motor(Port.${port})`);
-        } else if (isOfType(comp, ['ULTRASONIC'])) {
-          lines.push(`ultrasonic_${port} = UltrasonicSensor(Port.${port})`);
-        } else if (isOfType(comp, ['COLOR'])) {
-          lines.push(`color_${port} = ColorSensor(Port.${port})`);
-        } else if (isOfType(comp, ['TOUCH'])) {
-          lines.push(`touch_${port} = ForceSensor(Port.${port})`);
-        }
-      }
+      lines.push(...(pybricks?.importLines() ?? []), '', ...(pybricks?.setupLines() ?? []));
       break;
     case 'micropython-mbed':
       lines.push(`from ${codegen.boardModule ?? 'microbit'} import *`);
@@ -215,10 +201,12 @@ export function generatePythonSource(
       case 'StringConst':
         return JSON.stringify(expr.value);
       case 'ColorConst':
-        return ev3dev ? ev3devColour(expr.hexValue) : JSON.stringify(expr.hexValue);
+        if (ev3dev) return ev3devColour(expr.hexValue);
+        return pybricks ? pybricksColour(expr.hexValue) : JSON.stringify(expr.hexValue);
       case 'RgbColorExpr':
         return `(${emitExpr(expr.r)}, ${emitExpr(expr.g)}, ${emitExpr(expr.b)})`;
       case 'ImageConst':
+        if (pybricks) return pybricksImage(expr.grid);
         if (expr.predefinedName) {
           return `Image.${expr.predefinedName}`;
         }
@@ -268,7 +256,8 @@ export function generatePythonSource(
           case 'LN':
             return `math.log(${a})`;
           case 'LOG10':
-            return `math.log10(${a})`;
+            // Pybricks' `umath` has no `log10`.
+            return pybricks ? `(math.log(${a}) / math.log(10))` : `math.log10(${a})`;
           case 'ROUND':
             return `round(${a})`;
           case 'ROUNDUP':
@@ -340,15 +329,9 @@ export function generatePythonSource(
         }
         const ev3devRead = ev3dev ? ev3devSensor(expr, ev3dev) : undefined;
         if (ev3devRead) return ev3devRead;
+        const pybricksRead = pybricks ? pybricksSensor(expr, pybricks) : undefined;
+        if (pybricksRead) return pybricksRead;
         switch (runtime) {
-          case 'pybricks':
-            if (expr.sensorType === 'ULTRASONIC')
-              return `(ultrasonic_${expr.port}.distance() / 10)`;
-            if (expr.sensorType === 'COLOR') return `color_${expr.port}.color()`;
-            if (expr.sensorType === 'TOUCH') return `touch_${expr.port}.pressed()`;
-            if (expr.sensorType === 'GYRO') return `hub.imu.heading()`;
-            if (expr.sensorType === 'TIMER') return `stopwatch.time()`;
-            break;
           case 'micropython-mbed':
             if (expr.sensorType === 'TEMPERATURE') return 'temperature()';
             if (expr.sensorType === 'LIGHT') return 'display.read_light_level()';
@@ -395,10 +378,14 @@ export function generatePythonSource(
   }
 
   function emitStmt(stmt: NepoStmt, indent: string): void {
-    const ev3devCode = ev3dev ? ev3devStatement(stmt, ev3dev, emitExpr) : undefined;
-    if (ev3devCode !== undefined) {
+    const runtimeCode = ev3dev
+      ? ev3devStatement(stmt, ev3dev, emitExpr)
+      : pybricks
+        ? pybricksStatement(stmt, pybricks, emitExpr)
+        : undefined;
+    if (runtimeCode !== undefined) {
       // `null`: no code, e.g. for a drive statement on a robot without a drive.
-      if (ev3devCode !== null) lines.push(`${indent}${ev3devCode}`);
+      if (runtimeCode !== null) lines.push(`${indent}${runtimeCode}`);
       return;
     }
     switch (stmt.kind) {
@@ -468,9 +455,6 @@ export function generatePythonSource(
       case 'WaitTimeStmt': {
         const ms = emitExpr(stmt.durationMs);
         switch (runtime) {
-          case 'pybricks':
-            lines.push(`${indent}wait(${ms})`);
-            break;
           case 'micropython-mbed':
             lines.push(`${indent}sleep(${ms})`);
             break;
@@ -517,24 +501,10 @@ export function generatePythonSource(
         lines.push(`${indent}stop_drive()`);
         break;
       case 'MotorOnActionStmt':
-        if (runtime === 'pybricks') {
-          if (stmt.durationValue) {
-            lines.push(
-              `${indent}motor_${stmt.port}.run_angle(${emitExpr(stmt.speed)} * 10, ${emitExpr(stmt.durationValue)})`,
-            );
-          } else {
-            lines.push(`${indent}motor_${stmt.port}.dc(${emitExpr(stmt.speed)})`);
-          }
-        } else {
-          lines.push(`${indent}motor_on("${stmt.port}", ${emitExpr(stmt.speed)})`);
-        }
+        lines.push(`${indent}motor_on("${stmt.port}", ${emitExpr(stmt.speed)})`);
         break;
       case 'MotorStopActionStmt':
-        if (runtime === 'pybricks') {
-          lines.push(`${indent}motor_${stmt.port}.stop()`);
-        } else {
-          lines.push(`${indent}motor_stop("${stmt.port}")`);
-        }
+        lines.push(`${indent}motor_stop("${stmt.port}")`);
         break;
       case 'DisplayTextActionStmt':
         switch (runtime) {
@@ -543,9 +513,6 @@ export function generatePythonSource(
             lines.push(`${indent}display.${fn}(str(${emitExpr(stmt.text)}))`);
             break;
           }
-          case 'pybricks':
-            lines.push(`${indent}hub.display.text(str(${emitExpr(stmt.text)}))`);
-            break;
           case 'mbot2':
             lines.push(`${indent}cyberpi.console.println(str(${emitExpr(stmt.text)}))`);
             break;
@@ -558,11 +525,7 @@ export function generatePythonSource(
         lines.push(`${indent}display.show(${emitExpr(stmt.image)})`);
         break;
       case 'ClearDisplayActionStmt':
-        if (runtime === 'pybricks') {
-          lines.push(`${indent}hub.display.off()`);
-        } else {
-          lines.push(`${indent}display.clear()`);
-        }
+        lines.push(`${indent}display.clear()`);
         break;
       case 'LedOnActionStmt':
         lines.push(`${indent}led_on("${stmt.port}", ${stmt.color ? emitExpr(stmt.color) : '255'})`);
@@ -571,22 +534,12 @@ export function generatePythonSource(
         lines.push(`${indent}led_off("${stmt.port}")`);
         break;
       case 'ToneActionStmt':
-        if (runtime === 'pybricks') {
-          lines.push(
-            `${indent}hub.speaker.beep(${emitExpr(stmt.frequency)}, ${emitExpr(stmt.duration)})`,
-          );
-        } else {
-          lines.push(
-            `${indent}music.pitch(int(${emitExpr(stmt.frequency)}), int(${emitExpr(stmt.duration)}))`,
-          );
-        }
+        lines.push(
+          `${indent}music.pitch(int(${emitExpr(stmt.frequency)}), int(${emitExpr(stmt.duration)}))`,
+        );
         break;
       case 'PlayNoteActionStmt':
-        if (runtime === 'pybricks') {
-          lines.push(`${indent}hub.speaker.beep(${stmt.frequency}, ${stmt.duration})`);
-        } else {
-          lines.push(`${indent}music.pitch(${Math.round(stmt.frequency)}, ${stmt.duration})`);
-        }
+        lines.push(`${indent}music.pitch(${Math.round(stmt.frequency)}, ${stmt.duration})`);
         break;
       case 'SerialWriteActionStmt':
         lines.push(`${indent}print(${emitExpr(stmt.value)})`);
@@ -659,9 +612,6 @@ export function generatePythonSource(
             case 'spike':
               add('timer.reset()');
               break;
-            case 'pybricks':
-              add('stopwatch.reset()');
-              break;
             case 'mbot2':
               add(`_timer${port} = cyberpi.timer.get()`);
               break;
@@ -675,9 +625,6 @@ export function generatePythonSource(
         } else if (stmt.sensorType === 'ENCODER') {
           const motorPort = componentConnection(port, 'PORT') ?? port;
           switch (runtime) {
-            case 'pybricks':
-              add(`motor_${motorPort}.reset_angle(0)`);
-              break;
             case 'spike':
               add(`motor${motorPort}.set_degrees_counted(0)`);
               break;
@@ -693,9 +640,6 @@ export function generatePythonSource(
           }
         } else if (stmt.sensorType === 'GYRO') {
           switch (runtime) {
-            case 'pybricks':
-              add('hub.imu.reset_heading(0)');
-              break;
             case 'spike':
               add('hub.motion_sensor.reset_yaw_angle()');
               break;
@@ -835,12 +779,12 @@ export function generatePythonSource(
     lines.push('');
   }
 
-  // Emit main statements; on the EV3 in `_run()`, which `_main()` calls and guards.
-  if (ev3dev) {
-    lines.push('def _run():');
+  // Emit main statements; on the EV3 and Pybricks hubs in a function that `main` calls and guards.
+  if (ev3dev || pybricks) {
+    lines.push(ev3dev ? 'def _run():' : 'def run():');
     if (methodGlobals.length > 0) lines.push(`    global ${methodGlobals.join(', ')}`);
     emitStmts(program.mainStatements, '    ');
-    lines.push('', ...EV3DEV_MAIN);
+    lines.push('', ...(ev3dev ? EV3DEV_MAIN : PYBRICKS_MAIN));
   } else {
     for (const stmt of program.mainStatements) {
       emitStmt(stmt, '');
@@ -848,7 +792,12 @@ export function generatePythonSource(
   }
 
   const helpers = Object.keys(PYTHON_HELPERS).filter((name) => usedHelpers.has(name));
-  lines.splice(helperInsertAt, 0, ...helpers.flatMap((name) => [PYTHON_HELPERS[name].code, '']));
+  lines.splice(
+    helperInsertAt,
+    0,
+    ...(pybricks?.helperCode() ?? []),
+    ...helpers.flatMap((name) => [PYTHON_HELPERS[name].code, '']),
+  );
 
   return lines.join('\n') + '\n';
 }
