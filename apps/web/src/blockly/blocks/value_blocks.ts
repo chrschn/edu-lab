@@ -6,13 +6,11 @@ export const VALUE_BLOCKS: NepoBlockJson[] = [
   // TEXT blocks
   {
     type: 'robText_join',
-    message0: '%{BKY_TEXT_JOIN_TITLE_CREATEWITH} %1 %2',
-    args0: [
-      { type: 'input_value', name: 'ADD0' },
-      { type: 'input_value', name: 'ADD1' },
-    ],
+    // The item inputs `ADD<i>` are added by the `edu_list_items` mutator.
+    message0: '%{BKY_TEXT_JOIN_TITLE_CREATEWITH}',
     output: 'String',
     colour: STANDARD_CATEGORY_COLORS.TEXT,
+    mutator: 'edu_list_items',
   },
   // COLOUR blocks
   {

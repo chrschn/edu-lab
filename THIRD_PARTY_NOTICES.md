@@ -35,8 +35,14 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
     `configuration.toolbox.xml` files
   - `packages/core_ast/src/__tests__/fixtures/legacy_configurations/`: the default robot
     configurations, from the Open Roberta Lab's `configuration.default.xml` files
+  - `packages/core_ast/src/__tests__/fixtures/legacy_programs/`: SPIKE programs, from the Open
+    Roberta Lab's cross-compiler tests (`crossCompilerTests/robotSpecific/spikePybricks/`)
   - `packages/platforms/src/ev3_pictures.ts`: the predefined pictures of the EV3 display, from
     the Open Roberta Lab's `Ev3PythonVisitor.java`
+  - `packages/platforms/src/predefined_images.ts`: the predefined 5×5 images, from the Open Roberta
+    Lab's `PredefinedImage.java` (`RobotSpike`)
+  - `packages/core_ast/src/visitors/codegens/pybricks_python.ts`: the Pybricks helper functions,
+    from the Open Roberta Lab's `spikePybricks.methods.yml`
   - Code throughout the repository that ports the Open Roberta Lab's behavior, such as block
     definitions, code generators, the simulation, and robot protocols. For example, the ev3dev
     Python generator (`packages/core_ast/src/visitors/codegens/ev3dev_python.ts`) ports the

@@ -468,16 +468,15 @@ export class PybricksHardware {
     return `timer_${port.replace(/\W/g, '_')}`;
   }
 
-  /** The ports of the drive's motors, if the robot has a drive with two configured motors. */
+  /** The ports of the drive's motors, if the robot has a drive with two motors. */
   driveMotors(): { left: string; right: string } | undefined {
     const drive = Object.values(this.config.components).find((c) =>
       isOfType(c, ['DIFFERENTIALDRIVE']),
     );
-    const left = drive && this.component(drive.connections.MOTOR_L ?? '');
-    const right = drive && this.component(drive.connections.MOTOR_R ?? '');
-    const leftPort = left?.connections.PORT;
-    const rightPort = right?.connections.PORT;
-    return leftPort && rightPort ? { left: leftPort, right: rightPort } : undefined;
+    // The drive names the ports of its motors, which the configuration validator checks.
+    const left = drive?.connections.MOTOR_L;
+    const right = drive?.connections.MOTOR_R;
+    return left && right ? { left, right } : undefined;
   }
 
   /** The wheel diameter in cm, for distances driven by a motor. */

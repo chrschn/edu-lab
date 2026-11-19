@@ -76,7 +76,7 @@ describe('Pybricks Python generator', () => {
         'left_motor = Motor(Port.A, Direction.COUNTERCLOCKWISE)',
         'right_motor = Motor(Port.B)',
         'WHEEL_DIAMETER = 56',
-        'TRACKWIDTH = 120',
+        'TRACKWIDTH = 115',
         'drive_base = DriveBase(left_motor, right_motor, wheel_diameter=WHEEL_DIAMETER, axle_track=TRACKWIDTH)',
       ].join('\n'),
     );

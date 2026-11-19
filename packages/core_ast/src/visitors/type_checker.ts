@@ -56,9 +56,19 @@ function fitsType(actual: NepoDataType, expected: ExpectedType): boolean {
 // Keyed by string, as sensor types and modes come from block fields.
 const SENSOR_TYPES: Partial<Record<string, NepoDataType | Partial<Record<string, NepoDataType>>>> =
   {
-    TOUCH: 'BOOLEAN',
+    // Touch sensors without a mode are pressed or not; SPIKE's also measure the force.
+    TOUCH: { VALUE: 'BOOLEAN', PRESSED: 'BOOLEAN', FORCE: 'NUMBER' },
     KEYS: 'BOOLEAN',
-    COLOR: { COLOUR: 'COLOUR', LIGHT: 'NUMBER' },
+    COLOR: {
+      COLOUR: 'COLOUR',
+      LIGHT: 'NUMBER',
+      AMBIENTLIGHT: 'NUMBER',
+      REDCHANNEL: 'NUMBER',
+      GREENCHANNEL: 'NUMBER',
+      BLUECHANNEL: 'NUMBER',
+      RGB: 'ARRAY_NUMBER',
+    },
+    GESTURE: 'BOOLEAN',
     ULTRASONIC: { DISTANCE: 'NUMBER' },
     INFRARED: 'NUMBER',
     LIGHT: 'NUMBER',

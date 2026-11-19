@@ -6,14 +6,12 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
   // LISTS blocks
   {
     type: 'robLists_create_with',
-    message0: '%{BKY_LISTS_CREATE_TITLE} %1 %2 %3',
-    args0: [
-      { type: 'field_list_type', name: 'LIST_TYPE' },
-      { type: 'input_value', name: 'ADD0' },
-      { type: 'input_value', name: 'ADD1' },
-    ],
+    // The item inputs `ADD<i>` are added by the `edu_list_items` mutator.
+    message0: '%{BKY_LISTS_CREATE_TITLE} %1',
+    args0: [{ type: 'field_list_type', name: 'LIST_TYPE' }],
     output: 'Array',
     colour: STANDARD_CATEGORY_COLORS.LISTS,
+    mutator: 'edu_list_items',
   },
   {
     type: 'robLists_repeat',

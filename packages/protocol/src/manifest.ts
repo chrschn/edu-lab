@@ -229,6 +229,22 @@ export const CodegenFeatureSchema = z.enum([
   'ev3-pictures',
   /** Sends text messages to other robots over Bluetooth connections. */
   'bluetooth',
+  /** Runs motors and drives either regulated, at their speed, or unregulated, at their power. */
+  'motor-regulation',
+  /** Stops the drive either coasting or braking. */
+  'drive-stop-mode',
+  /** Reads the hub's tilt about each axis and gestures such as tapping or shaking. */
+  'imu-gestures',
+  /** Reads the colour sensor's ambient light and the red, green and blue channels. */
+  'colour-channels',
+  /** Reads the force on a touch sensor, besides whether it is pressed. */
+  'touch-force',
+  /** Reads how far a motor's wheel turned, in cm. */
+  'encoder-distance',
+  /** Shows 5×5 images and animations of them on an LED matrix. */
+  'matrix-images',
+  /** Resets the angle of a motor's encoder and the heading of the gyro. */
+  'sensor-resets',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 

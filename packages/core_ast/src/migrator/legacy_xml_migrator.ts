@@ -252,8 +252,149 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
   if (type === 'robActions_display_picture_new' && fields.PICTURE !== undefined) {
     return { ...blockState, type: 'robActions_display_picture' };
   }
+  if (type === 'robSensors_getSample') return specificSensorBlock(blockState);
+  const renamed = LEGACY_BLOCKS[type];
+  if (renamed) return renameLegacyBlock(blockState, renamed);
   const variableFieldType = VARIABLE_INPUT_BLOCKS[type];
   return variableFieldType ? withVariableField(blockState, variableFieldType) : blockState;
+}
+
+/**
+ * The blocks of the sensors that legacy `robSensors_getSample` blocks read, by the sensor's part of
+ * their `SENSORTYPE` (`<sensor>_<mode>`), and whether the block has no `MODE` field.
+ */
+// Keyed by string, since it is looked up with values from legacy XML.
+const SENSOR_BLOCKS: Partial<Record<string, { type: string; modeless?: boolean }>> = {
+  TOUCH: { type: 'robSensors_touch_getSample' },
+  ULTRASONIC: { type: 'robSensors_ultrasonic_getSample' },
+  COLOUR: { type: 'robSensors_colour_getSample' },
+  INFRARED: { type: 'robSensors_infrared_getSample' },
+  GYRO: { type: 'robSensors_gyro_getSample' },
+  ENCODER: { type: 'robSensors_encoder_getSample' },
+  GESTURE: { type: 'robSensors_gesture_getSample' },
+  HTCOLOUR: { type: 'robSensors_htcolour_getSample' },
+  IRSEEKER: { type: 'robSensors_irseeker_getSample' },
+  KEY: { type: 'robSensors_key_getSample', modeless: true },
+  TIMER: { type: 'robSensors_timer_getSample', modeless: true },
+  LIGHT: { type: 'robSensors_light_getSample', modeless: true },
+  COMPASS: { type: 'robSensors_compass_getSample', modeless: true },
+  SOUND: { type: 'robSensors_sound_getSample', modeless: true },
+  TEMPERATURE: { type: 'robSensors_temperature_getSample', modeless: true },
+};
+
+/**
+ * The block of the sensor that a legacy generic sensor block reads, whose `SENSORTYPE` the lab's
+ * generic block may not offer; sensors without their own block stay generic.
+ */
+function specificSensorBlock(legacy: BlocklyBlockState): BlocklyBlockState {
+  const { SENSORTYPE: sensorType, ...fields } = legacy.fields ?? {};
+  if (typeof sensorType !== 'string') return legacy;
+  const [sensor, ...mode] = sensorType.split('_');
+  const target = SENSOR_BLOCKS[sensor];
+  if (!target || mode.length === 0) return legacy;
+  const encoderRotation = sensor === 'ENCODER' && mode.join('_') === 'ROTATION';
+  return {
+    ...legacy,
+    type: target.type,
+    fields: {
+      ...fields,
+      ...(target.modeless ? {} : { MODE: encoderRotation ? 'ROTATIONS' : mode.join('_') }),
+    },
+  };
+}
+
+/** How a legacy block becomes a block of the lab: its type, and renamed fields, values and inputs. */
+interface LegacyBlockRename {
+  type: string;
+  /** New names of fields, by their legacy name. */
+  fields?: Readonly<Record<string, string>>;
+  /** New values of fields (by their new name), by the legacy value. */
+  values?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** New names of inputs, by their legacy name. */
+  inputs?: Readonly<Record<string, string>>;
+  /** Fields the lab's block has that the legacy one leaves implicit. */
+  addFields?: Readonly<Record<string, string>>;
+}
+
+const FORWARD: Readonly<Record<string, string>> = { FORWARD: 'FOREWARD' };
+/** Legacy stop controls as the lab's stop modes. */
+const STOP_CONTROL = {
+  fields: { CONTROL: 'MODE' },
+  values: { MODE: { BRAKE: 'NONFLOAT', COAST: 'FLOAT' } },
+};
+
+/** The SPIKE blocks of the legacy lab, which have their own names for the common blocks. */
+// Keyed by string, since it is looked up with block types from legacy XML.
+const LEGACY_BLOCKS: Partial<Record<string, LegacyBlockRename>> = {
+  actions_motorDiff_on: { type: 'robActions_motorDiff_on', values: { DIRECTION: FORWARD } },
+  actions_motorDiff_on_for: { type: 'robActions_motorDiff_on_for', values: { DIRECTION: FORWARD } },
+  actions_motorDiff_turn: { type: 'robActions_motorDiff_turn' },
+  actions_motorDiff_turn_for: {
+    type: 'robActions_motorDiff_turn_for',
+    inputs: { DEGREES: 'DEGREE' },
+  },
+  actions_motorDiff_curve: { type: 'robActions_motorDiff_curve', values: { DIRECTION: FORWARD } },
+  actions_motorDiff_curve_for: {
+    type: 'robActions_motorDiff_curve_for',
+    values: { DIRECTION: FORWARD },
+  },
+  actions_motorDiff_stop: { type: 'robActions_motorDiff_stop', ...STOP_CONTROL },
+  actions_motor_on: { type: 'robActions_motor_on', fields: { ACTORPORT: 'MOTORPORT' } },
+  actions_motor_on_for: {
+    type: 'robActions_motor_on_for',
+    fields: { ACTORPORT: 'MOTORPORT', UNIT: 'MOTORROTATION' },
+    values: { MOTORROTATION: { DEGREES: 'DEGREE' } },
+  },
+  actions_motor_stop: {
+    type: 'robActions_motor_stop',
+    fields: { ACTORPORT: 'MOTORPORT', ...STOP_CONTROL.fields },
+    values: STOP_CONTROL.values,
+  },
+  actions_display_text: { type: 'robActions_display_text', inputs: { TEXT: 'OUT' } },
+  actions_display_image: { type: 'robActions_display_picture_new' },
+  actions_display_clear: { type: 'robActions_display_clear' },
+  // The hub light, which the SPIKE configuration calls `_R`.
+  actions_rgbLed_hidden_on: {
+    type: 'robActions_led_on',
+    inputs: { COLOUR: 'COLOR' },
+    addFields: { ACTORPORT: '_R' },
+  },
+  actions_rgbLed_hidden_off: { type: 'robActions_led_off', addFields: { ACTORPORT: '_R' } },
+  actions_play_tone: { type: 'robActions_play_tone', inputs: { FREQUENCY: 'FREQUENCE' } },
+  actions_play_note: { type: 'robActions_play_note', fields: { FREQUENCY: 'FREQUENCE' } },
+  image_get_image: { type: 'mbedImage_get_image' },
+  image_image: { type: 'mbedImage_image' },
+  colour_picker_spike: { type: 'robColour_picker' },
+  // Debug output is printed, as on the serial line.
+  robActions_debug: { type: 'robActions_serial_print' },
+  // Legacy encoders count `ROTATION`s.
+  robSensors_encoder_getSample: {
+    type: 'robSensors_encoder_getSample',
+    values: { MODE: { ROTATION: 'ROTATIONS' } },
+  },
+};
+
+/** `legacy` renamed as `rename` says. */
+function renameLegacyBlock(
+  legacy: BlocklyBlockState,
+  rename: LegacyBlockRename,
+): BlocklyBlockState {
+  const fields: Record<string, unknown> = { ...rename.addFields };
+  for (const [name, value] of Object.entries(legacy.fields ?? {})) {
+    const newName = rename.fields?.[name] ?? name;
+    const newValue = typeof value === 'string' ? rename.values?.[newName]?.[value] : undefined;
+    fields[newName] = newValue ?? value;
+  }
+  const inputs: NonNullable<BlocklyBlockState['inputs']> = {};
+  for (const [name, input] of Object.entries(legacy.inputs ?? {})) {
+    inputs[rename.inputs?.[name] ?? name] = input;
+  }
+  return {
+    ...legacy,
+    type: rename.type,
+    ...(Object.keys(fields).length > 0 ? { fields } : {}),
+    ...(Object.keys(inputs).length > 0 ? { inputs } : {}),
+  };
 }
 
 /** Blocks that name their variable in a `VAR` field, where legacy ones have a getter input. */
@@ -506,6 +647,14 @@ function extractRobConfComponent(
     if (!fName) continue;
     if (fName === 'NAME') {
       name = f.text.trim() || bId;
+    } else if (fName === 'BRICK_WHEEL_DIAMETER' || fName === 'BRICK_TRACK_WIDTH') {
+      // The SPIKE drive's dimensions are the robot's; the properties keep their legacy text.
+      const value = Number(f.text);
+      if (Number.isFinite(value)) {
+        if (fName === 'BRICK_WHEEL_DIAMETER') onDriveGeometry(value, undefined);
+        else onDriveGeometry(undefined, value);
+      }
+      properties[fName] = f.text.trim();
     } else if (fName === 'WHEEL_DIAMETER') {
       const wd = Number(f.text);
       if (Number.isFinite(wd)) onDriveGeometry(wd, undefined);

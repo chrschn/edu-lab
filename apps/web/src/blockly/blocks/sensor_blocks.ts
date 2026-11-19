@@ -202,6 +202,22 @@ export const SENSOR_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.SENSORS,
   },
   {
+    type: 'robSensors_encoder_reset',
+    message0: '%{BKY_SENSOR_RESET} %{BKY_SENSOR_ENCODER} %1 %{BKY_SENSOR_RESET_II}',
+    args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'ENCODER' }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+  },
+  {
+    type: 'robSensors_gyro_reset',
+    message0: '%{BKY_SENSOR_RESET} %{BKY_SENSOR_GYRO} %1 %{BKY_SENSOR_RESET_II}',
+    args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'GYRO' }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+  },
+  {
     type: 'robSensors_getSample',
     message0: '%{BKY_SENSOR_GET} %1 %2',
     args0: [

@@ -1,4 +1,5 @@
 import type {
+  CodegenFeature,
   ComponentTypeDef,
   ConfigComponentInstance,
   HardwareCatalogue,
@@ -109,9 +110,11 @@ const SPIKE_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
   _G: builtinComponent('_G', 'gyr', 'GYRO'),
 };
 
-const SPIKE_HUB_KEYS: Record<string, ConfigComponentInstance> = {
+/** The hub's buttons and its light, which the SPIKE blocks call `_R`. */
+const SPIKE_HUB_PARTS: Record<string, ConfigComponentInstance> = {
   L: builtinComponent('L', 'key_l', 'KEYS', { PORT: 'LEFT' }),
   R: builtinComponent('R', 'key_r', 'KEYS', { PORT: 'RIGHT' }),
+  _R: builtinComponent('_R', 'hub_light', 'RGBLED'),
 };
 
 /** RCJ robots have touch keys left and right of their display. */
@@ -119,6 +122,19 @@ const RCJ_KEYS: Record<string, ConfigComponentInstance> = {
   LEFT: builtinComponent('LEFT', 'key_left', 'KEYS'),
   RIGHT: builtinComponent('RIGHT', 'key_right', 'KEYS'),
 };
+
+/** What both firmwares do beyond the standard blocks. */
+const SPIKE_FEATURES: CodegenFeature[] = [
+  'motor-regulation',
+  'motor-stop-mode',
+  'drive-stop-mode',
+  'imu-gestures',
+  'colour-channels',
+  'touch-force',
+  'encoder-distance',
+  'matrix-images',
+  'sensor-resets',
+];
 
 function buildSpikeManifest(
   id: 'spikePybricks' | 'spike',
@@ -130,7 +146,7 @@ function buildSpikeManifest(
     displayName,
     announcement: 'none',
     targetLanguage: 'python',
-    codegen: { runtime: id === 'spikePybricks' ? 'pybricks' : 'spike' },
+    codegen: { runtime: id === 'spikePybricks' ? 'pybricks' : 'spike', features: SPIKE_FEATURES },
     sourceExtension: 'py',
     binaryExtension: 'py',
     compilerFamily: 'none',
@@ -180,8 +196,9 @@ function buildSpikeManifest(
     presetConfigurations: [
       standardPreset(
         id,
-        { ...SPIKE_DEFAULT_COMPONENTS, ...SPIKE_HUB_KEYS },
-        { wheelDiameterCm: 5.6, trackWidthCm: 12.0 },
+        { ...SPIKE_DEFAULT_COMPONENTS, ...SPIKE_HUB_PARTS },
+        // As in the legacy lab's default configuration.
+        { wheelDiameterCm: 5.6, trackWidthCm: 11.5 },
       ),
     ],
   };

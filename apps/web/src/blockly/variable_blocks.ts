@@ -351,6 +351,18 @@ class IconButton extends Blockly.FieldImage {
   }
 }
 
+/** A + or − button that runs `onClick` with its block. */
+export function iconButton(
+  kind: 'plus' | 'minus',
+  text: string,
+  onClick: (block: Blockly.Block) => void,
+): Blockly.FieldImage {
+  return new IconButton(kind === 'plus' ? PLUS_ICON : MINUS_ICON, text, (block) => {
+    playConnectionSound(block, kind === 'plus' ? 'click' : 'disconnect');
+    onClick(block);
+  });
+}
+
 /** + field of the start block and function definitions. */
 export const plusField = () =>
   new IconButton(PLUS_ICON, Blockly.Msg['VARIABLES_ADD'] || '+', (container) => {

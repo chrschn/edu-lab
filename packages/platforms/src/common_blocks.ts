@@ -694,6 +694,22 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     defaultInputs: { X: num(0), Y: num(0) },
   },
   {
+    blockType: 'mbedImage_image',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['DISPLAY'], minCount: 1 },
+    codegenFeature: 'matrix-images',
+  },
+  {
+    blockType: 'mbedImage_get_image',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['DISPLAY'], minCount: 1 },
+    codegenFeature: 'matrix-images',
+  },
+  {
     blockType: 'robActions_display_clear',
     tier: 'beginner',
     category: 'ACTION',
@@ -767,6 +783,8 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       componentTypes: ['BUZZER', 'SOUND', 'SPEAKER'],
       minCount: 1,
     },
+    // A quarter C4, as in the legacy lab.
+    defaultFields: { DURATION: '500', FREQUENCE: '261.626' },
   },
 
   {
@@ -926,6 +944,13 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     },
   },
   {
+    blockType: 'robSensors_gesture_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['GYRO'], minCount: 1 },
+    codegenFeature: 'imu-gestures',
+  },
+  {
     blockType: 'robSensors_compass_getSample',
     tier: 'expert',
     category: 'SENSORS',
@@ -988,6 +1013,20 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'expert',
     category: 'SENSORS',
     availabilityRule: { kind: 'always' },
+  },
+  {
+    blockType: 'robSensors_encoder_reset',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['MOTOR'], minCount: 1 },
+    codegenFeature: 'sensor-resets',
+  },
+  {
+    blockType: 'robSensors_gyro_reset',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['GYRO'], minCount: 1 },
+    codegenFeature: 'sensor-resets',
   },
   {
     blockType: 'robSensors_getSample',

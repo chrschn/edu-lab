@@ -9,4 +9,5 @@ export interface NepoBlockJson {
   colour: string;
   tooltip?: string;
   extensions?: string[];
+  mutator?: string;
 }

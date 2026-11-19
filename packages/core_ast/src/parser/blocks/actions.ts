@@ -1,7 +1,7 @@
 import { isEv3Picture } from '@edulab/platforms';
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
 import { isSpeechLanguage } from '../../ast/speech_language.js';
-import type { BlockParser, StmtField } from '../block_state.js';
+import type { BlockParser, BlocklyBlockState, StmtField } from '../block_state.js';
 import {
   defaultNumConst,
   defaultStringConst,
@@ -11,6 +11,12 @@ import {
 
 /** Name of the EV3's built-in brick light in its configuration. */
 const EV3_BRICK_LIGHT_PORT = '_L';
+
+/** The block's `REGULATION` checkbox; unset on blocks without one. */
+function regulation(block: BlocklyBlockState): boolean | undefined {
+  const value = getFieldString(block, 'REGULATION');
+  return value ? value.toUpperCase() === 'TRUE' : undefined;
+}
 
 /** The value of an empty connection input. */
 const NO_CONNECTION: NepoExpr = {
@@ -38,6 +44,7 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
           ? parse.expr(getInputBlock(block, 'DISTANCE'))
           : undefined,
         actorPort: actorPort || undefined,
+        regulated: regulation(block),
       };
     },
   },
@@ -59,6 +66,7 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
           ? parse.expr(getInputBlock(block, 'DISTANCE'))
           : undefined,
         actorPort: actorPort || undefined,
+        regulated: regulation(block),
       };
     },
   },
@@ -77,6 +85,7 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
           ? parse.expr(getInputBlock(block, 'DEGREE'))
           : undefined,
         actorPort: actorPort || undefined,
+        regulated: regulation(block),
       };
     },
   },
@@ -84,10 +93,12 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
     types: ['robActions_motorDiff_stop'],
     parse: (block, meta) => {
       const actorPort = getFieldString(block, 'ACTORPORT', '');
+      const mode = getFieldString(block, 'MODE');
       return {
         kind: 'StopDriveStmt',
         meta,
         actorPort: actorPort || undefined,
+        mode: mode === 'FLOAT' || mode === 'NONFLOAT' ? mode : undefined,
       };
     },
   },
@@ -118,6 +129,7 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
           ? parse.expr(getInputBlock(block, 'VALUE'))
           : undefined,
         isServo,
+        regulated: regulation(block),
       };
     },
   },

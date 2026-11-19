@@ -1,3 +1,4 @@
+import { isPredefinedImageName, predefinedImageGrid } from '@edulab/platforms';
 import type { BinaryOp, NepoExpr, NepoStmt } from '../../ast/nodes.js';
 import type { BlockParser, ExprField } from '../block_state.js';
 import {
@@ -8,44 +9,6 @@ import {
   getInputBlock,
   normalizeDataType,
 } from '../block_state.js';
-
-const PREDEFINED_5X5_IMAGES: Record<string, number[][]> = {
-  HEART: [
-    [0, 9, 0, 9, 0],
-    [9, 9, 9, 9, 9],
-    [9, 9, 9, 9, 9],
-    [0, 9, 9, 9, 0],
-    [0, 0, 9, 0, 0],
-  ],
-  HAPPY: [
-    [0, 0, 0, 0, 0],
-    [0, 9, 0, 9, 0],
-    [0, 0, 0, 0, 0],
-    [9, 0, 0, 0, 9],
-    [0, 9, 9, 9, 0],
-  ],
-  SAD: [
-    [0, 0, 0, 0, 0],
-    [0, 9, 0, 9, 0],
-    [0, 0, 0, 0, 0],
-    [0, 9, 9, 9, 0],
-    [9, 0, 0, 0, 9],
-  ],
-  YES: [
-    [0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 9],
-    [0, 0, 0, 9, 0],
-    [9, 0, 9, 0, 0],
-    [0, 9, 0, 0, 0],
-  ],
-  NO: [
-    [9, 0, 0, 0, 9],
-    [0, 9, 0, 9, 0],
-    [0, 0, 9, 0, 0],
-    [0, 9, 0, 9, 0],
-    [9, 0, 0, 0, 9],
-  ],
-};
 
 /** Parsers of the numbers, logic, text, colours, images and variables blocks that are values. */
 export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
@@ -91,13 +54,10 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
   {
     types: ['mbedImage_get_image'],
     parse: (block, meta) => {
-      const name = getFieldString(block, 'IMAGE', 'HEART').toUpperCase();
-      return {
-        kind: 'ImageConst',
-        meta,
-        predefinedName: name,
-        grid: PREDEFINED_5X5_IMAGES[name] ?? PREDEFINED_5X5_IMAGES.HEART,
-      };
+      const field = getFieldString(block, 'IMAGE', 'HEART').toUpperCase();
+      // An unknown image, e.g. from edited XML, is the heart.
+      const name = isPredefinedImageName(field) ? field : 'HEART';
+      return { kind: 'ImageConst', meta, predefinedName: name, grid: predefinedImageGrid(name) };
     },
   },
   {

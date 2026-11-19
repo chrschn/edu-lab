@@ -7,7 +7,7 @@ import { StandardCategorySchema } from '@edulab/protocol';
 import * as Blockly from 'blockly';
 import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import { registerProcedureBlocks } from './procedure_blocks.js';
-import { FieldListType, registerVariableBlocks } from './variable_blocks.js';
+import { FieldListType, iconButton, registerVariableBlocks } from './variable_blocks.js';
 import { registerToolboxCategories } from './toolbox_category.js';
 import { registerTypeChecks } from './type_checks.js';
 import { registerTypeHintRenderer } from './type_hint_renderer.js';
@@ -18,6 +18,7 @@ import { CONTROL_BLOCKS } from './blocks/control_blocks.js';
 import { VALUE_BLOCKS } from './blocks/value_blocks.js';
 import { LIST_BLOCKS } from './blocks/list_blocks.js';
 import { NN_BLOCKS } from './blocks/nn_blocks.js';
+import { FEATURE_BLOCKS, FEATURE_VARIANTS, normalizePixel } from './blocks/feature_blocks.js';
 import type { NepoBlockJson } from './blocks/nepo_block_json.js';
 import { FieldComponentPort, syncSensorCompare } from './sensor_ports.js';
 import { hasCodegenFeature } from './robot_features.js';
@@ -81,6 +82,7 @@ export function registerNepoBlocks(): void {
     ...VALUE_BLOCKS,
     ...LIST_BLOCKS,
     ...NN_BLOCKS,
+    ...FEATURE_BLOCKS,
   ];
 
   if (!Blockly.Extensions.isRegistered('edu_sensor_compare_sync')) {
@@ -102,13 +104,87 @@ export function registerNepoBlocks(): void {
     });
   }
 
+  if (!Blockly.Extensions.isRegistered('edu_list_items')) {
+    // A list has as many item inputs `ADD<i>` as its item count; the +/− buttons change it.
+    Blockly.Extensions.registerMutator(
+      'edu_list_items',
+      LIST_ITEMS_MIXIN,
+      function (this: Blockly.Block) {
+        this.inputList[0]
+          ?.appendField(
+            iconButton('minus', Blockly.Msg['LISTS_REMOVE_ITEM'] || '-', (block) =>
+              setListItemCount(block, listItemCount(block) - 1),
+            ),
+          )
+          .appendField(
+            iconButton('plus', Blockly.Msg['LISTS_ADD_ITEM'] || '+', (block) =>
+              setListItemCount(block, listItemCount(block) + 1),
+            ),
+          );
+        setListItemCount(this, DEFAULT_LIST_ITEMS);
+      },
+    );
+  }
+
+  if (!Blockly.Extensions.isRegistered('edu_image_pixels')) {
+    // Pixels take a brightness from 1 to 9 or `#`; anything else is refused.
+    Blockly.Extensions.register('edu_image_pixels', function (this: Blockly.Block) {
+      for (const input of this.inputList) {
+        for (const field of input.fieldRow) {
+          if (field instanceof Blockly.FieldTextInput) field.setValidator(normalizePixel);
+        }
+      }
+    });
+  }
+
   for (const def of defs) {
-    if (!Blockly.Blocks[def.type]) {
+    if (Blockly.Blocks[def.type]) continue;
+    const variants = FEATURE_VARIANTS.filter((variant) => variant.block.type === def.type);
+    if (variants.length === 0) {
       Blockly.common.defineBlocksWithJsonArray([def]);
+      continue;
     }
+    // Robots with a feature get its variant of the block, with the fields the feature adds.
+    Blockly.Blocks[def.type] = {
+      init: function (this: Blockly.Block) {
+        const variant = variants.find((v) => hasCodegenFeature(v.feature));
+        this.jsonInit(variant?.block ?? def);
+      },
+    };
   }
   recolourBuiltinBlocks(builtinDefs);
 }
+
+/** A new list block has this many items. */
+const DEFAULT_LIST_ITEMS = 2;
+
+function listItemCount(block: Blockly.Block): number {
+  let count = 0;
+  while (block.getInput(`ADD${count}`)) count++;
+  return count;
+}
+
+/** Adds or removes item inputs at the end; the blocks of removed inputs are kept, unplugged. */
+function setListItemCount(block: Blockly.Block, count: number): void {
+  let current = listItemCount(block);
+  for (; current < count; current++) block.appendValueInput(`ADD${current}`);
+  for (; current > Math.max(0, count); current--) {
+    const input = block.getInput(`ADD${current - 1}`);
+    input?.connection?.targetBlock()?.unplug();
+    block.removeInput(`ADD${current - 1}`);
+  }
+}
+
+/** The item count of a list block, as `extraState` and in legacy XML (`items`). */
+const LIST_ITEMS_MIXIN = {
+  saveExtraState(this: Blockly.Block): { itemCount: number } {
+    return { itemCount: listItemCount(this) };
+  },
+  loadExtraState(this: Blockly.Block, state: { itemCount?: number | string }): void {
+    const count = Number(state.itemCount);
+    setListItemCount(this, Number.isFinite(count) ? count : DEFAULT_LIST_ITEMS);
+  },
+};
 
 /** Registers the blocks of a loaded MakeCode extension. */
 export function registerMakeCodeExtensionBlocksInBlockly(ext: LoadedPxtExtension): void {

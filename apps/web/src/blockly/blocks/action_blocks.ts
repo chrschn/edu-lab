@@ -2,6 +2,19 @@ import { STANDARD_CATEGORY_COLORS } from '../category_colours.js';
 import type { NepoBlockJson } from './nepo_block_json.js';
 import { componentPortArg } from '../sensor_ports.js';
 
+const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+
+/**
+ * The notes from C3 to B5, with their frequency as the value, e.g. `261.626` for C4: the keys
+ * of the legacy lab's piano, so that its programs keep their notes.
+ */
+const NOTE_OPTIONS: Array<[string, string]> = Array.from({ length: 36 }, (_, i) => {
+  // The 28th key of a piano is C3, the 49th A4 at 440 Hz.
+  const frequency = Math.round(440000 * 2 ** ((i + 28 - 49) / 12)) / 1000;
+  const name = `${NOTE_NAMES[i % 12]}${3 + Math.floor(i / 12)}`;
+  return [`${name} (${Math.round(frequency)} Hz)`, String(frequency)];
+});
+
 /** Blockly JSON definitions of the blocks for robot actions: driving, motors, display, lights, sound and pins. */
 export const ACTION_BLOCKS: NepoBlockJson[] = [
   // ACTION > DRIVE blocks
@@ -350,23 +363,16 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
       {
         type: 'field_dropdown',
         name: 'DURATION',
+        // As in the legacy lab, a whole note takes 2 s.
         options: [
-          ['%{BKY_PLAY_WHOLE} (1000 ms)', '1000'],
-          ['%{BKY_PLAY_HALF} (500 ms)', '500'],
-          ['%{BKY_PLAY_QUARTER} (250 ms)', '250'],
+          ['%{BKY_PLAY_WHOLE}', '2000'],
+          ['%{BKY_PLAY_HALF}', '1000'],
+          ['%{BKY_PLAY_QUARTER}', '500'],
+          ['%{BKY_PLAY_EIGHTH}', '250'],
+          ['%{BKY_PLAY_SIXTEENTH}', '125'],
         ],
       },
-      {
-        type: 'field_dropdown',
-        name: 'FREQUENCE',
-        options: [
-          ['C4 (261Hz)', '261.626'],
-          ['D4 (293Hz)', '293.665'],
-          ['E4 (329Hz)', '329.628'],
-          ['G4 (392Hz)', '391.995'],
-          ['A4 (440Hz)', '440'],
-        ],
-      },
+      { type: 'field_dropdown', name: 'FREQUENCE', options: NOTE_OPTIONS },
     ],
     previousStatement: null,
     nextStatement: null,
