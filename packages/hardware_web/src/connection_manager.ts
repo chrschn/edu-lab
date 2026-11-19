@@ -5,6 +5,7 @@ import {
   detectBrowserHardwareCapabilities,
   isTransportSupportedInBrowser,
 } from './capabilities.js';
+import { MicroPythonReplSerialDriver } from './drivers/micropython_repl_serial.js';
 import { PybricksBleDriver } from './drivers/pybricks_ble.js';
 import type { FlashPayload, HardwareTransportDriver } from './transport.js';
 import { payloadBytes } from './transport.js';
@@ -12,19 +13,31 @@ import { payloadBytes } from './transport.js';
 /** Creates a driver of one transport kind. */
 export type DriverFactory = () => HardwareTransportDriver;
 
+interface DriverEntry {
+  create: DriverFactory;
+  /** Whether the driver works with the robot's transport; with every one if unset. */
+  accepts?: (transport: TransportDescriptor) => boolean;
+}
+
 /** The transport kinds that have a browser driver. */
-const DRIVER_FACTORIES: Partial<Record<TransportKind, DriverFactory>> = {
-  'webble-pybricks': () => new PybricksBleDriver(),
+const DRIVERS: Partial<Record<TransportKind, DriverEntry>> = {
+  'webble-pybricks': { create: () => new PybricksBleDriver() },
+  // Only for devices with a raw REPL; the mBot 2 speaks another protocol on its serial port.
+  'webserial-repl': {
+    create: () => new MicroPythonReplSerialDriver(),
+    accepts: (transport) => transport.rawRepl === true,
+  },
 };
 
 /** Registers or replaces the driver of a transport kind, e.g. a fake one in tests. */
 export function registerDriver(kind: TransportKind, factory: DriverFactory): void {
-  DRIVER_FACTORIES[kind] = factory;
+  DRIVERS[kind] = { create: factory };
 }
 
-/** Whether the lab has a browser driver for the transport kind. */
-export function hasDriver(kind: TransportKind): boolean {
-  return kind in DRIVER_FACTORIES;
+/** Whether the lab has a browser driver for the transport. */
+export function hasDriver(transport: TransportDescriptor): boolean {
+  const entry = DRIVERS[transport.kind];
+  return entry !== undefined && (entry.accepts?.(transport) ?? true);
 }
 
 /** Creates the drivers of each transport kind. */
@@ -44,7 +57,7 @@ export class WebHardwareConnectionManager {
   pickTransport(transports: readonly TransportDescriptor[]): TransportDescriptor | undefined {
     return transports.find(
       (transport) =>
-        (transport.kind === 'token-daemon' || hasDriver(transport.kind)) &&
+        (transport.kind === 'token-daemon' || hasDriver(transport)) &&
         this.isTransportSupportedInBrowser(transport.kind),
     );
   }
@@ -55,12 +68,12 @@ export class WebHardwareConnectionManager {
    */
   unsupportedDriverTransports(transports: readonly TransportDescriptor[]): TransportDescriptor[] {
     if (this.pickTransport(transports)) return [];
-    return transports.filter((transport) => hasDriver(transport.kind));
+    return transports.filter((transport) => hasDriver(transport));
   }
 
   /** A new driver of the transport kind, or undefined if it has none. */
   createDriver(kind: TransportKind): HardwareTransportDriver | undefined {
-    return DRIVER_FACTORIES[kind]?.();
+    return DRIVERS[kind]?.create();
   }
 
   triggerBrowserFileDownload(payload: FlashPayload): void {

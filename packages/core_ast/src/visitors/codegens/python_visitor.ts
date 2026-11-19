@@ -23,6 +23,14 @@ import {
   pybricksSensor,
   pybricksStatement,
 } from './pybricks_python.js';
+import {
+  SPIKE_MAIN,
+  SpikeHardware,
+  spikeColour,
+  spikeImage,
+  spikeSensor,
+  spikeStatement,
+} from './spike_python.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { PYTHON_BINARY_OPS } from './operators.js';
 import {
@@ -104,11 +112,15 @@ export function generatePythonSource(
   if (ev3dev && usesSpeech(program)) ev3dev.speakIn(speechVoiceOfLocale(locale));
   // The hub's motors, sensors and features that the program uses.
   const pybricks = runtime === 'pybricks' ? new PybricksHardware(program, config) : null;
+  const spike = runtime === 'spike' ? new SpikeHardware(program, config) : null;
 
   // Platform-specific imports & hardware initialization preamble
   switch (runtime) {
     case 'pybricks':
       lines.push(...(pybricks?.importLines() ?? []), '', ...(pybricks?.setupLines() ?? []));
+      break;
+    case 'spike':
+      lines.push(...(spike?.importLines() ?? []), '', ...(spike?.setupLines() ?? []));
       break;
     case 'micropython-mbed':
       lines.push(`from ${codegen.boardModule ?? 'microbit'} import *`);
@@ -202,11 +214,13 @@ export function generatePythonSource(
         return JSON.stringify(expr.value);
       case 'ColorConst':
         if (ev3dev) return ev3devColour(expr.hexValue);
+        if (spike) return spikeColour(expr.hexValue);
         return pybricks ? pybricksColour(expr.hexValue) : JSON.stringify(expr.hexValue);
       case 'RgbColorExpr':
         return `(${emitExpr(expr.r)}, ${emitExpr(expr.g)}, ${emitExpr(expr.b)})`;
       case 'ImageConst':
         if (pybricks) return pybricksImage(expr.grid);
+        if (spike) return spikeImage(expr.grid);
         if (expr.predefinedName) {
           return `Image.${expr.predefinedName}`;
         }
@@ -256,8 +270,8 @@ export function generatePythonSource(
           case 'LN':
             return `math.log(${a})`;
           case 'LOG10':
-            // Pybricks' `umath` has no `log10`.
-            return pybricks ? `(math.log(${a}) / math.log(10))` : `math.log10(${a})`;
+            // The `math` of the SPIKE firmwares has no `log10`.
+            return pybricks || spike ? `(math.log(${a}) / math.log(10))` : `math.log10(${a})`;
           case 'ROUND':
             return `round(${a})`;
           case 'ROUNDUP':
@@ -329,8 +343,12 @@ export function generatePythonSource(
         }
         const ev3devRead = ev3dev ? ev3devSensor(expr, ev3dev) : undefined;
         if (ev3devRead) return ev3devRead;
-        const pybricksRead = pybricks ? pybricksSensor(expr, pybricks) : undefined;
-        if (pybricksRead) return pybricksRead;
+        const hubRead = pybricks
+          ? pybricksSensor(expr, pybricks)
+          : spike
+            ? spikeSensor(expr, spike)
+            : undefined;
+        if (hubRead) return hubRead;
         switch (runtime) {
           case 'micropython-mbed':
             if (expr.sensorType === 'TEMPERATURE') return 'temperature()';
@@ -382,10 +400,14 @@ export function generatePythonSource(
       ? ev3devStatement(stmt, ev3dev, emitExpr)
       : pybricks
         ? pybricksStatement(stmt, pybricks, emitExpr)
-        : undefined;
+        : spike
+          ? spikeStatement(stmt, spike, emitExpr)
+          : undefined;
     if (runtimeCode !== undefined) {
       // `null`: no code, e.g. for a drive statement on a robot without a drive.
-      if (runtimeCode !== null) lines.push(`${indent}${runtimeCode}`);
+      if (runtimeCode !== null) {
+        for (const line of [runtimeCode].flat()) lines.push(`${indent}${line}`);
+      }
       return;
     }
     switch (stmt.kind) {
@@ -447,6 +469,7 @@ export function generatePythonSource(
         });
         const pause: Partial<Record<CodegenRuntime, string>> = {
           pybricks: 'wait(10)',
+          spike: 'wait_for_seconds(0.01)',
           ev3dev: 'hal.waitFor(15)',
         };
         lines.push(`${indent}    ${pause[runtime] ?? 'sleep(10)'}`);
@@ -609,9 +632,6 @@ export function generatePythonSource(
             case 'micropython-mbed':
               add('timer1 = running_time()');
               break;
-            case 'spike':
-              add('timer.reset()');
-              break;
             case 'mbot2':
               add(`_timer${port} = cyberpi.timer.get()`);
               break;
@@ -625,9 +645,6 @@ export function generatePythonSource(
         } else if (stmt.sensorType === 'ENCODER') {
           const motorPort = componentConnection(port, 'PORT') ?? port;
           switch (runtime) {
-            case 'spike':
-              add(`motor${motorPort}.set_degrees_counted(0)`);
-              break;
             case 'mbot2':
               add(`mbot2.EM_reset_angle("${componentConnection(port, 'PORT') ?? port}")`);
               break;
@@ -640,9 +657,6 @@ export function generatePythonSource(
           }
         } else if (stmt.sensorType === 'GYRO') {
           switch (runtime) {
-            case 'spike':
-              add('hub.motion_sensor.reset_yaw_angle()');
-              break;
             case 'mbot2':
               add(`cyberpi.reset_rotation("${(stmt.slot ?? 'all').toLowerCase()}")`);
               break;
@@ -780,11 +794,11 @@ export function generatePythonSource(
   }
 
   // Emit main statements; on the EV3 and Pybricks hubs in a function that `main` calls and guards.
-  if (ev3dev || pybricks) {
+  if (ev3dev || pybricks || spike) {
     lines.push(ev3dev ? 'def _run():' : 'def run():');
     if (methodGlobals.length > 0) lines.push(`    global ${methodGlobals.join(', ')}`);
     emitStmts(program.mainStatements, '    ');
-    lines.push('', ...(ev3dev ? EV3DEV_MAIN : PYBRICKS_MAIN));
+    lines.push('', ...(ev3dev ? EV3DEV_MAIN : pybricks ? PYBRICKS_MAIN : SPIKE_MAIN));
   } else {
     for (const stmt of program.mainStatements) {
       emitStmt(stmt, '');
@@ -796,6 +810,7 @@ export function generatePythonSource(
     helperInsertAt,
     0,
     ...(pybricks?.helperCode() ?? []),
+    ...(spike?.helperCode() ?? []),
     ...helpers.flatMap((name) => [PYTHON_HELPERS[name].code, '']),
   );
 

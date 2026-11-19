@@ -3,6 +3,7 @@ import * as nodeModule from 'node:module';
 import type { NepoExpr, NepoProgram, NepoStmt } from '@edulab/core-ast';
 import { generatePythonSource } from '@edulab/core-ast';
 import { getPresetConfiguration, getRequiredPlatformManifest } from '@edulab/platforms';
+import type { RobotId } from '@edulab/protocol';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { compileMpy } from '../hardware/mpy_compiler.js';
 
@@ -126,10 +127,13 @@ const EVERYTHING: NepoStmt[] = [
   { kind: 'WaitTimeStmt', meta: meta('u'), durationMs: num(100) },
 ];
 
-describe('Pybricks programs', () => {
-  it('compile to bytecode, helpers included', async () => {
+/** Both SPIKE firmwares. */
+const SPIKE_ROBOTS: RobotId[] = ['spikePybricks', 'spike'];
+
+describe('SPIKE programs', () => {
+  it.each(SPIKE_ROBOTS)('compile to bytecode, helpers included, on %s', async (robot) => {
     const program: NepoProgram = {
-      robot: 'spikePybricks',
+      robot,
       startMeta: meta('start'),
       globalVariables: [],
       methods: [],
@@ -137,9 +141,10 @@ describe('Pybricks programs', () => {
     };
     const source = generatePythonSource(
       program,
-      getPresetConfiguration('spikePybricks').configuration,
-      getRequiredPlatformManifest('spikePybricks').codegen,
+      getPresetConfiguration(robot).configuration,
+      getRequiredPlatformManifest(robot).codegen,
     );
+    // Compiling checks the MicroPython syntax, also of the LEGO firmware's programs.
     const { mpy, errors } = await compileMpy(source, WASM_PATH);
     expect(errors).toEqual([]);
     expect(mpy?.[0]).toBe(0x4d);

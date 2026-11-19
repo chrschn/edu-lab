@@ -102,3 +102,47 @@ describe('legacy SPIKE programs', () => {
     expect(sensor).toContain('.angle() / 360.0)');
   });
 });
+
+describe('legacy SPIKE programs for the LEGO firmware', () => {
+  /** The program's code for the LEGO firmware, for its own configuration. */
+  function lego(name: string): string {
+    const { program, configuration } = legacyProject(name);
+    return generatePythonSource(
+      program,
+      configuration,
+      getRequiredPlatformManifest('spike').codegen,
+    );
+  }
+
+  it('drive with the motor pair of the drive', () => {
+    const code = lego('action_drive');
+    expect(code).toContain("diff_drive = spike.MotorPair('A', 'B')");
+    expect(code).toContain("diff_drive.set_motor_rotation(5.6 * math.pi, 'cm')");
+    expect(code).toContain("    diff_drive.move(10, 'cm', 0, int(30))");
+    expect(code).toContain('    diff_drive.start(0, int(30))');
+    expect(code).toContain(
+      "    diff_drive.move(20 * math.pi / 360 * TRACKWIDTH, 'cm', 100, int(30))",
+    );
+    expect(code).toContain("    diff_drive.set_stop_action('brake')\n    diff_drive.stop()");
+    expect(code).toContain('    diff_drive.start_tank(int(10), int(30))');
+  });
+
+  it('read the sensors and gestures as the LEGO firmware names them', () => {
+    const code = lego('sensor');
+    expect(code).toContain("color_sensor_C = spike.ColorSensor('C')");
+    expect(code).toContain('(color_sensor_C.get_red() / 10.24)');
+    expect(code).toContain('touch_sensor_F.get_force_percentage()');
+    const gestures = lego('sensor_gesture');
+    expect(gestures).toContain("(hub.motion_sensor.get_orientation() == 'rightside')");
+    expect(gestures).toContain("(hub.motion_sensor.get_gesture() == 'shaken')");
+    expect(lego('sensor_gyro')).toContain('hub.motion_sensor.get_pitch_angle()');
+  });
+
+  it('show images and turn on the status light', () => {
+    const display = lego('action_display');
+    expect(display).toContain('import hub as _hub');
+    expect(display).toContain("display.show([Image('90009:00000:00900:00000:90009')])");
+    expect(lego('action_light')).toContain("set_status_light('pink')");
+    expect(lego('action_sounds')).toMatch(/hub\.speaker\.beep\(\d+, [\d.]+\)/);
+  });
+});

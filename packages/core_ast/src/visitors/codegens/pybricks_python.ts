@@ -2,10 +2,10 @@
  * The `pybricks` runtime of the Python generator: code for hubs with Pybricks firmware, ported
  * from the legacy lab's `SpikePybricksPythonVisitor` and its helper methods.
  */
-import type { ComponentType, ConfigComponentInstance, ConfigurationModel } from '@edulab/protocol';
-import { isOfType } from '@edulab/protocol';
-import { forEachNode } from '../../ast/children.js';
+import type { ComponentType, ConfigurationModel } from '@edulab/protocol';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
+import type { HelperCode } from './hub_hardware.js';
+import { SpikeHubHardware } from './hub_hardware.js';
 
 /** Converts an expression to Python. */
 type EmitExpr = (expr: NepoExpr) => string;
@@ -38,13 +38,6 @@ export const PYBRICKS_SENSOR_TYPES: readonly string[] = [
   'KEYS',
 ];
 
-/** The Pybricks class of each sensor type, and the prefix of its variable. */
-const SENSOR_CLASSES: ReadonlyArray<readonly [ComponentType, string, string]> = [
-  ['TOUCH', 'ForceSensor', 'touch_sensor'],
-  ['ULTRASONIC', 'UltrasonicSensor', 'ultrasonic_sensor'],
-  ['COLOR', 'ColorSensor', 'color_sensor'],
-];
-
 /** Helper functions of the generated code. */
 export type PybricksHelper =
   | 'circle_circumference'
@@ -65,13 +58,8 @@ export type PybricksHelper =
   | 'get_dist'
   | 'hsv2rgb';
 
-interface HelperCode {
-  code: string;
-  uses?: PybricksHelper[];
-}
-
 /** The helpers' code and the helpers each one calls; they are emitted in this order. */
-const PYBRICKS_HELPERS: Record<PybricksHelper, HelperCode> = {
+const PYBRICKS_HELPERS: Record<PybricksHelper, HelperCode<PybricksHelper>> = {
   circle_circumference: {
     code: `def circle_circumference(diameter):
     return math.pi * diameter`,
@@ -285,97 +273,26 @@ const GESTURE_SIDES: Readonly<Record<string, string>> = {
 /** The index of the hub's tilt axes. */
 const TILT_AXES: Readonly<Record<string, number>> = { X: 0, Y: 1 };
 
-/** The motors, sensors and features of the hub that the program uses, and the helpers it calls. */
-export class PybricksHardware {
-  private readonly motors = new Set<string>();
-  private readonly sensors = new Set<string>();
-  private readonly timers = new Set<string>();
-  /** Helper names; `string` so that the table's keys can be looked up. */
-  private readonly helpers = new Set<string>();
-  private usesDrive = false;
-  private usesColours = false;
-  private usesButtons = false;
-  private usesGyro = false;
-  private usesGestures = false;
-  private usesSpeaker = false;
+/** The Pybricks class of each sensor type. */
+const SENSOR_CLASSES: Readonly<Partial<Record<ComponentType, string>>> = {
+  TOUCH: 'ForceSensor',
+  ULTRASONIC: 'UltrasonicSensor',
+  COLOR: 'ColorSensor',
+};
 
-  constructor(
-    program: NepoProgram,
-    private readonly config: ConfigurationModel,
-  ) {
-    forEachNode(program, (node) => {
-      switch (node.kind) {
-        case 'SensorExpr':
-          this.noteSensor(node.sensorType, node.port, node.mode);
-          break;
-        case 'SensorResetStmt':
-          this.noteSensor(node.sensorType, node.port, '');
-          break;
-        case 'MotorOnActionStmt':
-        case 'MotorStopActionStmt':
-          this.motors.add(node.port);
-          break;
-        case 'DriveActionStmt':
-        case 'CurveActionStmt':
-        case 'TurnActionStmt':
-        case 'StopDriveStmt':
-          this.usesDrive = this.driveMotors() !== undefined;
-          break;
-        case 'ColorConst':
-        case 'LedOnActionStmt':
-          this.usesColours = true;
-          break;
-        case 'ToneActionStmt':
-        case 'PlayNoteActionStmt':
-          this.usesSpeaker = true;
-          break;
-      }
-    });
-  }
-
-  private noteSensor(sensorType: string, port: string, mode: string): void {
-    switch (sensorType) {
-      case 'ENCODER':
-        this.motors.add(port);
-        break;
-      case 'TIMER':
-        this.timers.add(port);
-        break;
-      case 'KEYS':
-        this.usesButtons = true;
-        break;
-      case 'GYRO':
-        this.usesGyro = true;
-        break;
-      case 'GESTURE':
-        this.usesGestures = true;
-        break;
-      default:
-        this.sensors.add(port);
-        if (sensorType === 'COLOR' && (mode === 'COLOUR' || mode === '')) this.usesColours = true;
-    }
-  }
-
-  /** Records that the code calls the helper, and the helpers it calls in turn. */
-  use(helper: PybricksHelper): string {
-    for (const dependency of PYBRICKS_HELPERS[helper].uses ?? []) this.use(dependency);
-    this.helpers.add(helper);
-    return helper;
-  }
-
-  /** The helpers the code calls, in a fixed order. */
-  helperCode(): string[] {
-    return Object.entries(PYBRICKS_HELPERS)
-      .filter(([name]) => this.helpers.has(name))
-      .flatMap(([, helper]) => [helper.code, '']);
+/** What a program uses of the hub, and the Pybricks code that sets it up. */
+export class PybricksHardware extends SpikeHubHardware<PybricksHelper> {
+  constructor(program: NepoProgram, config: ConfigurationModel) {
+    super(program, config, PYBRICKS_HELPERS);
   }
 
   /** The imports of the generated program. */
   importLines(): string[] {
     const devices: string[] = [];
     if (this.motors.size > 0 || this.usesDrive) devices.push('Motor');
-    for (const [type, className] of SENSOR_CLASSES) {
-      if (this.sensorNames().some((name) => this.isType(name, type))) devices.push(className);
+    for (const type of ['TOUCH', 'ULTRASONIC', 'COLOR'] as const) {
+      const className = SENSOR_CLASSES[type];
+      if (className && this.usedSensors().some((s) => s.type === type)) devices.push(className);
     }
     const parameters: string[] = [];
     if (devices.length > 0) parameters.push('Port');
@@ -419,27 +336,24 @@ export class PybricksHardware {
       lines.push(
         `left_motor = Motor(Port.${drive.left}, Direction.COUNTERCLOCKWISE)`,
         `right_motor = Motor(Port.${drive.right})`,
-        `WHEEL_DIAMETER = ${millimetres(this.config.wheelDiameterCm ?? 5.6)}`,
-        `TRACKWIDTH = ${millimetres(this.config.trackWidthCm ?? 11.5)}`,
+        `WHEEL_DIAMETER = ${millimetres(this.wheelDiameterCm())}`,
+        `TRACKWIDTH = ${millimetres(this.trackWidthCm())}`,
         'drive_base = DriveBase(left_motor, right_motor, wheel_diameter=WHEEL_DIAMETER, axle_track=TRACKWIDTH)',
         // Full speed within a tenth of a second.
         'drive_base.settings(straight_acceleration=8100, turn_acceleration=8100)',
       );
     }
-    for (const name of this.motors) {
+    for (const name of this.usedMotors()) {
       const port = this.port(name);
-      if (!this.isType(name, 'MOTOR')) continue;
       // A drive motor has a single object, which turns its way.
       if (drive && port === drive.left) lines.push(`${this.motor(name)} = left_motor`);
       else if (drive && port === drive.right) lines.push(`${this.motor(name)} = right_motor`);
       else lines.push(`${this.motor(name)} = Motor(Port.${port})`);
     }
-    for (const name of this.sensorNames()) {
-      const sensor = SENSOR_CLASSES.find(([type]) => this.isType(name, type));
-      if (!sensor) continue;
-      const variable = this.sensor(name, sensor[0]);
-      lines.push(`${variable} = ${sensor[1]}(Port.${this.port(name)})`);
-      if (sensor[0] === 'COLOR' && this.usesColours) {
+    for (const { name, type } of this.usedSensors()) {
+      const variable = this.sensor(name, type);
+      lines.push(`${variable} = ${SENSOR_CLASSES[type] ?? ''}(Port.${this.port(name)})`);
+      if (type === 'COLOR' && this.usesColours) {
         lines.push(
           `${variable}.detectable_colors([Color.MAGENTA, Color.BLUE, Color.AZURE, Color.CYAN, ` +
             'Color.YELLOW, Color.RED, Color.BLACK, Color.WHITE, Color.NONE])',
@@ -451,57 +365,6 @@ export class PybricksHardware {
     if (this.usesGyro) lines.push('hub.imu.reset_heading(0)');
     if (this.usesSpeaker) lines.push('hub.speaker.volume(15)');
     return lines;
-  }
-
-  /** The variable of a motor, by its port. */
-  motor(name: string): string {
-    return `motor_${this.port(name)}`;
-  }
-
-  /** The variable of a sensor of the type, by its port. */
-  sensor(name: string, type: ComponentType): string {
-    const prefix = SENSOR_CLASSES.find(([t]) => t === type)?.[2] ?? 'sensor';
-    return `${prefix}_${this.port(name)}`;
-  }
-
-  timer(port: string): string {
-    return `timer_${port.replace(/\W/g, '_')}`;
-  }
-
-  /** The ports of the drive's motors, if the robot has a drive with two motors. */
-  driveMotors(): { left: string; right: string } | undefined {
-    const drive = Object.values(this.config.components).find((c) =>
-      isOfType(c, ['DIFFERENTIALDRIVE']),
-    );
-    // The drive names the ports of its motors, which the configuration validator checks.
-    const left = drive?.connections.MOTOR_L;
-    const right = drive?.connections.MOTOR_R;
-    return left && right ? { left, right } : undefined;
-  }
-
-  /** The wheel diameter in cm, for distances driven by a motor. */
-  wheelDiameterCm(): number {
-    return this.config.wheelDiameterCm ?? 5.6;
-  }
-
-  private sensorNames(): string[] {
-    return [...this.sensors].filter((name) => this.component(name) !== undefined);
-  }
-
-  private port(name: string): string {
-    return this.component(name)?.connections.PORT ?? name;
-  }
-
-  private isType(name: string, type: ComponentType): boolean {
-    const comp = this.component(name);
-    return comp !== undefined && isOfType(comp, [type]);
-  }
-
-  private component(name: string): ConfigComponentInstance | undefined {
-    return (
-      this.config.components[name] ??
-      Object.values(this.config.components).find((c) => c.name === name)
-    );
   }
 }
 

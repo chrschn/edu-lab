@@ -448,6 +448,8 @@ export const TransportDescriptorSchema = z.object({
   baudRate: z.number().int().positive().optional(),
   boardFqbn: z.string().optional(),
   supportsInterrupt: z.boolean().optional(),
+  /** The device runs programs sent to its MicroPython raw REPL, as SPIKE hubs with LEGO firmware. */
+  rawRepl: z.boolean().optional(),
 });
 export type TransportDescriptor = z.infer<typeof TransportDescriptorSchema>;
 

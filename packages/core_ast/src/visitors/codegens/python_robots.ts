@@ -4,6 +4,7 @@ import { C, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
 import { EV3DEV_SENSOR_TYPES } from './ev3dev_python.js';
 import { PYBRICKS_COLOURS, PYBRICKS_SENSOR_TYPES } from './pybricks_python.js';
+import { SPIKE_COLOURS, SPIKE_SENSOR_TYPES } from './spike_python.js';
 import { EV3_COLOURS } from './ev3_colours.js';
 
 /** Melodies of the MicroPython `music` module. */
@@ -272,13 +273,21 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
     case 'SensorExpr':
       if (node.sensorType === 'KEYS') return runtime in PYTHON_BUTTONS;
       if (runtime === 'pybricks') return PYBRICKS_SENSOR_TYPES.includes(node.sensorType);
+      // The LEGO firmware's motion sensor reads angles, not rates.
+      if (runtime === 'spike') {
+        return (
+          SPIKE_SENSOR_TYPES.includes(node.sensorType) &&
+          !(node.sensorType === 'GYRO' && node.mode === 'RATE')
+        );
+      }
       return runtime !== 'ev3dev' || EV3DEV_SENSOR_TYPES.includes(node.sensorType);
     case 'ColorConst':
       if (runtime === 'pybricks') return node.hexValue.toUpperCase() in PYBRICKS_COLOURS;
+      if (runtime === 'spike') return node.hexValue.toUpperCase() in SPIKE_COLOURS;
       return runtime !== 'ev3dev' || node.hexValue.toUpperCase() in EV3_COLOURS;
-    // Pybricks motors turn for an angle or a time, but not a distance.
+    // SPIKE motors turn for an angle or a time, but not a distance.
     case 'MotorOnActionStmt':
-      return runtime !== 'pybricks' || node.durationMode !== 'DISTANCE';
+      return (runtime !== 'pybricks' && runtime !== 'spike') || node.durationMode !== 'DISTANCE';
     // The EV3 has no LEDs besides the brick light, and shows its own pictures instead of images.
     case 'DisplayImageActionStmt':
     case 'LedOnActionStmt':

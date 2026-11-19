@@ -161,6 +161,8 @@ function buildSpikeManifest(
         labelI18nKey: 'TRANSPORT_WEBSERIAL_REPL',
         baudRate: 115200,
         usbFilters: [{ vendorId: 0x0694 }],
+        rawRepl: true,
+        supportsInterrupt: true,
       },
       TRANSPORTS.tokenDaemon,
     ],
