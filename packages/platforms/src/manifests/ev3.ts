@@ -11,6 +11,7 @@ import {
   withColourPalette,
 } from '../common_blocks.js';
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
+import { EV3_PICTURE_PATHS } from '../ev3_pictures.js';
 import { EV3_SVG_IDS } from '../svg_ids.js';
 import {
   TRANSPORTS,
@@ -185,7 +186,7 @@ function buildEv3Manifest(
     robotView: {
       file: 'ev3.svg',
       name: 'LEGO Mindstorms EV3',
-      display: { elementId: 'display', lineHeight: 16 },
+      display: { elementId: 'display', lineHeight: 16, pictures: EV3_PICTURE_PATHS },
       leds: [{ port: '_L', elementId: 'led' }],
       keys: [
         { ports: ['ESCAPE'], elementId: 'escape' },

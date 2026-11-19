@@ -1,5 +1,5 @@
+import { isEv3Picture } from '@edulab/platforms';
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
-import { isEv3Picture } from '../../ast/ev3_picture.js';
 import { isSpeechLanguage } from '../../ast/speech_language.js';
 import type { BlockParser, StmtField } from '../block_state.js';
 import {

@@ -6,6 +6,3 @@ export * from './visitors/type_checker.js';
 export * from './visitors/stack_machine_visitor.js';
 export * from './visitors/codegens/index.js';
 export * from './visitors/configuration_validator.js';
-export type { Ev3Picture } from './ast/ev3_picture.js';
-export { EV3_PICTURES, isEv3Picture } from './ast/ev3_picture.js';
-export { EV3_PICTURE_DATA } from './visitors/codegens/ev3_pictures.js';

@@ -5,6 +5,7 @@ import { ALL_ROBOT_PLATFORMS } from './manifests/index.js';
 export * from './availability.js';
 export * from './common_blocks.js';
 export * from './chassis_geometry.js';
+export * from './ev3_pictures.js';
 export * from './sim_backgrounds.js';
 export * from './hardware.js';
 export * from './svg_ids.js';

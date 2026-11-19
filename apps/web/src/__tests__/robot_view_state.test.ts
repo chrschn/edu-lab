@@ -2,7 +2,6 @@ import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { C } from '@edulab/protocol';
 import { SimulationScene } from '@edulab/simulator';
 import { describe, expect, it } from 'vitest';
-import { ev3PicturePath } from '../simulation/ev3_picture_path.js';
 import { robotViewState } from '../simulation/robot_view_state.js';
 
 /** The first robot of a scene with the standard configuration of `robotId`, run by `ops`. */
@@ -61,21 +60,5 @@ describe('robotViewState', () => {
   it('shows nothing without a robot', () => {
     const view = getRequiredPlatformManifest('edisonv2').robotView;
     expect(view && robotViewState(undefined, view, 0).leds).toEqual([undefined, undefined]);
-  });
-});
-
-describe('ev3PicturePath', () => {
-  it('draws the set pixels of a picture as runs inside the 178 x 128 display', () => {
-    const runs = [...ev3PicturePath('EYESOPEN').matchAll(/M(\d+) (\d+)h(\d+)/g)].map((m) =>
-      m.slice(1).map(Number),
-    );
-    expect(runs.length).toBeGreaterThan(100);
-    for (const [x = 0, y = 0, width = 0] of runs) {
-      expect(width).toBeGreaterThan(0);
-      expect(x + width).toBeLessThanOrEqual(178);
-      expect(y).toBeLessThan(128);
-    }
-    expect(ev3PicturePath('EYESOPEN')).not.toBe(ev3PicturePath('TACHO'));
-    expect(ev3PicturePath('UNKNOWN')).toBe('');
   });
 });

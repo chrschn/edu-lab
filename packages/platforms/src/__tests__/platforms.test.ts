@@ -19,6 +19,7 @@ import { validateAllPlatformSvgAssets, validateRobotViews } from '../../scripts/
 import {
   ALL_ROBOT_PLATFORMS,
   COLOUR_PALETTES,
+  EV3_PICTURES,
   getDefaultPlatformId,
   getLoadablePlatforms,
   getPlatformManifest,
@@ -456,5 +457,22 @@ describe('hardware catalogues', () => {
       );
       expect(new Set(legacy).size, manifest.id).toBe(legacy.length);
     }
+  });
+});
+
+describe('EV3 pictures', () => {
+  it('are drawn on the display of the robot view as runs of pixels inside 178 x 128', () => {
+    const pictures = getRequiredPlatformManifest('ev3dev').robotView?.display?.pictures ?? {};
+    expect(Object.keys(pictures)).toEqual([...EV3_PICTURES]);
+    const runs = [...(pictures.EYESOPEN ?? '').matchAll(/M(\d+) (\d+)h(\d+)/g)].map((m) =>
+      m.slice(1).map(Number),
+    );
+    expect(runs.length).toBeGreaterThan(100);
+    for (const [x = 0, y = 0, width = 0] of runs) {
+      expect(width).toBeGreaterThan(0);
+      expect(x + width).toBeLessThanOrEqual(178);
+      expect(y).toBeLessThan(128);
+    }
+    expect(pictures.EYESOPEN).not.toBe(pictures.TACHO);
   });
 });

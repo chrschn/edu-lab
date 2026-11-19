@@ -1,5 +1,5 @@
+import type { Ev3Picture } from '@edulab/platforms';
 import type { RobotId } from '@edulab/protocol';
-import type { Ev3Picture } from './ev3_picture.js';
 import type { SpeechLanguage } from './speech_language.js';
 
 /** The Blockly block a node comes from. */

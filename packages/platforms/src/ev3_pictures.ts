@@ -1,10 +1,21 @@
+/** The predefined pictures of the EV3 display, as the `PICTURE` field of its picture block names them. */
+export const EV3_PICTURES = ['OLDGLASSES', 'EYESOPEN', 'EYESCLOSED', 'FLOWERS', 'TACHO'] as const;
+export type Ev3Picture = (typeof EV3_PICTURES)[number];
+
+/** Whether a field value names a predefined EV3 picture. */
+export function isEv3Picture(value: string): value is Ev3Picture {
+  return (EV3_PICTURES as readonly string[]).includes(value);
+}
+
+const WIDTH = 178;
+const HEIGHT = 128;
+const ROW_BYTES = 23;
+
 /**
  * The predefined pictures of the EV3 display, 178 x 128 pixels of 1 bit, rows of 23 bytes with
  * the leftmost pixel in the lowest bit, base64-encoded. Ported from the legacy lab's
  * `Ev3PythonVisitor`.
  */
-import type { Ev3Picture } from '../../ast/ev3_picture.js';
-
 export const EV3_PICTURE_DATA: Readonly<Record<Ev3Picture, string>> = {
   OLDGLASSES: [
     'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
@@ -242,3 +253,27 @@ export const EV3_PICTURE_DATA: Readonly<Record<Ev3Picture, string>> = {
     'AAAAAP4HAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==',
   ].join(''),
 };
+
+/** SVG path data of the black pixels of each picture, in display pixels. */
+export const EV3_PICTURE_PATHS: Readonly<Record<Ev3Picture, string>> = Object.fromEntries(
+  EV3_PICTURES.map((picture) => [picture, picturePath(atob(EV3_PICTURE_DATA[picture]))]),
+) as Record<Ev3Picture, string>;
+
+/** One rectangle per horizontal run of set bits, which ev3dev draws black. */
+function picturePath(bytes: string): string {
+  const pixelSet = (x: number, y: number) =>
+    ((bytes.charCodeAt(y * ROW_BYTES + (x >> 3)) >> (x & 7)) & 1) === 1;
+  const runs: string[] = [];
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; ) {
+      if (!pixelSet(x, y)) {
+        x++;
+        continue;
+      }
+      const start = x;
+      while (x < WIDTH && pixelSet(x, y)) x++;
+      runs.push(`M${start} ${y}h${x - start}v1h${start - x}z`);
+    }
+  }
+  return runs.join('');
+}

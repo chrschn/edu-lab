@@ -2,13 +2,13 @@
  * The `ev3dev` runtime of the Python generator: code for the `roberta.ev3` library that the
  * robertalab-ev3dev connector runs on the EV3, ported from the legacy lab's `Ev3PythonVisitor`.
  */
+import type { Ev3Picture } from '@edulab/platforms';
+import { EV3_PICTURE_DATA } from '@edulab/platforms';
 import type { ComponentType, ConfigComponentInstance, ConfigurationModel } from '@edulab/protocol';
 import { isOfType } from '@edulab/protocol';
 import { forEachNode } from '../../ast/children.js';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
-import type { Ev3Picture } from '../../ast/ev3_picture.js';
 import { EV3_COLOURS } from './ev3_colours.js';
-import { EV3_PICTURE_DATA } from './ev3_pictures.js';
 
 /** The `Hal` factory of each sensor type, as in `Hal.makeTouchSensor`. */
 const SENSOR_FACTORIES: ReadonlyArray<readonly [ComponentType, string]> = [

@@ -371,6 +371,7 @@ export type RobotViewMatrix = z.infer<typeof RobotViewMatrixSchema>;
 export const RobotViewDisplaySchema = z.object({
   elementId: z.string().min(1),
   lineHeight: z.number().positive(),
+  pictures: z.record(z.string(), z.string()).optional(),
 });
 export type RobotViewDisplay = z.infer<typeof RobotViewDisplaySchema>;
 

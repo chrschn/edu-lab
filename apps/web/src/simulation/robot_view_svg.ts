@@ -1,6 +1,5 @@
 /** Inlined robot view SVGs, with prefixed IDs, buttons marked with their ports, and lit LEDs. */
 import type { RobotView } from '@edulab/protocol';
-import { ev3PicturePath } from './ev3_picture_path.js';
 import type { RobotViewState } from './robot_view_state.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -212,7 +211,7 @@ export class RobotViewPainter {
     if (picture) {
       display.replaceChildren(
         svgElement(display.ownerDocument, 'path', {
-          d: ev3PicturePath(picture.name),
+          d: this.view.display?.pictures?.[picture.name] ?? '',
           transform: `translate(${picture.x}, ${picture.y})`,
         }),
       );
