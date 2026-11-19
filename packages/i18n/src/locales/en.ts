@@ -84,6 +84,7 @@ export const EN_MESSAGES = {
   TRANSPORT_UNSUPPORTED_HINT:
     'Use a current version of Chrome or Edge, or download the program and copy it to the robot yourself.',
   TRANSPORT_UNSUPPORTED_DOWNLOAD: 'Download program',
+  MPY_COMPILE_FAILED: 'The program could not be compiled: {{error}}',
   ROBOT_DIRECT_SENDING: 'Sending the program to {{brick}} …',
   ROBOT_DIRECT_STARTED: 'The program runs on {{brick}}.',
   ROBOT_DIRECT_PROGRAM_FAILED: 'The program on {{brick}} stopped with an error: {{error}}',

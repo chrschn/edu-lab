@@ -5,6 +5,7 @@ import { t } from '@edulab/i18n';
 import type { RobotPluginManifest, TransportDescriptor } from '@edulab/protocol';
 import { runError, useLabStore } from '../store/use_lab_store.js';
 import { hardwareManager, runOnDirectRobot, stopDirectRobot } from './direct_link.js';
+import { compileMpy, toBase64 } from './mpy_compiler.js';
 import { robotLinkName, runOnLinkedRobot } from './robot_link.js';
 
 /** How the play button reaches the robot; undefined if it downloads the program. */
@@ -39,7 +40,7 @@ export function runProgramOnRobot(): void {
     return;
   }
   if (transport) {
-    void runOnDirectRobot(transport, () => Promise.resolve(sourcePayload(sourceCode)));
+    void runOnDirectRobot(transport, () => programPayload(sourceCode));
     return;
   }
   // The robot has drivers, but none works in this browser: the dialog offers the download.
@@ -52,16 +53,42 @@ export function runProgramOnRobot(): void {
 
 /** Downloads the program as a file, for the user to copy to the robot. */
 export function downloadProgram(): void {
-  const { locale, manifest, programName, nativeCodeOverride, generatedSourceCode, showToast } =
-    useLabStore.getState();
-  hardwareManager.triggerBrowserFileDownload(
-    sourcePayload(nativeCodeOverride ?? generatedSourceCode),
-  );
-  const file = `${programName}.${manifest.binaryExtension}`;
+  const { manifest, nativeCodeOverride, generatedSourceCode } = useLabStore.getState();
+  const sourceCode = nativeCodeOverride ?? generatedSourceCode;
+  // Only programs compiled in the browser wait for the compiler.
+  if (compilesInBrowser(manifest)) {
+    void programPayload(sourceCode).then((payload) => payload && saveProgramFile(payload));
+  } else {
+    saveProgramFile(sourcePayload(sourceCode));
+  }
+}
+
+function saveProgramFile(payload: FlashPayload): void {
+  const { locale, manifest, showToast } = useLabStore.getState();
+  hardwareManager.triggerBrowserFileDownload(payload);
+  const file = `${payload.programName}.${payload.binaryExtension}`;
   showToast(
     'success',
     t('ROBOT_PROGRAM_DOWNLOADED', { robot: manifest.displayName, file }, locale),
   );
+}
+
+/** Whether the robot runs bytecode that the browser compiles. */
+function compilesInBrowser(manifest: RobotPluginManifest): boolean {
+  return manifest.compilerFamily === 'python-mpy';
+}
+
+/** The program as the robot runs it; null if it doesn't compile, which a toast reports. */
+async function programPayload(sourceCode: string): Promise<FlashPayload | null> {
+  const { manifest, programName } = useLabStore.getState();
+  if (!compilesInBrowser(manifest)) return sourcePayload(sourceCode);
+  const { mpy, errors } = await compileMpy(sourceCode);
+  if (!mpy) {
+    const { locale, showToast } = useLabStore.getState();
+    showToast('error', t('MPY_COMPILE_FAILED', { error: errors.join('\n') }, locale));
+    return null;
+  }
+  return { programName, compiledBase64: toBase64(mpy), binaryExtension: 'mpy' };
 }
 
 /** Sends the program to the linked robot; without a link, the connect dialog sets one up first. */

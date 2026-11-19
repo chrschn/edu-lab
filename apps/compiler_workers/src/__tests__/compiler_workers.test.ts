@@ -1,3 +1,6 @@
+import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import { LocalProcessCompilerRunner } from '../index.js';
@@ -25,5 +28,43 @@ describe('@edulab/compiler-workers', () => {
     });
     expect(resFesto.success).toBe(true);
     expect(resFesto.binaryExtension).toBe('bin');
+  });
+});
+
+/** A stand-in for `mpy-cross-v6`: a shell script with the given body. */
+async function fakeCompiler(body: string): Promise<string> {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'edu-fake-mpy-'));
+  const file = path.join(dir, 'mpy-cross-v6');
+  await fs.writeFile(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  return file;
+}
+
+describe('compiling Pybricks programs', () => {
+  const job = {
+    manifest: getRequiredPlatformManifest('spikePybricks'),
+    programName: 'NEPOprog',
+    sourceCode: 'print(1)\n',
+  };
+
+  it('returns the .mpy file that mpy-cross writes, as the main module', async () => {
+    // Arguments: -s __main__.py -o <out> <source>
+    const compiler = await fakeCompiler('[ "$2" = __main__.py ] && printf \'M\\006\' > "$4"');
+    const result = await new LocalProcessCompilerRunner(compiler).compile(job);
+    expect(result).toMatchObject({ success: true, binaryExtension: 'mpy' });
+    expect(Buffer.from(result.compiledBase64 ?? '', 'base64')).toEqual(Buffer.from([0x4d, 6]));
+  });
+
+  it("fails with the compiler's errors, or if it isn't installed", async () => {
+    const compiler = await fakeCompiler('echo "SyntaxError: invalid syntax" >&2; exit 1');
+    expect(await new LocalProcessCompilerRunner(compiler).compile(job)).toEqual({
+      success: false,
+      binaryExtension: 'mpy',
+      compilerOutput: 'SyntaxError: invalid syntax',
+    });
+    const missing = await new LocalProcessCompilerRunner('/nonexistent/mpy-cross-v6').compile(job);
+    expect(missing).toMatchObject({
+      success: false,
+      compilerOutput: 'The compiler is not installed.',
+    });
   });
 });

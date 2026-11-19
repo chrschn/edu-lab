@@ -86,6 +86,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   TRANSPORT_UNSUPPORTED_HINT:
     'Nutze eine aktuelle Version von Chrome oder Edge, oder lade das Programm herunter und kopiere es selbst auf den Roboter.',
   TRANSPORT_UNSUPPORTED_DOWNLOAD: 'Programm herunterladen',
+  MPY_COMPILE_FAILED: 'Das Programm konnte nicht übersetzt werden: {{error}}',
   ROBOT_DIRECT_SENDING: 'Sende das Programm an {{brick}} …',
   ROBOT_DIRECT_STARTED: 'Das Programm läuft auf {{brick}}.',
   ROBOT_DIRECT_PROGRAM_FAILED:

@@ -27,12 +27,26 @@ export interface CompilerSandboxRunner {
 
 /** Compiles with the local toolchains, for development and tests. */
 export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
-  private readonly oraCcRscDir: string;
+  /** @param mpyCross The MicroPython cross-compiler of ABI v6, for Pybricks programs. */
+  constructor(private readonly mpyCross = process.env.MPY_CROSS_PATH || 'mpy-cross-v6') {}
 
-  constructor(
-    oraCcRscDir = process.env.ORA_CC_RSC_PATH || path.resolve(process.cwd(), '../../../ora-cc-rsc'),
-  ) {
-    this.oraCcRscDir = oraCcRscDir;
+  /** Compiles a Pybricks program to `.mpy` bytecode, which the hub runs as its main module. */
+  private async compileMpy(srcFile: string, tmpDir: string): Promise<CompileJobResult> {
+    const outFile = path.join(tmpDir, 'program.mpy');
+    try {
+      await execFileAsync(this.mpyCross, ['-s', '__main__.py', '-o', outFile, srcFile], {
+        timeout: 15000,
+      });
+    } catch (error) {
+      return { success: false, binaryExtension: 'mpy', compilerOutput: compilerErrorText(error) };
+    }
+    const mpy = await fs.readFile(outFile);
+    return {
+      success: true,
+      compiledBase64: mpy.toString('base64'),
+      binaryExtension: 'mpy',
+      compilerOutput: `Compiled with ${this.mpyCross}.`,
+    };
   }
 
   async compile(job: CompileJobRequest): Promise<CompileJobResult> {
@@ -53,25 +67,7 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
       const srcFile = path.join(tmpDir, `${job.programName}.${job.manifest.sourceExtension}`);
       await fs.writeFile(srcFile, job.sourceCode, 'utf8');
 
-      if (family === 'python-mpy') {
-        const compilePy = path.join(this.oraCcRscDir, 'RobotSpike', 'compile.py');
-        try {
-          const { stdout, stderr } = await execFileAsync('python3', [compilePy, srcFile], {
-            timeout: 15000,
-          });
-          const outTrimmed = stdout.trim();
-          if (outTrimmed.length > 0) {
-            return {
-              success: true,
-              compiledBase64: outTrimmed,
-              binaryExtension: 'mpy',
-              compilerOutput: stderr || 'Compiled with mpy-cross-v6.',
-            };
-          }
-        } catch {
-          // mpy-cross-v6 is not installed: package the source below.
-        }
-      }
+      if (family === 'python-mpy') return await this.compileMpy(srcFile, tmpDir);
 
       if (family === 'mbed-hex-merge') {
         // MicroPython Intel HEX merge format for Calliope V3 / micro:bit V1 / V2 / Joy-Car
@@ -109,6 +105,18 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }
   }
+}
+
+/** The compiler's error output, or why it couldn't be run. */
+function compilerErrorText(error: unknown): string {
+  if (typeof error !== 'object' || error === null) return String(error);
+  if ('code' in error && error.code === 'ENOENT') return 'The compiler is not installed.';
+  if ('stderr' in error && typeof error.stderr === 'string' && error.stderr.trim() !== '') {
+    return error.stderr.trim();
+  }
+  return 'message' in error && typeof error.message === 'string'
+    ? error.message
+    : 'The compiler failed.';
 }
 
 /** Compiles with remote worker services over HTTP. */

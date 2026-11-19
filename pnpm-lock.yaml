@@ -290,6 +290,9 @@ importers:
       '@edulab/simulator':
         specifier: workspace:*
         version: link:../../packages/simulator
+      '@pybricks/mpy-cross-v6':
+        specifier: 2.0.0
+        version: 2.0.0
       blockly:
         specifier: ^11.2.0
         version: 11.2.2
@@ -1234,6 +1237,9 @@ packages:
 
   '@petamoriken/float16@3.9.1':
     resolution: {integrity: sha512-j+ejhYwY6PeB+v1kn7lZFACUIG97u90WxMuGosILFsl9d4Ovi0sjk0GlPfoEcx+FzvXZDAfioD+NGnnPamXgMA==}
+
+  '@pybricks/mpy-cross-v6@2.0.0':
+    resolution: {integrity: sha512-DJqQgpAyoUR/myQCJFl27WxXfQavVx3nYLMOpEAuxXRcYyDebHLx4fsUOhLV+vK1LfEqeBpzAjMMSh2U4Q+dtA==}
 
   '@rolldown/pluginutils@1.0.0-beta.19':
     resolution: {integrity: sha512-3FL3mnMbPu0muGOCaKAhhFEYmqv9eTfPSJRJmANrCwtgK8VuxpsZDGK+m0LYAGoyO8+0j5uRe4PeyPDK1yA/hA==}
@@ -3576,6 +3582,8 @@ snapshots:
       fastq: 1.19.1
 
   '@petamoriken/float16@3.9.1': {}
+
+  '@pybricks/mpy-cross-v6@2.0.0': {}
 
   '@rolldown/pluginutils@1.0.0-beta.19': {}
 

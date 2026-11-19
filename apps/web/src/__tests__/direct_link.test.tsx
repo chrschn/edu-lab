@@ -12,9 +12,21 @@ import {
   stopProgramOnRobot,
 } from '../hardware/hardware_runner.js';
 import { hardwareManager } from '../hardware/direct_link.js';
+import type * as MpyCompiler from '../hardware/mpy_compiler.js';
 import { disconnectRobot } from '../hardware/robot_link.js';
 import { TransportUnsupportedDialog } from '../hardware/transport_unsupported_dialog.js';
 import { useLabStore } from '../store/use_lab_store.js';
+
+// jsdom can't load the WebAssembly compiler; mpy_compiler.test.ts tests the real one.
+vi.mock('../hardware/mpy_compiler.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof MpyCompiler>()),
+  compileMpy: (source: string) =>
+    Promise.resolve(
+      source.includes('syntax error')
+        ? { errors: ['SyntaxError: invalid syntax'] }
+        : { mpy: new Uint8Array([0x4d, 6]), errors: [] },
+    ),
+}));
 
 // Tells React that `act` drives the rendering.
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
@@ -85,7 +97,7 @@ describe('running on a robot the browser connects to', () => {
     expect(robotTransport(useLabStore.getState().manifest)).toBeUndefined();
   });
 
-  it('lists the drivers the browser lacks and offers the download instead', () => {
+  it('lists the drivers the browser lacks and offers the download instead', async () => {
     Reflect.deleteProperty(navigator, 'bluetooth');
     const downloaded = vi
       .spyOn(hardwareManager, 'triggerBrowserFileDownload')
@@ -109,7 +121,13 @@ describe('running on a robot the browser connects to', () => {
     act(() => download?.click());
     expect(useLabStore.getState().transportUnsupportedOpen).toBe(false);
     expect(container.querySelector('.edu-transport-unsupported')).toBeNull();
-    expect(downloaded).toHaveBeenCalledOnce();
+    await settle();
+    // The download is the compiled program.
+    expect(downloaded).toHaveBeenCalledWith({
+      programName: 'NEPOprog',
+      compiledBase64: 'TQY=',
+      binaryExtension: 'mpy',
+    });
     expect(useLabStore.getState().statusToast?.message).toContain('NEPOprog.mpy');
 
     act(() => root.unmount());
@@ -120,7 +138,7 @@ describe('running on a robot the browser connects to', () => {
     runProgramOnRobot();
     await settle();
     expect(fake.flashed).toHaveLength(1);
-    expect(fake.flashed[0].sourceCode).toBe(useLabStore.getState().generatedSourceCode);
+    expect(fake.flashed[0]).toMatchObject({ compiledBase64: 'TQY=', binaryExtension: 'mpy' });
     expect(useLabStore.getState().robotLink).toMatchObject({
       state: 'busy',
       via: 'direct',
@@ -154,6 +172,18 @@ describe('running on a robot the browser connects to', () => {
         error: "NameError: name 'x' isn't defined",
       }),
     });
+  });
+
+  it('sends nothing and shows the compiler error if the program does not compile', async () => {
+    useLabStore.getState().setNativeCodeOverride('syntax error');
+    runProgramOnRobot();
+    await settle();
+    expect(fake.flashed).toHaveLength(0);
+    expect(useLabStore.getState().statusToast).toMatchObject({
+      kind: 'error',
+      message: t('MPY_COMPILE_FAILED', { error: 'SyntaxError: invalid syntax' }),
+    });
+    useLabStore.getState().setNativeCodeOverride(null);
   });
 
   it('reports a lost robot and connects anew on the next run', async () => {
