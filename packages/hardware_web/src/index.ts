@@ -6,6 +6,16 @@ export {
 } from './capabilities.js';
 export type { DriverFactory } from './connection_manager.js';
 export { WebHardwareConnectionManager, hasDriver, registerDriver } from './connection_manager.js';
+export type { HubCapabilities } from './drivers/pybricks_ble.js';
+export {
+  PYBRICKS_SERVICE_UUID,
+  PybricksBleDriver,
+  PybricksCommand,
+  encodeProgram,
+  parseHubCapabilities,
+  programMetaCommand,
+  writeRamCommand,
+} from './drivers/pybricks_ble.js';
 export { parseIntelHex } from './intel_hex.js';
 export { buildStk500v1FlashPackets } from './stk500.js';
 export type {
@@ -17,4 +27,13 @@ export type {
   HardwareTransportDriver,
 } from './transport.js';
 export { DriverEvents, HardwareError, payloadBytes } from './transport.js';
+export type {
+  BleApi,
+  BleCharacteristic,
+  BleDevice,
+  BleGattServer,
+  BleRequestOptions,
+  BleService,
+} from './web_bluetooth.js';
+export { browserBluetooth } from './web_bluetooth.js';
 export { WedoBleProtocol } from './wedo_ble.js';

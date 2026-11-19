@@ -5,6 +5,7 @@ import {
   detectBrowserHardwareCapabilities,
   isTransportSupportedInBrowser,
 } from './capabilities.js';
+import { PybricksBleDriver } from './drivers/pybricks_ble.js';
 import type { FlashPayload, HardwareTransportDriver } from './transport.js';
 import { payloadBytes } from './transport.js';
 
@@ -12,7 +13,9 @@ import { payloadBytes } from './transport.js';
 export type DriverFactory = () => HardwareTransportDriver;
 
 /** The transport kinds that have a browser driver. */
-const DRIVER_FACTORIES: Partial<Record<TransportKind, DriverFactory>> = {};
+const DRIVER_FACTORIES: Partial<Record<TransportKind, DriverFactory>> = {
+  'webble-pybricks': () => new PybricksBleDriver(),
+};
 
 /** Registers or replaces the driver of a transport kind, e.g. a fake one in tests. */
 export function registerDriver(kind: TransportKind, factory: DriverFactory): void {
