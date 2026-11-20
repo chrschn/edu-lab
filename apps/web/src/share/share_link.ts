@@ -31,7 +31,7 @@ function currentSimLayout(): SharedSimLayout | undefined {
   // Always by ID, even the default one, so a reordered or removed background is noticed on load.
   if (background) layout.background = background.id;
   const pose = scene.robots[0]?.pose;
-  const defaultPose = defaults.defaultRobotPose();
+  const defaultPose = defaults.defaultRobotPose(manifest);
   if (
     pose &&
     (round1(pose.x) !== round1(defaultPose.x) ||

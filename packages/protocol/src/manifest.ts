@@ -687,6 +687,7 @@ export const RobotPluginManifestSchema = z.object({
   transports: z.array(TransportDescriptorSchema).min(1),
   chassis: ChassisSvgAssetSchema.optional(),
   simBackgrounds: z.array(SimBackgroundIdSchema).min(1).optional(),
+  simStartPosCm: z.number().positive().optional(),
   robotView: RobotViewSchema.optional(),
   customCategories: z.array(CustomCategoryDefSchema).default([]),
   hardware: HardwareCatalogueSchema.optional(),

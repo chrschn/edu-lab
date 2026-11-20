@@ -27,7 +27,8 @@ import type { SimGestureEvent, SimGestures, SimHubOrientation } from './gestures
 import { GESTURE_EVENT_MS, gestureValues, hubTilt } from './gestures.js';
 
 /** Start position of robots on a background, in cm from its top and left edge. */
-const BACKGROUND_START_CM = 50;
+// The legacy lab's 150 px, minus its 10 px margin around the background, at 3 px per cm.
+const BACKGROUND_START_CM = 140 / 3;
 
 /** Radius of the floor spot a color or line sensor sees, in cm. */
 const GROUND_SENSOR_RADIUS_CM = 1;
@@ -230,11 +231,10 @@ export class SimulationScene {
     ];
   }
 
-  /** Where robots start unless a pose is given. */
-  defaultRobotPose(): SimRobotPose {
-    return this.background
-      ? { x: BACKGROUND_START_CM, y: BACKGROUND_START_CM, thetaRad: 0 }
-      : { x: 56, y: 100, thetaRad: 0 };
+  /** Where a robot of `manifest` starts unless a pose is given. */
+  defaultRobotPose(manifest?: Pick<RobotPluginManifest, 'simStartCm'>): SimRobotPose {
+    const start = manifest?.simStartPosCm ?? BACKGROUND_START_CM;
+    return this.background ? { x: start, y: start, thetaRad: 0 } : { x: 56, y: 100, thetaRad: 0 };
   }
 
   addRobot(params: {
@@ -260,7 +260,7 @@ export class SimulationScene {
     );
 
     const driveTrain = resolveDriveTrain(params.configuration, preset?.configuration);
-    const pose = params.initialPose ?? this.defaultRobotPose();
+    const pose = params.initialPose ?? this.defaultRobotPose(params.manifest);
     const robot: SimRobotInstance = {
       id: params.id ?? `robot-${this.robots.length + 1}`,
       name: params.name ?? params.manifest.displayName,

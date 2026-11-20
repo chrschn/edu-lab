@@ -657,8 +657,20 @@ describe('@edulab/simulator', () => {
       configuration: manifest.presetConfigurations[0].configuration,
       bytecode: { ops: [{ opc: C.STOP }] },
     });
-    expect(robot.pose).toEqual({ x: 50, y: 50, thetaRad: 0 });
+    // Where the legacy lab starts robots: 140 px from the background's corner, at 3 px per cm
+    expect(robot.pose).toEqual({ x: 140 / 3, y: 140 / 3, thetaRad: 0 });
     expect(scene.isPoseFree(robot, robot.pose)).toBe(true);
+
+    // The Edison starts closer to the corner, as in the legacy lab
+    const edison = getRequiredPlatformManifest('edisonv2');
+    const edisonScene = new SimulationScene(SIM_BACKGROUNDS.simple_edison);
+    const edisonRobot = edisonScene.addRobot({
+      manifest: edison,
+      configuration: edison.presetConfigurations[0].configuration,
+      bytecode: { ops: [{ opc: C.STOP }] },
+    });
+    expect(edisonRobot.pose).toEqual({ x: 50 / 3, y: 50 / 3, thetaRad: 0 });
+    expect(edisonScene.isPoseFree(edisonRobot, edisonRobot.pose)).toBe(true);
   });
 
   it('starts every robot clear of the obstacle on each of its backgrounds', () => {

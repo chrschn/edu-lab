@@ -59,6 +59,8 @@ function buildEdisonManifest(
     ],
     chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
     simBackgrounds: ['simple_edison', 'draw', 'rescue', 'math'],
+    // As in the legacy lab: 60 px minus its 10 px margin, at 3 px per cm.
+    simStartPosCm: 50 / 3,
     robotView: {
       file: 'edison.svg',
       name: 'Microbric Edison',
