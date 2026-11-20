@@ -3,7 +3,12 @@
  */
 import type { TransportDescriptor } from '@edulab/protocol';
 import { DriverEvents, HardwareError, payloadBytes } from '../transport.js';
-import type { DriverEventListener, FlashPayload, HardwareTransportDriver } from '../transport.js';
+import type {
+  BatteryLevel,
+  DriverEventListener,
+  FlashPayload,
+  HardwareTransportDriver,
+} from '../transport.js';
 import { browserBluetooth } from '../web_bluetooth.js';
 import type { BleApi, BleCharacteristic, BleDevice } from '../web_bluetooth.js';
 
@@ -24,7 +29,9 @@ export const PybricksCommand = {
 const EVENT_STATUS_REPORT = 0;
 const EVENT_WRITE_STDOUT = 1;
 
-/** Status flag that a user program runs. */
+/** Status flags of the hub. */
+const STATUS_BATTERY_LOW_VOLTAGE_WARNING = 1 << 0;
+const STATUS_BATTERY_LOW_VOLTAGE_SHUTDOWN = 1 << 1;
 const STATUS_USER_PROGRAM_RUNNING = 1 << 6;
 
 /** Feature flag that the hub runs programs in the multi-file MicroPython ABI v6 format. */
@@ -47,6 +54,12 @@ export function parseHubCapabilities(view: DataView): HubCapabilities {
     featureFlags: view.getUint32(2, true),
     maxProgramSize: view.getUint32(6, true),
   };
+}
+
+/** The battery's charge from the hub's status flags, which don't include its voltage. */
+export function batteryLevel(flags: number): BatteryLevel {
+  if (flags & STATUS_BATTERY_LOW_VOLTAGE_SHUTDOWN) return 'critical';
+  return flags & STATUS_BATTERY_LOW_VOLTAGE_WARNING ? 'low' : 'ok';
 }
 
 /** The program in the multi-file format: the size, the name `__main__` and the bytecode. */
@@ -91,6 +104,8 @@ export class PybricksBleDriver implements HardwareTransportDriver {
   private written: Uint8Array | null = null;
   private sending = false;
   private running = false;
+  /** The last reported battery level; null until the first status report. */
+  private battery: BatteryLevel | null = null;
 
   constructor(private readonly bluetooth: () => BleApi | undefined = browserBluetooth) {}
 
@@ -195,6 +210,10 @@ export class PybricksBleDriver implements HardwareTransportDriver {
     }
   }
 
+  batteryLevel(): BatteryLevel | undefined {
+    return this.battery ?? undefined;
+  }
+
   disconnect(): Promise<void> {
     const server = this.device?.gatt;
     this.forget();
@@ -219,7 +238,13 @@ export class PybricksBleDriver implements HardwareTransportDriver {
     switch (view.getUint8(0)) {
       case EVENT_STATUS_REPORT: {
         if (view.byteLength < 5) return;
-        const running = (view.getUint32(1, true) & STATUS_USER_PROGRAM_RUNNING) !== 0;
+        const flags = view.getUint32(1, true);
+        const battery = batteryLevel(flags);
+        if (battery !== this.battery) {
+          this.battery = battery;
+          this.events.emit({ kind: 'battery', level: battery });
+        }
+        const running = (flags & STATUS_USER_PROGRAM_RUNNING) !== 0;
         if (running !== this.running) {
           this.running = running;
           this.events.emit({ kind: 'running', running });
@@ -239,5 +264,6 @@ export class PybricksBleDriver implements HardwareTransportDriver {
     this.capabilities = null;
     this.written = null;
     this.running = false;
+    this.battery = null;
   }
 }

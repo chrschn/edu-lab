@@ -13,6 +13,7 @@ import {
   HardwareError,
   PYBRICKS_SERVICE_UUID,
   PybricksBleDriver,
+  batteryLevel,
   encodeProgram,
   parseHubCapabilities,
   programMetaCommand,
@@ -134,6 +135,9 @@ describe('the Pybricks protocol', () => {
       featureFlags: 3,
       maxProgramSize: 261512,
     });
+    expect(batteryLevel(1 << 6)).toBe('ok');
+    expect(batteryLevel(0b01)).toBe('low');
+    expect(batteryLevel(0b11)).toBe('critical');
   });
 });
 
@@ -183,12 +187,27 @@ describe('PybricksBleDriver', () => {
     hub.emit([0, 0, 0, 0, 0]);
     hub.loseConnection();
     expect(events).toEqual([
+      { kind: 'battery', level: 'ok' },
       { kind: 'running', running: true },
       { kind: 'output', text: 'Hi\n' },
       { kind: 'running', running: false },
       { kind: 'disconnected' },
     ]);
     expect(driver.isConnected()).toBe(false);
+  });
+
+  it('reports the battery level when it changes', async () => {
+    await driver.connect(TRANSPORT);
+    hub.emit([0, 0, 0, 0, 0]);
+    hub.emit([0, 1, 0, 0, 0]);
+    hub.emit([0, 1, 0, 0, 0]);
+    hub.emit([0, 3, 0, 0, 0]);
+    expect(driver.batteryLevel()).toBe('critical');
+    expect(events).toEqual([
+      { kind: 'battery', level: 'ok' },
+      { kind: 'battery', level: 'low' },
+      { kind: 'battery', level: 'critical' },
+    ]);
   });
 
   it('refuses programs that are too large, firmware without the format, and no device', async () => {

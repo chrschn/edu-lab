@@ -1,3 +1,4 @@
+import type { BatteryLevel } from '@edulab/hardware-web';
 import { t } from '@edulab/i18n';
 import type { LocaleCode, MessageKey } from '@edulab/i18n';
 import type { VoltageRange } from '@edulab/protocol';
@@ -17,6 +18,15 @@ const STATE_KEYS: Record<RobotLinkDisplayState, MessageKey> = {
   disconnected: 'ROBOT_LINK_STATE_DISCONNECTED',
 };
 
+const BATTERY_LEVEL_KEYS: Record<BatteryLevel, MessageKey> = {
+  ok: 'ROBOT_LINK_BATTERY_OK',
+  low: 'ROBOT_LINK_BATTERY_LOW',
+  critical: 'ROBOT_LINK_BATTERY_CRITICAL',
+};
+
+/** Where the gauge's fill stands for a reported level, in percent. */
+const BATTERY_LEVEL_PERCENT: Record<BatteryLevel, number> = { ok: 90, low: 33, critical: 5 };
+
 /** Below these charges in percent, the gauge turns to warning and danger colours. */
 const BATTERY_LOW_PERCENT = 30;
 const BATTERY_CRITICAL_PERCENT = 10;
@@ -25,7 +35,7 @@ const BATTERY_CRITICAL_PERCENT = 10;
 export function RobotLinkIndicator(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const batteryVoltages = useLabStore((s) => s.manifest.batteryVoltages);
-  const { state, token, brickName, battery, batteryType } = useLabStore(
+  const { state, brickName, batteryVoltage, batteryType, batteryLevel } = useLabStore(
     useShallow((s) => s.robotLink),
   );
   const [open, setOpen] = useState(false);
@@ -68,7 +78,8 @@ export function RobotLinkIndicator(): ReactElement {
             <span className={`edu-robot-link-dot ${state}`} />
             {stateText}
           </div>
-          {token ? (
+          {/* Daemon links have a token, browser links a driver; either can be ended. */}
+          {state !== 'none' ? (
             <>
               {brickName && (
                 <div className="edu-robot-link-row">
@@ -76,12 +87,15 @@ export function RobotLinkIndicator(): ReactElement {
                   <span>{brickName}</span>
                 </div>
               )}
-              {battery && (
+              {batteryVoltage && (
                 <BatteryRow
-                  volts={battery}
+                  volts={batteryVoltage}
                   range={batteryType && batteryVoltages?.[batteryType]}
                   locale={locale}
                 />
+              )}
+              {!batteryVoltage && batteryLevel && (
+                <BatteryLevelRow level={batteryLevel} locale={locale} />
               )}
               <button
                 type="button"
@@ -129,14 +143,47 @@ function BatteryRow({ volts, range, locale }: BatteryRowProps): ReactElement {
   return (
     <div className="edu-robot-link-row">
       <span>{label}</span>
-      <span
-        className={`edu-battery-gauge ${level}`}
-        style={{ '--edu-battery-level': `${percent}%` }}
-        role="img"
-        aria-label={charge}
-        title={charge}
+      <BatteryGauge level={level} percent={percent} text={charge} />
+    </div>
+  );
+}
+
+interface BatteryLevelRowProps {
+  level: BatteryLevel;
+  locale: LocaleCode;
+}
+
+/** A gauge for robots that report a charge level instead of a voltage. */
+function BatteryLevelRow({ level, locale }: BatteryLevelRowProps): ReactElement {
+  return (
+    <div className="edu-robot-link-row">
+      <span>{t('ROBOT_LINK_BATTERY', undefined, locale)}</span>
+      <BatteryGauge
+        level={level}
+        percent={BATTERY_LEVEL_PERCENT[level]}
+        text={t(BATTERY_LEVEL_KEYS[level], undefined, locale)}
       />
     </div>
+  );
+}
+
+interface BatteryGaugeProps {
+  level: BatteryLevel;
+  percent: number;
+  /** The charge in words, for screen readers and the tooltip. */
+  text: string;
+}
+
+/** A battery outline filled to the charge, coloured by its level. */
+function BatteryGauge({ level, percent, text }: BatteryGaugeProps): ReactElement {
+  return (
+    <span
+      className={`edu-battery-gauge ${level}`}
+      style={{ '--edu-battery-level': `${percent}%` }}
+      role="img"
+      aria-label={text}
+      title={text}
+    />
   );
 }
 

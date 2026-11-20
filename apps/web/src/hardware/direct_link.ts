@@ -95,7 +95,14 @@ async function connectedDriver(
   }
   driver = created;
   unsubscribe = created.onEvent(onDriverEvent);
-  setRobotLink({ state: 'connected', via: 'direct', token: null, brickName: created.deviceName() });
+  // The hub may have reported its battery while connecting, before the subscription.
+  setRobotLink({
+    state: 'connected',
+    via: 'direct',
+    token: null,
+    brickName: created.deviceName(),
+    batteryLevel: created.batteryLevel?.(),
+  });
   showToast('success', t('ROBOT_LINK_CONNECTED_TOAST', { brick: brickName() }, locale));
   return created;
 }
@@ -114,6 +121,12 @@ function onDriverEvent(event: DriverEvent): void {
       return;
     case 'output':
       output = (output + event.text).slice(-OUTPUT_LIMIT);
+      return;
+    case 'battery': {
+      const { robotLink, setRobotLink } = useLabStore.getState();
+      if (robotLink.via === 'direct' && robotLink.state !== 'none')
+        setRobotLink({ ...robotLink, batteryLevel: event.level });
+    }
   }
 }
 

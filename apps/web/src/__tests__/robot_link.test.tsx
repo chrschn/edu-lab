@@ -187,7 +187,7 @@ describe('battery', () => {
         state: 'connected',
         via: 'daemon',
         token: TOKEN,
-        battery: '7.12',
+        batteryVoltage: '7.12',
         batteryType: 'li-ion',
       }),
     );
@@ -207,7 +207,7 @@ describe('battery', () => {
           state: 'connected',
           via: 'daemon',
           token: TOKEN,
-          battery: '7.912',
+          batteryVoltage: '7.912',
           ...type,
         }),
       );
@@ -216,6 +216,26 @@ describe('battery', () => {
     },
   );
 
+  it('shows the details and the reported level of a browser link', () => {
+    act(() =>
+      useLabStore.getState().setRobotLink({
+        state: 'connected',
+        via: 'direct',
+        token: null,
+        brickName: 'Pybricks Hub',
+        batteryLevel: 'low',
+      }),
+    );
+    const text = openPopover();
+    expect(text).toContain('Pybricks Hub');
+    const gauge = container.querySelector<HTMLElement>('.edu-battery-gauge.low');
+    expect(gauge?.getAttribute('aria-label')).toBe(t('ROBOT_LINK_BATTERY_LOW'));
+    expect(gauge?.getAttribute('title')).toBe(t('ROBOT_LINK_BATTERY_LOW'));
+    expect(gauge?.style.getPropertyValue('--edu-battery-level')).toBe('33%');
+    expect(text).not.toContain(t('ROBOT_LINK_HINT_CONNECT'));
+    expect(container.querySelector('.edu-robot-link-disconnect')).not.toBeNull();
+  });
+
   it('shows only the voltage on platforms without a voltage range', () => {
     useLabStore.getState().setRobotPlatform('txt4');
     act(() =>
@@ -223,7 +243,7 @@ describe('battery', () => {
         state: 'connected',
         via: 'daemon',
         token: TOKEN,
-        battery: '7.912',
+        batteryVoltage: '7.912',
         batteryType: 'li-ion',
       }),
     );

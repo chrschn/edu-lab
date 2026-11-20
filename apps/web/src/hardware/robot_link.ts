@@ -159,7 +159,7 @@ function applyStatus(token: string, status: RobotStatus): void {
     via: 'daemon',
     token,
     brickName: status.brickName ?? robotLink.brickName,
-    battery: status.battery ?? robotLink.battery,
+    batteryVoltage: status.battery ?? robotLink.batteryVoltage,
     batteryType: status.batteryType ?? robotLink.batteryType,
   };
   setRobotLink(next);

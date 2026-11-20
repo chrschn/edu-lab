@@ -1,4 +1,5 @@
 /** The link to a physical robot: its state, token and details, and the connect dialog. */
+import type { BatteryLevel } from '@edulab/hardware-web';
 import type { BatteryType, RobotLinkState } from '@edulab/protocol';
 import type { LabSlice } from './lab_state.js';
 
@@ -14,8 +15,10 @@ export interface RobotLink {
   token: string | null;
   brickName?: string;
   /** Battery voltage as reported by the robot. */
-  battery?: string;
+  batteryVoltage?: string;
   batteryType?: BatteryType;
+  /** The charge as robots report it that don't tell their voltage. */
+  batteryLevel?: BatteryLevel;
 }
 
 export const NO_ROBOT_LINK: RobotLink = { state: 'none', via: 'daemon', token: null };

@@ -34,11 +34,15 @@ export class HardwareError extends Error {
   }
 }
 
+/** A battery's charge as robots report it that don't tell their voltage. */
+export type BatteryLevel = 'ok' | 'low' | 'critical';
+
 /** Something a connected robot reports by itself. */
 export type DriverEvent =
   | { kind: 'disconnected' }
   | { kind: 'running'; running: boolean }
-  | { kind: 'output'; text: string };
+  | { kind: 'output'; text: string }
+  | { kind: 'battery'; level: BatteryLevel };
 
 export type DriverEventListener = (event: DriverEvent) => void;
 
@@ -54,6 +58,8 @@ export interface HardwareTransportDriver {
   flashAndRun(payload: FlashPayload, onProgress?: (fraction: number) => void): Promise<void>;
   /** Stops the running program. */
   interrupt?(): Promise<void>;
+  /** The last battery level the robot reported, if it reports one. */
+  batteryLevel?(): BatteryLevel | undefined;
   disconnect(): Promise<void>;
   /** Subscribes to the robot's events; returns the unsubscribe function. */
   onEvent(listener: DriverEventListener): () => void;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { DriverEvents, HardwareError, registerDriver } from '@edulab/hardware-web';
-import type { FlashPayload, HardwareTransportDriver } from '@edulab/hardware-web';
+import type { BatteryLevel, FlashPayload, HardwareTransportDriver } from '@edulab/hardware-web';
 import { t } from '@edulab/i18n';
 import type { TransportDescriptor } from '@edulab/protocol';
 import { act } from 'react';
@@ -12,6 +12,7 @@ import {
   stopProgramOnRobot,
 } from '../hardware/hardware_runner.js';
 import { hardwareManager } from '../hardware/direct_link.js';
+import { RobotLinkIndicator } from '../hardware/robot_link_indicator.js';
 import type * as MpyCompiler from '../hardware/mpy_compiler.js';
 import { disconnectRobot } from '../hardware/robot_link.js';
 import { TransportUnsupportedDialog } from '../hardware/transport_unsupported_dialog.js';
@@ -38,6 +39,7 @@ class FakeDriver implements HardwareTransportDriver {
   readonly flashed: FlashPayload[] = [];
   connectError: HardwareError | null = null;
   connected = false;
+  battery: BatteryLevel | undefined;
   interrupts = 0;
 
   connect(_descriptor: TransportDescriptor): Promise<void> {
@@ -50,6 +52,9 @@ class FakeDriver implements HardwareTransportDriver {
   }
   deviceName(): string {
     return 'Pybricks Hub';
+  }
+  batteryLevel(): BatteryLevel | undefined {
+    return this.battery;
   }
   flashAndRun(payload: FlashPayload): Promise<void> {
     this.flashed.push(payload);
@@ -172,6 +177,28 @@ describe('running on a robot the browser connects to', () => {
         error: "NameError: name 'x' isn't defined",
       }),
     });
+  });
+
+  it('shows the battery level reported while connecting and later', async () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    act(() => root.render(<RobotLinkIndicator />));
+    fake.battery = 'ok';
+    await act(async () => {
+      runProgramOnRobot();
+      await settle();
+    });
+    act(() => container.querySelector<HTMLButtonElement>('.edu-robot-link-btn')?.click());
+    const gauge = () => container.querySelector('.edu-battery-gauge')?.getAttribute('aria-label');
+    expect(gauge()).toBe(t('ROBOT_LINK_BATTERY_OK'));
+
+    act(() => fake.events.emit({ kind: 'battery', level: 'low' }));
+    act(() => fake.events.emit({ kind: 'running', running: false }));
+    expect(gauge()).toBe(t('ROBOT_LINK_BATTERY_LOW'));
+
+    act(() => root.unmount());
+    container.remove();
   });
 
   it('sends nothing and shows the compiler error if the program does not compile', async () => {

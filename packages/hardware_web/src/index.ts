@@ -12,6 +12,7 @@ export {
   PYBRICKS_SERVICE_UUID,
   PybricksBleDriver,
   PybricksCommand,
+  batteryLevel,
   encodeProgram,
   parseHubCapabilities,
   programMetaCommand,
@@ -21,6 +22,7 @@ export { parseIntelHex } from './intel_hex.js';
 export { buildStk500v1FlashPackets } from './stk500.js';
 export type {
   ConnectionState,
+  BatteryLevel,
   DriverEvent,
   DriverEventListener,
   FlashPayload,
