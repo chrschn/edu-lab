@@ -52,15 +52,14 @@
   font-size: 12px;
 }
 
-/* Fills the drawer body; the bottom padding keeps the content clear of the start/stop button. */
+/* Fills the drawer body, down to its bottom edge. */
 .edu-sim-drawer {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding-bottom: 64px;
 }
 
-/* Start/stop button (and later more) in the lower-left corner of the drawer panel. */
+/* Start/stop button (and later more) in the lower-left corner of the drawer panel, over the scene. */
 .edu-sim-fab-bar {
   position: absolute;
   left: var(--edu-space-5);
