@@ -75,6 +75,17 @@ export const EV3_SVG_IDS: SvgAnchorContract = {
   },
 };
 
+/** LEGO SPIKE Prime: a 5×5 light matrix, one hub light and no infrared sensor. */
+const { INFRARED: _infrared, ...SPIKE_SENSOR_MOUNTS } = MOBILE_DIFF_DRIVE_SVG_IDS.sensorMounts;
+export const SPIKE_SVG_IDS: SvgAnchorContract = {
+  ...MOBILE_DIFF_DRIVE_SVG_IDS,
+  display: 'display-matrix-5x5',
+  leds: {
+    _R: 'led-status',
+  },
+  sensorMounts: SPIKE_SENSOR_MOUNTS,
+};
+
 export const OMNIDRIVE_SVG_IDS: SvgAnchorContract = {
   ...MOBILE_DIFF_DRIVE_SVG_IDS,
   wheelFrontLeft: 'wheel-front-left',

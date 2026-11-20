@@ -12,7 +12,7 @@ import {
   withColourPalette,
 } from '../common_blocks.js';
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
-import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
+import { MOBILE_DIFF_DRIVE_SVG_IDS, SPIKE_SVG_IDS } from '../svg_ids.js';
 import {
   TRANSPORTS,
   builtinComponent,
@@ -166,7 +166,7 @@ function buildSpikeManifest(
       },
       TRANSPORTS.tokenDaemon,
     ],
-    chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
+    chassis: { file: 'spike.svg', ids: SPIKE_SVG_IDS },
     robotView: {
       file: 'spike.svg',
       name: 'LEGO Education SPIKE Prime',
