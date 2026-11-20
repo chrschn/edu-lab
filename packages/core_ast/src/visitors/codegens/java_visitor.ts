@@ -9,7 +9,7 @@ import type {
   NepoStmt,
 } from '../../ast/nodes.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
-import { EV3_COLOURS } from './ev3_colours.js';
+import { EV3_COLOURS } from './colour_names.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
 import { UNKNOWN_KINDS } from './unsupported.js';

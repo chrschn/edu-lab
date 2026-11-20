@@ -6,7 +6,7 @@ import type { ComponentType, ConfigurationModel } from '@edulab/protocol';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import type { HelperCode } from './hub_hardware.js';
 import { SpikeHubHardware } from './hub_hardware.js';
-import { PYBRICKS_COLOURS } from './pybricks_colours.js';
+import { PYBRICKS_COLOURS } from './colour_names.js';
 
 /** Converts an expression to Python. */
 type EmitExpr = (expr: NepoExpr) => string;

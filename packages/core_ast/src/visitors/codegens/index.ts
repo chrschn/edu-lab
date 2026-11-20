@@ -15,7 +15,7 @@ import { ASEBA_UNSUPPORTED_KINDS, asebaSupports, generateAsebaSource } from './a
 import { CPP_UNSUPPORTED_KINDS, cppSupports, generateCppSource } from './cpp_visitor.js';
 import { generateJavaSource, JAVA_UNSUPPORTED_KINDS, javaSupports } from './java_visitor.js';
 import { pythonColours, pythonSupports } from './python_robots.js';
-import { EV3_COLOURS } from './ev3_colours.js';
+import { EV3_COLOURS } from './colour_names.js';
 import { generatePythonSource, PYTHON_UNSUPPORTED_KINDS } from './python_visitor.js';
 
 /** Node kinds each generator does not support yet; `json` targets run the simulation bytecode. */

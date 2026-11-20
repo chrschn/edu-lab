@@ -8,7 +8,7 @@ import type { ComponentType, ConfigComponentInstance, ConfigurationModel } from 
 import { isOfType } from '@edulab/protocol';
 import { forEachNode } from '../../ast/children.js';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
-import { EV3_COLOURS } from './ev3_colours.js';
+import { EV3_COLOURS } from './colour_names.js';
 
 /** The `Hal` factory of each sensor type, as in `Hal.makeTouchSensor`. */
 const SENSOR_FACTORIES: ReadonlyArray<readonly [ComponentType, string]> = [
