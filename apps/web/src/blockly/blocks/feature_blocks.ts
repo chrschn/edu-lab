@@ -1,4 +1,3 @@
-import { PREDEFINED_IMAGE_NAMES } from '@edulab/platforms';
 import type { CodegenFeature, RobotViewMatrix } from '@edulab/protocol';
 import { STANDARD_CATEGORY_COLORS } from '../category_colours.js';
 import { componentPortArg } from '../sensor_ports.js';
@@ -309,13 +308,7 @@ export const FEATURE_BLOCKS: NepoBlockJson[] = [
   {
     type: 'mbedImage_get_image',
     message0: '%1',
-    args0: [
-      {
-        type: 'field_dropdown',
-        name: 'IMAGE',
-        options: PREDEFINED_IMAGE_NAMES.map((name) => [`%{BKY_IMAGE_${name}}`, name]),
-      },
-    ],
+    args0: [{ type: 'field_predefined_image', name: 'IMAGE' }],
     output: 'Image',
     colour: STANDARD_CATEGORY_COLORS.IMAGE,
     tooltip: '%{BKY_IMAGE_GET_TOOLTIP}',

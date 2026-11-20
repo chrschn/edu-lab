@@ -26,6 +26,7 @@ import {
 } from './blocks/feature_blocks.js';
 import { registerImageEditing } from './image_editing.js';
 import { FieldPixel } from './image_pixel_field.js';
+import { FieldPredefinedImage } from './predefined_image_field.js';
 import { FieldImageAction, FieldImageBrush, FieldImageToolbarGap } from './image_toolbar.js';
 import type { NepoBlockJson } from './blocks/nepo_block_json.js';
 import { FieldComponentPort, syncSensorCompare } from './sensor_ports.js';
@@ -79,6 +80,7 @@ export function registerNepoBlocks(): void {
     field_image_brush: FieldImageBrush,
     field_image_action: FieldImageAction,
     field_image_toolbar_gap: FieldImageToolbarGap,
+    field_predefined_image: FieldPredefinedImage,
   };
   for (const [name, field] of Object.entries(imageToolbarFields)) {
     if (!Blockly.registry.hasItem(Blockly.registry.Type.FIELD, name)) {

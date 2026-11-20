@@ -54,6 +54,7 @@
   --edu-image-toolbar: #a701a1;
   --edu-image-tool-icon: var(--edu-image-pixel-ring);
   --edu-image-tool-hover: rgba(255, 255, 255, 0.25);
+  --edu-image-preview-bg: var(--edu-image-pixel-ring);
 
   /* Toast: a dark card that stands out on the light workspace */
   --edu-toast-bg: #263238;

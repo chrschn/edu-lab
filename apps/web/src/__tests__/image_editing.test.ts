@@ -164,6 +164,22 @@ describe('matrix image editing', () => {
     expect(predefinedPixelGrid('HEART')?.[0]).toEqual(grid('.#.#.')[0]);
   });
 
+  it('offers the predefined images as previews of their pixels, named by their titles', () => {
+    Blockly.Msg['IMAGE_HEART'] = 'Heart';
+    const heart = new Blockly.Workspace().newBlock('mbedImage_get_image');
+    heart.setFieldValue('HEART', 'IMAGE');
+    const field = heart.getField('IMAGE');
+    expect(field?.getText()).toBe('Heart');
+    const [label] = field instanceof Blockly.FieldDropdown ? (field.getOptions()[0] ?? []) : [];
+    const preview = typeof label === 'object' ? decodeURIComponent(label.src) : '';
+    // A square for each lit pixel only.
+    const lit = predefinedPixelGrid('HEART')
+      ?.flat()
+      .filter((pixel) => pixel !== '').length;
+    expect(preview.match(/<rect /g)?.length).toBe(lit);
+    expect(preview.match(/color-mix/g)?.length).toBe(lit);
+  });
+
   it('draws pixels as squares, lit or off', () => {
     const workspace = renderedWorkspace();
     const image = workspace.newBlock('mbedImage_image');

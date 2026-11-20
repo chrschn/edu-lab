@@ -1,0 +1,48 @@
+/* The menu of predefined images: a grid of previews, each on its own tile, instead of a long list. */
+.edu-image-menu {
+  display: grid;
+  grid-template-columns: repeat(9, auto);
+  gap: 6px;
+  /* Blockly forces the menu's padding to 0. */
+  margin: 6px;
+}
+
+.edu-image-menu .blocklyMenuItem,
+.edu-image-menu .blocklyMenuItem.blocklyMenuItemHighlight {
+  min-width: 0;
+  padding: 3px;
+  border-radius: var(--edu-radius-sm);
+  background: var(--edu-image-preview-bg);
+}
+
+/* The selected tile carries Blockly's checkmark in its top right corner, on a white disc that
+   stands out from lit pixels; the tile anchors it. */
+.edu-image-menu .blocklyMenuItem {
+  position: relative;
+}
+
+.edu-image-menu .blocklyMenuItemSelected .blocklyMenuItemCheckbox {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  z-index: 1;
+  float: none;
+  margin: 0;
+  /* Outside the sprite's 16px box, so the checkmark stays centered. */
+  box-sizing: content-box;
+  border: 1.5px solid var(--edu-block-image);
+  border-radius: 50%;
+  background-color: var(--edu-surface);
+}
+
+/* The tiles hide Blockly's highlight background, so the highlighted one gets an outline. */
+.edu-image-menu .blocklyMenuItem.blocklyMenuItemHighlight {
+  outline: 2px solid var(--edu-image-pixel-on);
+}
+
+/* Larger than on the block, since the menu isn't zoomed with the workspace. */
+.edu-image-menu img {
+  display: block;
+  width: 36px;
+  height: 36px;
+}
