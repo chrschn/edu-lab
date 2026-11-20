@@ -10,6 +10,54 @@ const text = (key: MessageKey) => ({
 });
 const colour = (hex: string) => ({ shadow: { type: 'robColour_picker', fields: { COLOUR: hex } } });
 
+/** The colours the EV3 colour sensor tells apart, in toolbox order, by hex value. */
+export const EV3_COLOUR_NAMES = {
+  '#585858': 'NONE',
+  '#000000': 'BLACK',
+  '#0057a6': 'BLUE',
+  '#00642e': 'GREEN',
+  '#f7d117': 'YELLOW',
+  '#b30006': 'RED',
+  '#ffffff': 'WHITE',
+  '#532115': 'BROWN',
+} as const satisfies Record<string, string>;
+export type Ev3ColourName = (typeof EV3_COLOUR_NAMES)[keyof typeof EV3_COLOUR_NAMES];
+
+/** The colours of the SPIKE hub light and colour sensor, in toolbox order, by hex value. */
+export const SPIKE_COLOUR_NAMES = {
+  '#ebc300': 'NONE',
+  '#e701a7': 'MAGENTA',
+  '#571cc1': 'VIOLET',
+  '#3590f5': 'BLUE',
+  '#77e7ff': 'AZURE',
+  '#0fcb54': 'CYAN',
+  '#0ba845': 'GREEN',
+  '#f7f700': 'YELLOW',
+  '#faac01': 'ORANGE',
+  '#fa010c': 'RED',
+  '#000000': 'BLACK',
+  '#ffffff': 'WHITE',
+} as const satisfies Record<string, string>;
+export type SpikeColourName = (typeof SPIKE_COLOUR_NAMES)[keyof typeof SPIKE_COLOUR_NAMES];
+
+export type ColourName = Ev3ColourName | SpikeColourName;
+
+/** The palettes whose colours have names the robot knows them by. */
+const NAMED_PALETTES: ReadonlyArray<Readonly<Record<string, ColourName>>> = [
+  EV3_COLOUR_NAMES,
+  SPIKE_COLOUR_NAMES,
+];
+
+/** The names of the colours of `palette` by hex value, or `undefined` if they have none. */
+export function paletteColourNames(
+  palette: readonly string[],
+): Readonly<Record<string, ColourName>> | undefined {
+  return NAMED_PALETTES.find((names) => {
+    const hexes = Object.keys(names);
+    return hexes.length === palette.length && palette.every((hex) => hex.toLowerCase() in names);
+  });
+}
+
 /** Preset colours of the COLOUR toolbox category per robot family. */
 export const COLOUR_PALETTES = {
   standard: [
@@ -33,7 +81,7 @@ export const COLOUR_PALETTES = {
     '#ffffff',
     '#000000',
   ],
-  ev3: ['#585858', '#000000', '#0057a6', '#00642e', '#f7d117', '#b30006', '#ffffff', '#532115'],
+  ev3: Object.keys(EV3_COLOUR_NAMES),
   bob3: [
     '#ff0000',
     '#0000ff',
@@ -54,20 +102,7 @@ export const COLOUR_PALETTES = {
     '#55ff99',
     '#000000',
   ],
-  spike: [
-    '#ebc300',
-    '#e701a7',
-    '#571cc1',
-    '#3590f5',
-    '#77e7ff',
-    '#0fcb54',
-    '#0ba845',
-    '#f7f700',
-    '#faac01',
-    '#fa010c',
-    '#000000',
-    '#ffffff',
-  ],
+  spike: Object.keys(SPIKE_COLOUR_NAMES),
   rcj: ['#ebc300', '#33b8ca', '#1e5aa8', '#00852a', '#f7f700', '#fa010c', '#000000', '#ffffff'],
   wedo: [
     '#ff1493',

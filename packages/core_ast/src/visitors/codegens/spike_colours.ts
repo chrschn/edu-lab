@@ -1,15 +1,13 @@
+import { SPIKE_COLOUR_NAMES } from '@edulab/platforms';
+import type { SpikeColourName } from '@edulab/platforms';
+import { coloursByHex } from './colour_names.js';
+
+/** LEGO firmware name of a SPIKE colour, as a Python expression. */
+function firmwareColour(name: SpikeColourName): string {
+  if (name === 'NONE') return 'None';
+  // The firmware calls magenta pink.
+  return `'${name === 'MAGENTA' ? 'pink' : name.toLowerCase()}'`;
+}
+
 /** The colours of the SPIKE palette as LEGO firmware colour names, by upper-case hex value. */
-export const SPIKE_COLOURS: Readonly<Record<string, string>> = {
-  '#E701A7': "'pink'",
-  '#571CC1': "'violet'",
-  '#3590F5': "'blue'",
-  '#77E7FF': "'azure'",
-  '#0FCB54': "'cyan'",
-  '#0BA845': "'green'",
-  '#F7F700': "'yellow'",
-  '#FAAC01': "'orange'",
-  '#FA010C': "'red'",
-  '#000000': "'black'",
-  '#FFFFFF': "'white'",
-  '#EBC300': 'None',
-};
+export const SPIKE_COLOURS = coloursByHex(SPIKE_COLOUR_NAMES, firmwareColour);

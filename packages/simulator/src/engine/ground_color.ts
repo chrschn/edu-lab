@@ -1,4 +1,5 @@
 /** Color sensor readings of the floor: recognized colors and reflected light. */
+import { paletteColourNames } from '@edulab/platforms';
 
 /** Red, green, and blue, each 0..255. */
 export type Rgb = readonly [number, number, number];
@@ -70,21 +71,28 @@ export function hexToRgb(hex: string): Rgb | undefined {
 
 /** The robot's palette colour that is sensed as `color`, or `undefined`. */
 export function paletteColor(color: SensedColor, palette: readonly string[]): string | undefined {
-  return palette.find((hex) => {
-    const rgb = hexToRgb(hex);
-    return rgb !== undefined && senseColor(rgb) === color;
-  });
+  const names = paletteColourNames(palette);
+  // Palettes without names: the colour that looks like `color` to the simulated sensor.
+  return palette.find((hex) =>
+    names ? names[hex.toLowerCase()] === color : guessedColorName(hex) === color,
+  );
 }
 
 /** Names of the colours of the robot's colour palette. */
-export function paletteColorNames(palette: readonly string[]): Record<string, SensedColor> {
-  const names: Record<string, SensedColor> = {};
+export function paletteColorNames(palette: readonly string[]): Record<string, string> {
+  const names = paletteColourNames(palette);
+  const result: Record<string, string> = {};
   for (const hex of palette) {
-    const rgb = hexToRgb(hex);
-    const name = rgb && senseColor(rgb);
-    if (name && name !== 'NONE') names[hex.toLowerCase()] = name;
+    const name = names ? names[hex.toLowerCase()] : guessedColorName(hex);
+    // A guessed NONE only means the colour looks like none of the sensed ones.
+    if (name && (names || name !== 'NONE')) result[hex.toLowerCase()] = name;
   }
-  return names;
+  return result;
+}
+
+function guessedColorName(hex: string): SensedColor | undefined {
+  const rgb = hexToRgb(hex);
+  return rgb && senseColor(rgb);
 }
 
 /** The value a program compares color readings with. */

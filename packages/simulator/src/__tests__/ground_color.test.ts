@@ -1,4 +1,4 @@
-import { getRequiredPlatformManifest, SIM_BACKGROUNDS } from '@edulab/platforms';
+import { COLOUR_PALETTES, getRequiredPlatformManifest, SIM_BACKGROUNDS } from '@edulab/platforms';
 import { C } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import type { GroundRgbSampler } from '../index.js';
@@ -102,8 +102,7 @@ describe('ground color sensing', () => {
     expect(robot.sensorFills[mount.svgElementId]).toBe('#b30006');
   });
 
-  it('names the palette colours a color sensor tells apart, by lowercase hex value', () => {
-    // The EV3 yellow (#f7d117) is too pale for a color sensor to see it as yellow.
+  it('names the colours of a named palette as the robot does, by lowercase hex value', () => {
     expect(
       paletteColorNames([
         '#585858',
@@ -116,12 +115,33 @@ describe('ground color sensing', () => {
         '#532115',
       ]),
     ).toEqual({
+      '#585858': 'NONE',
       '#000000': 'BLACK',
       '#0057a6': 'BLUE',
       '#00642e': 'GREEN',
+      '#f7d117': 'YELLOW',
       '#b30006': 'RED',
       '#ffffff': 'WHITE',
       '#532115': 'BROWN',
     });
+  });
+
+  it('reads the colours of a named palette by their names, though they look different', () => {
+    const ev3 = COLOUR_PALETTES.ev3;
+    const spike = COLOUR_PALETTES.spike;
+    // The pale EV3 yellow and the yellowish SPIKE "no colour"
+    expect(sensedColorValue('YELLOW', ev3)).toBe('#f7d117');
+    expect(sensedColorValue('NONE', spike)).toBe('#ebc300');
+    expect(sensedColorValue('YELLOW', spike)).toBe('#f7f700');
+    // A colour missing from the palette has its default value.
+    expect(sensedColorValue('BROWN', spike)).toBe('#532115');
+  });
+
+  it('guesses the colour names of a palette without names from how they look', () => {
+    expect(paletteColorNames(['#999999', '#cc0000', '#33cc00', '#3366ff'])).toEqual({
+      '#cc0000': 'RED',
+      '#33cc00': 'GREEN',
+    });
+    expect(sensedColorValue('RED', ['#999999', '#cc0000'])).toBe('#cc0000');
   });
 });
