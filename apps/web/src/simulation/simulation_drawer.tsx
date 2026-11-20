@@ -1,7 +1,7 @@
 import { t } from '@edulab/i18n';
 import { simBackgroundsFor } from '@edulab/platforms';
 import { obstacleCorners } from '@edulab/simulator';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ObstacleCorner, SimulationScene } from '@edulab/simulator';
 import type { PointerEvent, ReactElement } from 'react';
 import { Icon } from '../icons/icon.js';
@@ -11,7 +11,9 @@ import {
   clientToScenePoint,
   drawSimulationSceneOnCanvas,
   OBSTACLE_HANDLE_RADIUS_PX,
+  sceneFitScale,
 } from './canvas_renderer.js';
+import type { SceneOrientation } from './canvas_renderer.js';
 import {
   getSimulationScene,
   publishSimulationTelemetry,
@@ -35,9 +37,28 @@ type CanvasCursor = 'none' | 'grab' | 'grabbing' | 'nwse-resize' | 'nesw-resize'
 /** Distance from a corner handle's center within which it can be grabbed, in CSS px. */
 const HANDLE_GRAB_RADIUS_PX = OBSTACLE_HANDLE_RADIUS_PX + 5;
 
-/** Resize cursor along the diagonal through `corner`. */
+/** Resize cursor along the diagonal through `corner` on screen, where portrait swaps them. */
 function resizeCursor(corner: ObstacleCorner): CanvasCursor {
-  return corner === 0 || corner === 2 ? 'nwse-resize' : 'nesw-resize';
+  const falling = corner === 0 || corner === 2;
+  const portrait = useLabStore.getState().simOrientation === 'portrait';
+  return falling !== portrait ? 'nwse-resize' : 'nesw-resize';
+}
+
+/** The orientation in which the scene shows largest in `drawer`, below `area`'s top edge. */
+function bestOrientation(
+  drawer: HTMLElement,
+  area: HTMLElement,
+  scene: SimulationScene,
+): SceneOrientation | undefined {
+  const paddingBottom = Number.parseFloat(getComputedStyle(drawer).paddingBottom) || 0;
+  const width = area.clientWidth;
+  const height =
+    drawer.getBoundingClientRect().bottom - paddingBottom - area.getBoundingClientRect().top;
+  if (width <= 0 || height <= 0) return undefined;
+  return sceneFitScale(width, height, scene, 'portrait') >
+    sceneFitScale(width, height, scene, 'landscape')
+    ? 'portrait'
+    : 'landscape';
 }
 
 /** What a drag starting at scene point (`x`, `y`) would move. */
@@ -81,7 +102,9 @@ export function SimulationDrawer(): ReactElement {
   const simPenDown = useLabStore((s) => s.simPenDown);
   const toggleSimPen = useLabStore((s) => s.toggleSimPen);
   // Subscribed so that the canvas takes the aspect ratio of the scene once it is rebuilt
-  useSimTelemetry((t) => t.backgroundId);
+  const backgroundId = useSimTelemetry((t) => t.backgroundId);
+  const orientation = useLabStore((s) => s.simOrientation);
+  const setSimOrientation = useLabStore((s) => s.setSimOrientation);
   const displayText = useSimTelemetry((t) => t.displayText);
   const simValuesOpen = useLabStore((s) => s.simValuesOpen);
   const setSimValuesOpen = useLabStore((s) => s.setSimValuesOpen);
@@ -89,6 +112,8 @@ export function SimulationDrawer(): ReactElement {
   const simRobotViewOpen = useLabStore((s) => s.simRobotViewOpen);
   const setSimRobotViewOpen = useLabStore((s) => s.setSimRobotViewOpen);
 
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const canvasAreaRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<SceneDrag | null>(null);
   /** Obstacle clicked last, which shows corner handles to resize it. */
@@ -101,10 +126,15 @@ export function SimulationDrawer(): ReactElement {
     const renderFrame = () => {
       const ctx = canvasRef.current?.getContext('2d');
       if (ctx) {
-        drawSimulationSceneOnCanvas(ctx, getSimulationScene(), {
-          obstacleId: selectedObstacleIdRef.current,
-          activeCorner: dragRef.current?.corner,
-        });
+        drawSimulationSceneOnCanvas(
+          ctx,
+          getSimulationScene(),
+          useLabStore.getState().simOrientation,
+          {
+            obstacleId: selectedObstacleIdRef.current,
+            activeCorner: dragRef.current?.corner,
+          },
+        );
       }
       animId = requestAnimationFrame(renderFrame);
     };
@@ -126,16 +156,42 @@ export function SimulationDrawer(): ReactElement {
     return () => resizeObserver.disconnect();
   }, []);
 
+  // Turn the scene to fit the drawer best when it is first shown and for each new background, but
+  // not when the window or drawer is resized, which would turn it under the user's hands.
+  useLayoutEffect(() => {
+    const drawer = drawerRef.current;
+    const area = canvasAreaRef.current;
+    const currentScene = getSimulationScene();
+    const background = currentScene.background?.id ?? null;
+    const { simOrientationBackground } = useLabStore.getState();
+    if (!drawer || !area || !background || background === simOrientationBackground) return;
+    const best = bestOrientation(drawer, area, currentScene);
+    if (best) setSimOrientation(best, background);
+  }, [backgroundId, setSimOrientation]);
+
   const scene = getSimulationScene();
+  const shownAspect =
+    orientation === 'portrait' ? scene.height / scene.width : scene.width / scene.height;
 
   const scenePoint = (e: PointerEvent<HTMLCanvasElement>) =>
-    clientToScenePoint(e.currentTarget, getSimulationScene(), e.clientX, e.clientY);
+    clientToScenePoint(
+      e.currentTarget,
+      getSimulationScene(),
+      useLabStore.getState().simOrientation,
+      e.clientX,
+      e.clientY,
+    );
 
   /** What a drag starting at the pointer of `e` would move. */
   const grabAtPointer = (e: PointerEvent<HTMLCanvasElement>) => {
     const currentScene = getSimulationScene();
     const p = scenePoint(e);
-    const handleRadius = clientToSceneLength(e.currentTarget, currentScene, HANDLE_GRAB_RADIUS_PX);
+    const handleRadius = clientToSceneLength(
+      e.currentTarget,
+      currentScene,
+      useLabStore.getState().simOrientation,
+      HANDLE_GRAB_RADIUS_PX,
+    );
     return grabAt(currentScene, p.x, p.y, selectedObstacleIdRef.current, handleRadius);
   };
 
@@ -186,7 +242,7 @@ export function SimulationDrawer(): ReactElement {
   };
 
   return (
-    <div className="edu-sim-drawer" style={{ '--edu-sim-aspect': scene.width / scene.height }}>
+    <div ref={drawerRef} className="edu-sim-drawer" style={{ '--edu-sim-aspect': shownAspect }}>
       <div className="edu-row edu-sim-controls">
         <button
           className="edu-tier-btn"
@@ -218,6 +274,20 @@ export function SimulationDrawer(): ReactElement {
             {t('MENU_SIM_SCENE', undefined, locale)} ({backgroundIndex + 1}/{backgroundCount})
           </button>
         )}
+        <button
+          className={`edu-tier-btn ${orientation === 'portrait' ? 'active' : ''}`}
+          onClick={() =>
+            setSimOrientation(
+              orientation === 'portrait' ? 'landscape' : 'portrait',
+              getSimulationScene().background?.id ?? null,
+            )
+          }
+          title={t('MENU_SIM_PORTRAIT_TOOLTIP', undefined, locale)}
+          aria-pressed={orientation === 'portrait'}
+        >
+          <Icon name="rotate" />
+          {t('MENU_SIM_PORTRAIT', undefined, locale)}
+        </button>
         {hasRobotView && (
           <button
             className={`edu-tier-btn ${simRobotViewOpen ? 'active' : ''}`}
@@ -242,7 +312,7 @@ export function SimulationDrawer(): ReactElement {
         </button>
       </div>
 
-      <div className="edu-sim-canvas-area">
+      <div ref={canvasAreaRef} className="edu-sim-canvas-area">
         <canvas
           ref={canvasRef}
           className={`edu-sim-canvas ${canvasCursor !== 'none' ? canvasCursor : ''}`}

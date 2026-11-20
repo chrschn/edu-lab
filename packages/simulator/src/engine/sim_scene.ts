@@ -232,7 +232,7 @@ export class SimulationScene {
   }
 
   /** Where a robot of `manifest` starts unless a pose is given. */
-  defaultRobotPose(manifest?: Pick<RobotPluginManifest, 'simStartCm'>): SimRobotPose {
+  defaultRobotPose(manifest?: Pick<RobotPluginManifest, 'simStartPosCm'>): SimRobotPose {
     const start = manifest?.simStartPosCm ?? BACKGROUND_START_CM;
     return this.background ? { x: start, y: start, thetaRad: 0 } : { x: 56, y: 100, thetaRad: 0 };
   }

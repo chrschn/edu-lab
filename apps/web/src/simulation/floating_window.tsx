@@ -14,9 +14,6 @@ interface Size {
 /** Smallest gap between a window and the edges of the area it floats in, in CSS px. */
 export const FLOATING_WINDOW_MARGIN_PX = 8;
 
-/** Offset of a window's initial corner from the simulation canvas's corner, inwards. */
-const FLOATING_WINDOW_CANVAS_INSET_PX = 4;
-
 /** The position closest to `position` at which a window of `size` lies inside `bounds`. */
 export function clampWindowPosition(position: ScreenPoint, size: Size, bounds: Size): ScreenPoint {
   // A window larger than `bounds` sticks to the top left.
@@ -55,7 +52,7 @@ function useWindowLayout(ref: RefObject<HTMLDivElement | null>): WindowLayout | 
   return layout;
 }
 
-/** Edges of the simulation canvas (right, top) and drawer (bottom), where a window starts. */
+/** Edges of the simulation's area below its toolbar, in whose corners a window starts. */
 interface SimEdges {
   right: number;
   top: number;
@@ -70,15 +67,15 @@ function useSimEdges(ref: RefObject<HTMLDivElement | null>, track: boolean): Sim
     let frame = 0;
     const update = () => {
       const parent = ref.current?.parentElement;
-      const canvas = parent?.querySelector('.edu-sim-canvas');
-      const drawer = canvas?.closest('.edu-drawer-panel');
-      if (parent && canvas && drawer) {
+      const area = parent?.querySelector('.edu-sim-canvas-area');
+      const sim = area?.closest('.edu-sim-drawer');
+      if (parent && area && sim) {
         const parentRect = parent.getBoundingClientRect();
-        const canvasRect = canvas.getBoundingClientRect();
+        const simRect = sim.getBoundingClientRect();
         const next: SimEdges = {
-          right: canvasRect.right - parentRect.left,
-          top: canvasRect.top - parentRect.top,
-          bottom: drawer.getBoundingClientRect().bottom - parentRect.top,
+          right: simRect.right - parentRect.left,
+          top: area.getBoundingClientRect().top - parentRect.top,
+          bottom: simRect.bottom - parentRect.top,
         };
         setEdges((prev) =>
           prev?.right === next.right && prev.top === next.top && prev.bottom === next.bottom
@@ -110,7 +107,7 @@ export interface FloatingWindowProps {
   position: ScreenPoint | null;
   onMove: (position: ScreenPoint) => void;
   onClose: () => void;
-  /** Where the window starts until it is moved, right-aligned with the simulation canvas. */
+  /** Where the window starts until it is moved: a right corner of the simulation below its toolbar. */
   initialCorner: 'top-right' | 'bottom-right';
   children: ReactNode;
 }
@@ -142,10 +139,9 @@ export function FloatingWindow({
   useEffect(() => raise(id), [id, raise]);
 
   const initialPosition = (size: Size, bounds: Size): ScreenPoint => {
-    const inset = FLOATING_WINDOW_CANVAS_INSET_PX;
-    const x = (sim?.right ?? bounds.width) - inset - size.width;
-    if (initialCorner === 'top-right') return { x, y: sim ? sim.top + inset : 0 };
-    return { x, y: (sim?.bottom ?? bounds.height) - inset - size.height };
+    const x = (sim?.right ?? bounds.width) - size.width;
+    if (initialCorner === 'top-right') return { x, y: sim?.top ?? 0 };
+    return { x, y: (sim?.bottom ?? bounds.height) - size.height };
   };
 
   // Clamped on every render, so a window that grows past the bottom moves up.

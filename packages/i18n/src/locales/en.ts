@@ -13,6 +13,8 @@ export const EN_MESSAGES = {
   MENU_STOP_SIM: 'Stop simulation',
   MENU_SIM_SCENE: 'Change scene',
   MENU_SIM_SCENE_TOOLTIP: 'Switches to the next background. This resets the scene.',
+  MENU_SIM_PORTRAIT: 'Portrait',
+  MENU_SIM_PORTRAIT_TOOLTIP: 'Turns the view of the scene between landscape and portrait.',
   MENU_SIM_PEN: 'Pen',
   MENU_SIM_PEN_TOOLTIP:
     'Puts the pen down or lifts it. With the pen down, robots draw their path until the scene is reset.',

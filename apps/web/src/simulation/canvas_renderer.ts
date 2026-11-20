@@ -3,6 +3,19 @@ import { chassisFills, chassisMatrixFills, obstacleCorners } from '@edulab/simul
 import { getBackgroundImage } from './background_images.js';
 import { getChassisImage } from './chassis_images.js';
 
+/** How the scene is shown: in landscape as it is, or in portrait turned a quarter to the left. */
+export type SceneOrientation = 'landscape' | 'portrait';
+
+/** Size of the scene on screen, in scene units, in `orientation`. */
+function shownSize(
+  scene: SimulationScene,
+  orientation: SceneOrientation,
+): { width: number; height: number } {
+  return orientation === 'portrait'
+    ? { width: scene.height, height: scene.width }
+    : { width: scene.width, height: scene.height };
+}
+
 /** Uniform scale and offset that fit the whole scene centered into a `width` × `height` box. */
 interface SceneViewTransform {
   scale: number;
@@ -14,19 +27,32 @@ function sceneViewTransform(
   width: number,
   height: number,
   scene: SimulationScene,
+  orientation: SceneOrientation,
 ): SceneViewTransform {
-  const scale = Math.min(width / scene.width, height / scene.height);
+  const shown = shownSize(scene, orientation);
+  const scale = Math.min(width / shown.width, height / shown.height);
   return {
     scale,
-    offsetX: (width - scene.width * scale) / 2,
-    offsetY: (height - scene.height * scale) / 2,
+    offsetX: (width - shown.width * scale) / 2,
+    offsetY: (height - shown.height * scale) / 2,
   };
+}
+
+/** The scale at which the scene in `orientation` fits into a `width` × `height` box. */
+export function sceneFitScale(
+  width: number,
+  height: number,
+  scene: SimulationScene,
+  orientation: SceneOrientation,
+): number {
+  return sceneViewTransform(width, height, scene, orientation).scale;
 }
 
 /** Converts a pointer position (client coordinates) on `canvas` into scene coordinates. */
 export function clientToScenePoint(
   canvas: HTMLCanvasElement,
   scene: SimulationScene,
+  orientation: SceneOrientation,
   clientX: number,
   clientY: number,
 ): { x: number; y: number } {
@@ -35,21 +61,23 @@ export function clientToScenePoint(
     canvas.clientWidth,
     canvas.clientHeight,
     scene,
+    orientation,
   );
   // The bounding rect includes the border; client sizes do not.
-  return {
-    x: (clientX - rect.left - canvas.clientLeft - offsetX) / scale,
-    y: (clientY - rect.top - canvas.clientTop - offsetY) / scale,
-  };
+  const u = (clientX - rect.left - canvas.clientLeft - offsetX) / scale;
+  const v = (clientY - rect.top - canvas.clientTop - offsetY) / scale;
+  // Turned to the left, the scene's x axis points up and its y axis to the right.
+  return orientation === 'portrait' ? { x: scene.width - v, y: u } : { x: u, y: v };
 }
 
 /** Converts a length of `px` CSS pixels on `canvas` into scene cm. */
 export function clientToSceneLength(
   canvas: HTMLCanvasElement,
   scene: SimulationScene,
+  orientation: SceneOrientation,
   px: number,
 ): number {
-  return px / sceneViewTransform(canvas.clientWidth, canvas.clientHeight, scene).scale;
+  return px / sceneFitScale(canvas.clientWidth, canvas.clientHeight, scene, orientation);
 }
 
 /** Radius of the corner handles of the selected obstacle, in CSS px. */
@@ -120,19 +148,25 @@ function setDropShadow(ctx: CanvasRenderingContext2D, scale: number): void {
   ctx.shadowOffsetY = DROP_SHADOW_OFFSET * scale;
 }
 
-/** Draws the scene, fitted into the canvas, without changing it. */
+/** Draws the scene in `orientation`, fitted into the canvas, without changing it. */
 export function drawSimulationSceneOnCanvas(
   ctx: CanvasRenderingContext2D,
   scene: SimulationScene,
+  orientation: SceneOrientation = 'landscape',
   selection: SceneSelection = {},
   nowMs = performance.now(),
 ): void {
   const { width, height } = ctx.canvas;
-  const { scale, offsetX, offsetY } = sceneViewTransform(width, height, scene);
+  const { scale, offsetX, offsetY } = sceneViewTransform(width, height, scene, orientation);
   ctx.save();
   ctx.clearRect(0, 0, width, height);
   ctx.translate(offsetX, offsetY);
   ctx.scale(scale, scale);
+  if (orientation === 'portrait') {
+    // A quarter turn to the left, with the scene's left edge at the bottom
+    ctx.translate(0, scene.width);
+    ctx.rotate(-Math.PI / 2);
+  }
 
   if (scene.background) {
     const image = getBackgroundImage(

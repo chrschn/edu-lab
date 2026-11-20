@@ -1,7 +1,8 @@
 /** The state of the simulation's controls and windows. */
 import { blocksSimulationRun } from '@edulab/core-ast';
 import { simBackgroundsFor } from '@edulab/platforms';
-import type { SharedSimLayout } from '@edulab/protocol';
+import type { SharedSimLayout, SimBackgroundId } from '@edulab/protocol';
+import type { SceneOrientation } from '../simulation/canvas_renderer.js';
 import type { LabSlice } from './lab_state.js';
 import { newToast, runError } from './toast_slice.js';
 
@@ -17,6 +18,9 @@ export interface SimulationSlice {
   /** Where the robot and obstacles start, from a share link; null for the defaults. */
   simStartLayout: Omit<SharedSimLayout, 'background'> | null;
   simPenDown: boolean;
+  simOrientation: SceneOrientation;
+  /** The background the orientation was last chosen for, by the user or to fit the drawer. */
+  simOrientationBackground: SimBackgroundId | null;
   simValuesOpen: boolean;
   simValuesPosition: ScreenPoint | null;
   simValuesSectionsOpen: Record<string, boolean>;
@@ -25,6 +29,7 @@ export interface SimulationSlice {
   setSimRunning: (running: boolean | ((prev: boolean) => boolean)) => void;
   cycleSimBackground: () => void;
   toggleSimPen: () => void;
+  setSimOrientation: (orientation: SceneOrientation, background: SimBackgroundId | null) => void;
   setSimValuesOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
   setSimValuesPosition: (position: ScreenPoint | null) => void;
   setSimValuesSectionOpen: (sectionId: string, open: boolean) => void;
@@ -37,6 +42,8 @@ export const createSimulationSlice: LabSlice<SimulationSlice> = (set) => ({
   simBackgroundIndex: 0,
   simStartLayout: null,
   simPenDown: false,
+  simOrientation: 'landscape',
+  simOrientationBackground: null,
   simValuesOpen: false,
   simValuesPosition: null,
   simValuesSectionsOpen: {},
@@ -66,6 +73,8 @@ export const createSimulationSlice: LabSlice<SimulationSlice> = (set) => ({
       simStartLayout: null,
     })),
   toggleSimPen: () => set((state) => ({ simPenDown: !state.simPenDown })),
+  setSimOrientation: (simOrientation, simOrientationBackground) =>
+    set({ simOrientation, simOrientationBackground }),
   setSimValuesOpen: (open) =>
     set((state) => ({
       simValuesOpen: typeof open === 'function' ? open(state.simValuesOpen) : open,
