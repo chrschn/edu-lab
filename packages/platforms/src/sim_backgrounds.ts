@@ -10,8 +10,8 @@ export interface SimBackground {
 
 /** All simulation backgrounds by ID. */
 export const SIM_BACKGROUNDS: Readonly<Record<SimBackgroundId, SimBackground>> = {
-  simple: { id: 'simple', file: 'simple.svg', widthCm: 182.5, heightCm: 115 },
-  simple_small: { id: 'simple_small', file: 'simple_small.svg', widthCm: 182.5, heightCm: 115 },
+  simple: { id: 'simple', file: 'simple.svg', widthCm: 243.33, heightCm: 153.33 },
+  simple_small: { id: 'simple_small', file: 'simple_small.svg', widthCm: 243.33, heightCm: 153.33 },
   simple_edison: {
     id: 'simple_edison',
     file: 'simple_edison.svg',

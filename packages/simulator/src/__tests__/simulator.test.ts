@@ -643,8 +643,8 @@ describe('@edulab/simulator', () => {
     const manifest = getRequiredPlatformManifest('ev3lejosv1');
     const scene = new SimulationScene(SIM_BACKGROUNDS.simple);
     expect(scene.background).toBe(SIM_BACKGROUNDS.simple);
-    expect(scene.width).toBe(182.5);
-    expect(scene.height).toBe(115);
+    expect(scene.width).toBe(243.33);
+    expect(scene.height).toBe(153.33);
     // One obstacle of 1/9 of the scene width, near the lower right corner
     expect(scene.obstacles).toHaveLength(1);
     const [obs] = scene.obstacles;
