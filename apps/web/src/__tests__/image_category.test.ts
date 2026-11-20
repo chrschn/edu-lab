@@ -1,0 +1,79 @@
+import type { BlocklyBlockState, BlocklyWorkspaceState } from '@edulab/core-ast';
+import {
+  filterToolboxPlacements,
+  generateTargetSourceCode,
+  parseBlocklyWorkspaceToAst,
+  validateProgramAgainstConfiguration,
+} from '@edulab/core-ast';
+import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
+import type { RobotPluginManifest } from '@edulab/protocol';
+import { describe, expect, it } from 'vitest';
+
+const defaultConfiguration = (manifest: RobotPluginManifest) =>
+  manifest.presetConfigurations[0].configuration;
+
+/** The blocks of the image category for beginners, with their preset image. */
+const imageCategory = (manifest: RobotPluginManifest) =>
+  filterToolboxPlacements(manifest, defaultConfiguration(manifest), 'beginner')
+    .filter((p) => p.category === 'IMAGE')
+    .map((p) =>
+      p.defaultFields ? `${p.blockType} ${String(p.defaultFields['IMAGE'])}` : p.blockType,
+    );
+
+/** A program that shows the image block of a placement. */
+function showProgram(image: BlocklyBlockState): BlocklyWorkspaceState {
+  const show: BlocklyBlockState = {
+    type: 'robActions_display_picture_new',
+    id: 'show',
+    inputs: { VALUE: { block: image } },
+  };
+  return {
+    blocks: {
+      languageVersion: 0,
+      blocks: [{ type: 'robControls_start', id: 'start', next: { block: show } }],
+    },
+  };
+}
+
+const withLedMatrix = ALL_ROBOT_PLATFORMS.filter((m) => m.robotView?.matrix);
+
+describe('image category', () => {
+  it('is offered exactly on the robots with an LED matrix', () => {
+    const withCategory = ALL_ROBOT_PLATFORMS.filter((m) => imageCategory(m).length > 0);
+    expect(withCategory.map((m) => m.id).sort()).toEqual(withLedMatrix.map((m) => m.id).sort());
+    expect(withLedMatrix.length).toBeGreaterThan(0);
+  });
+
+  it('offers an image to draw and five predefined ones', () => {
+    for (const manifest of withLedMatrix) {
+      expect(imageCategory(manifest), manifest.id).toEqual([
+        'mbedImage_image',
+        'mbedImage_get_image HEART',
+        'mbedImage_get_image HAPPY',
+        'mbedImage_get_image STICKFIGURE',
+        'mbedImage_get_image GIRAFFE',
+        'mbedImage_get_image UMBRELLA',
+      ]);
+    }
+  });
+
+  it.each(withLedMatrix.map((m) => [m.id, m]))('shows its images on %s', (_, manifest) => {
+    const config = defaultConfiguration(manifest);
+    const placements = filterToolboxPlacements(manifest, config, 'beginner').filter(
+      (p) => p.category === 'IMAGE',
+    );
+    for (const placement of placements) {
+      const image: BlocklyBlockState = {
+        type: placement.blockType,
+        id: 'image',
+        fields: { P11: '#', ...placement.defaultFields },
+      };
+      const ast = parseBlocklyWorkspaceToAst(showProgram(image), manifest.id);
+      expect(() => generateTargetSourceCode(ast, config, manifest)).not.toThrow();
+      const errors = validateProgramAgainstConfiguration(ast, config, manifest).diagnostics.filter(
+        (d) => d.severity === 'error',
+      );
+      expect(errors, placement.blockType).toEqual([]);
+    }
+  });
+});

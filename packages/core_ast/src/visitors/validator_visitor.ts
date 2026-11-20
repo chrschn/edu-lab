@@ -530,6 +530,8 @@ export function filterToolboxPlacements(
         return activeExtensions.includes(rule.extensionId);
       case 'requiresDifferentialDrive':
         return hasDifferentialDriveInConfig(config, manifest);
+      case 'requiresLedMatrix':
+        return manifest.robotView?.matrix !== undefined;
       case 'requiresComponent': {
         const matchingCount = comps.filter((c) =>
           fitsTypes(c, rule.componentTypes, manifest),

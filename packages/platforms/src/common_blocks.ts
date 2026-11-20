@@ -1,5 +1,6 @@
 import type { MessageKey } from '@edulab/i18n';
 import type { BlockPlacement, DataType } from '@edulab/protocol';
+import type { PredefinedImageName } from './predefined_images.js';
 
 // Shadow blocks for `BlockPlacement.defaultInputs`.
 const num = (value: number) => ({ shadow: { type: 'math_number', fields: { NUM: value } } });
@@ -152,6 +153,15 @@ export function withColourPalette(
   );
   return result;
 }
+
+/** The predefined images the toolbox offers as blocks of their own. */
+const TOOLBOX_IMAGES: readonly PredefinedImageName[] = [
+  'HEART',
+  'HAPPY',
+  'STICKFIGURE',
+  'GIRAFFE',
+  'UMBRELLA',
+];
 
 /** Programming blocks shared by all robots (Control, Logic, Math, Text, Lists, and others). */
 const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
@@ -390,6 +400,23 @@ const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     availabilityRule: { kind: 'always' },
     defaultInputs: { TEXT: text('DEFAULT_TEXT_WORLD') },
   },
+
+  // IMAGE: an image drawn pixel by pixel, then some of the predefined images
+  {
+    blockType: 'mbedImage_image',
+    tier: 'beginner',
+    category: 'IMAGE',
+    availabilityRule: { kind: 'requiresLedMatrix' },
+  },
+  ...TOOLBOX_IMAGES.map(
+    (image): BlockPlacement => ({
+      blockType: 'mbedImage_get_image',
+      tier: 'beginner',
+      category: 'IMAGE',
+      availabilityRule: { kind: 'requiresLedMatrix' },
+      defaultFields: { IMAGE: image },
+    }),
+  ),
 
   // LISTS
   {

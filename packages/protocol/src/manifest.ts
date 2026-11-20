@@ -262,6 +262,10 @@ export const BlockAvailabilityRuleSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('requiresDifferentialDrive'),
   }),
+  /** The robot has an LED matrix, as its robot view's `matrix` describes. */
+  z.object({
+    kind: z.literal('requiresLedMatrix'),
+  }),
   z.object({
     kind: z.literal('requiresExtension'),
     extensionId: ExtensionIdSchema,

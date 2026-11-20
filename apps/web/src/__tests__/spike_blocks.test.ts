@@ -79,7 +79,6 @@ describe('SPIKE blocks', () => {
       { VALUE: { block: { type: 'mbedImage_image' } } },
       { VALUE: { block: { type: 'mbedImage_get_image' } } },
     ]);
-    expect(toolboxTypes('spikePybricks')).not.toContain('mbedImage_image');
   });
 
   it('take pixels from 1 to 9 or #, and nothing else', () => {
