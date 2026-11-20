@@ -46,6 +46,14 @@
   /* The warning triangle on blocks */
   --edu-warning-icon: #ffd400;
   --edu-warning-icon-mark: #000000;
+  /* Pixels of matrix images on blocks */
+  --edu-image-pixel-on: #5a0056;
+  --edu-image-pixel-off: var(--edu-block-image);
+  --edu-image-pixel-outline: rgba(0, 0, 0, 0.35);
+  --edu-image-pixel-ring: #f29bef;
+  --edu-image-toolbar: #a701a1;
+  --edu-image-tool-icon: var(--edu-image-pixel-ring);
+  --edu-image-tool-hover: rgba(255, 255, 255, 0.25);
 
   /* Toast: a dark card that stands out on the light workspace */
   --edu-toast-bg: #263238;

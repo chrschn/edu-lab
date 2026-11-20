@@ -21,7 +21,18 @@ export function Icon({ name, label, className }: IconProps): ReactElement {
       aria-hidden={label ? undefined : true}
     >
       {icon.shapes.map((shape) => (
-        <path key={shape.d} d={shape.d} opacity={shape.opacity} />
+        <path
+          key={shape.d}
+          d={shape.d}
+          opacity={shape.opacity}
+          {...(shape.stroke !== undefined && {
+            fill: 'none',
+            stroke: 'currentColor',
+            strokeWidth: shape.stroke,
+            strokeLinecap: 'round',
+            strokeLinejoin: 'round',
+          })}
+        />
       ))}
     </svg>
   );

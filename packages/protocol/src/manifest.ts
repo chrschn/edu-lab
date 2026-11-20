@@ -51,6 +51,7 @@ export const StandardCategorySchema = z.enum([
   'TEXT',
   'LISTS',
   'COLOUR',
+  'IMAGE',
   'VARIABLES',
   'FUNCTIONS',
   'MESSAGES',
@@ -376,10 +377,12 @@ export type RobotViewKey = z.infer<typeof RobotViewKeySchema>;
 /** Group with one element child per LED (the part that lights up), in any order. */
 export const RobotViewMatrixSchema = z.object({
   elementId: z.string().min(1),
-  rows: z.number().int().positive(),
-  columns: z.number().int().positive(),
+  // At most 10, since the image block names its pixels `P<column><row>` with one digit each.
+  rows: z.number().int().positive().max(10),
+  columns: z.number().int().positive().max(10),
   /** Colors of lit LEDs by brightness 1..9, at index brightness − 1. */
   colors: z.array(z.string()).length(9),
+  dimmable: z.boolean(),
 });
 export type RobotViewMatrix = z.infer<typeof RobotViewMatrixSchema>;
 

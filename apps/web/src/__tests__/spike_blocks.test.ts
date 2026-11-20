@@ -6,7 +6,7 @@ import * as Blockly from 'blockly';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { normalizePixel } from '../blockly/blocks/feature_blocks.js';
 import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
-import { setBlocklyCodegenSource } from '../blockly/robot_features.js';
+import { setBlocklyRobotSource } from '../blockly/robot_features.js';
 
 const LEGACY_PROGRAMS = path.resolve(
   import.meta.dirname,
@@ -15,7 +15,7 @@ const LEGACY_PROGRAMS = path.resolve(
 
 /** A block of the robot's editor, created with the fields. */
 function block(robotId: string, type: string, fields: Record<string, string> = {}): Blockly.Block {
-  setBlocklyCodegenSource(() => getRequiredPlatformManifest(robotId).codegen);
+  setBlocklyRobotSource(() => getRequiredPlatformManifest(robotId));
   return Blockly.serialization.blocks.append({ type, fields }, new Blockly.Workspace());
 }
 
@@ -26,7 +26,7 @@ function toolboxTypes(robotId: string): string[] {
 }
 
 beforeAll(() => registerNepoBlocks());
-afterEach(() => setBlocklyCodegenSource(() => undefined));
+afterEach(() => setBlocklyRobotSource(() => undefined));
 
 describe('SPIKE blocks', () => {
   it.each(['spikePybricks', 'spike'])(
@@ -99,7 +99,7 @@ describe('SPIKE blocks', () => {
     (file) => {
       const xml = fs.readFileSync(path.join(LEGACY_PROGRAMS, file), 'utf8');
       const { programWorkspace } = migrateLegacyXml(xml, 'spikePybricks');
-      setBlocklyCodegenSource(() => getRequiredPlatformManifest('spikePybricks').codegen);
+      setBlocklyRobotSource(() => getRequiredPlatformManifest('spikePybricks'));
       const workspace = new Blockly.Workspace();
       Blockly.serialization.workspaces.load({ blocks: programWorkspace.blocks }, workspace);
       // Each block has the field values of the program and all its inputs' blocks.

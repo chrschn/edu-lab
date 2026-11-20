@@ -1,9 +1,10 @@
 /** The SVG icons of the lab; the Material Symbols and the lab's own stay in separate sections. */
 
-/** One filled shape of an icon. */
+/** One shape of an icon: filled, or an outline of the `stroke` width. */
 interface IconShape {
   d: string;
   opacity?: number;
+  stroke?: number;
 }
 
 /** An icon: its `viewBox` and the shapes drawn in `currentColor`. */
@@ -175,12 +176,48 @@ function levelBar(x: number, y: number, opacity?: number): IconShape {
   return shape;
 }
 
+/** The box and line width of the icons of the image block's toolbar, drawn at 14 units. */
+const IMAGE_TOOL_VIEW_BOX = '0 0 14 14';
+const IMAGE_TOOL_STROKE = 1.5;
+
 /** Icons drawn for the lab, by role name. */
 const LAB_ICONS = {
   /** Beginner tier: a short solid bar and a faded tall one. */
   level1: { viewBox: '0 0 24 24', shapes: [levelBar(5, 12), levelBar(14, 4, 0.35)] },
   /** Advanced tier: both bars solid. */
   level2: { viewBox: '0 0 24 24', shapes: [levelBar(5, 12), levelBar(14, 4)] },
+  /** Clear an image: an eraser with a filled tip, on the ground. */
+  imageClear: {
+    viewBox: IMAGE_TOOL_VIEW_BOX,
+    shapes: [
+      { d: 'M7.5 4 L11.5 8 L9 10.5 L5 6.5 Z' },
+      { d: 'M2.5 9 L7.5 4 L11.5 8 L7 12.5 H5 Z M5.5 12.5 H12', stroke: IMAGE_TOOL_STROKE },
+    ],
+  },
+  /** Invert an image: a circle, filled on one half. */
+  imageInvert: {
+    viewBox: IMAGE_TOOL_VIEW_BOX,
+    shapes: [
+      { d: 'M7 2 A5 5 0 0 0 7 12 Z' },
+      { d: 'M7 2 A5 5 0 1 1 7 12 A5 5 0 1 1 7 2 Z', stroke: IMAGE_TOOL_STROKE },
+    ],
+  },
+  /** Mirror an image left to right: a triangle and its outline, either side of the axis. */
+  imageMirror: {
+    viewBox: IMAGE_TOOL_VIEW_BOX,
+    shapes: [
+      { d: 'M5 3.5 L1.5 7 L5 10.5 Z' },
+      { d: 'M7 1.5 V12.5 M9 3.5 L12.5 7 L9 10.5 Z', stroke: IMAGE_TOOL_STROKE },
+    ],
+  },
+  /** Flip an image upside down: as {@link imageMirror}, turned a quarter. */
+  imageFlip: {
+    viewBox: IMAGE_TOOL_VIEW_BOX,
+    shapes: [
+      { d: 'M3.5 5 L7 1.5 L10.5 5 Z' },
+      { d: 'M1.5 7 H12.5 M3.5 9 L7 12.5 L10.5 9 Z', stroke: IMAGE_TOOL_STROKE },
+    ],
+  },
 } satisfies Record<string, IconDefinition>;
 
 // ============================================================================================
@@ -200,6 +237,17 @@ export function isIconName(name: string): name is IconName {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** The SVG attributes that draw a shape as a rounded outline of the width (`icon.tsx` has its own). */
+function outlineAttributes(width: number): Record<string, string> {
+  return {
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': String(width),
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+  };
+}
+
 /** The icon as a decorative `<svg>`, for DOM built outside React; React uses {@link Icon}. */
 export function createIconSvg(name: IconName, className = 'edu-icon'): SVGSVGElement {
   const icon: IconDefinition = ICONS[name];
@@ -211,6 +259,11 @@ export function createIconSvg(name: IconName, className = 'edu-icon'): SVGSVGEle
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', shape.d);
     if (shape.opacity !== undefined) path.setAttribute('opacity', String(shape.opacity));
+    if (shape.stroke !== undefined) {
+      for (const [name, value] of Object.entries(outlineAttributes(shape.stroke))) {
+        path.setAttribute(name, value);
+      }
+    }
     svg.append(path);
   }
   return svg;

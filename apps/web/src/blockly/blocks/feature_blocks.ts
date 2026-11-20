@@ -1,7 +1,8 @@
 import { PREDEFINED_IMAGE_NAMES } from '@edulab/platforms';
-import type { CodegenFeature } from '@edulab/protocol';
+import type { CodegenFeature, RobotViewMatrix } from '@edulab/protocol';
 import { STANDARD_CATEGORY_COLORS } from '../category_colours.js';
 import { componentPortArg } from '../sensor_ports.js';
+import type { ImageActionKey } from '../image_editing.js';
 import type { NepoBlockJson } from './nepo_block_json.js';
 
 /** A block definition that replaces the standard one for robots with the feature. */
@@ -229,19 +230,57 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
   },
 ];
 
-/** The pixel fields of a 5×5 image, `P<column><row>`, in rows separated by line breaks. */
-function pixelArgs(): unknown[] {
+/** The matrix of a matrix image on robots whose robot view has none: 5 × 5 LEDs, on or off. */
+export const DEFAULT_IMAGE_MATRIX: Pick<RobotViewMatrix, 'rows' | 'columns' | 'dimmable'> = {
+  rows: 5,
+  columns: 5,
+  dimmable: false,
+};
+
+/** Where a slot of the image block's toolbar sits, which decides the rounded ends of the bar. */
+export type ImageToolbarPosition = 'first' | 'middle' | 'last' | 'only';
+
+/** The actions with a button in the image block's toolbar, below the brush; one per pixel row. */
+export const IMAGE_TOOLBAR_ACTIONS: readonly ImageActionKey[] = [
+  'IMAGE_CLEAR',
+  'IMAGE_INVERT',
+  'IMAGE_MIRROR',
+  'IMAGE_FLIP',
+];
+
+/** The matrix image block: the pixels `P<column><row>`, then a toolbar slot, in each row. */
+export function matrixImageBlock({
+  rows,
+  columns,
+  dimmable,
+}: Pick<RobotViewMatrix, 'rows' | 'columns' | 'dimmable'>): NepoBlockJson {
+  // The toolbar has the brush if the matrix is dimmable, then the buttons, then empty slots.
+  const tools: object[] = [
+    ...(dimmable ? [{ type: 'field_image_brush', name: 'BRUSH' }] : []),
+    ...IMAGE_TOOLBAR_ACTIONS.map((action) => ({ type: 'field_image_action', action })),
+  ];
   const args: unknown[] = [];
-  for (let row = 0; row < 5; row++) {
-    for (let column = 0; column < 5; column++) {
-      args.push({ type: 'field_input', name: `P${column}${row}`, text: '', spellcheck: false });
+  for (let row = 0; row < rows; row++) {
+    const position: ImageToolbarPosition =
+      rows === 1 ? 'only' : row === 0 ? 'first' : row === rows - 1 ? 'last' : 'middle';
+    for (let column = 0; column < columns; column++) {
+      args.push({ type: 'field_pixel', name: `P${column}${row}`, value: '' });
     }
+    args.push({ ...(tools[row] ?? { type: 'field_image_toolbar_gap' }), position });
     args.push({ type: 'input_dummy' });
   }
-  return args;
+  return {
+    type: 'mbedImage_image',
+    message0: args.map((_, i) => `%${i + 1}`).join(' '),
+    args0: args,
+    output: 'Image',
+    colour: STANDARD_CATEGORY_COLORS.IMAGE,
+    tooltip: '%{BKY_IMAGE_TOOLTIP}',
+    extensions: ['edu_image_editing'],
+  };
 }
 
-/** Blocks that only robots with one of the features offer. */
+/** Blocks that only robots with one of the features offer; `matrixImageBlock` adds the matrix image. */
 export const FEATURE_BLOCKS: NepoBlockJson[] = [
   {
     type: 'robSensors_gesture_getSample',
@@ -268,17 +307,6 @@ export const FEATURE_BLOCKS: NepoBlockJson[] = [
     tooltip: '%{BKY_SENSOR_GESTURE_GETSAMPLE_TOOLTIP}',
   },
   {
-    type: 'mbedImage_image',
-    message0: Array.from({ length: 5 }, (_, row) =>
-      Array.from({ length: 6 }, (_, i) => `%${row * 6 + i + 1}`).join(' '),
-    ).join(' '),
-    args0: pixelArgs(),
-    output: 'Image',
-    colour: STANDARD_CATEGORY_COLORS.ACTION,
-    tooltip: '%{BKY_IMAGE_TOOLTIP}',
-    extensions: ['edu_image_pixels'],
-  },
-  {
     type: 'mbedImage_get_image',
     message0: '%1',
     args0: [
@@ -289,15 +317,26 @@ export const FEATURE_BLOCKS: NepoBlockJson[] = [
       },
     ],
     output: 'Image',
-    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    colour: STANDARD_CATEGORY_COLORS.IMAGE,
     tooltip: '%{BKY_IMAGE_GET_TOOLTIP}',
+    extensions: ['edu_predefined_image_editing'],
   },
 ];
 
 /** A pixel as the image stores it: empty (off), a brightness from 1 to 8, or `#` (brightest). */
-export function normalizePixel(text: string): string | null {
+export type Pixel = '' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '#';
+
+const DIMMED_PIXELS: readonly Pixel[] = ['1', '2', '3', '4', '5', '6', '7', '8'];
+
+/** The pixel a text stands for: `0` is off and `9` the brightest; anything else is refused. */
+export function normalizePixel(text: string): Pixel | null {
   const pixel = text.trim().slice(0, 1);
   if (pixel === '' || pixel === '0') return '';
   if (pixel === '#' || pixel === '9') return '#';
-  return /^[1-8]$/.test(pixel) ? pixel : null;
+  return DIMMED_PIXELS.find((p) => p === pixel) ?? null;
+}
+
+/** The pixel of a brightness from 0 to 9. */
+export function pixelOfBrightness(brightness: number): Pixel {
+  return normalizePixel(String(Math.max(0, Math.min(9, Math.round(brightness))))) ?? '';
 }

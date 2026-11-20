@@ -1,14 +1,19 @@
-/** The code generation features of the current robot, for blocks whose fields depend on them. */
-import type { CodegenFeature, CodegenProfile } from '@edulab/protocol';
+/** The current robot's manifest, for blocks whose fields depend on it. */
+import type { CodegenFeature, RobotPluginManifest, RobotViewMatrix } from '@edulab/protocol';
 
-let codegenSource: () => CodegenProfile | undefined = () => undefined;
+let robotSource: () => RobotPluginManifest | undefined = () => undefined;
 
-/** Sets where blocks read the code generation profile of the current robot from. */
-export function setBlocklyCodegenSource(source: () => CodegenProfile | undefined): void {
-  codegenSource = source;
+/** Sets where blocks read the manifest of the current robot from. */
+export function setBlocklyRobotSource(source: () => RobotPluginManifest | undefined): void {
+  robotSource = source;
 }
 
 /** Whether the current robot's code generation has the feature. */
 export function hasCodegenFeature(feature: CodegenFeature): boolean {
-  return codegenSource()?.features?.includes(feature) ?? false;
+  return robotSource()?.codegen.features?.includes(feature) ?? false;
+}
+
+/** The current robot's LED matrix, if its robot view has one. */
+export function robotMatrix(): RobotViewMatrix | undefined {
+  return robotSource()?.robotView?.matrix;
 }

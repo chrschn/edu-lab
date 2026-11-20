@@ -21,6 +21,7 @@ export const MBED_MATRIX: RobotViewMatrix = {
   elementId: 'matrix',
   rows: 5,
   columns: 5,
+  dimmable: true,
   colors: [
     '#ffe263',
     '#ffe300',

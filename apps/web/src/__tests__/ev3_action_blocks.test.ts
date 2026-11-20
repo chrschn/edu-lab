@@ -3,7 +3,7 @@ import { getRequiredPlatformManifest } from '@edulab/platforms';
 import * as Blockly from 'blockly';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
-import { setBlocklyCodegenSource } from '../blockly/robot_features.js';
+import { setBlocklyRobotSource } from '../blockly/robot_features.js';
 
 const SOUND_BLOCKS = [
   'robActions_play_file',
@@ -32,10 +32,10 @@ describe('EV3 sound blocks', () => {
 
 describe('robActions_motor_stop', () => {
   beforeAll(() => registerNepoBlocks());
-  afterEach(() => setBlocklyCodegenSource(() => undefined));
+  afterEach(() => setBlocklyRobotSource(() => undefined));
 
   function stopBlock(robotId: string): Blockly.Block {
-    setBlocklyCodegenSource(() => getRequiredPlatformManifest(robotId).codegen);
+    setBlocklyRobotSource(() => getRequiredPlatformManifest(robotId));
     const ws = new Blockly.Workspace();
     return Blockly.serialization.blocks.append(
       { type: 'robActions_motor_stop', fields: { MODE: 'NONFLOAT' } },

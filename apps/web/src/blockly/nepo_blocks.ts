@@ -18,10 +18,18 @@ import { CONTROL_BLOCKS } from './blocks/control_blocks.js';
 import { VALUE_BLOCKS } from './blocks/value_blocks.js';
 import { LIST_BLOCKS } from './blocks/list_blocks.js';
 import { NN_BLOCKS } from './blocks/nn_blocks.js';
-import { FEATURE_BLOCKS, FEATURE_VARIANTS, normalizePixel } from './blocks/feature_blocks.js';
+import {
+  DEFAULT_IMAGE_MATRIX,
+  FEATURE_BLOCKS,
+  FEATURE_VARIANTS,
+  matrixImageBlock,
+} from './blocks/feature_blocks.js';
+import { registerImageEditing } from './image_editing.js';
+import { FieldPixel } from './image_pixel_field.js';
+import { FieldImageAction, FieldImageBrush, FieldImageToolbarGap } from './image_toolbar.js';
 import type { NepoBlockJson } from './blocks/nepo_block_json.js';
 import { FieldComponentPort, syncSensorCompare } from './sensor_ports.js';
-import { hasCodegenFeature } from './robot_features.js';
+import { hasCodegenFeature, robotMatrix } from './robot_features.js';
 
 let blocksRegistered = false;
 
@@ -64,6 +72,20 @@ export function registerNepoBlocks(): void {
   if (!Blockly.registry.hasItem(Blockly.registry.Type.FIELD, 'field_list_type')) {
     Blockly.fieldRegistry.register('field_list_type', FieldListType);
   }
+  if (!Blockly.registry.hasItem(Blockly.registry.Type.FIELD, 'field_pixel')) {
+    Blockly.fieldRegistry.register('field_pixel', FieldPixel);
+  }
+  const imageToolbarFields = {
+    field_image_brush: FieldImageBrush,
+    field_image_action: FieldImageAction,
+    field_image_toolbar_gap: FieldImageToolbarGap,
+  };
+  for (const [name, field] of Object.entries(imageToolbarFields)) {
+    if (!Blockly.registry.hasItem(Blockly.registry.Type.FIELD, name)) {
+      Blockly.fieldRegistry.register(name, field);
+    }
+  }
+  registerImageEditing();
   const builtinDefs = new Map(Object.entries(Blockly.Blocks));
   registerVariableBlocks();
   registerProcedureBlocks();
@@ -126,16 +148,12 @@ export function registerNepoBlocks(): void {
     );
   }
 
-  if (!Blockly.Extensions.isRegistered('edu_image_pixels')) {
-    // Pixels take a brightness from 1 to 9 or `#`; anything else is refused.
-    Blockly.Extensions.register('edu_image_pixels', function (this: Blockly.Block) {
-      for (const input of this.inputList) {
-        for (const field of input.fieldRow) {
-          if (field instanceof Blockly.FieldTextInput) field.setValidator(normalizePixel);
-        }
-      }
-    });
-  }
+  // The matrix image has as many pixels as the current robot's matrix.
+  Blockly.Blocks['mbedImage_image'] ??= {
+    init: function (this: Blockly.Block) {
+      this.jsonInit(matrixImageBlock(robotMatrix() ?? DEFAULT_IMAGE_MATRIX));
+    },
+  };
 
   for (const def of defs) {
     if (Blockly.Blocks[def.type]) continue;

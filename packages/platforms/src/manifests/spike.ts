@@ -174,6 +174,7 @@ function buildSpikeManifest(
         elementId: 'matrix',
         rows: 5,
         columns: 5,
+        dimmable: true,
         colors: [
           '#ffeba0',
           '#ffe896',

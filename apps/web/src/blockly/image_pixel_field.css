@@ -1,0 +1,21 @@
+/* Matrix image pixels: off ones in the block's color, lit ones from light (level 0) to the on color (level 1). */
+.edu-image-pixel,
+.edu-image-brush {
+  fill: var(--edu-image-pixel-off);
+  stroke: var(--edu-image-pixel-outline);
+  stroke-width: 1px;
+}
+
+.edu-image-pixel.lit,
+.edu-image-brush.lit {
+  fill: color-mix(
+    in srgb,
+    var(--edu-image-pixel-on) calc(var(--edu-pixel-level, 0) * 100%),
+    var(--edu-image-pixel-ring)
+  );
+}
+
+/* Lit pixels have a light ring, so dim ones stand out from off ones. */
+.edu-image-pixel.lit {
+  stroke: var(--edu-image-pixel-ring);
+}

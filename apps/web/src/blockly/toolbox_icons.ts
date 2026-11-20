@@ -12,6 +12,7 @@ const STANDARD_CATEGORY_ICONS: Record<StandardCategory, IconName> = {
   TEXT: 'catText',
   LISTS: 'catLists',
   COLOUR: 'catColour',
+  IMAGE: 'image',
   VARIABLES: 'catVariables',
   FUNCTIONS: 'catFunctions',
   MESSAGES: 'catMessages',

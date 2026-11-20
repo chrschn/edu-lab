@@ -17,7 +17,7 @@ import { useLabStore } from '../store/use_lab_store.js';
 import './blockly_workspace_pane.css';
 import { registerNepoBlocks } from './nepo_blocks.js';
 import { setBlocklyConfigurationSource } from './sensor_ports.js';
-import { setBlocklyCodegenSource } from './robot_features.js';
+import { setBlocklyRobotSource } from './robot_features.js';
 import { buildDynamicBlocklyToolbox } from './toolbox_builder.js';
 import { FUNCTIONS_CATEGORY, functionsFlyout } from './procedure_blocks.js';
 import { updateToolboxKeepingSelection } from './toolbox_category.js';
@@ -146,7 +146,7 @@ export function BlocklyWorkspacePane(): ReactElement {
     registerNepoBlocks();
     setBlocklyConfigurationSource(() => useLabStore.getState().configuration);
     setBlocklyDataTypeSource(() => useLabStore.getState().manifest.dataTypes);
-    setBlocklyCodegenSource(() => useLabStore.getState().manifest.codegen);
+    setBlocklyRobotSource(() => useLabStore.getState().manifest);
     setBlocklyLocale(locale);
 
     if (!blocklyDivRef.current) {

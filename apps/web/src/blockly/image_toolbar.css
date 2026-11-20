@@ -1,0 +1,24 @@
+/* The image block's vertical toolbar: a bar with the brush and the action buttons. */
+.edu-image-toolbar {
+  fill: var(--edu-image-toolbar);
+}
+
+.edu-image-tool-face {
+  fill: transparent;
+}
+
+.edu-image-tool:hover .edu-image-tool-face {
+  fill: var(--edu-image-tool-hover);
+}
+
+/* The button icons from `icons.ts`, drawn in `currentColor`. */
+.edu-image-tool-icon {
+  color: var(--edu-image-tool-icon);
+  fill: currentColor;
+}
+
+/* The brush has a ring in the icon color, so it doesn't read as a pixel. */
+.edu-image-brush {
+  stroke: var(--edu-image-tool-icon);
+  stroke-width: 1.5px;
+}
