@@ -14,7 +14,8 @@ import type { CodegenOptions } from './codegen_options.js';
 import { ASEBA_UNSUPPORTED_KINDS, asebaSupports, generateAsebaSource } from './aseba_visitor.js';
 import { CPP_UNSUPPORTED_KINDS, cppSupports, generateCppSource } from './cpp_visitor.js';
 import { generateJavaSource, JAVA_UNSUPPORTED_KINDS, javaSupports } from './java_visitor.js';
-import { pythonSupports } from './python_robots.js';
+import { pythonColours, pythonSupports } from './python_robots.js';
+import { EV3_COLOURS } from './ev3_colours.js';
 import { generatePythonSource, PYTHON_UNSUPPORTED_KINDS } from './python_visitor.js';
 
 /** Node kinds each generator does not support yet; `json` targets run the simulation bytecode. */
@@ -36,6 +37,23 @@ const ROBOT_SUPPORT: Partial<
   java: javaSupports,
   aseba: asebaSupports,
 };
+
+/** The colours each generator can name per robot, by upper-case hex; others take any colour. */
+const ROBOT_COLOURS: Partial<
+  Record<TargetLanguage, (codegen: CodegenProfile) => Readonly<Record<string, string>> | undefined>
+> = {
+  python: pythonColours,
+  // The Java generator only targets the EV3.
+  java: () => EV3_COLOURS,
+};
+
+/** The only colours, as upper-case hex, that the robot's programs can use, or `undefined` for any. */
+export function supportedColours(
+  manifest: Pick<RobotPluginManifest, 'targetLanguage' | 'codegen'>,
+): readonly string[] | undefined {
+  const colours = ROBOT_COLOURS[manifest.targetLanguage]?.(manifest.codegen);
+  return colours && Object.keys(colours);
+}
 
 /** Whether the generator of `target`, or the simulation, can translate the node for the robot. */
 export function supportsNode(

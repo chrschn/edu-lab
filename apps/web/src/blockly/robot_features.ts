@@ -1,4 +1,5 @@
 /** The current robot's manifest, for blocks whose fields depend on it. */
+import { supportedColours } from '@edulab/core-ast';
 import type { CodegenFeature, RobotPluginManifest, RobotViewMatrix } from '@edulab/protocol';
 
 let robotSource: () => RobotPluginManifest | undefined = () => undefined;
@@ -16,4 +17,10 @@ export function hasCodegenFeature(feature: CodegenFeature): boolean {
 /** The current robot's LED matrix, if its robot view has one. */
 export function robotMatrix(): RobotViewMatrix | undefined {
   return robotSource()?.robotView?.matrix;
+}
+
+/** The only colours the current robot's programs can use, or `undefined` if it takes any. */
+export function robotColours(): readonly string[] | undefined {
+  const manifest = robotSource();
+  return manifest && supportedColours(manifest);
 }

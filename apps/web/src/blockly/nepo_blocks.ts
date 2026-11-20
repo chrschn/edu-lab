@@ -15,7 +15,7 @@ import { getBlockDefinition } from './blockly_typing.js';
 import { ACTION_BLOCKS } from './blocks/action_blocks.js';
 import { SENSOR_BLOCKS } from './blocks/sensor_blocks.js';
 import { CONTROL_BLOCKS } from './blocks/control_blocks.js';
-import { VALUE_BLOCKS } from './blocks/value_blocks.js';
+import { VALUE_BLOCKS, colourPickerBlock } from './blocks/value_blocks.js';
 import { LIST_BLOCKS } from './blocks/list_blocks.js';
 import { NN_BLOCKS } from './blocks/nn_blocks.js';
 import {
@@ -31,7 +31,7 @@ import { FieldPredefinedImage } from './predefined_image_field.js';
 import { FieldImageAction, FieldImageBrush, FieldImageToolbarGap } from './image_toolbar.js';
 import type { NepoBlockJson } from './blocks/nepo_block_json.js';
 import { FieldComponentPort, syncSensorCompare } from './sensor_ports.js';
-import { hasCodegenFeature, robotMatrix } from './robot_features.js';
+import { hasCodegenFeature, robotColours, robotMatrix } from './robot_features.js';
 
 let blocksRegistered = false;
 
@@ -158,6 +158,13 @@ export function registerNepoBlocks(): void {
       },
     );
   }
+
+  // The colour picker offers only the colours the current robot's programs can use.
+  Blockly.Blocks['robColour_picker'] ??= {
+    init: function (this: Blockly.Block) {
+      this.jsonInit(colourPickerBlock(robotColours()));
+    },
+  };
 
   // The matrix image has as many pixels as the current robot's matrix.
   Blockly.Blocks['mbedImage_image'] ??= {

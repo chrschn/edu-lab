@@ -239,6 +239,22 @@ const PLAY_FILE_RUNTIMES: readonly CodegenRuntime[] = [
   'txt4',
 ];
 
+/** The colours, by upper-case hex, that the robot's Python code can name, or `undefined` for any. */
+export function pythonColours(
+  codegen: CodegenProfile,
+): Readonly<Record<string, string>> | undefined {
+  switch (codegen.runtime) {
+    case 'pybricks':
+      return PYBRICKS_COLOURS;
+    case 'spike':
+      return SPIKE_COLOURS;
+    case 'ev3dev':
+      return EV3_COLOURS;
+    default:
+      return undefined;
+  }
+}
+
 /** Whether the Python generator can translate the node for the robot. */
 export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfile): boolean {
   const runtime = codegen.runtime;
@@ -283,10 +299,10 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
         );
       }
       return runtime !== 'ev3dev' || EV3DEV_SENSOR_TYPES.includes(node.sensorType);
-    case 'ColorConst':
-      if (runtime === 'pybricks') return node.hexValue.toUpperCase() in PYBRICKS_COLOURS;
-      if (runtime === 'spike') return node.hexValue.toUpperCase() in SPIKE_COLOURS;
-      return runtime !== 'ev3dev' || node.hexValue.toUpperCase() in EV3_COLOURS;
+    case 'ColorConst': {
+      const colours = pythonColours(codegen);
+      return !colours || node.hexValue.toUpperCase() in colours;
+    }
     // SPIKE motors turn for an angle or a time, but not a distance.
     case 'MotorOnActionStmt':
       return (runtime !== 'pybricks' && runtime !== 'spike') || node.durationMode !== 'DISTANCE';
