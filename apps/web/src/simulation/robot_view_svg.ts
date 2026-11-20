@@ -1,4 +1,6 @@
 /** Inlined robot view SVGs, with prefixed IDs, buttons marked with their ports, and lit LEDs. */
+import { matrixLedOrder } from '@edulab/platforms';
+import type { MatrixLedBox } from '@edulab/platforms';
 import type { RobotView } from '@edulab/protocol';
 import type { RobotViewState } from './robot_view_state.js';
 
@@ -97,28 +99,8 @@ export function prepareRobotViewSvg(source: string, view: RobotView): string {
   return new XMLSerializer().serializeToString(svg);
 }
 
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** Indices of `boxes` by row and column: sorted by y into rows, each row by x. */
-export function matrixLedOrder(boxes: readonly Box[], rows: number, columns: number): number[][] {
-  if (boxes.length !== rows * columns) {
-    throw new Error(`Expected ${rows} × ${columns} matrix LEDs, got ${boxes.length}`);
-  }
-  const centerX = (i: number) => boxes[i].x + boxes[i].width / 2;
-  const centerY = (i: number) => boxes[i].y + boxes[i].height / 2;
-  const byY = boxes.map((_, i) => i).sort((a, b) => centerY(a) - centerY(b));
-  return Array.from({ length: rows }, (_, r) =>
-    byY.slice(r * columns, (r + 1) * columns).sort((a, b) => centerX(a) - centerX(b)),
-  );
-}
-
 /** Bounding box of `element` in the user units of its SVG, where the matrix is upright. */
-function boxInSvg(element: SVGGraphicsElement): Box {
+function boxInSvg(element: SVGGraphicsElement): MatrixLedBox {
   const box = element.getBBox();
   const matrix = element.getCTM() ?? new DOMMatrix();
   const corners = [

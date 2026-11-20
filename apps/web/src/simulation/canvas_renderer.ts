@@ -1,5 +1,5 @@
 import type { ObstacleCorner, SimulationScene } from '@edulab/simulator';
-import { chassisFills, obstacleCorners } from '@edulab/simulator';
+import { chassisFills, chassisMatrixFills, obstacleCorners } from '@edulab/simulator';
 import { getBackgroundImage } from './background_images.js';
 import { getChassisImage } from './chassis_images.js';
 
@@ -181,10 +181,12 @@ export function drawSimulationSceneOnCanvas(
     ctx.rotate(robot.pose.thetaRad);
     setDropShadow(ctx, scale);
 
+    const display = robot.chassis.ids.display;
     const image = getChassisImage(
       robot.chassis.file,
       robot.hiddenSensorElementIds,
       chassisFills(robot, nowMs),
+      display ? { elementId: display, fills: chassisMatrixFills(robot, nowMs) } : undefined,
     );
     if (image) {
       // The SVG faces up (−y), the robot's frame faces +x: turn by 90° and shift by the pivot.

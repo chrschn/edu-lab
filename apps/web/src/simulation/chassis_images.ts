@@ -8,28 +8,43 @@ const CHASSIS_SVG_LOADERS = new Map(
   ).map(([path, load]) => [path.slice(path.lastIndexOf('/') + 1), load]),
 );
 
+/** Colors of the LEDs of a chassis display by child index; `undefined` keeps the SVG's look. */
+export interface ChassisMatrixFills {
+  elementId: string;
+  fills: ReadonlyArray<string | undefined>;
+}
+
 /** Chassis images by SVG file and element states; `undefined` while the SVG is being fetched. */
 const images = new Map<string, HTMLImageElement | undefined>();
 
 /** The image last returned for each SVG file and hidden elements, whatever the fills. */
 const lastShown = new Map<string, HTMLImageElement>();
 
+function fillElement(element: Element, fill: string): void {
+  // Shapes inside a group and `style` declarations would override a fill on the element alone
+  for (const e of [element, ...Array.from(element.querySelectorAll('*'))]) {
+    e.setAttribute('fill', fill);
+    if (e instanceof SVGElement) e.style.setProperty('fill', fill);
+  }
+}
+
 function styledSvg(
   source: string,
   hiddenElementIds: readonly string[],
   fills: Readonly<Record<string, string>>,
+  matrix: ChassisMatrixFills | undefined,
 ): string {
   const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
   for (const id of hiddenElementIds) doc.getElementById(id)?.remove();
   for (const [id, fill] of Object.entries(fills)) {
     const element = doc.getElementById(id);
-    if (!element) continue;
-    // Shapes inside a group and `style` declarations would override a fill on the element alone
-    for (const e of [element, ...Array.from(element.querySelectorAll('*'))]) {
-      e.setAttribute('fill', fill);
-      if (e instanceof SVGElement) e.style.setProperty('fill', fill);
-    }
+    if (element) fillElement(element, fill);
   }
+  const leds = matrix ? Array.from(doc.getElementById(matrix.elementId)?.children ?? []) : [];
+  leds.forEach((led, i) => {
+    const fill = matrix?.fills[i];
+    if (fill) fillElement(led, fill);
+  });
   return new XMLSerializer().serializeToString(doc);
 }
 
@@ -37,18 +52,20 @@ function loadedImage(
   file: string,
   hiddenElementIds: readonly string[],
   fills: Readonly<Record<string, string>>,
+  matrix?: ChassisMatrixFills,
 ): HTMLImageElement | undefined {
   const fillKey = Object.entries(fills)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([id, fill]) => `${id}=${fill}`)
     .join(',');
   // Each combination is loaded as an image once, so the renderer only has to draw it.
-  const key = `${file}#${hiddenElementIds.join(',')}#${fillKey}`;
+  const matrixKey = matrix ? Array.from(matrix.fills, (fill) => fill ?? '').join(',') : '';
+  const key = `${file}#${hiddenElementIds.join(',')}#${fillKey}#${matrixKey}`;
   if (!images.has(key)) {
     images.set(key, undefined);
     void CHASSIS_SVG_LOADERS.get(file)?.().then((source) => {
       const image = new Image();
-      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(styledSvg(source, hiddenElementIds, fills))}`;
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(styledSvg(source, hiddenElementIds, fills, matrix))}`;
       images.set(key, image);
     });
   }
@@ -56,14 +73,15 @@ function loadedImage(
   return image?.complete && image.naturalWidth > 0 ? image : undefined;
 }
 
-/** The chassis SVG `file` without `hiddenElementIds`, with `fills`; `undefined` until loaded. */
+/** The chassis SVG w/o `hiddenElementIds`, with `fills` and `matrix` lit; `undefined` until loaded. */
 export function getChassisImage(
   file: string,
   hiddenElementIds: readonly string[],
   fills: Readonly<Record<string, string>> = {},
+  matrix?: ChassisMatrixFills,
 ): HTMLImageElement | undefined {
   const baseKey = `${file}#${hiddenElementIds.join(',')}`;
-  const image = loadedImage(file, hiddenElementIds, fills);
+  const image = loadedImage(file, hiddenElementIds, fills, matrix);
   if (image) {
     lastShown.set(baseKey, image);
     return image;

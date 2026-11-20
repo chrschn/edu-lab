@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matrixLedOrder } from '../simulation/robot_view_svg.js';
+import { matrixLedOrder } from '../matrix_leds.js';
 
 /** Boxes of a `rows` × `columns` grid in shuffled order, with their grid position. */
 function shuffledGrid(rows: number, columns: number, jitter = 0) {

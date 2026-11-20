@@ -1,0 +1,24 @@
+/** Bounding box of an LED of a matrix, in the coordinates where the matrix is upright. */
+export interface MatrixLedBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Indices of `boxes` by row and column: sorted by y into rows, each row by x. */
+export function matrixLedOrder(
+  boxes: readonly MatrixLedBox[],
+  rows: number,
+  columns: number,
+): number[][] {
+  if (boxes.length !== rows * columns) {
+    throw new Error(`Expected ${rows} × ${columns} matrix LEDs, got ${boxes.length}`);
+  }
+  const centerX = (i: number) => boxes[i].x + boxes[i].width / 2;
+  const centerY = (i: number) => boxes[i].y + boxes[i].height / 2;
+  const byY = boxes.map((_, i) => i).sort((a, b) => centerY(a) - centerY(b));
+  return Array.from({ length: rows }, (_, r) =>
+    byY.slice(r * columns, (r + 1) * columns).sort((a, b) => centerX(a) - centerX(b)),
+  );
+}

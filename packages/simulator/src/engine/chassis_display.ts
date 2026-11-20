@@ -1,4 +1,5 @@
 /** How the chassis shows the robot's state: sensor readings and lit LEDs. */
+import { matrixDisplayFrame } from './matrix_display.js';
 import type { SimRobotInstance } from './sim_scene.js';
 
 /** When a flashing LED is lit, as intervals of its 1s cycle. */
@@ -31,5 +32,22 @@ export function chassisFills(robot: SimRobotInstance, nowMs = 0): Record<string,
     const led = leds[port];
     if (led && ledLit(led.mode, nowMs)) fills[elementId] = led.color;
   }
+  return fills;
+}
+
+/** Colors of the LEDs of at `nowMs` by child index, `undefined` for unlit; empty w/o LED matrix. */
+export function chassisMatrixFills(robot: SimRobotInstance, nowMs = 0): Array<string | undefined> {
+  const colors = robot.manifest.robotView?.matrix?.colors;
+  const cells = robot.chassisGeometry.matrixCells;
+  // Once the program has ended, all LEDs are drawn as in the SVG again, like the other LEDs.
+  if (!colors || !cells || robot.interpreter.isTerminated()) return [];
+  const frame = matrixDisplayFrame(robot.interpreter.hardwareState.actions.display, nowMs);
+  const fills: Array<string | undefined> = [];
+  cells.forEach((row, r) =>
+    row.forEach((child, c) => {
+      const level = frame[r]?.[c] ?? 0;
+      fills[child] = level > 0 ? colors[level - 1] : undefined;
+    }),
+  );
   return fills;
 }

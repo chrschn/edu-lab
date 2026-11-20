@@ -35,7 +35,7 @@
     <g id="sensor-ultrasonic-rear" transform="translate(3.139131,-27.190431) rotate(180)">
       <rect x="-78.460869" y="-135.49147" width="25.6" height="8" rx="4" fill="#333333"/>
     </g>
-    <g id="display-matrix-5x5" transform="translate(-0.99688142,-9.8494806)" fill="#ffcc00" filter="url(#matrix-glow)">
+    <g id="display-matrix-5x5" transform="translate(-0.99688142,-9.8494806)" fill="#e6e6e6" filter="url(#matrix-glow)">
       <rect x="46.153847" y="40.622295" width="8.5333328" height="8.5333328" rx="1.0666666"/>
       <rect x="65.353851" y="40.622295" width="8.5333328" height="8.5333328" rx="1.0666666"/>
       <rect x="84.553864" y="40.622295" width="8.5333328" height="8.5333328" rx="1.0666666"/>

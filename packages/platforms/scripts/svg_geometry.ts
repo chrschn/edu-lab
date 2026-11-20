@@ -1,12 +1,17 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { ChassisSvgAsset, ConfigurationModel, SvgAnchorContract } from '@edulab/protocol';
+import type {
+  ChassisSvgAsset,
+  ConfigurationModel,
+  RobotViewMatrix,
+  SvgAnchorContract,
+} from '@edulab/protocol';
 import type { Element } from '@xmldom/xmldom';
 import { DOMParser, onErrorStopParsing } from '@xmldom/xmldom';
 import SvgPath from 'svgpath';
 import type { ChassisGeometry, SensorPlacement } from '../src/chassis_geometry.js';
 import { FALLBACK_CHASSIS } from '../src/chassis_geometry.js';
-import { ALL_ROBOT_PLATFORMS, unusedSensorElementIds } from '../src/index.js';
+import { ALL_ROBOT_PLATFORMS, matrixLedOrder, unusedSensorElementIds } from '../src/index.js';
 
 /** Path of the generated module holding the geometry of all robot chassis. */
 export const GENERATED_GEOMETRY_PATH = path.resolve(
@@ -273,6 +278,7 @@ export function measureChassisSvg(
   svgContent: string,
   ids: SvgAnchorContract,
   hiddenIds: readonly string[] = [],
+  matrix?: Pick<RobotViewMatrix, 'rows' | 'columns'>,
 ): ChassisGeometry {
   // Each violated convention throws an error describing it.
   const root = parseSvg(svgContent);
@@ -365,6 +371,18 @@ export function measureChassisSvg(
     }
   }
 
+  // A display group of LEDs shows the robot's LED matrix; a plain shape shows nothing.
+  const display = matrix && ids.display ? findById(root, ids.display) : undefined;
+  const leds = display ? childElements(display) : [];
+  const matrixCells =
+    matrix && leds.length > 0
+      ? matrixLedOrder(
+          leds.map((led) => ({ ...boundingBoxCenter(shapePoints(led)), width: 0, height: 0 })),
+          matrix.rows,
+          matrix.columns,
+        )
+      : undefined;
+
   return {
     widthCm: round(widthCm),
     lengthCm: round(lengthCm),
@@ -374,6 +392,7 @@ export function measureChassisSvg(
       (p) => [round(p.x, 2), round(p.y, 2)] as const,
     ),
     sensors,
+    ...(matrixCells ? { matrixCells } : {}),
   };
 }
 
@@ -395,6 +414,7 @@ function chassisGeometrySources(): Array<{
   key: string;
   asset: ChassisSvgAsset;
   configuration: ConfigurationModel;
+  matrix?: RobotViewMatrix;
 }> {
   return ALL_ROBOT_PLATFORMS.flatMap((manifest) => {
     const defaultPreset =
@@ -404,6 +424,7 @@ function chassisGeometrySources(): Array<{
         key: manifest.id,
         asset: manifest.chassis ?? FALLBACK_CHASSIS,
         configuration: defaultPreset.configuration,
+        matrix: manifest.robotView?.matrix,
       },
       ...manifest.presetConfigurations
         .filter((preset) => preset.chassis)
@@ -411,6 +432,7 @@ function chassisGeometrySources(): Array<{
           key: `${manifest.id}/${preset.id}`,
           asset: preset.chassis!,
           configuration: preset.configuration,
+          matrix: manifest.robotView?.matrix,
         })),
     ];
   });
@@ -423,12 +445,13 @@ export function renderChassisGeometryModule(chassisDir: string): {
 } {
   const lines: string[] = [];
   const errors: string[] = [];
-  for (const { key, asset, configuration } of chassisGeometrySources()) {
+  for (const { key, asset, configuration, matrix } of chassisGeometrySources()) {
     const fullPath = path.join(chassisDir, asset.file);
     if (!fs.existsSync(fullPath)) continue;
     try {
       const svg = fs.readFileSync(fullPath, 'utf8');
-      const g = measureChassisSvg(svg, asset.ids, unusedSensorElementIds(configuration, asset.ids));
+      const hiddenIds = unusedSensorElementIds(configuration, asset.ids);
+      const g = measureChassisSvg(svg, asset.ids, hiddenIds, matrix);
       lines.push(
         `  '${key}': {`,
         `    widthCm: ${g.widthCm}, lengthCm: ${g.lengthCm}, pivotXCm: ${g.pivotXCm}, pivotYCm: ${g.pivotYCm},`,
@@ -444,6 +467,9 @@ export function renderChassisGeometryModule(chassisDir: string): {
             ' },',
         ),
         '    },',
+        ...(g.matrixCells
+          ? [`    matrixCells: [${g.matrixCells.map((row) => `[${row.join(', ')}]`).join(', ')}],`]
+          : []),
         '  },',
       );
     } catch (e) {

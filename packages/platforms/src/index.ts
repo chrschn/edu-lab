@@ -9,6 +9,7 @@ export * from './ev3_pictures.js';
 export * from './predefined_images.js';
 export * from './sim_backgrounds.js';
 export * from './hardware.js';
+export * from './matrix_leds.js';
 export * from './svg_ids.js';
 export { ALL_ROBOT_PLATFORMS };
 

@@ -23,6 +23,8 @@ export interface ChassisGeometry {
   outline: ReadonlyArray<readonly [number, number]>;
   /** Placement of each sensor candidate element in the chassis SVG, keyed by element ID. */
   sensors: Readonly<Record<string, SensorPlacement>>;
+  /** Child indices of the display's LEDs by row and column, for a display drawn as LED matrix. */
+  matrixCells?: ReadonlyArray<readonly number[]>;
 }
 
 /** Chassis SVG for robots without a simulation, which have none of their own. */

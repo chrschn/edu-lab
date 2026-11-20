@@ -6,7 +6,12 @@ import {
 } from '@edulab/platforms';
 import { C } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
-import { chassisFills, MIN_OBSTACLE_SIZE_CM, SimulationScene } from '../index.js';
+import {
+  chassisFills,
+  chassisMatrixFills,
+  MIN_OBSTACLE_SIZE_CM,
+  SimulationScene,
+} from '../index.js';
 import { robotDrives } from '../engine/drive_train.js';
 import type { SimObstacle } from '../index.js';
 
@@ -150,6 +155,55 @@ describe('@edulab/simulator', () => {
     scene.stopProgram();
     expect(scene.isProgramFinished()).toBe(true);
     expect(chassisFills(robot)['led-status']).toBeUndefined();
+  });
+
+  it("shows the image of the matrix on a chassis that draws its LEDs, in the robot's colors", () => {
+    const spike = getRequiredPlatformManifest('spike');
+    const colors = spike.robotView?.matrix?.colors ?? [];
+    const scene = new SimulationScene();
+    const robot = scene.addRobot({
+      manifest: spike,
+      configuration: spike.presetConfigurations[0].configuration,
+      bytecode: { ops: [{ opc: C.STOP }] },
+    });
+    const order = robot.chassisGeometry.matrixCells ?? [];
+    expect(order.flat().sort((a, b) => a - b)).toEqual(Array.from({ length: 25 }, (_, i) => i));
+
+    // Nothing shown yet: all LEDs drawn as in the SVG
+    expect(chassisMatrixFills(robot).filter(Boolean)).toEqual([]);
+    const image = Array.from({ length: 5 }, (_, r) =>
+      Array.from({ length: 5 }, (_, c) => (r === c ? 9 : r === 0 && c === 4 ? 1 : 0)),
+    );
+    robot.interpreter.hardwareState.actions.display = {
+      kind: 'image',
+      images: [image],
+      sinceMs: 0,
+    };
+    const fills = chassisMatrixFills(robot);
+    order.forEach((row, r) =>
+      row.forEach((child, c) => {
+        const level = image[r][c];
+        expect(fills[child]).toBe(level > 0 ? colors[level - 1] : undefined);
+      }),
+    );
+
+    // Once the program has stopped, all LEDs are off again
+    scene.stopProgram();
+    expect(chassisMatrixFills(robot)).toEqual([]);
+
+    // A board drawing its display as one shape shows no LEDs
+    const microbit = getRequiredPlatformManifest('microbit');
+    const board = new SimulationScene().addRobot({
+      manifest: microbit,
+      configuration: microbit.presetConfigurations[0].configuration,
+      bytecode: { ops: [] },
+    });
+    board.interpreter.hardwareState.actions.display = {
+      kind: 'image',
+      images: [image],
+      sinceMs: 0,
+    };
+    expect(chassisMatrixFills(board)).toEqual([]);
   });
 
   it('presses a touch sensor only when its bumper touches an obstacle', () => {
