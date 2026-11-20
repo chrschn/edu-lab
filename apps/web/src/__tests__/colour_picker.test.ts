@@ -1,9 +1,9 @@
 import type { NepoExpr } from '@edulab/core-ast';
 import { filterToolboxPlacements, supportedColours, supportsNode } from '@edulab/core-ast';
-import { ALL_ROBOT_PLATFORMS, getRequiredPlatformManifest } from '@edulab/platforms';
+import { ALL_ROBOT_PLATFORMS, closestColour, getRequiredPlatformManifest } from '@edulab/platforms';
 import * as Blockly from 'blockly';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { closestColour, colourPickerBlock } from '../blockly/blocks/value_blocks.js';
+import { colourPickerBlock } from '../blockly/blocks/value_blocks.js';
 import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
 import { setBlocklyRobotSource } from '../blockly/robot_features.js';
 

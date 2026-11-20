@@ -264,6 +264,32 @@ describe('@edulab/platforms', () => {
     expect(paletteOf('joycar')).toEqual(COLOUR_PALETTES.bright);
   });
 
+  it('pre-fills colour inputs only with colours of the robot palette', () => {
+    const problems: string[] = [];
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      const palette = new Set(
+        manifest.programmingBlocks
+          .filter((p) => p.blockType === 'robColour_picker')
+          .map((p) => p.defaultFields?.COLOUR),
+      );
+      if (palette.size <= 1) continue;
+      for (const p of manifest.programmingBlocks) {
+        for (const [, colour] of JSON.stringify(p.defaultInputs ?? {}).matchAll(
+          /"COLOUR":"(#[0-9a-fA-F]{6})"/g,
+        )) {
+          if (!palette.has(colour)) problems.push(`${manifest.id}: ${p.blockType} ${colour}`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+    const ledColour = getRequiredPlatformManifest('spike').programmingBlocks.find(
+      (p) => p.blockType === 'robActions_led_on',
+    )?.defaultInputs?.COLOR;
+    expect(ledColour).toEqual({
+      shadow: { type: 'robColour_picker', fields: { COLOUR: '#fa010c' } },
+    });
+  });
+
   it('offers the simulation backgrounds of each robot', () => {
     const backgroundIds = (robotId: string) =>
       simBackgroundsFor(getRequiredPlatformManifest(robotId)).map((b) => b.id);

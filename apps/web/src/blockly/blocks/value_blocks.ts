@@ -1,3 +1,4 @@
+import { closestColour } from '@edulab/platforms';
 import { STANDARD_CATEGORY_COLORS } from '../category_colours.js';
 import type { NepoBlockJson } from './nepo_block_json.js';
 
@@ -47,15 +48,4 @@ export function colourPickerBlock(colours?: readonly string[]): NepoBlockJson {
     output: 'Colour',
     colour: STANDARD_CATEGORY_COLORS.COLOUR,
   };
-}
-
-/** The colour of `options` nearest to `target`, all as `#rrggbb`. */
-export function closestColour(target: string, options: readonly string[]): string {
-  const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
-  const [r, g, b] = rgb(target);
-  const distance = (hex: string) => {
-    const [r2, g2, b2] = rgb(hex);
-    return (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2;
-  };
-  return options.reduce((best, option) => (distance(option) < distance(best) ? option : best));
 }

@@ -137,21 +137,60 @@ export const DATA_TYPES = {
   thymio: ['Number', 'Colour', 'Array_Number', 'Array_Colour'],
 } satisfies Record<string, DataType[]>;
 
-/** Replaces the colour picker placement with one picker per palette colour. */
+/** The colour of `options` nearest to `target` in RGB, all as `#rrggbb`. */
+export function closestColour(target: string, options: readonly string[]): string {
+  const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  const [r, g, b] = rgb(target);
+  const distance = (hex: string) => {
+    const [r2, g2, b2] = rgb(hex);
+    return (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2;
+  };
+  return options.reduce((best, option) => (distance(option) < distance(best) ? option : best));
+}
+
+/** `value` with the colour of every colour picker shadow in it moved to the closest of `palette`. */
+function paletteShadows(value: unknown, palette: readonly string[]): unknown {
+  if (Array.isArray(value)) return value.map((item) => paletteShadows(item, palette));
+  if (typeof value !== 'object' || value === null) return value;
+  const result: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) result[key] = paletteShadows(item, palette);
+  const fields = result['fields'];
+  if (result['type'] === 'robColour_picker' && typeof fields === 'object' && fields !== null) {
+    const colour: unknown = Reflect.get(fields, 'COLOUR');
+    if (typeof colour === 'string') {
+      result['fields'] = { ...fields, COLOUR: closestColour(colour, palette) };
+    }
+  }
+  return result;
+}
+
+/**
+ * Replaces the colour picker placement with one picker per palette colour, and moves the default
+ * colours of other blocks to the closest palette colour, so they are colours the robot knows.
+ */
 export function withColourPalette(
   blocks: BlockPlacement[],
   palette: readonly string[],
 ): BlockPlacement[] {
-  const pickerIndex = blocks.findIndex((p) => p.blockType === 'robColour_picker');
-  if (pickerIndex < 0) return blocks;
-  const picker = blocks[pickerIndex];
-  const result = blocks.filter((p) => p.blockType !== 'robColour_picker');
-  result.splice(
+  const result = blocks.map((p): BlockPlacement => {
+    if (!p.defaultInputs) return p;
+    const defaultInputs: Record<string, unknown> = {};
+    for (const [key, input] of Object.entries(p.defaultInputs)) {
+      defaultInputs[key] = paletteShadows(input, palette);
+    }
+    return { ...p, defaultInputs };
+  });
+  const pickerIndex = result.findIndex((p) => p.blockType === 'robColour_picker');
+  if (pickerIndex < 0) return result;
+  const picker = result[pickerIndex];
+  // Pickers of a palette applied before are replaced as well.
+  const others = result.filter((p) => p.blockType !== 'robColour_picker');
+  others.splice(
     pickerIndex,
     0,
-    ...palette.map((hex) => ({ ...picker, defaultFields: { COLOUR: hex } })),
+    ...palette.map((hex): BlockPlacement => ({ ...picker, defaultFields: { COLOUR: hex } })),
   );
-  return result;
+  return others;
 }
 
 /** The predefined images the toolbox offers as blocks of their own. */
