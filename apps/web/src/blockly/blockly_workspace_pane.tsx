@@ -115,6 +115,7 @@ export function BlocklyWorkspacePane(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const manifest = useLabStore((s) => s.manifest);
   const robotBusy = useLabStore((s) => s.robotLink.state === 'busy');
+  const canStopRobot = !!robotTransport(manifest)?.supportsInterrupt;
   const tier = useLabStore((s) => s.tier);
   const activeExtensions = useLabStore((s) => s.activeExtensions);
   const loadedPxtExtensions = useLabStore((s) => s.loadedPxtExtensions);
@@ -208,18 +209,20 @@ export function BlocklyWorkspacePane(): ReactElement {
     // Blockly only re-lays out on window resizes, so also follow container resizes, and keep the
     // run buttons left of the trashcan.
     const container = blocklyDivRef.current;
+    // The toolbox width changes with the tier and the compact mode.
     const resizeObserver = new ResizeObserver(() => {
       Blockly.svgResize(ws);
       const trashRect = ws.trashcan?.getBoundingRectangle();
       const fabBar = robotFabBarRef.current;
       if (!trashRect || !fabBar) return;
-      fabBar.style.setProperty('--edu-fab-right', `${container.clientWidth - trashRect.left}px`);
+      fabBar.style.setProperty('--edu-fab-left', `${toolboxDiv?.offsetWidth ?? 0}px`);
       fabBar.style.setProperty(
         '--edu-fab-center-bottom',
         `${container.clientHeight - (trashRect.top + trashRect.bottom) / 2}px`,
       );
     });
     resizeObserver.observe(container);
+    if (toolboxDiv) resizeObserver.observe(toolboxDiv);
 
     return () => {
       resizeObserver.disconnect();
@@ -401,24 +404,9 @@ export function BlocklyWorkspacePane(): ReactElement {
           toolboxHeaderHost,
         )}
       <div ref={robotFabBarRef} className="edu-fab-bar robot">
-        <button
-          className="edu-fab-btn icon secondary"
-          onClick={() => void shareProgramLink()}
-          title={t('MENU_SHARE_PROGRAM', undefined, locale)}
-          aria-label={t('MENU_SHARE_PROGRAM', undefined, locale)}
-        >
-          <Icon name="share" />
-        </button>
-        <button
-          className={`edu-fab-btn icon${robotBusy ? ' busy' : ''}`}
-          onClick={runProgramOnRobot}
-          title={t('MENU_RUN_ON_ROBOT', undefined, locale)}
-          aria-label={t('MENU_RUN_ON_ROBOT', undefined, locale)}
-          aria-disabled={robotBusy}
-        >
-          <Icon name="play" />
-        </button>
-        {robotTransport(manifest)?.supportsInterrupt && (
+        {/* Robots that can stop a program get a play/stop toggle; others a play button that looks
+            disabled while the program runs. */}
+        {canStopRobot && robotBusy ? (
           <button
             className="edu-fab-btn icon stop"
             onClick={stopProgramOnRobot}
@@ -427,7 +415,25 @@ export function BlocklyWorkspacePane(): ReactElement {
           >
             <Icon name="stop" />
           </button>
+        ) : (
+          <button
+            className={`edu-fab-btn icon${robotBusy ? ' busy' : ''}`}
+            onClick={runProgramOnRobot}
+            title={t('MENU_RUN_ON_ROBOT', undefined, locale)}
+            aria-label={t('MENU_RUN_ON_ROBOT', undefined, locale)}
+            aria-disabled={robotBusy}
+          >
+            <Icon name="play" />
+          </button>
         )}
+        <button
+          className="edu-fab-btn icon secondary"
+          onClick={() => void shareProgramLink()}
+          title={t('MENU_SHARE_PROGRAM', undefined, locale)}
+          aria-label={t('MENU_SHARE_PROGRAM', undefined, locale)}
+        >
+          <Icon name="share" />
+        </button>
       </div>
     </>
   );

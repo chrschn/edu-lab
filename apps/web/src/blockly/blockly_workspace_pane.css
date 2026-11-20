@@ -311,12 +311,12 @@
   font-style: italic;
 }
 
-/* Floating robot run/stop buttons, next to the trashcan (edu-fab-right/edu-fab-center-bottom). */
+/* Floating robot run/stop and share buttons, right of the toolbox. */
 .edu-fab-bar.robot {
   position: absolute;
-  right: calc(var(--edu-fab-right, 90px) + 16px);
+  left: calc(var(--edu-fab-left, 0px) + 16px);
   bottom: calc(var(--edu-fab-center-bottom, 45px) - 32px);
   display: flex;
   gap: 16px;
-  z-index: 20;
+  z-index: 19;
 }
