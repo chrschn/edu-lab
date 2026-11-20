@@ -281,8 +281,8 @@ export const BlockPlacementSchema = z.object({
   availabilityRule: BlockAvailabilityRuleSchema,
   /** Offered only if the robot's code generation has this feature. */
   codegenFeature: CodegenFeatureSchema.optional(),
-  /** Not offered if the robot's code generation has this feature, whose blocks replace it. */
-  unlessCodegenFeature: CodegenFeatureSchema.optional(),
+  /** Not offered if the robot's code generation has one of these features, whose blocks replace it. */
+  unlessCodegenFeatures: z.array(CodegenFeatureSchema).optional(),
   defaultFields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
   defaultInputs: z.record(z.string(), z.unknown()).optional(),
 });

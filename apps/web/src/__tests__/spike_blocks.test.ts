@@ -65,14 +65,21 @@ describe('SPIKE blocks', () => {
   });
 
   it('offer gestures and images in the toolbox', () => {
-    expect(toolboxTypes('spikePybricks')).toEqual(
-      expect.arrayContaining([
-        'robSensors_gesture_getSample',
-        'mbedImage_image',
-        'mbedImage_get_image',
-      ]),
-    );
+    expect(toolboxTypes('spikePybricks')).toContain('robSensors_gesture_getSample');
     expect(toolboxTypes('ev3dev')).not.toContain('robSensors_gesture_getSample');
+  });
+
+  it('offer "show image" once with a matrix image and once with a predefined one', () => {
+    const manifest = getRequiredPlatformManifest('spikePybricks');
+    const config = manifest.presetConfigurations[0].configuration;
+    const showImages = filterToolboxPlacements(manifest, config, 'expert').filter(
+      (p) => p.blockType === 'robActions_display_picture_new',
+    );
+    expect(showImages.map((p) => p.defaultInputs)).toEqual([
+      { VALUE: { block: { type: 'mbedImage_image' } } },
+      { VALUE: { block: { type: 'mbedImage_get_image' } } },
+    ]);
+    expect(toolboxTypes('spikePybricks')).not.toContain('mbedImage_image');
   });
 
   it('take pixels from 1 to 9 or #, and nothing else', () => {

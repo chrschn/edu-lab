@@ -520,9 +520,7 @@ export function filterToolboxPlacements(
 
     const features = manifest.codegen.features ?? [];
     if (placement.codegenFeature && !features.includes(placement.codegenFeature)) return false;
-    if (placement.unlessCodegenFeature && features.includes(placement.unlessCodegenFeature)) {
-      return false;
-    }
+    if (placement.unlessCodegenFeatures?.some((f) => features.includes(f))) return false;
 
     const rule = placement.availabilityRule;
     switch (rule.kind) {
