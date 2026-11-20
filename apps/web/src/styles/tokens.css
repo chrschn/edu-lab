@@ -82,6 +82,7 @@
   --edu-space-5: clamp(16px, 8vh - 41.6px, 24px);
   --edu-navbar-height: clamp(52px, 8vh - 5.6px, 60px);
   --edu-tabbar-height: 47px;
+  --edu-drawer-strip-width: 52px;
 
   /* Code editor */
   --edu-code-bg: #1e272c;

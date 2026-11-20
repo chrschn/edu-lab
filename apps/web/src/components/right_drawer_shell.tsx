@@ -37,6 +37,8 @@ export function RightDrawerShell(): ReactElement {
   const activeDrawer = useLabStore((s) => s.activeDrawer);
   const setActiveDrawer = useLabStore((s) => s.setActiveDrawer);
   const drawerWidthPx = useLabStore((s) => s.drawerWidthPx);
+  // Only the simulation can be maximized; the other drawers keep their width.
+  const maximized = useLabStore((s) => s.activeDrawer === 'sim' && s.simMaximized);
 
   const slotRef = useRef<HTMLDivElement | null>(null);
   const [resizing, setResizing] = useState(false);
@@ -110,7 +112,7 @@ export function RightDrawerShell(): ReactElement {
     <>
       <div
         ref={slotRef}
-        className={`edu-drawer-slot ${isOpen ? 'open' : ''} ${sliding ? 'sliding' : ''} ${resizing ? 'resizing' : ''}`}
+        className={`edu-drawer-slot ${isOpen ? 'open' : ''} ${sliding ? 'sliding' : ''} ${resizing ? 'resizing' : ''} ${maximized ? 'maximized' : ''}`}
         style={{ '--edu-drawer-width': `${widthPx}px` }}
         onTransitionEnd={handleTransitionEnd}
       >
@@ -121,23 +123,25 @@ export function RightDrawerShell(): ReactElement {
             inert={!activeDrawer}
             aria-label={shownTab ? t(shownTab.labelKey, undefined, locale) : undefined}
           >
-            <div
-              className="edu-drawer-resize-handle"
-              role="separator"
-              aria-orientation="vertical"
-              aria-valuenow={widthPx}
-              aria-valuetext={`${widthPx} px`}
-              aria-valuemin={MIN_DRAWER_WIDTH_PX}
-              aria-valuemax={maxWidthPx}
-              tabIndex={0}
-              title={t('DRAWER_RESIZE_TOOLTIP', undefined, locale)}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={() => setResizing(false)}
-              onPointerCancel={() => setResizing(false)}
-              onDoubleClick={() => useLabStore.getState().setDrawerWidthPx(null)}
-              onKeyDown={handleKeyDown}
-            />
+            {!maximized && (
+              <div
+                className="edu-drawer-resize-handle"
+                role="separator"
+                aria-orientation="vertical"
+                aria-valuenow={widthPx}
+                aria-valuetext={`${widthPx} px`}
+                aria-valuemin={MIN_DRAWER_WIDTH_PX}
+                aria-valuemax={maxWidthPx}
+                tabIndex={0}
+                title={t('DRAWER_RESIZE_TOOLTIP', undefined, locale)}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={() => setResizing(false)}
+                onPointerCancel={() => setResizing(false)}
+                onDoubleClick={() => useLabStore.getState().setDrawerWidthPx(null)}
+                onKeyDown={handleKeyDown}
+              />
+            )}
             <div className="edu-drawer-body">{ShownDrawer && <ShownDrawer />}</div>
           </aside>
         )}

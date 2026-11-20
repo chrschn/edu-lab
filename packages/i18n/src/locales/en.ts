@@ -14,6 +14,8 @@ export const EN_MESSAGES = {
   MENU_SIM_RESET: 'Reset Scene',
   MENU_SIM_SCENE: 'Change scene',
   MENU_SIM_SCENE_TOOLTIP: 'Switches to the next background. This resets the scene.',
+  MENU_SIM_MAXIMIZE: 'Maximize',
+  MENU_SIM_MAXIMIZE_TOOLTIP: 'Widens the simulation over the program, or back to its drawer.',
   MENU_SIM_PORTRAIT: 'Portrait',
   MENU_SIM_PORTRAIT_TOOLTIP: 'Turns the view of the scene between landscape and portrait.',
   MENU_SIM_PEN: 'Pen',

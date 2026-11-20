@@ -19,6 +19,7 @@ export interface SimulationSlice {
   simStartLayout: Omit<SharedSimLayout, 'background'> | null;
   simPenDown: boolean;
   simOrientation: SceneOrientation;
+  simMaximized: boolean;
   /** The background the orientation was last chosen for, by the user or to fit the drawer. */
   simOrientationBackground: SimBackgroundId | null;
   simValuesOpen: boolean;
@@ -29,6 +30,7 @@ export interface SimulationSlice {
   setSimRunning: (running: boolean | ((prev: boolean) => boolean)) => void;
   cycleSimBackground: () => void;
   toggleSimPen: () => void;
+  toggleSimMaximized: () => void;
   setSimOrientation: (orientation: SceneOrientation, background: SimBackgroundId | null) => void;
   setSimValuesOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
   setSimValuesPosition: (position: ScreenPoint | null) => void;
@@ -43,6 +45,7 @@ export const createSimulationSlice: LabSlice<SimulationSlice> = (set) => ({
   simStartLayout: null,
   simPenDown: false,
   simOrientation: 'landscape',
+  simMaximized: false,
   simOrientationBackground: null,
   simValuesOpen: false,
   simValuesPosition: null,
@@ -73,6 +76,7 @@ export const createSimulationSlice: LabSlice<SimulationSlice> = (set) => ({
       simStartLayout: null,
     })),
   toggleSimPen: () => set((state) => ({ simPenDown: !state.simPenDown })),
+  toggleSimMaximized: () => set((state) => ({ simMaximized: !state.simMaximized })),
   setSimOrientation: (simOrientation, simOrientationBackground) =>
     set({ simOrientation, simOrientationBackground }),
   setSimValuesOpen: (open) =>

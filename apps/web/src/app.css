@@ -12,6 +12,8 @@
   position: relative;
   display: flex;
   overflow: hidden;
+  /* Its width sizes the maximized drawer. */
+  container-type: inline-size;
 }
 
 /* Tab bar above the workspace */
@@ -21,6 +23,8 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  position: relative;
+  z-index: 0;
 }
 
 .edu-workspace-pane {

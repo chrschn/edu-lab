@@ -15,6 +15,9 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   MENU_SIM_RESET: 'Szene zurücksetzen',
   MENU_SIM_SCENE: 'Szene wechseln',
   MENU_SIM_SCENE_TOOLTIP: 'Wechselt zum nächsten Hintergrund. Dabei wird die Szene zurückgesetzt.',
+  MENU_SIM_MAXIMIZE: 'Maximieren',
+  MENU_SIM_MAXIMIZE_TOOLTIP:
+    'Verbreitert die Simulation über das Programm, oder zurück auf ihre Leiste.',
   MENU_SIM_PORTRAIT: 'Hochformat',
   MENU_SIM_PORTRAIT_TOOLTIP: 'Dreht die Ansicht der Szene zwischen Quer- und Hochformat.',
   MENU_SIM_PEN: 'Stift',

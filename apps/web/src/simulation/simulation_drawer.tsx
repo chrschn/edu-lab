@@ -101,6 +101,8 @@ export function SimulationDrawer(): ReactElement {
   const cycleSimBackground = useLabStore((s) => s.cycleSimBackground);
   const simPenDown = useLabStore((s) => s.simPenDown);
   const toggleSimPen = useLabStore((s) => s.toggleSimPen);
+  const simMaximized = useLabStore((s) => s.simMaximized);
+  const toggleSimMaximized = useLabStore((s) => s.toggleSimMaximized);
   // Subscribed so that the canvas takes the aspect ratio of the scene once it is rebuilt
   const backgroundId = useSimTelemetry((t) => t.backgroundId);
   const orientation = useLabStore((s) => s.simOrientation);
@@ -157,8 +159,6 @@ export function SimulationDrawer(): ReactElement {
     return () => resizeObserver.disconnect();
   }, []);
 
-  // Turn the scene to fit the drawer best when it is first shown and for each new background, but
-  // not when the window or drawer is resized, which would turn it under the user's hands.
   useLayoutEffect(() => {
     const drawer = drawerRef.current;
     const controls = controlsRef.current;
@@ -174,16 +174,21 @@ export function SimulationDrawer(): ReactElement {
     return () => resizeObserver.disconnect();
   }, []);
 
+  // Turn the scene to fit the drawer best on specific events.
+  const fittedMaximizedRef = useRef(simMaximized);
   useLayoutEffect(() => {
     const drawer = drawerRef.current;
     const area = canvasAreaRef.current;
     const currentScene = getSimulationScene();
     const background = currentScene.background?.id ?? null;
     const { simOrientationBackground } = useLabStore.getState();
-    if (!drawer || !area || !background || background === simOrientationBackground) return;
+    const toggledMaximized = fittedMaximizedRef.current !== simMaximized;
+    fittedMaximizedRef.current = simMaximized;
+    if (!drawer || !area || !background) return;
+    if (background === simOrientationBackground && !toggledMaximized) return;
     const best = bestOrientation(drawer, area, currentScene);
     if (best) setSimOrientation(best, background);
-  }, [backgroundId, setSimOrientation]);
+  }, [backgroundId, simMaximized, setSimOrientation]);
 
   const scene = getSimulationScene();
   const shownAspect =
@@ -304,6 +309,15 @@ export function SimulationDrawer(): ReactElement {
           aria-pressed={orientation === 'portrait'}
         >
           <Icon name="rotate" />
+        </button>
+        <button
+          className={`edu-tier-btn icon ${simMaximized ? 'active' : ''}`}
+          onClick={toggleSimMaximized}
+          title={t('MENU_SIM_MAXIMIZE_TOOLTIP', undefined, locale)}
+          aria-label={t('MENU_SIM_MAXIMIZE', undefined, locale)}
+          aria-pressed={simMaximized}
+        >
+          <Icon name={simMaximized ? 'restore' : 'maximize'} />
         </button>
       </div>
 

@@ -1,7 +1,7 @@
 /* Right-hand strip of rounded tabs, each opening its drawer; the open drawer's tab is teal. */
 .edu-drawer-strip {
   flex-shrink: 0;
-  width: 52px;
+  width: var(--edu-drawer-strip-width);
   background: var(--edu-surface-tint);
   border-left: 1px solid var(--edu-surface-tint-strong);
   display: flex;
@@ -79,6 +79,21 @@
   .edu-drawer-slot.sliding {
     transition-duration: 1ms;
   }
+}
+
+/* Maximized: the panel reaches from the main area's left edge to the strip, over the workspace,
+   while the slot keeps its width so that the workspace below does not reflow. */
+.edu-drawer-slot.maximized {
+  overflow: visible;
+  position: relative;
+}
+
+.edu-drawer-slot.maximized .edu-drawer-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(100cqw - var(--edu-drawer-strip-width));
+  box-shadow: none;
 }
 
 /* Right-hand sliding inspection drawer, fixed-width so content does not reflow while sliding. */
