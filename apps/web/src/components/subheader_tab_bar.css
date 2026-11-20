@@ -1,6 +1,7 @@
 /* Subheader tab bar: rounded pill tabs on the light-blue surface below the navbar. */
 .edu-tabbar {
   flex-shrink: 0;
+  height: var(--edu-tabbar-height);
   background: var(--edu-surface-tint);
   display: flex;
   align-items: center;

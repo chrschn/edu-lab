@@ -72,13 +72,16 @@
   /* Darker, for coloured buttons, on which a light shadow disappears. */
   --edu-shadow-strong: 0 1px 3px rgba(16, 60, 70, 0.45);
 
-  /* Spacing */
+  /* Spacing. On short screens (small laptops), the larger values shrink with the window height,
+     from full size at 820px to a compact size at 720px, so the coding area keeps its height.
+     Each is clamp(compact, linear in vh, full), so they change smoothly, without a jump. */
   --edu-space-1: 4px;
   --edu-space-2: 8px;
-  --edu-space-3: 12px;
-  --edu-space-4: 16px;
-  --edu-space-5: 24px;
-  --edu-navbar-height: 60px;
+  --edu-space-3: clamp(8px, 4vh - 20.8px, 12px);
+  --edu-space-4: clamp(12px, 4vh - 16.8px, 16px);
+  --edu-space-5: clamp(16px, 8vh - 41.6px, 24px);
+  --edu-navbar-height: clamp(52px, 8vh - 5.6px, 60px);
+  --edu-tabbar-height: 47px;
 
   /* Code editor */
   --edu-code-bg: #1e272c;
@@ -93,14 +96,4 @@
   --edu-type-colour: var(--edu-block-colour);
   --edu-type-image: var(--edu-block-network);
   --edu-type-array: var(--edu-block-lists);
-}
-
-/* Short screens (small laptops): tighter spacing, so the coding area keeps its height. */
-@media (max-height: 768px) {
-  :root {
-    --edu-space-3: 8px;
-    --edu-space-4: 12px;
-    --edu-space-5: 16px;
-    --edu-navbar-height: 52px;
-  }
 }

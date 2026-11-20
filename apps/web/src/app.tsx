@@ -22,11 +22,13 @@ export function App(): ReactElement {
   return (
     <div className="edu-shell">
       <TopNavbar />
-      <SubheaderTabBar />
 
       <main className="edu-main">
-        <div className="edu-workspace-pane">
-          <ActiveTab />
+        <div className="edu-workspace-column">
+          <SubheaderTabBar />
+          <div className="edu-workspace-pane">
+            <ActiveTab />
+          </div>
         </div>
 
         <RightDrawerShell />

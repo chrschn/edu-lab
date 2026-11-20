@@ -4,11 +4,10 @@
   margin-bottom: var(--edu-space-3);
 }
 
-/* As tall as the full-width canvas needs, shrinking when the drawer is too short for it. */
+/* All of the drawer below the controls. */
 .edu-sim-canvas-area {
-  flex: 0 1 auto;
+  flex: 1 1 0;
   width: 100%;
-  aspect-ratio: var(--edu-sim-aspect, 1.6);
   min-height: 160px;
   container-type: size;
   display: flex;
@@ -21,6 +20,12 @@
   display: block;
   width: min(100cqw, 100cqh * var(--edu-sim-aspect, 1.6));
   aspect-ratio: var(--edu-sim-aspect, 1.6);
+  /* Centered in the whole drawer, but stays clear of the controls. */
+  margin-top: max(
+    0px,
+    (100cqh - min(100cqw / var(--edu-sim-aspect, 1.6), 100cqh)) / 2 -
+      var(--edu-sim-controls-height, 0px) / 2
+  );
   border: 2px solid var(--edu-teal);
   border-radius: var(--edu-radius-lg);
   background: var(--edu-surface);

@@ -7,7 +7,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: var(--edu-space-3);
+  padding-top: calc(var(--edu-tabbar-height) + var(--edu-space-3));
   gap: var(--edu-space-2);
   z-index: 25;
 }

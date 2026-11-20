@@ -113,6 +113,7 @@ export function SimulationDrawer(): ReactElement {
   const setSimRobotViewOpen = useLabStore((s) => s.setSimRobotViewOpen);
 
   const drawerRef = useRef<HTMLDivElement | null>(null);
+  const controlsRef = useRef<HTMLDivElement | null>(null);
   const canvasAreaRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<SceneDrag | null>(null);
@@ -158,6 +159,21 @@ export function SimulationDrawer(): ReactElement {
 
   // Turn the scene to fit the drawer best when it is first shown and for each new background, but
   // not when the window or drawer is resized, which would turn it under the user's hands.
+  useLayoutEffect(() => {
+    const drawer = drawerRef.current;
+    const controls = controlsRef.current;
+    const area = canvasAreaRef.current;
+    if (!drawer || !controls || !area) return;
+    const measure = () => {
+      const height = area.getBoundingClientRect().top - drawer.getBoundingClientRect().top;
+      drawer.style.setProperty('--edu-sim-controls-height', `${height}px`);
+    };
+    measure();
+    const resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(controls);
+    return () => resizeObserver.disconnect();
+  }, []);
+
   useLayoutEffect(() => {
     const drawer = drawerRef.current;
     const area = canvasAreaRef.current;
@@ -243,7 +259,7 @@ export function SimulationDrawer(): ReactElement {
 
   return (
     <div ref={drawerRef} className="edu-sim-drawer" style={{ '--edu-sim-aspect': shownAspect }}>
-      <div className="edu-row edu-sim-controls">
+      <div ref={controlsRef} className="edu-row edu-sim-controls">
         <button
           className="edu-tier-btn icon"
           onClick={() => {
