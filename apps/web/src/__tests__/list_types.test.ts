@@ -57,4 +57,78 @@ describe('list types', () => {
     expect(getFieldString(images, 'LIST_TYPE')).toBe('IMAGE');
     expect(optionValues(images, 'LIST_TYPE')).toContain('IMAGE');
   });
+
+  describe('item shadows', () => {
+    /** Lets Blockly fire its queued events, which run the blocks' change handlers. */
+    const flushEvents = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    const numberShadow = { shadow: { type: 'math_number', fields: { NUM: 0 } } };
+    const shadowType = (block: Blockly.Block, input: string) =>
+      block.getInput(input)?.connection?.getShadowState()?.type;
+
+    it('follow the type of a list, with blocks plugged into the items kept', async () => {
+      const ws = new Blockly.Workspace();
+      const list = Blockly.serialization.blocks.append(
+        {
+          type: 'robLists_create_with',
+          inputs: {
+            ADD0: numberShadow,
+            ADD1: { ...numberShadow, block: { type: 'math_number', fields: { NUM: 5 } } },
+          },
+        },
+        ws,
+      );
+      const plugged = list.getInputTargetBlock('ADD1');
+      await flushEvents();
+
+      list.setFieldValue('IMAGE', 'LIST_TYPE');
+      await flushEvents();
+      expect(shadowType(list, 'ADD0')).toBe('mbedImage_image');
+      expect(list.getInputTargetBlock('ADD0')?.isShadow()).toBe(true);
+      expect(list.getInputTargetBlock('ADD1')).toBe(plugged);
+      expect(shadowType(list, 'ADD1')).toBe('mbedImage_image');
+
+      list.setFieldValue('STRING', 'LIST_TYPE');
+      await flushEvents();
+      expect(list.getInputTargetBlock('ADD0')?.getFieldValue('TEXT')).toBe('');
+
+      list.setFieldValue('CONNECTION', 'LIST_TYPE');
+      await flushEvents();
+      expect(list.getInputTargetBlock('ADD0')).toBeNull();
+      expect(list.getInputTargetBlock('ADD1')).toBe(plugged);
+    });
+
+    it('follow the type of a repeated item, and its undo', async () => {
+      const ws = new Blockly.Workspace();
+      const repeat = Blockly.serialization.blocks.append(
+        {
+          type: 'robLists_repeat',
+          fields: { LIST_TYPE: 'NUMBER' },
+          inputs: { ITEM: numberShadow },
+        },
+        ws,
+      );
+      await flushEvents();
+      ws.clearUndo();
+      repeat.setFieldValue('BOOLEAN', 'LIST_TYPE');
+      await flushEvents();
+      expect(shadowType(repeat, 'ITEM')).toBe('logic_boolean');
+      ws.undo(false);
+      await flushEvents();
+      expect(getFieldString(repeat, 'LIST_TYPE')).toBe('NUMBER');
+      expect(shadowType(repeat, 'ITEM')).toBe('math_number');
+    });
+
+    it('are not added to the empty items of a loaded list', async () => {
+      const ws = new Blockly.Workspace();
+      const list = Blockly.serialization.blocks.append(
+        { type: 'robLists_create_with', fields: { LIST_TYPE: 'Image' } },
+        ws,
+      );
+      await flushEvents();
+      expect(list.getInputTargetBlock('ADD0')).toBeNull();
+    });
+  });
 });

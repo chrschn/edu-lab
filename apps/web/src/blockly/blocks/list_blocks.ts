@@ -12,6 +12,7 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
     output: 'Array',
     colour: STANDARD_CATEGORY_COLORS.LISTS,
     mutator: 'edu_list_items',
+    extensions: ['edu_list_item_shadows'],
   },
   {
     type: 'robLists_repeat',
@@ -23,6 +24,7 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
     ],
     output: 'Array',
     colour: STANDARD_CATEGORY_COLORS.LISTS,
+    extensions: ['edu_list_item_shadows'],
   },
   {
     type: 'robLists_length',

@@ -257,6 +257,35 @@ describe('variable declarations', () => {
     expect(item.getInputTargetBlock('VALUE')?.type).toBe('text');
   });
 
+  it('starts a variable of a list type with items of that type, until something is plugged in', async () => {
+    const { start } = createWorkspace();
+    const item = addDeclaration(start);
+    await flushEvents();
+    const items = () => {
+      const list = item.getInputTargetBlock('VALUE');
+      return [list?.getInputTargetBlock('ADD0'), list?.getInputTargetBlock('ADD1')];
+    };
+
+    item.setFieldValue('Array_Image', 'TYPE');
+    await flushEvents();
+    expect(items().map((b) => b?.isShadow() && b.type)).toEqual([
+      'mbedImage_image',
+      'mbedImage_image',
+    ]);
+
+    // A list with only its default items is still a default, replaced on the next type change.
+    item.setFieldValue('Array_String', 'TYPE');
+    await flushEvents();
+    expect(items().map((b) => b?.isShadow() && b.type)).toEqual(['text', 'text']);
+
+    const list = item.getInputTargetBlock('VALUE');
+    const plugged = Blockly.serialization.blocks.append({ type: 'text' }, item.workspace);
+    list?.getInput('ADD0')?.connection?.connect(plugged.outputConnection!);
+    item.setFieldValue('Number', 'TYPE');
+    await flushEvents();
+    expect(item.getInputTargetBlock('VALUE')).toBe(list);
+  });
+
   it('restores declarations from imported legacy programs', () => {
     const ws = new Blockly.Workspace();
     Blockly.serialization.blocks.append(

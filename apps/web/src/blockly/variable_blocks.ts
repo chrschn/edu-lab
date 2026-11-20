@@ -3,6 +3,7 @@ import type { DataType } from '@edulab/protocol';
 import { DataTypeSchema } from '@edulab/protocol';
 import * as Blockly from 'blockly';
 import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
+import { newListState } from './list_item_shadows.js';
 import { getFieldString } from './blockly_typing.js';
 import { inEventGroup, inGroupOf, mutate } from './blockly_events.js';
 
@@ -60,12 +61,12 @@ const DEFAULT_VALUES: Record<string, Blockly.serialization.blocks.State> = {
   Colour: { type: 'robColour_picker' },
   // A connection only comes from connecting to a robot.
   Connection: { type: 'logic_null' },
-  Array_Number: { type: 'robLists_create_with', fields: { LIST_TYPE: 'NUMBER' } },
-  Array_Boolean: { type: 'robLists_create_with', fields: { LIST_TYPE: 'BOOLEAN' } },
-  Array_String: { type: 'robLists_create_with', fields: { LIST_TYPE: 'STRING' } },
-  Array_Colour: { type: 'robLists_create_with', fields: { LIST_TYPE: 'COLOUR' } },
-  Array_Image: { type: 'robLists_create_with', fields: { LIST_TYPE: 'IMAGE' } },
-  Array_Connection: { type: 'robLists_create_with', fields: { LIST_TYPE: 'CONNECTION' } },
+  Array_Number: newListState('NUMBER'),
+  Array_Boolean: newListState('BOOLEAN'),
+  Array_String: newListState('STRING'),
+  Array_Colour: newListState('COLOUR'),
+  Array_Image: newListState('IMAGE'),
+  Array_Connection: newListState('CONNECTION'),
 };
 
 const DEFAULT_VALUE_TYPES = new Set(Object.values(DEFAULT_VALUES).map((s) => s.type));
@@ -302,7 +303,9 @@ function renameDeclaration(block: Blockly.Block, oldName: string, newName: strin
 function changeGlobalType(block: Blockly.Block): void {
   const connection = block.getInput('VALUE')!.connection!;
   const value = connection.targetBlock();
-  if (value && DEFAULT_VALUE_TYPES.has(value.type) && value.getChildren(false).length === 0) {
+  // A default value is replaced while nothing is plugged into it; shadows don't count.
+  const untouched = value?.getChildren(false).every((child) => child.isShadow());
+  if (value && DEFAULT_VALUE_TYPES.has(value.type) && untouched) {
     value.dispose(false);
   }
   const defaultValue = DEFAULT_VALUES[getFieldString(block, 'TYPE')];

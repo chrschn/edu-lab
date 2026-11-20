@@ -66,6 +66,12 @@ export class FieldPixel extends Blockly.Field<Pixel> {
   protected override render_(): void {
     this.size_ = new Blockly.utils.Size(PIXEL_SIZE, PIXEL_SIZE);
     showPixelLevel(this.square, this.getValue() ?? '');
+    // In a shadow, off pixels take the shadow's pale colour, so it reads as one.
+    const block = this.getSourceBlock();
+    const shadowColour =
+      block instanceof Blockly.BlockSvg && block.isShadow() ? block.style.colourSecondary : '';
+    if (shadowColour) this.square?.style.setProperty('--edu-image-pixel-off', shadowColour);
+    else this.square?.style.removeProperty('--edu-image-pixel-off');
   }
 
   protected override doClassValidation_(newValue?: unknown): Pixel | null {

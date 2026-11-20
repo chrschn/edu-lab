@@ -180,6 +180,34 @@ describe('matrix image editing', () => {
     expect(preview.match(/color-mix/g)?.length).toBe(lit);
   });
 
+  it('draws the off pixels of a shadow image in the pale colour of shadows', () => {
+    const workspace = renderedWorkspace();
+    const list = Blockly.serialization.blocks.append(
+      {
+        type: 'robLists_create_with',
+        fields: { LIST_TYPE: 'IMAGE' },
+        inputs: {
+          ADD0: { shadow: { type: 'mbedImage_image' } },
+          ADD1: { block: { type: 'mbedImage_image' } },
+        },
+      },
+      workspace,
+    );
+    const pixelColours = (input: string) => {
+      const image = list.getInputTargetBlock(input);
+      if (!(image instanceof Blockly.BlockSvg)) throw new Error(`No image in ${input}`);
+      const square = image.getSvgRoot().querySelector<SVGRectElement>('rect.edu-image-pixel');
+      return {
+        off: square?.style.getPropertyValue('--edu-image-pixel-off'),
+        pale: image.style.colourSecondary,
+      };
+    };
+    const shadow = pixelColours('ADD0');
+    expect(shadow.off).toBe(shadow.pale);
+    // Real images keep the token's colour.
+    expect(pixelColours('ADD1').off).toBe('');
+  });
+
   it('draws pixels as squares, lit or off', () => {
     const workspace = renderedWorkspace();
     const image = workspace.newBlock('mbedImage_image');

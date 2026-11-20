@@ -26,6 +26,7 @@ import {
 } from './blocks/feature_blocks.js';
 import { registerImageEditing } from './image_editing.js';
 import { FieldPixel } from './image_pixel_field.js';
+import { DEFAULT_LIST_ITEMS, addListItemShadow, syncListItemShadows } from './list_item_shadows.js';
 import { FieldPredefinedImage } from './predefined_image_field.js';
 import { FieldImageAction, FieldImageBrush, FieldImageToolbarGap } from './image_toolbar.js';
 import type { NepoBlockJson } from './blocks/nepo_block_json.js';
@@ -128,6 +129,12 @@ export function registerNepoBlocks(): void {
     });
   }
 
+  if (!Blockly.Extensions.isRegistered('edu_list_item_shadows')) {
+    Blockly.Extensions.register('edu_list_item_shadows', function (this: Blockly.Block) {
+      this.setOnChange(syncListItemShadows);
+    });
+  }
+
   if (!Blockly.Extensions.isRegistered('edu_list_items')) {
     // A list has as many item inputs `ADD<i>` as its item count; the +/− buttons change it.
     Blockly.Extensions.registerMutator(
@@ -141,9 +148,11 @@ export function registerNepoBlocks(): void {
             ),
           )
           .appendField(
-            iconButton('plus', Blockly.Msg['LISTS_ADD_ITEM'] || '+', (block) =>
-              setListItemCount(block, listItemCount(block) + 1),
-            ),
+            iconButton('plus', Blockly.Msg['LISTS_ADD_ITEM'] || '+', (block) => {
+              const count = listItemCount(block);
+              setListItemCount(block, count + 1);
+              addListItemShadow(block, `ADD${count}`);
+            }),
           );
         setListItemCount(this, DEFAULT_LIST_ITEMS);
       },
@@ -174,9 +183,6 @@ export function registerNepoBlocks(): void {
   }
   recolourBuiltinBlocks(builtinDefs);
 }
-
-/** A new list block has this many items. */
-const DEFAULT_LIST_ITEMS = 2;
 
 function listItemCount(block: Blockly.Block): number {
   let count = 0;
