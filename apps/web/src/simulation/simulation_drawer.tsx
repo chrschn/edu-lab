@@ -245,37 +245,38 @@ export function SimulationDrawer(): ReactElement {
     <div ref={drawerRef} className="edu-sim-drawer" style={{ '--edu-sim-aspect': shownAspect }}>
       <div className="edu-row edu-sim-controls">
         <button
-          className="edu-tier-btn"
+          className="edu-tier-btn icon"
           onClick={() => {
             setSimRunning(false);
             selectedObstacleIdRef.current = undefined;
             resetSimulationScene();
           }}
+          title={t('MENU_SIM_RESET', undefined, locale)}
+          aria-label={t('MENU_SIM_RESET', undefined, locale)}
         >
           <Icon name="reset" />
-          Reset Scene
         </button>
         <button
-          className={`edu-tier-btn ${simPenDown ? 'active' : ''}`}
+          className={`edu-tier-btn icon ${simPenDown ? 'active' : ''}`}
           onClick={toggleSimPen}
           title={t('MENU_SIM_PEN_TOOLTIP', undefined, locale)}
+          aria-label={t('MENU_SIM_PEN', undefined, locale)}
           aria-pressed={simPenDown}
         >
           <Icon name="pen" />
-          {t('MENU_SIM_PEN', undefined, locale)}
         </button>
         {backgroundCount > 1 && (
           <button
-            className="edu-tier-btn"
+            className="edu-tier-btn icon"
             onClick={cycleSimBackground}
-            title={t('MENU_SIM_SCENE_TOOLTIP', undefined, locale)}
+            title={`${t('MENU_SIM_SCENE_TOOLTIP', undefined, locale)} (${backgroundIndex + 1}/${backgroundCount})`}
+            aria-label={`${t('MENU_SIM_SCENE', undefined, locale)} (${backgroundIndex + 1}/${backgroundCount})`}
           >
             <Icon name="image" />
-            {t('MENU_SIM_SCENE', undefined, locale)} ({backgroundIndex + 1}/{backgroundCount})
           </button>
         )}
         <button
-          className={`edu-tier-btn ${orientation === 'portrait' ? 'active' : ''}`}
+          className={`edu-tier-btn icon ${orientation === 'portrait' ? 'active' : ''}`}
           onClick={() =>
             setSimOrientation(
               orientation === 'portrait' ? 'landscape' : 'portrait',
@@ -283,32 +284,10 @@ export function SimulationDrawer(): ReactElement {
             )
           }
           title={t('MENU_SIM_PORTRAIT_TOOLTIP', undefined, locale)}
+          aria-label={t('MENU_SIM_PORTRAIT', undefined, locale)}
           aria-pressed={orientation === 'portrait'}
         >
           <Icon name="rotate" />
-          {t('MENU_SIM_PORTRAIT', undefined, locale)}
-        </button>
-        {hasRobotView && (
-          <button
-            className={`edu-tier-btn ${simRobotViewOpen ? 'active' : ''}`}
-            onClick={() => setSimRobotViewOpen((open) => !open)}
-            title={t('MENU_SIM_ROBOT_TOOLTIP', undefined, locale)}
-            aria-pressed={simRobotViewOpen}
-            aria-controls="simRobotView"
-          >
-            <Icon name="robot" />
-            {t('MENU_SIM_ROBOT', undefined, locale)}
-          </button>
-        )}
-        <button
-          className={`edu-tier-btn ${simValuesOpen ? 'active' : ''}`}
-          onClick={() => setSimValuesOpen((open) => !open)}
-          title={t('MENU_SIM_VALUES_TOOLTIP', undefined, locale)}
-          aria-pressed={simValuesOpen}
-          aria-controls="simValuesPanel"
-        >
-          <Icon name="values" />
-          {t('MENU_SIM_VALUES', undefined, locale)}
         </button>
       </div>
 
@@ -332,7 +311,7 @@ export function SimulationDrawer(): ReactElement {
         </div>
       )}
 
-      {/* Start/stop toggle, anchored to the drawer panel's lower-left corner */}
+      {/* Start/stop and the windows' toggles, anchored to the drawer panel's lower-left corner */}
       <div className="edu-sim-fab-bar">
         <button
           className={`edu-fab-btn icon ${simRunning ? 'stop' : ''}`}
@@ -341,6 +320,28 @@ export function SimulationDrawer(): ReactElement {
           aria-label={t(simRunning ? 'MENU_STOP_SIM' : 'MENU_START_SIM', undefined, locale)}
         >
           <Icon name={simRunning ? 'stop' : 'play'} />
+        </button>
+        {hasRobotView && (
+          <button
+            className={`edu-fab-btn icon secondary ${simRobotViewOpen ? 'active' : ''}`}
+            onClick={() => setSimRobotViewOpen((open) => !open)}
+            title={t('MENU_SIM_ROBOT_TOOLTIP', undefined, locale)}
+            aria-label={t('MENU_SIM_ROBOT', undefined, locale)}
+            aria-pressed={simRobotViewOpen}
+            aria-controls="simRobotView"
+          >
+            <Icon name="robot" />
+          </button>
+        )}
+        <button
+          className={`edu-fab-btn icon secondary ${simValuesOpen ? 'active' : ''}`}
+          onClick={() => setSimValuesOpen((open) => !open)}
+          title={t('MENU_SIM_VALUES_TOOLTIP', undefined, locale)}
+          aria-label={t('MENU_SIM_VALUES', undefined, locale)}
+          aria-pressed={simValuesOpen}
+          aria-controls="simValuesPanel"
+        >
+          <Icon name="values" />
         </button>
       </div>
     </div>

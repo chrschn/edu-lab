@@ -95,6 +95,15 @@
   color: var(--edu-on-brand);
 }
 
+/* Icon-only variant: put the label in `title` / `aria-label`. */
+.edu-tier-btn.icon {
+  padding: 6px;
+}
+
+.edu-tier-btn.icon .edu-icon {
+  font-size: 20px;
+}
+
 .edu-btn-danger {
   background: var(--edu-danger);
   color: var(--edu-on-color);
@@ -151,6 +160,16 @@
 
 .edu-fab-btn.secondary:hover {
   background: var(--edu-surface-hover);
+}
+
+/* Secondary toggle that is on, e.g. while its window is open. */
+.edu-fab-btn.secondary.active {
+  background: var(--edu-teal);
+  color: var(--edu-on-brand);
+}
+
+.edu-fab-btn.secondary.active:hover {
+  background: var(--edu-teal-dark);
 }
 
 /* Busy: looks disabled, e.g. play while the robot runs a program. */
