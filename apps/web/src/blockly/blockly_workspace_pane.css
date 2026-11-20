@@ -262,6 +262,44 @@
   outline: none;
 }
 
+/* Compact toolbox in a narrow Blockly area: icons only, labels kept for screen readers. */
+.edu-blockly-div.compact .blocklyToolboxDiv .blocklyTreeRow {
+  min-width: 0;
+  padding: 8px;
+}
+
+.edu-blockly-div.compact .blocklyToolboxDiv .blocklyTreeRow.edu-subcategory {
+  margin-left: var(--edu-space-2);
+  padding: 6px;
+}
+
+.edu-blockly-div.compact .blocklyToolboxDiv .blocklyTreeLabel,
+.edu-blockly-div.compact .edu-tier-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.edu-blockly-div.compact .edu-toolbox-chevron {
+  display: none;
+}
+
+.edu-blockly-div.compact .edu-tier-switch {
+  flex-direction: column;
+  border-radius: var(--edu-radius-lg);
+}
+
+.edu-blockly-div.compact .edu-tier-option {
+  padding: 6px;
+}
+
+.edu-blockly-div.compact .edu-toolbox-search {
+  display: none;
+}
+
 /* Category headings and the "nothing found" note in the search results flyout. */
 .edu-blockly-div .edu-search-section .blocklyFlyoutLabelText {
   fill: var(--edu-text);

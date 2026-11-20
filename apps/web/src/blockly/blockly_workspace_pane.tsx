@@ -32,6 +32,9 @@ import { searchToolbox } from './toolbox_search.js';
 import { TYPE_HINT_RENDERER } from './type_hint_renderer.js';
 import { watchTypeHints } from './type_hints.js';
 
+/** Width of the Blockly area in CSS px below which the toolbox shows only icons. */
+const COMPACT_TOOLBOX_BELOW_PX = 768;
+
 /** The options of the tier switch on top of the toolbox. */
 const TIERS: ReadonlyArray<{
   tier: Tier;
@@ -231,6 +234,24 @@ export function BlocklyWorkspacePane(): ReactElement {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Below this width, as in the legacy lab, the toolbox shows only icons to leave room for blocks.
+  useEffect(() => {
+    const div = blocklyDivRef.current;
+    if (!div) return;
+    const resizeObserver = new ResizeObserver(() => {
+      const compact = div.clientWidth < COMPACT_TOOLBOX_BELOW_PX;
+      if (div.classList.contains('compact') === compact) return;
+      div.classList.toggle('compact', compact);
+      // The compact toolbox has no search field, so its results could not be changed or closed.
+      if (compact) setSearchQuery('');
+      // The toolbox changes its width, which moves the flyout and the canvas.
+      const ws = workspaceRef.current;
+      if (ws) Blockly.svgResize(ws);
+    });
+    resizeObserver.observe(div);
+    return () => resizeObserver.disconnect();
+  }, []);
+
   // The header may widen the toolbox, so re-layout the workspace once it is rendered.
   useEffect(() => {
     const ws = workspaceRef.current;
@@ -336,13 +357,16 @@ export function BlocklyWorkspacePane(): ReactElement {
                   title={t(tooltipKey, undefined, locale)}
                 >
                   <Icon name={icon} />
-                  {t(labelKey, undefined, locale)}
+                  <span className="edu-tier-label">{t(labelKey, undefined, locale)}</span>
                 </button>
               ))}
             </div>
             <div className="edu-toolbox-search" role="search">
               {/* A label, so that clicking the icon focuses the input. */}
-              <label className="edu-toolbox-search-field">
+              <label
+                className="edu-toolbox-search-field"
+                title={t('TOOLBOX_SEARCH_PLACEHOLDER', undefined, locale)}
+              >
                 <Icon name="search" className="edu-toolbox-search-icon" />
                 <input
                   ref={searchInputRef}

@@ -28,6 +28,13 @@ function styleRow(row: HTMLDivElement, colour: string, level: number): void {
 
 /** A category with blocks or a dynamic flyout. */
 class EduToolboxCategory extends Blockly.ToolboxCategory {
+  override createDom_(): HTMLDivElement {
+    const div = super.createDom_();
+    // Names the button where the compact toolbox shows only its icon.
+    this.rowDiv_?.setAttribute('title', this.name_);
+    return div;
+  }
+
   protected override createIconDom_(): HTMLSpanElement {
     return createCategoryIcon(this.toolboxItemDef_);
   }
@@ -42,6 +49,7 @@ class EduCollapsibleToolboxCategory extends Blockly.CollapsibleToolboxCategory {
   override createDom_(): HTMLDivElement {
     const div = super.createDom_();
     this.rowContents_?.append(createIconSvg('chevronDown', 'edu-icon edu-toolbox-chevron'));
+    this.rowDiv_?.setAttribute('title', this.name_);
     return div;
   }
 
