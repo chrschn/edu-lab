@@ -10,6 +10,38 @@ const text = (key: MessageKey) => ({
 });
 const colour = (hex: string) => ({ shadow: { type: 'robColour_picker', fields: { COLOUR: hex } } });
 
+/**
+ * Names of palette colours: the robot's own names where it has them, plain descriptive ones for
+ * palettes of free RGB colours. NONE is the "no colour" a colour sensor reads.
+ */
+export type ColourName =
+  | 'NONE'
+  | 'OFF'
+  | 'BLACK'
+  | 'WHITE'
+  | 'GREY'
+  | 'BROWN'
+  | 'RED'
+  | 'CORAL'
+  | 'ORANGE'
+  | 'YELLOW'
+  | 'LIGHT_GREEN'
+  | 'GREEN'
+  | 'FOREST_GREEN'
+  | 'SEA_GREEN'
+  | 'AQUAMARINE'
+  | 'CYAN'
+  | 'AZURE'
+  | 'STEEL_BLUE'
+  | 'CORNFLOWER_BLUE'
+  | 'ROYAL_BLUE'
+  | 'BLUE'
+  | 'VIOLET'
+  | 'PURPLE'
+  | 'MAGENTA'
+  | 'FUCHSIA'
+  | 'PINK';
+
 /** The colours the EV3 colour sensor tells apart, in toolbox order, by hex value. */
 export const EV3_COLOUR_NAMES = {
   '#585858': 'NONE',
@@ -20,8 +52,7 @@ export const EV3_COLOUR_NAMES = {
   '#b30006': 'RED',
   '#ffffff': 'WHITE',
   '#532115': 'BROWN',
-} as const satisfies Record<string, string>;
-export type Ev3ColourName = (typeof EV3_COLOUR_NAMES)[keyof typeof EV3_COLOUR_NAMES];
+} as const satisfies Record<string, ColourName>;
 
 /** The colours of the SPIKE hub light and colour sensor, in toolbox order, by hex value. */
 export const SPIKE_COLOUR_NAMES = {
@@ -37,86 +68,102 @@ export const SPIKE_COLOUR_NAMES = {
   '#fa010c': 'RED',
   '#000000': 'BLACK',
   '#ffffff': 'WHITE',
-} as const satisfies Record<string, string>;
+} as const satisfies Record<string, ColourName>;
 export type SpikeColourName = (typeof SPIKE_COLOUR_NAMES)[keyof typeof SPIKE_COLOUR_NAMES];
 
-export type ColourName = Ev3ColourName | SpikeColourName;
+/** Colour names of each robot family's palette, in toolbox order, by hex value. */
+export const COLOUR_NAMES = {
+  // Colours of LEDs given as RGB, named by their look.
+  standard: {
+    '#999999': 'GREY',
+    '#cc0000': 'RED',
+    '#ff6600': 'ORANGE',
+    '#ffcc33': 'YELLOW',
+    '#33cc00': 'GREEN',
+    '#00cccc': 'CYAN',
+    '#3366ff': 'BLUE',
+    '#cc33cc': 'MAGENTA',
+  },
+  bright: {
+    '#cc0000': 'RED',
+    '#ff6600': 'ORANGE',
+    '#ffff00': 'YELLOW',
+    '#33cc00': 'GREEN',
+    '#33ffff': 'CYAN',
+    '#3366ff': 'BLUE',
+    '#cc33cc': 'MAGENTA',
+    '#ffffff': 'WHITE',
+    '#000000': 'BLACK',
+  },
+  ev3: EV3_COLOUR_NAMES,
+  // The legacy lab's names of the Bob3 colours, in which black switches the LEDs off.
+  bob3: {
+    '#ff0000': 'RED',
+    '#0000ff': 'BLUE',
+    '#00ff00': 'GREEN',
+    '#ffff00': 'YELLOW',
+    '#ffffff': 'WHITE',
+    '#6633aa': 'VIOLET',
+    '#ff0088': 'PURPLE',
+    '#00ffff': 'CYAN',
+    '#ff8800': 'ORANGE',
+    '#ff00ff': 'FUCHSIA',
+    '#77ffdd': 'AQUAMARINE',
+    '#ff7755': 'CORAL',
+    '#6699ee': 'CORNFLOWER_BLUE',
+    '#4488aa': 'STEEL_BLUE',
+    '#4466ee': 'ROYAL_BLUE',
+    '#228822': 'FOREST_GREEN',
+    '#55ff99': 'SEA_GREEN',
+    '#000000': 'OFF',
+  },
+  spike: SPIKE_COLOUR_NAMES,
+  // The colours of the RoboCupJunior simulator's floor, as in the legacy lab.
+  rcj: {
+    '#ebc300': 'NONE',
+    '#33b8ca': 'CYAN',
+    '#1e5aa8': 'BLUE',
+    '#00852a': 'GREEN',
+    '#f7f700': 'YELLOW',
+    '#fa010c': 'RED',
+    '#000000': 'BLACK',
+    '#ffffff': 'WHITE',
+  },
+  // The legacy lab's names of the WeDo hub light colours.
+  wedo: {
+    '#ff1493': 'PINK',
+    '#800080': 'PURPLE',
+    '#4876ff': 'BLUE',
+    '#00ffff': 'CYAN',
+    '#90ee90': 'LIGHT_GREEN',
+    '#008000': 'GREEN',
+    '#ffff00': 'YELLOW',
+    '#ffa500': 'ORANGE',
+    '#ff0000': 'RED',
+    '#fffffe': 'WHITE',
+  },
+} as const satisfies Record<string, Readonly<Record<string, ColourName>>>;
 
-/** The palettes whose colours have names the robot knows them by. */
-const NAMED_PALETTES: ReadonlyArray<Readonly<Record<string, ColourName>>> = [
-  EV3_COLOUR_NAMES,
-  SPIKE_COLOUR_NAMES,
-];
+/** Preset colours of the COLOUR toolbox category per robot family. */
+export const COLOUR_PALETTES = {
+  standard: Object.keys(COLOUR_NAMES.standard),
+  bright: Object.keys(COLOUR_NAMES.bright),
+  ev3: Object.keys(COLOUR_NAMES.ev3),
+  bob3: Object.keys(COLOUR_NAMES.bob3),
+  spike: Object.keys(COLOUR_NAMES.spike),
+  rcj: Object.keys(COLOUR_NAMES.rcj),
+  wedo: Object.keys(COLOUR_NAMES.wedo),
+} satisfies Record<keyof typeof COLOUR_NAMES, string[]>;
 
-/** The names of the colours of `palette` by hex value, or `undefined` if they have none. */
+/** The names of the colours of `palette` by hex value, or `undefined` if it is no robot's. */
 export function paletteColourNames(
   palette: readonly string[],
 ): Readonly<Record<string, ColourName>> | undefined {
-  return NAMED_PALETTES.find((names) => {
+  return Object.values(COLOUR_NAMES).find((names: Readonly<Record<string, ColourName>>) => {
     const hexes = Object.keys(names);
     return hexes.length === palette.length && palette.every((hex) => hex.toLowerCase() in names);
   });
 }
-
-/** Preset colours of the COLOUR toolbox category per robot family. */
-export const COLOUR_PALETTES = {
-  standard: [
-    '#999999',
-    '#cc0000',
-    '#ff6600',
-    '#ffcc33',
-    '#33cc00',
-    '#00cccc',
-    '#3366ff',
-    '#cc33cc',
-  ],
-  bright: [
-    '#cc0000',
-    '#ff6600',
-    '#ffff00',
-    '#33cc00',
-    '#33ffff',
-    '#3366ff',
-    '#cc33cc',
-    '#ffffff',
-    '#000000',
-  ],
-  ev3: Object.keys(EV3_COLOUR_NAMES),
-  bob3: [
-    '#ff0000',
-    '#0000ff',
-    '#00ff00',
-    '#ffff00',
-    '#ffffff',
-    '#6633aa',
-    '#ff0088',
-    '#00ffff',
-    '#ff8800',
-    '#ff00ff',
-    '#77ffdd',
-    '#ff7755',
-    '#6699ee',
-    '#4488aa',
-    '#4466ee',
-    '#228822',
-    '#55ff99',
-    '#000000',
-  ],
-  spike: Object.keys(SPIKE_COLOUR_NAMES),
-  rcj: ['#ebc300', '#33b8ca', '#1e5aa8', '#00852a', '#f7f700', '#fa010c', '#000000', '#ffffff'],
-  wedo: [
-    '#ff1493',
-    '#800080',
-    '#4876ff',
-    '#00ffff',
-    '#90ee90',
-    '#008000',
-    '#ffff00',
-    '#ffa500',
-    '#ff0000',
-    '#fffffe',
-  ],
-} satisfies Record<string, string[]>;
 
 /** Data types of variables, parameters, and return values per robot family. */
 export const DATA_TYPES = {

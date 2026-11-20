@@ -24,6 +24,7 @@ describe('ground color sensing', () => {
     expect(senseColor([0, 153, 68])).toBe('GREEN');
     expect(senseColor([83, 33, 21])).toBe('BROWN');
     expect(senseColor([128, 128, 128])).toBe('NONE');
+    expect(senseColor([51, 184, 202])).toBe('CYAN');
     expect(lightPercent([255, 255, 255])).toBeCloseTo(100, 5);
     expect(hexToRgb('#0057a6')).toEqual([0, 0x57, 0xa6]);
     expect(hexToRgb('#fff')).toEqual([255, 255, 255]);
@@ -31,15 +32,15 @@ describe('ground color sensing', () => {
   });
 
   it("reports the matching color of the robot's colour palette", () => {
-    const ev3 = ['#585858', '#000000', '#0057a6', '#00642e', '#f7d117', '#b30006', '#ffffff'];
+    const ev3 = COLOUR_PALETTES.ev3;
     expect(sensedColorValue('RED', ev3)).toBe('#b30006');
     expect(sensedColorValue('BLUE', ev3)).toBe('#0057a6');
     expect(sensedColorValue('GREEN', ev3)).toBe('#00642e');
     expect(sensedColorValue('NONE', ev3)).toBe('#585858');
-    // Not in the palette: the default value
-    expect(sensedColorValue('BROWN', ev3)).toBe('#532115');
     expect(paletteColor('RED', ev3)).toBe('#b30006');
-    expect(paletteColor('BROWN', ev3)).toBeUndefined();
+    // A colour the EV3 doesn't know reads as no colour
+    expect(paletteColor('CYAN', ev3)).toBeUndefined();
+    expect(sensedColorValue('CYAN', ev3)).toBe('#585858');
   });
 
   it('feeds color and line sensors from the background sampler', () => {
@@ -133,15 +134,15 @@ describe('ground color sensing', () => {
     expect(sensedColorValue('YELLOW', ev3)).toBe('#f7d117');
     expect(sensedColorValue('NONE', spike)).toBe('#ebc300');
     expect(sensedColorValue('YELLOW', spike)).toBe('#f7f700');
-    // A colour missing from the palette has its default value.
-    expect(sensedColorValue('BROWN', spike)).toBe('#532115');
+    // A colour missing from the palette reads as the robot's "no colour".
+    expect(sensedColorValue('BROWN', spike)).toBe('#ebc300');
+    // RoboCupJunior floors have a cyan of their own.
+    expect(sensedColorValue('CYAN', COLOUR_PALETTES.rcj)).toBe('#33b8ca');
+    expect(sensedColorValue('YELLOW', COLOUR_PALETTES.rcj)).toBe('#f7f700');
   });
 
-  it('guesses the colour names of a palette without names from how they look', () => {
-    expect(paletteColorNames(['#999999', '#cc0000', '#33cc00', '#3366ff'])).toEqual({
-      '#cc0000': 'RED',
-      '#33cc00': 'GREEN',
-    });
-    expect(sensedColorValue('RED', ['#999999', '#cc0000'])).toBe('#cc0000');
+  it('reads default values with a palette of no robot', () => {
+    expect(paletteColorNames(['#cc0000', '#33cc00'])).toEqual({});
+    expect(sensedColorValue('RED', ['#cc0000'])).toBe('#fa010c');
   });
 });

@@ -28,6 +28,7 @@ import {
   getRequiredPlatformManifest,
   getVisiblePlatforms,
   MOBILE_DIFF_DRIVE_SVG_IDS,
+  paletteColourNames,
   resetPlatformAvailability,
   setPlatformAvailability,
   SIM_BACKGROUNDS,
@@ -262,6 +263,16 @@ describe('@edulab/platforms', () => {
     expect(paletteOf('rcj')).toEqual(COLOUR_PALETTES.rcj);
     expect(paletteOf('wedo')).toEqual(COLOUR_PALETTES.wedo);
     expect(paletteOf('joycar')).toEqual(COLOUR_PALETTES.bright);
+  });
+
+  it('names every colour of each robot palette', () => {
+    const unnamed = ALL_ROBOT_PLATFORMS.filter((manifest) => {
+      const palette = manifest.programmingBlocks
+        .filter((p) => p.blockType === 'robColour_picker')
+        .map((p) => String(p.defaultFields?.COLOUR));
+      return palette.length > 0 && !paletteColourNames(palette);
+    }).map((manifest) => manifest.id);
+    expect(unnamed).toEqual([]);
   });
 
   it('pre-fills colour inputs only with colours of the robot palette', () => {

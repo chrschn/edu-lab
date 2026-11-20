@@ -15,10 +15,11 @@ export type SensedColor =
   | 'BROWN'
   | 'WHITE'
   | 'GREEN'
+  | 'CYAN'
   | 'BLUE'
   | 'NONE';
 
-/** Hex value of each sensed color for robots whose palette has no matching color. */
+/** Hex value of each sensed color for robots whose palette has neither it nor a "no colour". */
 const SENSED_COLOR_HEX: Readonly<Record<SensedColor, string>> = {
   BLACK: '#000000',
   RED: '#fa010c',
@@ -26,6 +27,7 @@ const SENSED_COLOR_HEX: Readonly<Record<SensedColor, string>> = {
   BROWN: '#532115',
   WHITE: '#ffffff',
   GREEN: '#00852a',
+  CYAN: '#33b8ca',
   BLUE: '#1e5aa8',
   NONE: '#585858',
 };
@@ -56,6 +58,7 @@ export function senseColor(rgb: Rgb): SensedColor {
   if (h < 50 && s > 50 && s < 100 && v < 50) return 'BROWN';
   if (s < 10 && v > 90) return 'WHITE';
   if (h > 70 && h < 160 && s > 80) return 'GREEN';
+  if (h > 165 && h <= 200 && s > 70 && v > 75) return 'CYAN';
   if (h > 200 && h < 250 && s > 90 && v > 50) return 'BLUE';
   return 'NONE';
 }
@@ -69,36 +72,21 @@ export function hexToRgb(hex: string): Rgb | undefined {
   return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
 }
 
-/** The robot's palette colour that is sensed as `color`, or `undefined`. */
+/** The robot's palette colour named `color`, or `undefined`. */
 export function paletteColor(color: SensedColor, palette: readonly string[]): string | undefined {
-  const names = paletteColourNames(palette);
-  // Palettes without names: the colour that looks like `color` to the simulated sensor.
-  return palette.find((hex) =>
-    names ? names[hex.toLowerCase()] === color : guessedColorName(hex) === color,
-  );
+  const names = paletteColourNames(palette) ?? {};
+  return palette.find((hex) => names[hex.toLowerCase()] === color);
 }
 
-/** Names of the colours of the robot's colour palette. */
+/** Names of the colours of the robot's colour palette, by lowercase hex value. */
 export function paletteColorNames(palette: readonly string[]): Record<string, string> {
-  const names = paletteColourNames(palette);
-  const result: Record<string, string> = {};
-  for (const hex of palette) {
-    const name = names ? names[hex.toLowerCase()] : guessedColorName(hex);
-    // A guessed NONE only means the colour looks like none of the sensed ones.
-    if (name && (names || name !== 'NONE')) result[hex.toLowerCase()] = name;
-  }
-  return result;
-}
-
-function guessedColorName(hex: string): SensedColor | undefined {
-  const rgb = hexToRgb(hex);
-  return rgb && senseColor(rgb);
+  return { ...paletteColourNames(palette) };
 }
 
 /** The value a program compares color readings with. */
 export function sensedColorValue(color: SensedColor, palette: readonly string[]): string {
-  // The color of the robot's palette, or the default value if the palette has none.
-  return paletteColor(color, palette) ?? SENSED_COLOR_HEX[color];
+  // A colour the robot doesn't know reads as its "no colour", or as the default value without one.
+  return paletteColor(color, palette) ?? paletteColor('NONE', palette) ?? SENSED_COLOR_HEX[color];
 }
 
 /** Reflected light in percent: the mean of the color channels. */
