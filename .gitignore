@@ -55,19 +55,29 @@ __pycache__/
 .env.*.local
 
 # OS & Editor / IDE Files
+*.bak
+*.swo
+*.swp
+*.tmp
+*~
 .DS_Store
-Thumbs.db
-.idea/
+.agents
+.bash_profile
+.bashrc
+.claude
+.gitconfig
+.gitmodules
+.idea
+.mcp.json
+.playwright-mcp
+.profile
+.ripgreprc
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
-*.swp
-*.swo
-*~
-*.tmp
-*.bak
-.agents/
-.claude/
+.zprofile
+.zshrc
+Thumbs.db
 
 # Terraform & Cloud Infrastructure
 .terraform/

@@ -24,6 +24,8 @@ AST/codegen core, a 2D simulator, browser drivers for robots, and a Fastify/Driz
 
 - `pnpm install`, `pnpm run build`
 - `pnpm run dev`: web UI on `http://localhost:1999` (proxies `/api` and `/rest` to the API on `:3000`)
+- Browser testing: sandboxed agents can't reach a server they start themselves, so the user runs
+  `pnpm run dev` in their own terminal; check `http://localhost:1999` is up before starting another.
 - `pnpm run typecheck`, `pnpm run lint` (`lint:fix`), `pnpm run format` (`format:check`)
 - `pnpm run test` (one package: `pnpm --filter @edulab/core-ast run test`)
 - `pnpm run validate:svg`: after editing `svg_ids.ts` or any `.svg` asset
