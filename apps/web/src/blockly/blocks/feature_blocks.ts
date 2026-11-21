@@ -89,6 +89,7 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
         { type: 'input_value', name: 'POWER_RIGHT', check: 'Number' },
         REGULATION,
       ],
+      inputsInline: false,
       ...statement,
       colour: STANDARD_CATEGORY_COLORS.ACTION,
     },

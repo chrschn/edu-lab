@@ -7,6 +7,7 @@ export interface NepoBlockJson {
   nextStatement?: null;
   output?: string | null;
   colour: string;
+  inputsInline?: boolean;
   tooltip?: string;
   extensions?: string[];
   mutator?: string;

@@ -136,6 +136,7 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
       { type: 'input_value', name: 'POWER_LEFT', check: 'Number' },
       { type: 'input_value', name: 'POWER_RIGHT', check: 'Number' },
     ],
+    inputsInline: false,
     previousStatement: null,
     nextStatement: null,
     colour: STANDARD_CATEGORY_COLORS.ACTION,
