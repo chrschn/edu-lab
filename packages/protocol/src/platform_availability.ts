@@ -10,7 +10,7 @@ export const PlatformAvailabilityConfigSchema = z
   .object({
     /** Applies to every platform not listed in `platforms`. */
     defaultVisibility: PlatformVisibilitySchema,
-    platforms: z.record(z.enum(ROBOT_IDS), PlatformVisibilitySchema).default({}),
+    platforms: z.partialRecord(z.enum(ROBOT_IDS), PlatformVisibilitySchema).default({}),
   })
   .strict();
 export type PlatformAvailabilityConfig = z.infer<typeof PlatformAvailabilityConfigSchema>;

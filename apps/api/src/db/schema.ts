@@ -1,5 +1,5 @@
 /** Database schema; after changing it, run `pnpm run db:generate` and commit `apps/api/drizzle/`. */
-import { GroupAccessRightSchema, ShareRelationSchema, UserRoleSchema } from '@edulab/protocol';
+import { GROUP_ACCESS_RIGHTS, SHARE_RELATIONS, USER_ROLES } from '@edulab/protocol';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import {
   boolean,
@@ -13,7 +13,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-export const userRole = pgEnum('user_role', UserRoleSchema.options);
+export const userRole = pgEnum('user_role', USER_ROLES);
 
 /** `'scrypt'`, or `'scrypt-over-sha1'` for migrated accounts not upgraded on login yet. */
 export const passwordHashAlgorithm = pgEnum('password_hash_algorithm', [
@@ -21,9 +21,9 @@ export const passwordHashAlgorithm = pgEnum('password_hash_algorithm', [
   'scrypt-over-sha1',
 ]);
 
-export const groupAccessRight = pgEnum('group_access_right', GroupAccessRightSchema.options);
+export const groupAccessRight = pgEnum('group_access_right', GROUP_ACCESS_RIGHTS);
 
-export const shareRelation = pgEnum('share_relation', ShareRelationSchema.options);
+export const shareRelation = pgEnum('share_relation', SHARE_RELATIONS);
 
 /** User accounts (legacy `USER` table). */
 export const users = pgTable(

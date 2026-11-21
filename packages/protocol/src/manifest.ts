@@ -300,7 +300,7 @@ export const ConfigComponentInstanceSchema = z.object({
   /** Not a `ComponentType`: legacy XML may contain unknown types, which are kept and reported. */
   componentType: z.string().min(1),
   isBuiltin: z.boolean().default(false),
-  connections: z.record(ConnectionKeySchema, z.string()).default({}),
+  connections: z.partialRecord(ConnectionKeySchema, z.string()).default({}),
   properties: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
   position: z.object({ x: z.number(), y: z.number() }).optional(),
 });
@@ -331,7 +331,7 @@ export const SvgAnchorContractSchema = z.object({
   pins: z.record(z.string(), z.string()).default({}),
   /** The SVG elements to show, by component type and number of configured sensors. */
   sensorMounts: z
-    .record(
+    .partialRecord(
       ComponentTypeSchema,
       z.object({
         candidates: z.array(z.string()).min(1),
@@ -691,7 +691,7 @@ export const RobotPluginManifestSchema = z.object({
   robotView: RobotViewSchema.optional(),
   customCategories: z.array(CustomCategoryDefSchema).default([]),
   hardware: HardwareCatalogueSchema.optional(),
-  batteryVoltages: z.record(BatteryTypeSchema, VoltageRangeSchema).optional(),
+  batteryVoltages: z.partialRecord(BatteryTypeSchema, VoltageRangeSchema).optional(),
   programmingBlocks: z.array(BlockPlacementSchema),
   dataTypes: z.array(DataTypeSchema).min(1),
   presetConfigurations: z.array(PresetConfigurationSchema).min(1),

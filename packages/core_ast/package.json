@@ -13,9 +13,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@edulab/protocol": "workspace:*",
     "@edulab/i18n": "workspace:*",
     "@edulab/platforms": "workspace:*",
-    "zod": "^3.24.1"
+    "@edulab/protocol": "workspace:*",
+    "zod": "^4.6.7"
   }
 }

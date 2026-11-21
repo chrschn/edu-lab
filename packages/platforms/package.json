@@ -17,10 +17,10 @@
   "dependencies": {
     "@edulab/i18n": "workspace:*",
     "@edulab/protocol": "workspace:*",
-    "zod": "^3.24.1"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@xmldom/xmldom": "^0.9.7",
+    "@xmldom/xmldom": "^0.9.12",
     "svgpath": "^2.2.0"
   }
 }

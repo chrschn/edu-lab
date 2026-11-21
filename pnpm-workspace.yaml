@@ -4,3 +4,11 @@ packages:
 allowBuilds:
   esbuild: true
   unrs-resolver: true
+# Only resolve versions published at least 14 days ago (in minutes).
+minimumReleaseAge: 20160
+minimumReleaseAgeExclude:
+  # PostgreSQL 18.7 security fixes; remove once 14 days old (2026-12-03)
+  - '@electric-sql/pglite@0.5.17'
+overrides:
+  # GHSA-g3hv-75wg-m249: typescript-estree 8.x only allows minimatch ^10
+  '@typescript-eslint/typescript-estree>minimatch': ^11.0.1

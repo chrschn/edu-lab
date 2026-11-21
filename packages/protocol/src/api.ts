@@ -46,7 +46,8 @@ export const ValidationDiagnosticSchema = z.object({
 export type ValidationDiagnostic = z.infer<typeof ValidationDiagnosticSchema>;
 
 /** User roles and accounts. */
-export const UserRoleSchema = z.enum(['STUDENT', 'TEACHER', 'ADMIN']);
+export const USER_ROLES = ['STUDENT', 'TEACHER', 'ADMIN'] as const;
+export const UserRoleSchema = z.enum(USER_ROLES);
 export type UserRole = z.infer<typeof UserRoleSchema>;
 
 export const UserProfileSchema = z.object({
@@ -64,11 +65,13 @@ export const UserProfileSchema = z.object({
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 
 /** Who may read the programs of a group's members, as in the legacy `USERGROUP.ACCESS_RIGHT`. */
-export const GroupAccessRightSchema = z.enum(['NO_OTHER_READ', 'ADMIN_READ', 'ALL_READ']);
+export const GROUP_ACCESS_RIGHTS = ['NO_OTHER_READ', 'ADMIN_READ', 'ALL_READ'] as const;
+export const GroupAccessRightSchema = z.enum(GROUP_ACCESS_RIGHTS);
 export type GroupAccessRight = z.infer<typeof GroupAccessRightSchema>;
 
 /** What a user or group may do with a program shared with them. */
-export const ShareRelationSchema = z.enum(['READ', 'WRITE', 'X_WRITE']);
+export const SHARE_RELATIONS = ['READ', 'WRITE', 'X_WRITE'] as const;
+export const ShareRelationSchema = z.enum(SHARE_RELATIONS);
 export type ShareRelation = z.infer<typeof ShareRelationSchema>;
 
 export const UserGroupSummarySchema = z.object({
