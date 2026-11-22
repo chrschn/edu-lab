@@ -11,7 +11,7 @@ import { FieldListType, iconButton, registerVariableBlocks } from './variable_bl
 import { registerToolboxCategories } from './toolbox_category.js';
 import { registerTypeChecks } from './type_checks.js';
 import { registerTypeHintRenderer } from './type_hint_renderer.js';
-import { getBlockDefinition } from './blockly_typing.js';
+import { addLoopTypes, getBlockDefinition } from './blockly_typing.js';
 import { ACTION_BLOCKS } from './blocks/action_blocks.js';
 import { SENSOR_BLOCKS } from './blocks/sensor_blocks.js';
 import { CONTROL_BLOCKS } from './blocks/control_blocks.js';
@@ -92,6 +92,8 @@ export function registerNepoBlocks(): void {
   const builtinDefs = new Map(Object.entries(Blockly.Blocks));
   registerVariableBlocks();
   registerProcedureBlocks();
+  // Otherwise the break and continue block is disabled inside these loops.
+  addLoopTypes(['robControls_loopForever', 'robControls_for', 'robControls_forEach']);
   registerTypeChecks();
   registerTypeHintRenderer();
   registerToolboxCategories();

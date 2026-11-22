@@ -1,6 +1,7 @@
 /** Typed access to Blockly APIs whose typings use `any` or don't match the runtime. */
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '@edulab/core-ast';
 import * as Blockly from 'blockly';
+import { loops } from 'blockly/blocks';
 import type { IconName } from '../icons/icons.js';
 
 /** The value of a dropdown, text, or variable field, or `''` if the block has no such field. */
@@ -60,4 +61,11 @@ export function blocklyLocaleMessages(module: object): Record<string, string> {
 /** The registered definition of a block type, if any. */
 export function getBlockDefinition(type: string): BlockDefinition | undefined {
   return Blockly.Blocks[type] as BlockDefinition | undefined;
+}
+
+/** Lets the break and continue block take blocks of the types as the loop it must be inside. */
+export function addLoopTypes(types: readonly string[]): void {
+  // Blockly's block library is typed as `any`; this set holds the loops the check accepts.
+  const { loopTypes } = loops as { loopTypes: Set<string> };
+  for (const type of types) loopTypes.add(type);
 }

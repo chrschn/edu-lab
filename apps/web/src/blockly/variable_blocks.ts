@@ -225,6 +225,35 @@ export function uniqueName(name: string, taken: readonly string[]): string {
   return name;
 }
 
+/** Letters a counting loop's variable is named with, in this order. */
+const LOOP_VARIABLE_LETTERS = 'ijklmnopqrstuvwxyz';
+
+/** The first loop variable name not in `taken` (case-insensitive): `i` to `z`, then `i2`, `i3`, … */
+export function unusedLoopVariable(taken: readonly string[]): string {
+  const lowerTaken = new Set(taken.map((n) => n.toLowerCase()));
+  return [...LOOP_VARIABLE_LETTERS].find((l) => !lowerTaken.has(l)) ?? uniqueName('i2', taken);
+}
+
+/** Renames the variable of a counting loop the user adds if another declaration has its name. */
+function onCountLoopCreate(this: Blockly.Block, e: Blockly.Events.Abstract): void {
+  // Loading a program records no undo and keeps its names.
+  if (!(e instanceof Blockly.Events.BlockCreate) || !e.recordUndo || this.isInFlyout) return;
+  if (!e.ids?.includes(this.id)) return;
+  const taken = declaredNames(this.workspace, this);
+  const oldName = getFieldString(this, 'VAR');
+  if (!taken.some((n) => n.toLowerCase() === oldName.toLowerCase())) return;
+  const newName = unusedLoopVariable(taken);
+  inGroupOf(e, () => {
+    this.setFieldValue(newName, 'VAR');
+    // A pasted loop keeps using its own variable inside.
+    for (const ref of this.getDescendants(false)) {
+      if (REFERENCE_BLOCKS.includes(ref.type) && ref.getFieldValue('VAR') === oldName) {
+        ref.setFieldValue(newName, 'VAR');
+      }
+    }
+  });
+}
+
 const findLegalName = (ws: Blockly.Workspace, name: string, exclude?: Blockly.Block) =>
   uniqueName(name, declaredNames(ws, exclude));
 
@@ -445,6 +474,11 @@ export function registerVariableBlocks(): void {
     true,
   );
   redirectDeclarationGestures();
+  if (!Blockly.Extensions.isRegistered('edu_unique_loop_variable')) {
+    Blockly.Extensions.register('edu_unique_loop_variable', function (this: Blockly.Block) {
+      this.setOnChange(onCountLoopCreate);
+    });
+  }
   Blockly.Blocks['robControls_start'] = {
     init(this: Blockly.Block) {
       this.appendDummyInput()

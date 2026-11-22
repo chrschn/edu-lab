@@ -2,7 +2,12 @@ import { parseBlocklyWorkspaceToAst } from '@edulab/core-ast';
 import * as Blockly from 'blockly';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
-import { addDeclaration, removeDeclaration, variablesFlyout } from '../blockly/variable_blocks.js';
+import {
+  addDeclaration,
+  removeDeclaration,
+  unusedLoopVariable,
+  variablesFlyout,
+} from '../blockly/variable_blocks.js';
 import { getFieldString, saveWorkspaceState } from '../blockly/blockly_typing.js';
 
 /** Fires queued Blockly events, including those queued by `onchange` handlers. */
@@ -292,6 +297,55 @@ describe('variable declarations', () => {
     item.setFieldValue('Number', 'TYPE');
     await flushEvents();
     expect(item.getInputTargetBlock('VALUE')).toBe(list);
+  });
+
+  it('names an added counting loop i, j, k, …, then i2, unless the name is unused', async () => {
+    const { ws, start } = createWorkspace();
+    const global = addDeclaration(start);
+    await flushEvents();
+    global.setFieldValue('I', 'VAR');
+    await flushEvents();
+    const countLoop = (
+      name: string,
+      recordUndo: boolean,
+      body?: Blockly.serialization.blocks.State,
+    ) =>
+      Blockly.serialization.blocks.append(
+        {
+          type: 'robControls_for',
+          fields: { VAR: name },
+          ...(body ? { inputs: { DO: { block: body } } } : {}),
+        },
+        ws,
+        { recordUndo },
+      );
+
+    // Names are compared ignoring case, as for other variables.
+    const first = countLoop('i', true);
+    await flushEvents();
+    expect(getFieldString(first, 'VAR')).toBe('j');
+
+    // A pasted loop keeps using its own variable inside.
+    const pasted = countLoop('j', true, {
+      type: 'variables_set',
+      fields: { VAR: 'j' },
+      inputs: { VALUE: { block: { type: 'variables_get', fields: { VAR: 'j' } } } },
+    });
+    await flushEvents();
+    expect(getFieldString(pasted, 'VAR')).toBe('k');
+    const set = pasted.getInputTargetBlock('DO');
+    expect(
+      [set, set?.getInputTargetBlock('VALUE')].map((b) => b && getFieldString(b, 'VAR')),
+    ).toEqual(['k', 'k']);
+
+    // An unused name stays, and loading a program keeps its names.
+    const unused = countLoop('counter', true);
+    const loaded = countLoop('i', false);
+    await flushEvents();
+    expect([unused, loaded].map((b) => getFieldString(b, 'VAR'))).toEqual(['counter', 'i']);
+
+    expect(unusedLoopVariable([...'ijklmnopqrstuvwxyz'])).toBe('i2');
+    expect(unusedLoopVariable([...'ijklmnopqrstuvwxyz', 'i2', 'I3'])).toBe('i4');
   });
 
   it('restores declarations from imported legacy programs', () => {
