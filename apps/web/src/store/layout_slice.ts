@@ -2,6 +2,7 @@
 import { validateConfiguration } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
 import type { Tier } from '@edulab/protocol';
+import { TierSchema } from '@edulab/protocol';
 import type { LabSlice } from './lab_state.js';
 import { CONFIGURATION_ERROR_TOAST } from './toast_slice.js';
 
@@ -32,8 +33,15 @@ export interface LayoutSlice {
   raiseFloatingWindow: (id: FloatingWindowId) => void;
 }
 
+/** The tier the `tier` parameter of a URL query selects, or `beginner`. */
+export function tierFromUrlQuery(search: string): Tier {
+  const value = new URLSearchParams(search).get('tier')?.trim().toLowerCase();
+  const tier = TierSchema.safeParse(value);
+  return tier.success ? tier.data : 'beginner';
+}
+
 export const createLayoutSlice: LabSlice<LayoutSlice> = (set, get) => ({
-  tier: 'beginner',
+  tier: typeof window === 'undefined' ? 'beginner' : tierFromUrlQuery(window.location.search),
   activeTab: 'program',
   activeDrawer: null,
   drawerWidthPx: null,
