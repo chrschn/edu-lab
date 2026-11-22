@@ -332,6 +332,7 @@ export class SimulationScene {
       );
       robot.odometryOrigin = { ...robot.pose };
       this.updateKeySensors(robot);
+      this.updateBoardSensors(robot);
     }
   }
 
@@ -345,11 +346,20 @@ export class SimulationScene {
   /** Sets some of the readings of the board's built-in sensors. */
   setBoardInputs(robot: SimRobotInstance, inputs: Partial<Omit<SimBoardInputs, 'pins'>>): void {
     Object.assign(robot.boardInputs, inputs);
+    this.updateBoardSensors(robot);
   }
 
   /** Sets the voltage on pin `port` of the board, or whether a finger touches it. */
   setPinInput(robot: SimRobotInstance, port: string, input: Partial<SimPinInput>): void {
     robot.boardInputs.pins[port] = { ...pinInput(robot.boardInputs, port), ...input };
+    this.updateBoardSensors(robot);
+  }
+
+  /** Writes the readings of the board's built-in sensors, if `robot` is shown as a board. */
+  private updateBoardSensors(robot: SimRobotInstance): void {
+    if (simulatesBoard(robot)) {
+      writeBoardSensors(robot.interpreter.hardwareState, robot.boardInputs, boardPinPorts(robot));
+    }
   }
 
   /** Lays the hub of `robot` with the side up. */
@@ -651,7 +661,7 @@ export class SimulationScene {
     setSensorValues(state, 'NO_PORT', C.GESTURE, gestureValues(robot.gestures, nowMs));
     // A board lies still, so its compass shows the heading set by hand.
     if (simulatesBoard(robot)) {
-      writeBoardSensors(state, robot.boardInputs, boardPinPorts(robot));
+      this.updateBoardSensors(robot);
     } else {
       setSensorValues(state, 'NO_PORT', 'compass', { angle: Math.round(deg) });
     }

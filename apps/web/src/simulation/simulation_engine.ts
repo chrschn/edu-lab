@@ -89,6 +89,7 @@ function rebuildSimulationScene(preservePose: boolean): void {
   if (handSet && handSet.manifest.id === manifest.id) {
     robot.boardInputs = copyBoardInputs(handSet.boardInputs);
     robot.gestures.orientation = handSet.gestures.orientation;
+    scene.updateRobotSensors(robot);
   }
   scene.setPenDown(simPenDown);
   currentScene = scene;

@@ -1,9 +1,9 @@
 /** What the built-in sensors of a stationary board sense, set by hand in the simulation. */
-import type { ComponentType } from '@edulab/protocol';
+import type { ComponentType, ConfigurationModel, RobotPluginManifest } from '@edulab/protocol';
 import { C, isComponentType, isOfType } from '@edulab/protocol';
 import type { SimHardwareState } from '../vm/interpreter.js';
 import { setSensorValues } from '../vm/interpreter.js';
-import { robotDrives } from './drive_train.js';
+import { configurationDrives } from './drive_train.js';
 import type { SimRobotInstance } from './sim_scene.js';
 
 /** One pin of the board: the voltage on it and whether a finger touches it. */
@@ -86,7 +86,15 @@ export function writeBoardSensors(
 
 /** Whether the simulation shows `robot` as a stationary board, rather than in the scene. */
 export function simulatesBoard(robot: SimRobotInstance): boolean {
-  return robot.manifest.boardSimulation === true && !robotDrives(robot);
+  return showsBoard(robot.manifest, robot.configuration);
+}
+
+/** Whether a robot of `manifest` in `configuration` is simulated as a stationary board. */
+export function showsBoard(
+  manifest: RobotPluginManifest,
+  configuration: ConfigurationModel,
+): boolean {
+  return manifest.boardSimulation === true && !configurationDrives(manifest, configuration);
 }
 
 /** Component types of the pins that a program reads, by the legacy names. */
@@ -97,11 +105,11 @@ export function readsAnalogPin(type: ComponentType): boolean {
   return type === 'ANALOGOUT';
 }
 
-/** The pin sensors configured on `robot`: their names, which programs read them by, and types. */
+/** The pin sensors in `configuration`: their names, which programs read them by, and types. */
 export function boardPinSensors(
-  robot: SimRobotInstance,
+  configuration: ConfigurationModel,
 ): Array<{ name: string; type: ComponentType }> {
-  return Object.values(robot.configuration.components)
+  return Object.values(configuration.components)
     .filter((comp) => isOfType(comp, PIN_SENSOR_TYPES))
     .flatMap((comp) =>
       isComponentType(comp.componentType) ? [{ name: comp.name, type: comp.componentType }] : [],
@@ -111,5 +119,7 @@ export function boardPinSensors(
 /** Ports of the touchable pins of the robot view and of the configured pin sensors. */
 export function boardPinPorts(robot: SimRobotInstance): string[] {
   const touchable = (robot.manifest.robotView?.pins ?? []).map((pin) => pin.port);
-  return [...new Set([...touchable, ...boardPinSensors(robot).map((pin) => pin.name)])];
+  return [
+    ...new Set([...touchable, ...boardPinSensors(robot.configuration).map((pin) => pin.name)]),
+  ];
 }

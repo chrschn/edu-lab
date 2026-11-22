@@ -1,5 +1,5 @@
 /** The drive train of a simulated robot: its wheel motors and whether it drives at all. */
-import type { ConfigurationModel } from '@edulab/protocol';
+import type { ConfigurationModel, RobotPluginManifest } from '@edulab/protocol';
 import { componentParts } from '@edulab/protocol';
 import type { SimDriveTrain } from '../vm/interpreter.js';
 import { DEFAULT_DRIVE_TRAIN } from '../vm/interpreter.js';
@@ -46,11 +46,19 @@ export function resolveDriveTrain(
 
 /** Whether `robot` moves on wheels: a stationary board only on a part with a drive, e.g. a Calli:bot. */
 export function robotDrives(robot: SimRobotInstance): boolean {
-  if (robot.manifest.kinematics !== 'stationary') return true;
-  const hardware = robot.manifest.hardware;
+  return configurationDrives(robot.manifest, robot.configuration);
+}
+
+/** Whether a robot of `manifest` in `configuration` moves on wheels, see {@link robotDrives}. */
+export function configurationDrives(
+  manifest: RobotPluginManifest,
+  configuration: ConfigurationModel,
+): boolean {
+  if (manifest.kinematics !== 'stationary') return true;
+  const hardware = manifest.hardware;
   return (
     hardware !== undefined &&
-    Object.values(robot.configuration.components).some((c) =>
+    Object.values(configuration.components).some((c) =>
       componentParts(hardware, c).includes('DIFFERENTIALDRIVE'),
     )
   );

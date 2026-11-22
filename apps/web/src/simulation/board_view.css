@@ -1,0 +1,40 @@
+/* The robot drawn by its view: in the robot window, or as the board in the SIM drawer. */
+.edu-robot-view {
+  padding: 8px;
+  touch-action: none;
+  user-select: none;
+}
+
+.edu-robot-view-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.edu-robot-view-key,
+.edu-robot-view-pin {
+  cursor: pointer;
+}
+
+.edu-robot-view-key.pressed {
+  filter: brightness(0.7);
+}
+
+/* A finger on the pin, as in the legacy lab. */
+.edu-robot-view-pin.pressed {
+  fill: var(--edu-success);
+  fill-opacity: 0.6;
+  /* For pins drawn by the SVG itself, e.g. the V3 logo */
+  filter: brightness(0.85);
+}
+
+/* The stationary board, as large as fits into the SIM drawer. */
+.edu-sim-board {
+  width: 100%;
+  height: 100%;
+  padding: var(--edu-space-2);
+}
+
+.edu-sim-board .edu-robot-view-svg {
+  height: 100%;
+}

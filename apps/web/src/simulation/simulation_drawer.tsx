@@ -1,11 +1,12 @@
 import { t } from '@edulab/i18n';
 import { simBackgroundsFor } from '@edulab/platforms';
-import { obstacleCorners } from '@edulab/simulator';
+import { obstacleCorners, showsBoard } from '@edulab/simulator';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ObstacleCorner, SimulationScene } from '@edulab/simulator';
 import type { PointerEvent, ReactElement } from 'react';
 import { Icon } from '../icons/icon.js';
 import { useLabStore } from '../store/use_lab_store.js';
+import { BoardPicture } from './board_view.js';
 import {
   clientToSceneLength,
   clientToScenePoint,
@@ -111,6 +112,9 @@ export function SimulationDrawer(): ReactElement {
   const simValuesOpen = useLabStore((s) => s.simValuesOpen);
   const setSimValuesOpen = useLabStore((s) => s.setSimValuesOpen);
   const hasRobotView = useLabStore((s) => !!s.manifest.robotView);
+  const robotView = useLabStore((s) => s.manifest.robotView);
+  // A stationary board is shown as it is, without the floor, pen and turning.
+  const board = useLabStore((s) => showsBoard(s.manifest, s.configuration)) && !!robotView;
   const simRobotViewOpen = useLabStore((s) => s.simRobotViewOpen);
   const setSimRobotViewOpen = useLabStore((s) => s.setSimRobotViewOpen);
 
@@ -184,11 +188,11 @@ export function SimulationDrawer(): ReactElement {
     const { simOrientationBackground } = useLabStore.getState();
     const toggledMaximized = fittedMaximizedRef.current !== simMaximized;
     fittedMaximizedRef.current = simMaximized;
-    if (!drawer || !area || !background) return;
+    if (!drawer || !area || !background || board) return;
     if (background === simOrientationBackground && !toggledMaximized) return;
     const best = bestOrientation(drawer, area, currentScene);
     if (best) setSimOrientation(best, background);
-  }, [backgroundId, simMaximized, setSimOrientation]);
+  }, [backgroundId, simMaximized, setSimOrientation, board]);
 
   const scene = getSimulationScene();
   const shownAspect =
@@ -277,16 +281,18 @@ export function SimulationDrawer(): ReactElement {
         >
           <Icon name="reset" />
         </button>
-        <button
-          className={`edu-tier-btn icon ${simPenDown ? 'active' : ''}`}
-          onClick={toggleSimPen}
-          title={t('MENU_SIM_PEN_TOOLTIP', undefined, locale)}
-          aria-label={t('MENU_SIM_PEN', undefined, locale)}
-          aria-pressed={simPenDown}
-        >
-          <Icon name="pen" />
-        </button>
-        {backgroundCount > 1 && (
+        {!board && (
+          <button
+            className={`edu-tier-btn icon ${simPenDown ? 'active' : ''}`}
+            onClick={toggleSimPen}
+            title={t('MENU_SIM_PEN_TOOLTIP', undefined, locale)}
+            aria-label={t('MENU_SIM_PEN', undefined, locale)}
+            aria-pressed={simPenDown}
+          >
+            <Icon name="pen" />
+          </button>
+        )}
+        {!board && backgroundCount > 1 && (
           <button
             className="edu-tier-btn icon"
             onClick={cycleSimBackground}
@@ -296,20 +302,22 @@ export function SimulationDrawer(): ReactElement {
             <Icon name="image" />
           </button>
         )}
-        <button
-          className={`edu-tier-btn icon ${orientation === 'portrait' ? 'active' : ''}`}
-          onClick={() =>
-            setSimOrientation(
-              orientation === 'portrait' ? 'landscape' : 'portrait',
-              getSimulationScene().background?.id ?? null,
-            )
-          }
-          title={t('MENU_SIM_PORTRAIT_TOOLTIP', undefined, locale)}
-          aria-label={t('MENU_SIM_PORTRAIT', undefined, locale)}
-          aria-pressed={orientation === 'portrait'}
-        >
-          <Icon name="rotate" />
-        </button>
+        {!board && (
+          <button
+            className={`edu-tier-btn icon ${orientation === 'portrait' ? 'active' : ''}`}
+            onClick={() =>
+              setSimOrientation(
+                orientation === 'portrait' ? 'landscape' : 'portrait',
+                getSimulationScene().background?.id ?? null,
+              )
+            }
+            title={t('MENU_SIM_PORTRAIT_TOOLTIP', undefined, locale)}
+            aria-label={t('MENU_SIM_PORTRAIT', undefined, locale)}
+            aria-pressed={orientation === 'portrait'}
+          >
+            <Icon name="rotate" />
+          </button>
+        )}
         <button
           className={`edu-tier-btn icon ${simMaximized ? 'active' : ''}`}
           onClick={toggleSimMaximized}
@@ -322,17 +330,21 @@ export function SimulationDrawer(): ReactElement {
       </div>
 
       <div ref={canvasAreaRef} className="edu-sim-canvas-area">
-        <canvas
-          ref={canvasRef}
-          className={`edu-sim-canvas ${canvasCursor !== 'none' ? canvasCursor : ''}`}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-          onPointerLeave={() => {
-            if (!dragRef.current) setCanvasCursor('none');
-          }}
-        />
+        {board && robotView ? (
+          <BoardPicture view={robotView} className="edu-sim-board" />
+        ) : (
+          <canvas
+            ref={canvasRef}
+            className={`edu-sim-canvas ${canvasCursor !== 'none' ? canvasCursor : ''}`}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onPointerLeave={() => {
+              if (!dragRef.current) setCanvasCursor('none');
+            }}
+          />
+        )}
       </div>
 
       {displayText && !hasRobotView && (

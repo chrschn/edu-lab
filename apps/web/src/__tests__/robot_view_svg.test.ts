@@ -1,0 +1,34 @@
+// @vitest-environment jsdom
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { getRequiredPlatformManifest } from '@edulab/platforms';
+import { describe, expect, it } from 'vitest';
+import {
+  KEY_PORTS_ATTRIBUTE,
+  PIN_PORT_ATTRIBUTE,
+  prepareRobotViewSvg,
+} from '../simulation/robot_view_svg.js';
+
+// jsdom has no CSS.escape; the IDs of the robot views need no escaping.
+if (typeof CSS === 'undefined') {
+  Object.defineProperty(globalThis, 'CSS', { value: { escape: (value: string) => value } });
+}
+
+const ROBOT_VIEWS_DIR = path.resolve(
+  import.meta.dirname,
+  '../../../../packages/platforms/assets/robot_views',
+);
+
+describe('prepareRobotViewSvg', () => {
+  it('marks the buttons and the touchable pins of the Calliope mini V3', () => {
+    const view = getRequiredPlatformManifest('calliopev3').robotView;
+    if (!view) throw new Error('The Calliope mini V3 has no robot view');
+    const source = fs.readFileSync(path.join(ROBOT_VIEWS_DIR, view.file), 'utf8');
+    const svg = new DOMParser().parseFromString(prepareRobotViewSvg(source, view), 'image/svg+xml');
+    const pins = Array.from(svg.querySelectorAll(`[${PIN_PORT_ATTRIBUTE}]`)).map((element) =>
+      element.getAttribute(PIN_PORT_ATTRIBUTE),
+    );
+    expect(pins).toEqual(expect.arrayContaining(['0', '1', '2', '3', 'LOGO']));
+    expect(svg.querySelector(`[${KEY_PORTS_ATTRIBUTE}="A,B"]`)).not.toBeNull();
+  });
+});
