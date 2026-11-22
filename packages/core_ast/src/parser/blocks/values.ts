@@ -219,6 +219,34 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
     },
   },
   {
+    types: ['math_cast_toString', 'math_cast_toChar'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'NumberCastExpr',
+        meta,
+        to: block.type === 'math_cast_toChar' ? 'CHAR' : 'STRING',
+        value: parse.expr(getInputBlock(block, 'VALUE')),
+      };
+    },
+  },
+  {
+    types: ['text_cast_string_toNumber'],
+    parse: (block, meta, parse) => {
+      return { kind: 'TextToNumberExpr', meta, value: parse.expr(getInputBlock(block, 'VALUE')) };
+    },
+  },
+  {
+    types: ['text_cast_char_toNumber'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'CharCodeExpr',
+        meta,
+        text: parse.expr(getInputBlock(block, 'VALUE')),
+        index: parse.expr(getInputBlock(block, 'AT')),
+      };
+    },
+  },
+  {
     types: ['math_on_list'],
     parse: (block, meta, parse) => {
       return {

@@ -74,7 +74,7 @@ export const ROBOTINO_PLATFORMS: RobotPluginManifest[] = [
     displayName: 'Festo Didactic Robotino',
     announcement: 'none',
     targetLanguage: 'python',
-    codegen: { runtime: 'robotino' },
+    codegen: { runtime: 'robotino', features: ['type-casts'] },
     sourceExtension: 'py',
     binaryExtension: 'py',
     compilerFamily: 'none',

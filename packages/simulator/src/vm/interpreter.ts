@@ -1030,6 +1030,20 @@ export class StackMachineInterpreter {
       case C.RANDOM_DOUBLE:
         this.stack.push(Math.random());
         break;
+      case C.CAST_STRING:
+        this.stack.push(toText(this.stack.pop(), ''));
+        break;
+      case C.CAST_CHAR:
+        this.stack.push(String.fromCharCode(Number(this.stack.pop() ?? 0)));
+        break;
+      case C.CAST_STRING_NUMBER:
+        this.stack.push(Number.parseFloat(toText(this.stack.pop(), '')));
+        break;
+      case C.CAST_CHAR_NUMBER: {
+        const index = Number(this.stack.pop() ?? 0);
+        this.stack.push(toText(this.stack.pop(), '').charCodeAt(index));
+        break;
+      }
       case C.CREATE_LIST: {
         const count = Number(op[C.NUMBER] ?? 0);
         const items: unknown[] = [];

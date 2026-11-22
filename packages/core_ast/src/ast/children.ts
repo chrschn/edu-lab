@@ -42,6 +42,11 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
       return [expr.arg1, expr.arg2];
     case 'MathConstrainExpr':
       return [expr.value, expr.low, expr.high];
+    case 'NumberCastExpr':
+    case 'TextToNumberExpr':
+      return [expr.value];
+    case 'CharCodeExpr':
+      return [expr.text, expr.index];
     case 'MathRandomIntExpr':
       return [expr.from, expr.to];
     case 'MathOnListExpr':

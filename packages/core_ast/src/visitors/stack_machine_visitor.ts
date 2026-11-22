@@ -197,6 +197,23 @@ export function generateStackMachineBytecode(
       case 'MathRandomFloatExpr':
         emit({ opc: C.EXPR, [C.EXPR]: C.RANDOM_DOUBLE, [C.BLOCK_ID]: expr.meta.blockId });
         break;
+      case 'NumberCastExpr':
+        visitExpr(expr.value);
+        emit({
+          opc: C.EXPR,
+          [C.EXPR]: expr.to === 'CHAR' ? C.CAST_CHAR : C.CAST_STRING,
+          [C.BLOCK_ID]: expr.meta.blockId,
+        });
+        break;
+      case 'TextToNumberExpr':
+        visitExpr(expr.value);
+        emit({ opc: C.EXPR, [C.EXPR]: C.CAST_STRING_NUMBER, [C.BLOCK_ID]: expr.meta.blockId });
+        break;
+      case 'CharCodeExpr':
+        visitExpr(expr.text);
+        visitExpr(expr.index);
+        emit({ opc: C.EXPR, [C.EXPR]: C.CAST_CHAR_NUMBER, [C.BLOCK_ID]: expr.meta.blockId });
+        break;
       case 'MathOnListExpr':
         visitExpr(expr.list);
         emit({

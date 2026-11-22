@@ -138,7 +138,7 @@ export const TXT4_PLATFORMS: RobotPluginManifest[] = [
     displayName: 'Fischertechnik TXT 4.0',
     announcement: 'none',
     targetLanguage: 'python',
-    codegen: { runtime: 'txt4' },
+    codegen: { runtime: 'txt4', features: ['type-casts'] },
     sourceExtension: 'py',
     binaryExtension: 'ft',
     compilerFamily: 'python-zip',

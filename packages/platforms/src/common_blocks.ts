@@ -499,6 +499,20 @@ const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     category: 'MATH',
     availabilityRule: { kind: 'always' },
   },
+  {
+    blockType: 'math_cast_toString',
+    tier: 'expert',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'type-casts',
+  },
+  {
+    blockType: 'math_cast_toChar',
+    tier: 'expert',
+    category: 'MATH',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'type-casts',
+  },
 
   // TEXT
   {
@@ -520,6 +534,20 @@ const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     category: 'TEXT',
     availabilityRule: { kind: 'always' },
     defaultInputs: { TEXT: text('DEFAULT_TEXT_WORLD') },
+  },
+  {
+    blockType: 'text_cast_string_toNumber',
+    tier: 'expert',
+    category: 'TEXT',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'type-casts',
+  },
+  {
+    blockType: 'text_cast_char_toNumber',
+    tier: 'expert',
+    category: 'TEXT',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'type-casts',
   },
 
   // IMAGE: an image drawn pixel by pixel, then some of the predefined images

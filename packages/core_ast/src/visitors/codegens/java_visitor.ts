@@ -323,6 +323,14 @@ export function generateJavaSource(
       }
       case 'TextJoinExpr':
         return expr.items.map((item) => `String.valueOf(${emitExpr(item)})`).join(' + ');
+      case 'NumberCastExpr':
+        return expr.to === 'CHAR'
+          ? `String.valueOf((char) (int) (${emitExpr(expr.value)}))`
+          : `String.valueOf(${emitExpr(expr.value)})`;
+      case 'TextToNumberExpr':
+        return `Float.parseFloat(${emitExpr(expr.value)})`;
+      case 'CharCodeExpr':
+        return `((int) ${emitExpr(expr.text)}.charAt((int) (${emitExpr(expr.index)})))`;
       case 'ListCreateExpr': {
         if (expr.items.length === 0) return 'new ArrayList<>()';
         const typeArgument: Record<string, string> = {

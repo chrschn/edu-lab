@@ -224,6 +224,25 @@ export type NepoExpr =
       items: NepoExpr[];
     }
   | {
+      /** A number as a text, or as the character with that ASCII code. */
+      kind: 'NumberCastExpr';
+      meta: NepoSourceMeta;
+      to: 'STRING' | 'CHAR';
+      value: NepoExpr;
+    }
+  | {
+      kind: 'TextToNumberExpr';
+      meta: NepoSourceMeta;
+      value: NepoExpr;
+    }
+  | {
+      /** The ASCII code of the character at `index` (from 0) of `text`. */
+      kind: 'CharCodeExpr';
+      meta: NepoSourceMeta;
+      text: NepoExpr;
+      index: NepoExpr;
+    }
+  | {
       kind: 'ListCreateExpr';
       meta: NepoSourceMeta;
       itemType: NepoDataType;

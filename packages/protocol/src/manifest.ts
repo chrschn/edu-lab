@@ -252,6 +252,8 @@ export const CodegenFeatureSchema = z.enum([
   'board-sensors',
   /** Lights the LEDs of a multi-LED component one by one, e.g. those of the Calliope mini V3. */
   'led-slots',
+  /** Casts numbers to texts or characters and texts or characters to numbers. */
+  'type-casts',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 

@@ -134,6 +134,7 @@ const SPIKE_FEATURES: CodegenFeature[] = [
   'encoder-distance',
   'matrix-images',
   'sensor-resets',
+  'type-casts',
 ];
 
 function buildSpikeManifest(
@@ -233,7 +234,7 @@ export const SPIKE_PLATFORMS: RobotPluginManifest[] = [
     displayName: 'RoboCupJunior Soccer Simulator',
     announcement: 'none',
     targetLanguage: 'json',
-    codegen: { runtime: 'stack-machine' },
+    codegen: { runtime: 'stack-machine', features: ['type-casts'] },
     sourceExtension: 'json',
     binaryExtension: 'json',
     compilerFamily: 'none',

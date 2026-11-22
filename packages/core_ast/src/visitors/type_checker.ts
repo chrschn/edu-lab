@@ -106,6 +106,8 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
     case 'MathRandomIntExpr':
     case 'MathRandomFloatExpr':
     case 'MathOnListExpr':
+    case 'TextToNumberExpr':
+    case 'CharCodeExpr':
     case 'ListLengthExpr':
     case 'ListIndexOfExpr':
     case 'PinReadExpr':
@@ -119,6 +121,7 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
       return 'BOOLEAN';
     case 'StringConst':
     case 'TextJoinExpr':
+    case 'NumberCastExpr':
       return 'STRING';
     case 'ColorConst':
     case 'RgbColorExpr':
@@ -211,6 +214,16 @@ class TypeWalker {
         break;
       case 'TextJoinExpr':
         for (const item of expr.items) this.expr(item, 'PRIM', scope);
+        break;
+      case 'NumberCastExpr':
+        this.expr(expr.value, 'NUMBER', scope);
+        break;
+      case 'TextToNumberExpr':
+        this.expr(expr.value, 'STRING', scope);
+        break;
+      case 'CharCodeExpr':
+        this.expr(expr.text, 'STRING', scope);
+        this.expr(expr.index, 'NUMBER', scope);
         break;
       case 'ListCreateExpr':
         for (const item of expr.items) this.expr(item, expr.itemType, scope);

@@ -187,7 +187,8 @@ function buildMicrobitManifest(
     codegen: {
       runtime: 'micropython-mbed',
       boardModule: 'microbit',
-      features: id === 'microbitv2' ? ['volume', 'sound-expressions'] : undefined,
+      features:
+        id === 'microbitv2' ? ['volume', 'sound-expressions', 'type-casts'] : ['type-casts'],
     },
     sourceExtension: 'py',
     binaryExtension: 'hex',
@@ -227,7 +228,7 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
     codegen: {
       runtime: 'micropython-mbed',
       boardModule: 'microbit',
-      features: ['volume'],
+      features: ['volume', 'type-casts'],
       musicPin: 'pin16',
     },
     sourceExtension: 'py',

@@ -340,6 +340,14 @@ export function generatePythonSource(
       }
       case 'TextJoinExpr':
         return `"".join([${expr.items.map((i) => `str(${emitExpr(i)})`).join(', ')}])`;
+      case 'NumberCastExpr':
+        return expr.to === 'CHAR'
+          ? `chr(int(${emitExpr(expr.value)}))`
+          : `str(${emitExpr(expr.value)})`;
+      case 'TextToNumberExpr':
+        return `float(${emitExpr(expr.value)})`;
+      case 'CharCodeExpr':
+        return `ord(${emitExpr(expr.text)}[int(${emitExpr(expr.index)})])`;
       case 'ListCreateExpr':
         return `[${expr.items.map(emitExpr).join(', ')}]`;
       case 'ListRepeatExpr':

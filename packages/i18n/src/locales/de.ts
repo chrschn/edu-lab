@@ -572,6 +572,11 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   LISTS_REMOVE_ITEM: 'letztes Element entfernen',
   LISTS_REPEAT_TYPED_TITLE: 'Erzeuge Liste mit Element %1 %2 wiederhole es %3 mal',
   LOOP_FOREVER: 'Wiederhole unendlich oft',
+  MATH_CAST_TOCHAR: 'wandle %1 um in Zeichen',
+  MATH_CAST_TOCHAR_TOOLTIP: 'Wandelt diese Zahl in das entsprechende Zeichen der ASCII Tabelle um.',
+  MATH_CAST_TOSTRING: 'wandle %1 um in Zeichenkette',
+  MATH_CAST_TOSTRING_TOOLTIP:
+    "Wandelt diese Zahl in eine Zeichenkette um. Aus der Zahl 123 z. B. wird '123' vom Datentyp Zeichenkette.",
   MODE_AMBIENTLIGHT: 'Umgebungslicht',
   MODE_ANALOG: 'analogen Wert',
   MODE_ANGLE: 'Winkel',
@@ -675,6 +680,12 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   SET: 'Setze',
   SETLANGUAGE_TOOLTIP: 'Setzt die Sprache, in der der Roboter spricht.',
   START_PROGRAM: 'Start',
+  TEXT_CAST_CHAR_TONUMBER: 'wandle Zeichen %1 an Position %2 um in Zahl',
+  TEXT_CAST_CHAR_TONUMBER_TOOLTIP:
+    'Wandelt das Zeichen an der angegebenen Position in die entsprechende Zahl der ASCII Tabelle um. Das erste Zeichen einer Zeichenkette hat die Position 0.',
+  TEXT_CAST_STRING_TONUMBER: 'wandle %1 um in Zahl',
+  TEXT_CAST_STRING_TONUMBER_TOOLTIP:
+    "Wandelt diese Zeichenkette in eine Zahl um, wenn möglich. Aus der Zeichenkette '123' z. B. wird 123 vom Datentyp Zahl.",
   TO: 'auf',
   TURN_BRICKLIGHT: 'Schalte Statusleuchte',
   VARIABLES_TITLE: 'Variable',

@@ -45,7 +45,7 @@ const CALLIOPE_ANALOG_PINS = ['1', '2', '5', 'C04', 'C05', 'C06', 'C16', 'C17'];
 const CALLIOPE_V3_CODEGEN: CodegenProfile = {
   runtime: 'micropython-mbed',
   boardModule: 'calliopemini',
-  features: ['volume', 'sound-expressions', 'board-sensors', 'led-slots'],
+  features: ['volume', 'sound-expressions', 'board-sensors', 'led-slots', 'type-casts'],
   pinNames: {
     '0': 'pin0',
     '1': 'pin1',
@@ -285,7 +285,10 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
     displayName,
     announcement: 'none',
     targetLanguage: 'cpp',
-    codegen: { runtime: 'calliope-mbed', features: ['display-brightness', 'board-sensors'] },
+    codegen: {
+      runtime: 'calliope-mbed',
+      features: ['display-brightness', 'board-sensors', 'type-casts'],
+    },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',
     compilerFamily: 'mbed-calliope',

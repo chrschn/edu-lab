@@ -477,6 +477,18 @@ export function generateCppSource(
       }
       case 'TextJoinExpr':
         return expr.items.map((item) => `${stringType}(${emitExpr(item)})`).join(' + ');
+      case 'NumberCastExpr': {
+        const value = emitExpr(expr.value);
+        return expr.to === 'CHAR'
+          ? `${stringType}((char) (int) (${value}))`
+          : `${stringType}(${value})`;
+      }
+      case 'TextToNumberExpr': {
+        const text = emitExpr(expr.value);
+        return isCalliope ? `std::atof((${text}).toCharArray())` : `(${text}).toFloat()`;
+      }
+      case 'CharCodeExpr':
+        return `((int) (${emitExpr(expr.text)}).charAt((int) (${emitExpr(expr.index)})))`;
       case 'ListCreateExpr':
         return `{${expr.items.map(emitExpr).join(', ')}}`;
       case 'ListRepeatExpr': {

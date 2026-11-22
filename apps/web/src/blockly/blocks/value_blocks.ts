@@ -13,6 +13,43 @@ export const VALUE_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.TEXT,
     mutator: 'edu_list_items',
   },
+  {
+    type: 'text_cast_string_toNumber',
+    message0: '%{BKY_TEXT_CAST_STRING_TONUMBER}',
+    args0: [{ type: 'input_value', name: 'VALUE', check: 'String' }],
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.TEXT,
+    tooltip: '%{BKY_TEXT_CAST_STRING_TONUMBER_TOOLTIP}',
+  },
+  {
+    type: 'text_cast_char_toNumber',
+    message0: '%{BKY_TEXT_CAST_CHAR_TONUMBER}',
+    args0: [
+      { type: 'input_value', name: 'VALUE', check: 'String' },
+      { type: 'input_value', name: 'AT', check: 'Number' },
+    ],
+    output: 'Number',
+    inputsInline: true,
+    colour: STANDARD_CATEGORY_COLORS.TEXT,
+    tooltip: '%{BKY_TEXT_CAST_CHAR_TONUMBER_TOOLTIP}',
+  },
+  // MATH casts
+  {
+    type: 'math_cast_toString',
+    message0: '%{BKY_MATH_CAST_TOSTRING}',
+    args0: [{ type: 'input_value', name: 'VALUE', check: 'Number' }],
+    output: 'String',
+    colour: STANDARD_CATEGORY_COLORS.MATH,
+    tooltip: '%{BKY_MATH_CAST_TOSTRING_TOOLTIP}',
+  },
+  {
+    type: 'math_cast_toChar',
+    message0: '%{BKY_MATH_CAST_TOCHAR}',
+    args0: [{ type: 'input_value', name: 'VALUE', check: 'Number' }],
+    output: 'String',
+    colour: STANDARD_CATEGORY_COLORS.MATH,
+    tooltip: '%{BKY_MATH_CAST_TOCHAR_TOOLTIP}',
+  },
   // COLOUR blocks; `colourPickerBlock` adds the colour picker
   {
     type: 'robColour_rgb',

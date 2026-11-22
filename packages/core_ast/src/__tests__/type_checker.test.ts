@@ -104,6 +104,30 @@ describe('type checker', () => {
     ).toEqual([]);
   });
 
+  it('checks the inputs and results of type casts', () => {
+    const cast = (blockType: string, id: string, value: BlocklyBlockState): BlocklyBlockState => ({
+      type: blockType,
+      id,
+      inputs: { VALUE: { block: value } },
+    });
+    expect(
+      typeErrors([
+        setTo('s', cast('math_cast_toString', 'c1', get('g1', 'n'))),
+        setTo('s', cast('math_cast_toChar', 'c2', get('g2', 'n'))),
+        setTo('n', cast('text_cast_string_toNumber', 'c3', get('g3', 's'))),
+        setTo('n', {
+          type: 'text_cast_char_toNumber',
+          id: 'c4',
+          inputs: { VALUE: { block: get('g4', 's') }, AT: { block: get('g5', 'n') } },
+        }),
+        setTo('n', cast('math_cast_toString', 'c5', get('g6', 's'))),
+      ]),
+    ).toEqual([
+      ['TYPE_MISMATCH', 'c5', type('NUMBER'), type('STRING')],
+      ['TYPE_MISMATCH', 'g6', type('NUMBER'), type('STRING')],
+    ]);
+  });
+
   it('reports variables used where another type is expected', () => {
     expect(
       typeErrors([

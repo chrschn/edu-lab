@@ -103,6 +103,43 @@ describe('simulation of', () => {
     expect(sim.getVariable('rgb')).toBe('#ff0010');
   });
 
+  it('type casts between numbers, texts and characters', () => {
+    const sim = simulate([
+      set('str', { type: 'math_cast_toString', inputs: inputs({ VALUE: num(12.5) }) }),
+      set('char', { type: 'math_cast_toChar', inputs: inputs({ VALUE: num(65) }) }),
+      set('number', { type: 'text_cast_string_toNumber', inputs: inputs({ VALUE: text('42.5') }) }),
+      set('code', {
+        type: 'text_cast_char_toNumber',
+        inputs: inputs({ VALUE: text('abc'), AT: num(1) }),
+      }),
+    ]);
+    expect(sim.getVariable('str')).toBe('12.5');
+    expect(sim.getVariable('char')).toBe('A');
+    expect(sim.getVariable('number')).toBe(42.5);
+    expect(sim.getVariable('code')).toBe(98);
+  });
+
+  it('offers the type casts in the expert tier of the robots that have them', () => {
+    const casts = [
+      'math_cast_toString',
+      'math_cast_toChar',
+      'text_cast_string_toNumber',
+      'text_cast_char_toNumber',
+    ];
+    const toolbox = (robot: string, tier: 'beginner' | 'expert') => {
+      const manifest = getRequiredPlatformManifest(robot);
+      const config = manifest.presetConfigurations[0].configuration;
+      return filterToolboxPlacements(manifest, config, tier).map((p) => p.blockType);
+    };
+    for (const robot of ['ev3lejosv1', 'ev3dev', 'microbit', 'calliope2017', 'spike', 'rcj']) {
+      expect(toolbox(robot, 'expert')).toEqual(expect.arrayContaining(casts));
+      expect(toolbox(robot, 'beginner')).not.toContain('math_cast_toString');
+    }
+    for (const robot of ['uno', 'wedo', 'edisonv2', 'thymio']) {
+      expect(toolbox(robot, 'expert')).not.toContain('math_cast_toString');
+    }
+  });
+
   it('list operations and appending text', () => {
     const setIndex = (mode: string, where: string, extra: Record<string, Block>): Block => ({
       type: 'robLists_setIndex',
