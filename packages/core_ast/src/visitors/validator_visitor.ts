@@ -309,7 +309,7 @@ export function validateProgramAgainstConfiguration(
         usedHardware.usedPins.push({ pin: expr.pin, direction: 'IN', mode: expr.mode });
         if (
           manifest?.configurationStyle === 'new-visual' &&
-          // By the legacy names, DIGITALOUT and ANALOGOUT read a pin (and the others write one).
+          // In the legacy naming, DIGITALOUT and ANALOGOUT read a pin (and the others write one).
           !findComponentForPortOrType(config, expr.pin, ['DIGITALOUT', 'ANALOGOUT'], manifest)
         ) {
           // Only robots whose catalogue offers pin components need one for the pin.

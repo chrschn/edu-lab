@@ -41,7 +41,7 @@ const LED_SLOT = {
 /** Variants of the standard blocks for what some robots do beyond them, e.g. the SPIKE hub. */
 export const FEATURE_VARIANTS: FeatureVariant[] = [
   {
-    // The positions and gestures of the legacy mbed blocks; lying on its back is face up.
+    // The positions and gestures of the mbed blocks; lying on its back is face up.
     feature: 'board-sensors',
     block: {
       type: 'robSensors_gesture_getSample',

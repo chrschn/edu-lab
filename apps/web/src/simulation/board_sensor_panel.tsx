@@ -10,7 +10,7 @@ import { useLabStore } from '../store/use_lab_store.js';
 import { getSimulationScene } from './simulation_engine.js';
 import './board_sensor_panel.css';
 
-/** Positions of the board, labelled like the legacy gesture block (lying on its back is face up). */
+/** Positions of the board; lying on its back is face up. */
 const POSITIONS: ReadonlyArray<[SimHubOrientation, MessageKey]> = [
   ['up', 'SENSOR_GESTURE_UP'],
   ['down', 'SENSOR_GESTURE_DOWN'],
@@ -34,7 +34,6 @@ interface SliderSpec {
   unit: string;
 }
 
-/** The ranges of the legacy lab. */
 const SLIDERS: readonly SliderSpec[] = [
   {
     input: 'compassDeg',

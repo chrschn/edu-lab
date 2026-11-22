@@ -130,7 +130,6 @@ export function generatePythonSource(
       lines.push('import math');
       lines.push('import random');
       lines.push('import music');
-      // Pulse times of pins are measured by `machine.time_pulse_us`.
       lines.push('import machine');
       break;
     case 'ev3dev':

@@ -67,6 +67,8 @@ Before finishing a change, run `typecheck`, `lint`, `format:check` and `test`. T
      whose name doesn't explain them.
    - Inline comments only for non-obvious code. The logic (steps, fallbacks, defaults, special
      cases) is explained here, next to the code that implements it, not in the docstring.
+   - Don't name the legacy lab as the origin of values or behavior, since most of EDU Lab
+     inherits from it. Name it only where the origin explains code that would look wrong otherwise.
 10. **Product name** is EDU Lab: no Open Roberta names or logos in the UI or new assets (naming it as
     the origin of ported material is fine).
 11. **Closed value sets are typed**: IDs, codes, keys, types and kinds with a set of values fixed at
@@ -95,4 +97,5 @@ Turborepo configuration, task behavior, and CLI commands can vary between instal
 Read `docs/README.md` inside that installed package first, then read the relevant pages from its `docs/` directory before changing Turborepo configuration or commands. Heed deprecation notices. These bundled docs match the installed package version and are available without network access.
 
 This block is written and re-added by `turbo` before repository-scoped commands when an AI agent is detected. In the Turborepo source repository, its template is defined in `crates/turborepo-cli/src/cli/agent_guidance.rs`. Removing the managed block while updates are enabled means a later qualifying invocation will add it again. Set `"agentGuidance": false` in the root `turbo.json` or `turbo.jsonc` to opt out; this does not remove an existing block. Keep the block committed with your work to avoid an uncommitted change on the next agent invocation.
+
 <!-- END:turborepo-agent-rules -->

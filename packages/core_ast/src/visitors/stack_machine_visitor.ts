@@ -25,10 +25,10 @@ export const STACK_MACHINE_UNSUPPORTED_KINDS = [
 /** Whether the simulation can run the node, for nodes of kinds it supports in general. */
 export function stackMachineSupports(node: NepoExpr | NepoStmt): boolean {
   switch (node.kind) {
-    // The scene has no infrared ball for the HiTechnic IR seeker to sense.
+    // The scene has no infrared ball for the EV3 HiTechnic IR seeker to sense.
     case 'SensorExpr':
       return node.sensorType !== 'IRSEEKER';
-    // Simulated pins have a voltage, but no pulses to time.
+    // Simulated pins have a voltage but no pulses, so PULSEHIGH and PULSELOW can't be timed.
     case 'PinReadExpr':
       return node.mode === 'ANALOG' || node.mode === 'DIGITAL';
     default:

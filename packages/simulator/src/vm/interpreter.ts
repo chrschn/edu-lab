@@ -841,11 +841,7 @@ export class StackMachineInterpreter {
     return true;
   }
 
-  /** The sensor of the type on the port, or else the one without a port (like the gyro). */
-  /**
-   * Sets one LED of a multi-LED component, under `<port>:<slot>`, or all of them, which also drops
-   * the LEDs set one by one.
-   */
+  /** Sets one LED of a multi-LED component, or all of them, which drops those set one by one. */
   private setRgbLed(op: StackMachineInstruction, led: { mode: string; color: string }): void {
     const port = toText(op[C.PORT], 'R');
     const slot = op[C.SLOT] === undefined ? 'ALL' : String(op[C.SLOT]);
@@ -858,6 +854,7 @@ export class StackMachineInterpreter {
     leds[port] = led;
   }
 
+  /** The sensor of the type on the port, or else the one without a port (like the gyro). */
   private findSensor(port: string, sensorType: string): Sensor | undefined {
     return (
       this.hardwareState.sensors[port]?.[sensorType] ??

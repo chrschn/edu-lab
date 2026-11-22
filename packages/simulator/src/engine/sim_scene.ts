@@ -136,9 +136,7 @@ export interface SimRobotInstance {
   colourPalette: string[];
   interpreter: StackMachineInterpreter;
   pressedKeys: Set<string>;
-  /** How the hub lies and the gestures it senses, set in the robot's view. */
   gestures: SimGestures;
-  /** What the board's built-in sensors sense, set in the robot's view. */
   boardInputs: SimBoardInputs;
   /** The heading at the last sensor update, for the gyro's rate. */
   lastHeading?: { deg: number; atMs: number };

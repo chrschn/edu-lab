@@ -248,10 +248,7 @@ export const CodegenFeatureSchema = z.enum([
   'sensor-resets',
   /** Dims the whole LED matrix, whatever it shows. */
   'display-brightness',
-  /**
-   * Reads the sensors of a microcontroller board as the micro:bit and Calliope mini do: its
-   * position and gestures, touched pins and pin values, mostly from the beginner level on.
-   */
+  /** Reads the builtin sensors of a microcontroller board. */
   'board-sensors',
   /** Lights the LEDs of a multi-LED component one by one, e.g. those of the Calliope mini V3. */
   'led-slots',

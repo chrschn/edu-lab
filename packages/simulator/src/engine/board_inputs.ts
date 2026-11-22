@@ -28,7 +28,7 @@ export interface SimBoardInputs {
   pins: Record<string, SimPinInput>;
 }
 
-/** The legacy lab's start values: 20 °C, everything else at 0. */
+/** Start values: 20 °C, everything else at 0. */
 export function defaultBoardInputs(): SimBoardInputs {
   return { compassDeg: 0, lightPercent: 0, temperatureC: 20, soundPercent: 0, pins: {} };
 }
@@ -48,10 +48,7 @@ export function copyBoardInputs(inputs: SimBoardInputs): SimBoardInputs {
   };
 }
 
-/**
- * Writes the board's sensor readings, under every mode name the blocks of the legacy lab and of
- * EDU Lab read them by.
- */
+/** Writes the board's sensor readings, under both legacy and current mode names. */
 export function writeBoardSensors(
   state: SimHardwareState,
   inputs: SimBoardInputs,
