@@ -255,6 +255,14 @@ describe('variable declarations', () => {
     item.setFieldValue('String', 'TYPE');
     await flushEvents();
     expect(item.getInputTargetBlock('VALUE')?.type).toBe('text');
+
+    item.setFieldValue('Image', 'TYPE');
+    await flushEvents();
+    expect(item.getInputTargetBlock('VALUE')?.type).toBe('mbedImage_image');
+    expect(toAst(item.workspace).globalVariables[0]).toMatchObject({
+      varType: 'IMAGE',
+      value: { kind: 'ImageConst' },
+    });
   });
 
   it('starts a variable of a list type with items of that type, until something is plugged in', async () => {
