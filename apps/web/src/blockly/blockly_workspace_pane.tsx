@@ -199,6 +199,8 @@ export function BlocklyWorkspacePane(): ReactElement {
     const listener = (evt: Blockly.Events.Abstract) => {
       if (evt instanceof Blockly.Events.ToolboxItemSelect && evt.newItem) setSearchQuery('');
       if (evt.isUiEvent) return;
+      // Skip intermediate typing events in text fields, wait for the final update.
+      if (evt.type === Blockly.Events.BLOCK_FIELD_INTERMEDIATE_CHANGE) return;
       // The store recompiles the program on every edit.
       markDetachedStacks(ws);
       updateWorkspaceState(saveWorkspaceState(ws));
