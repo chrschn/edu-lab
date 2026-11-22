@@ -568,12 +568,15 @@ export type NepoStmt =
       color?: NepoExpr;
       brightness?: NepoExpr;
       ledIndex?: NepoExpr;
+      /** One LED of a multi-LED component, e.g. `0`, or `ALL`. */
+      slot?: string;
     }
   | {
       kind: 'LedOffActionStmt';
       meta: NepoSourceMeta;
       port: string;
       ledIndex?: NepoExpr;
+      slot?: string;
     }
   | {
       kind: 'StatusLightActionStmt';

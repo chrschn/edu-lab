@@ -1135,6 +1135,17 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     codegenFeature: 'imu-gestures',
   },
   {
+    blockType: 'robSensors_gesture_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['ACCELEROMETER'],
+      minCount: 1,
+    },
+    codegenFeature: 'board-sensors',
+  },
+  {
     blockType: 'robSensors_compass_getSample',
     tier: 'expert',
     category: 'SENSORS',
@@ -1143,6 +1154,18 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       componentTypes: ['COMPASS'],
       minCount: 1,
     },
+    unlessCodegenFeatures: ['board-sensors'],
+  },
+  {
+    blockType: 'robSensors_compass_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['COMPASS'],
+      minCount: 1,
+    },
+    codegenFeature: 'board-sensors',
   },
   {
     blockType: 'robSensors_htcolour_getSample',
@@ -1165,6 +1188,18 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       componentTypes: ['TEMPERATURE'],
       minCount: 1,
     },
+    unlessCodegenFeatures: ['board-sensors'],
+  },
+  {
+    blockType: 'robSensors_temperature_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['TEMPERATURE'],
+      minCount: 1,
+    },
+    codegenFeature: 'board-sensors',
   },
   {
     blockType: 'robSensors_sound_getSample',
@@ -1175,6 +1210,18 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       componentTypes: ['SOUND'],
       minCount: 1,
     },
+    unlessCodegenFeatures: ['board-sensors'],
+  },
+  {
+    blockType: 'robSensors_sound_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['SOUND'],
+      minCount: 1,
+    },
+    codegenFeature: 'board-sensors',
   },
   {
     blockType: 'robSensors_encoder_getSample',
@@ -1197,6 +1244,33 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'expert',
     category: 'SENSORS',
     availabilityRule: { kind: 'always' },
+    unlessCodegenFeatures: ['board-sensors'],
+  },
+  {
+    blockType: 'robSensors_timer_reset',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'board-sensors',
+  },
+  // The pins of a microcontroller board: touched by a finger, or read by a pin sensor.
+  {
+    blockType: 'robSensors_pintouch_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'board-sensors',
+  },
+  {
+    blockType: 'robSensors_pin_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['DIGITALOUT', 'ANALOGOUT'],
+      minCount: 1,
+    },
+    codegenFeature: 'board-sensors',
   },
   {
     blockType: 'robSensors_encoder_reset',

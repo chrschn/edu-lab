@@ -116,6 +116,45 @@ const IS_PRIME_HELPER = `inline bool _isPrime(double d) {
     return true;
 }`;
 
+/** The Calliope's edge connector pins as the runtime names them, by the lab's pin IDs. */
+const CALLIOPE_PINS: Readonly<Record<string, string>> = {
+  '0': 'P12',
+  '1': 'P0',
+  '2': 'P1',
+  '3': 'P16',
+  '4': 'P19',
+  '5': 'P2',
+  C04: 'P3',
+  C05: 'P4',
+  C06: 'P10',
+  C07: 'P13',
+  C08: 'P14',
+  C09: 'P15',
+  C10: 'P9',
+  C11: 'P7',
+  C12: 'P6',
+  C16: 'P2',
+  C17: 'P8',
+  C18: 'P20',
+  C19: 'P19',
+};
+
+/** How the Calliope reads a pin in each mode of the pin block. */
+const CALLIOPE_PIN_READS: Readonly<Record<string, string>> = {
+  ANALOG: 'getAnalogValue',
+  DIGITAL: 'getDigitalValue',
+  PULSEHIGH: 'readPulseHigh',
+  PULSELOW: 'readPulseLow',
+};
+
+/** Shaking, which the accelerometer also senses as strong acceleration. */
+const IS_GESTURE_SHAKE_HELPER = `bool _isGestureShake() {
+    return ((_uBit.accelerometer.getGesture() == MICROBIT_ACCELEROMETER_EVT_SHAKE)
+        || (_uBit.accelerometer.getX() > 1800)
+        || (_uBit.accelerometer.getY() > 1800)
+        || (_uBit.accelerometer.getZ() > 1800));
+}`;
+
 /** Calliope matrix display helpers: blocks use brightness 0 to 9, the display 0 to 255. */
 const BRIGHTNESS_HELPER = `inline int _brightness(double brightness) {
     if (brightness < 0) brightness = 0;
@@ -246,6 +285,11 @@ export function generateCppSource(
     return value === undefined ? undefined : String(value);
   };
 
+  /** The port (pin) a configured component is connected to. */
+  const componentPort = (name: string): string | undefined =>
+    (config.components[name] ?? Object.values(config.components).find((c) => c.name === name))
+      ?.connections.PORT;
+
   /** Index argument for a list position. */
   const listIndex = (list: string, position: string, index: NepoExpr | undefined): string => {
     switch (position) {
@@ -363,11 +407,30 @@ export function generateCppSource(
             return 'round(_uBit.display.readLightLevel() * _GET_LIGHTLEVEL_MULTIPLIER)';
           if (expr.sensorType === 'TEMPERATURE') return '_uBit.thermometer.getTemperature()';
           if (expr.sensorType === 'COMPASS') return '_uBit.compass.heading()';
+          if (expr.sensorType === 'SOUND') return '_uBit.io.P21.getMicrophoneValue()';
+          if (expr.sensorType === 'PINTOUCH') {
+            return `_uBit.io.${CALLIOPE_PINS[expr.port] ?? expr.port}.isTouched()`;
+          }
+          if (expr.sensorType === 'GESTURE') {
+            if (expr.mode === 'SHAKE') {
+              declarations.add(IS_GESTURE_SHAKE_HELPER);
+              return '_isGestureShake()';
+            }
+            // The positions upright and upside down are tilts.
+            const tilt = expr.mode === 'UP' || expr.mode === 'DOWN' ? 'TILT_' : '';
+            return `(_uBit.accelerometer.getGesture() == MICROBIT_ACCELEROMETER_EVT_${tilt}${expr.mode})`;
+          }
         }
         return '0';
       }
-      case 'PinReadExpr':
+      case 'PinReadExpr': {
+        if (isCalliope) {
+          // Programs read a pin by the name of its sensor.
+          const pin = componentPort(expr.pin) ?? expr.pin;
+          return `_uBit.io.${CALLIOPE_PINS[pin] ?? pin}.${CALLIOPE_PIN_READS[expr.mode]}()`;
+        }
         return expr.mode === 'ANALOG' ? `analogRead(${expr.pin})` : `digitalRead(${expr.pin})`;
+      }
       case 'MethodCallExpr':
         return `____${expr.name}(${expr.args.map(emitExpr).join(', ')})`;
       case 'MathPropExpr': {

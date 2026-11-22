@@ -309,7 +309,8 @@ export function validateProgramAgainstConfiguration(
         usedHardware.usedPins.push({ pin: expr.pin, direction: 'IN', mode: expr.mode });
         if (
           manifest?.configurationStyle === 'new-visual' &&
-          !findComponentForPortOrType(config, expr.pin, ['DIGITALIN', 'ANALOGIN'], manifest)
+          // By the legacy names, DIGITALOUT and ANALOGOUT read a pin (and the others write one).
+          !findComponentForPortOrType(config, expr.pin, ['DIGITALOUT', 'ANALOGOUT'], manifest)
         ) {
           // Only robots whose catalogue offers pin components need one for the pin.
           const offersPinComponents = manifest.hardware?.componentTypes.some((t) =>
@@ -337,6 +338,8 @@ export function validateProgramAgainstConfiguration(
           mode: expr.mode,
         });
 
+        // The touchable pins are part of the board.
+        if (expr.sensorType === 'PINTOUCH') break;
         const accepted = sensorComponentTypes(expr.sensorType);
         const found = findComponentForPortOrType(config, expr.port, accepted, manifest);
         if (!found && !(expr.port === 'NO_PORT' && IMPLICIT_SENSORS.has(expr.sensorType))) {

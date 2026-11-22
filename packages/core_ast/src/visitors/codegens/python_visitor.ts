@@ -130,6 +130,8 @@ export function generatePythonSource(
       lines.push('import math');
       lines.push('import random');
       lines.push('import music');
+      // Pulse times of pins are measured by `machine.time_pulse_us`.
+      lines.push('import machine');
       break;
     case 'ev3dev':
       lines.push(...EV3DEV_IMPORTS, '', ...(ev3dev?.configurationLines() ?? []));
@@ -201,6 +203,13 @@ export function generatePythonSource(
   const componentConnection = (name: string, key: ConnectionKey): string | undefined =>
     (config.components[name] ?? Object.values(config.components).find((c) => c.name === name))
       ?.connections[key];
+
+  /** The port a configured component is connected to. */
+  const componentPort = (name: string): string | undefined => componentConnection(name, 'PORT');
+
+  /** The pin object of pin `pin`: named by its number, as in `pin1`, unless the robot names it. */
+  const mbedPin = (pin: string): string =>
+    codegen.pinNames?.[pin] ?? `pin${pin.replace(/\D+/g, '')}`;
 
   /** A text argument: constants as they are, everything else converted with `str`. */
   function pythonText(expr: NepoExpr): string {
@@ -367,12 +376,27 @@ export function generatePythonSource(
             if (expr.sensorType === 'TEMPERATURE') return 'temperature()';
             if (expr.sensorType === 'LIGHT') return 'display.read_light_level()';
             if (expr.sensorType === 'COMPASS') return 'compass.heading()';
+            if (expr.sensorType === 'SOUND') return 'int((microphone.sound_level() / 255) * 100)';
+            if (expr.sensorType === 'PINTOUCH') return `${mbedPin(expr.port)}.is_touched()`;
+            if (expr.sensorType === 'TOUCH' && componentPort(expr.port) === 'LOGO') {
+              return 'pin_logo.is_touched()';
+            }
+            if (expr.sensorType === 'GESTURE') {
+              // MicroPython names the gestures in lowercase words, e.g. `face up`.
+              return `("${expr.mode.toLowerCase().replace('_', ' ')}" == accelerometer.current_gesture())`;
+            }
             break;
         }
         return `get_sample("${expr.sensorType}", "${expr.mode}", "${expr.port}")`;
       }
-      case 'PinReadExpr':
-        return `pin${expr.pin}.read_${expr.mode === 'ANALOG' ? 'analog' : 'digital'}()`;
+      case 'PinReadExpr': {
+        // Programs read a pin by the name of its sensor.
+        const pin = mbedPin(componentConnection(expr.pin, 'PORT') ?? expr.pin);
+        if (expr.mode === 'PULSEHIGH' || expr.mode === 'PULSELOW') {
+          return `machine.time_pulse_us(${pin}, ${expr.mode === 'PULSEHIGH' ? 1 : 0})`;
+        }
+        return `${pin}.read_${expr.mode === 'ANALOG' ? 'analog' : 'digital'}()`;
+      }
       case 'NnGetOutputNeuronExpr':
         return `____${expr.neuronName}`;
       case 'NnGetWeightExpr':
@@ -768,8 +792,7 @@ export function generatePythonSource(
           const input = componentConnection(stmt.pin, 'PORT') ?? `DI${stmt.pin}`;
           add(`${useHelper('setDigitalPin')}(${input.substring(2)}, ${value})`);
         } else {
-          // Pins are named by their number, as in `P1` or `1`, unless the robot names them.
-          add(`${codegen.pinNames?.[pin] ?? `pin${pin.replace(/\D+/g, '')}`}.${write}`);
+          add(`${mbedPin(pin)}.${write}`);
         }
         break;
       }

@@ -257,17 +257,19 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
       'robActions_rgbLed_on',
     ],
     parse: (block, meta, parse) => {
+      // Legacy blocks name the colour input `COLOUR`.
+      const color = getInputBlock(block, 'COLOR') ?? getInputBlock(block, 'COLOUR');
+      const slot = getFieldString(block, 'SLOT', '');
       return {
         kind: 'LedOnActionStmt',
         meta,
         port: getFieldString(block, 'ACTORPORT', 'R'),
-        color: getInputBlock(block, 'COLOR')
-          ? parse.expr(getInputBlock(block, 'COLOR'))
-          : undefined,
+        color: color ? parse.expr(color) : undefined,
         brightness: getInputBlock(block, 'BRIGHTNESS')
           ? parse.expr(getInputBlock(block, 'BRIGHTNESS'))
           : undefined,
         ledIndex: getInputBlock(block, 'LED') ? parse.expr(getInputBlock(block, 'LED')) : undefined,
+        ...(slot ? { slot } : {}),
       };
     },
   },
@@ -279,11 +281,13 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
       'robActions_rgbLed_off',
     ],
     parse: (block, meta, parse) => {
+      const slot = getFieldString(block, 'SLOT', '');
       return {
         kind: 'LedOffActionStmt',
         meta,
         port: getFieldString(block, 'ACTORPORT', 'R'),
         ledIndex: getInputBlock(block, 'LED') ? parse.expr(getInputBlock(block, 'LED')) : undefined,
+        ...(slot ? { slot } : {}),
       };
     },
   },

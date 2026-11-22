@@ -26,8 +26,69 @@ const statement: Pick<NepoBlockJson, 'previousStatement' | 'nextStatement'> = {
   nextStatement: null,
 };
 
+/** The LEDs of a multi-LED component, as the Calliope mini V3 names its three. */
+const LED_SLOT = {
+  type: 'field_dropdown',
+  name: 'SLOT',
+  options: [
+    ['%{BKY_LEFT}', '0'],
+    ['%{BKY_CENTER}', '1'],
+    ['%{BKY_RIGHT}', '2'],
+    ['%{BKY_NAO_LED_ALL}', 'ALL'],
+  ],
+};
+
 /** Variants of the standard blocks for what some robots do beyond them, e.g. the SPIKE hub. */
 export const FEATURE_VARIANTS: FeatureVariant[] = [
+  {
+    // The positions and gestures of the legacy mbed blocks; lying on its back is face up.
+    feature: 'board-sensors',
+    block: {
+      type: 'robSensors_gesture_getSample',
+      message0: '%{BKY_SENSOR_GESTURE} %1 %{BKY_SENSOR_GESTURE_ACTIVE}',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'MODE',
+          options: [
+            ['%{BKY_SENSOR_GESTURE_UP}', 'UP'],
+            ['%{BKY_SENSOR_GESTURE_DOWN}', 'DOWN'],
+            ['%{BKY_SENSOR_GESTURE_FACE_DOWN}', 'FACE_DOWN'],
+            ['%{BKY_SENSOR_GESTURE_FACE_UP}', 'FACE_UP'],
+            ['%{BKY_SENSOR_GESTURE_SHAKE}', 'SHAKE'],
+            ['%{BKY_SENSOR_GESTURE_FREEFALL}', 'FREEFALL'],
+          ],
+        },
+      ],
+      output: 'Boolean',
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+      tooltip: '%{BKY_SENSOR_GESTURE_GETSAMPLE_TOOLTIP}',
+    },
+  },
+  {
+    feature: 'led-slots',
+    block: {
+      type: 'robActions_led_on',
+      message0: '%{BKY_LED_ON} %1 %2 %{BKY_BRICKLIGHT_COLOR} %3',
+      args0: [
+        { type: 'field_component_port', name: 'ACTORPORT', sensorType: 'LED' },
+        LED_SLOT,
+        { type: 'input_value', name: 'COLOR' },
+      ],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
+  {
+    feature: 'led-slots',
+    block: {
+      type: 'robActions_led_off',
+      message0: '%{BKY_LED_OFF} %1 %2',
+      args0: [{ type: 'field_component_port', name: 'ACTORPORT', sensorType: 'LED' }, LED_SLOT],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
   {
     feature: 'motor-regulation',
     block: {
@@ -305,6 +366,43 @@ export const FEATURE_BLOCKS: NepoBlockJson[] = [
     output: 'Boolean',
     colour: STANDARD_CATEGORY_COLORS.SENSORS,
     tooltip: '%{BKY_SENSOR_GESTURE_GETSAMPLE_TOOLTIP}',
+  },
+  {
+    type: 'robSensors_pintouch_getSample',
+    message0: '%{BKY_SENSOR_IS} %{BKY_SENSOR_PINTOUCH} %1 %{BKY_SENSOR_IS_PRESSED}',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'SENSORPORT',
+        options: [
+          ['0', '0'],
+          ['1', '1'],
+          ['2', '2'],
+          ['3', '3'],
+        ],
+      },
+    ],
+    output: 'Boolean',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+  },
+  {
+    type: 'robSensors_pin_getSample',
+    message0: '%{BKY_SENSOR_GET} %1 %{BKY_SENSOR_PIN} %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'MODE',
+        options: [
+          ['%{BKY_MODE_ANALOG}', 'ANALOG'],
+          ['%{BKY_MODE_DIGITAL}', 'DIGITAL'],
+          ['%{BKY_MODE_PULSEHIGH}', 'PULSEHIGH'],
+          ['%{BKY_MODE_PULSELOW}', 'PULSELOW'],
+        ],
+      },
+      componentPortArg('SENSORPORT', ['DIGITALOUT', 'ANALOGOUT']),
+    ],
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
   },
   {
     type: 'mbedImage_get_image',

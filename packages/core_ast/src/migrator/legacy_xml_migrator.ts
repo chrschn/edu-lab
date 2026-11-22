@@ -323,6 +323,17 @@ const STOP_CONTROL = {
   values: { MODE: { BRAKE: 'NONFLOAT', COAST: 'FLOAT' } },
 };
 
+/** The built-in RGB LEDs of the Calliope mini, which the configuration calls `_R`. */
+const CALLIOPE_LED_ON: LegacyBlockRename = {
+  type: 'robActions_led_on',
+  inputs: { COLOUR: 'COLOR' },
+  addFields: { ACTORPORT: '_R' },
+};
+const CALLIOPE_LED_OFF: LegacyBlockRename = {
+  type: 'robActions_led_off',
+  addFields: { ACTORPORT: '_R' },
+};
+
 /** The SPIKE blocks of the legacy lab, which have their own names for the common blocks. */
 // Keyed by string, since it is looked up with block types from legacy XML.
 const LEGACY_BLOCKS: Partial<Record<string, LegacyBlockRename>> = {
@@ -367,6 +378,29 @@ const LEGACY_BLOCKS: Partial<Record<string, LegacyBlockRename>> = {
   colour_picker_spike: { type: 'robColour_picker' },
   // Debug output is printed, as on the serial line.
   robActions_debug: { type: 'robActions_serial_print' },
+  // The RGB LED of the Calliope mini, and the three of the V3, which keep their `SLOT`.
+  actions_rgbLed_hidden_on_calliope: CALLIOPE_LED_ON,
+  actions_rgbLed_hidden_off_calliope: CALLIOPE_LED_OFF,
+  actions_rgbLeds_hidden_on_calliopev3: CALLIOPE_LED_ON,
+  actions_rgbLeds_hidden_off_calliopev3: CALLIOPE_LED_OFF,
+  // Legacy programs name the logo by its configuration's name; `LOGO` is the lab's.
+  robSensors_logotouch_getSample: {
+    type: 'robSensors_touch_getSample',
+    addFields: { SENSORPORT: 'LOGO' },
+  },
+  mbedSensors_timer_reset: { type: 'robSensors_timer_reset', addFields: { SENSORPORT: '1' } },
+  robActions_NNstep: { type: 'robActions_nnstep' },
+  // The micro:bit and Calliope blocks, which have the fields of the common blocks.
+  mbedActions_display_text: { type: 'robActions_display_text' },
+  mbedActions_display_image: { type: 'robActions_display_picture_new' },
+  mbedActions_display_clear: { type: 'robActions_display_clear' },
+  mbedActions_motor_on: { type: 'robActions_motor_on' },
+  mbedActions_motor_stop: { type: 'robActions_motor_stop' },
+  mbedActions_play_tone: { type: 'robActions_play_tone' },
+  mbedActions_play_note: { type: 'robActions_play_note' },
+  mbedActions_write_to_pin: { type: 'robActions_write_pin' },
+  mbedColour_picker: { type: 'robColour_picker' },
+  mbedColour_rgb: { type: 'robColour_rgb' },
   // Legacy encoders count `ROTATION`s.
   robSensors_encoder_getSample: {
     type: 'robSensors_encoder_getSample',

@@ -1,0 +1,251 @@
+import { getRequiredPlatformManifest } from '@edulab/platforms';
+import type { ConfigurationModel, RobotId, StackMachineInstruction } from '@edulab/protocol';
+import { C } from '@edulab/protocol';
+import { describe, expect, it } from 'vitest';
+import type { BlocklyBlockState, BlocklyWorkspaceState } from '../index.js';
+import {
+  generateCppSource,
+  generatePythonSource,
+  generateStackMachineBytecode,
+  migrateLegacyXml,
+  parseBlocklyWorkspaceToAst,
+  stackMachineSupports,
+  validateProgramAgainstConfiguration,
+} from '../index.js';
+
+/** A legacy Calliope program whose start block runs `statements`, as the legacy lab saved it. */
+function legacyProgram(robot: RobotId, statements: string): string {
+  return (
+    '<export xmlns="http://de.fhg.iais.roberta.blockly"><program>' +
+    `<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="${robot}" xmlversion="3.1">` +
+    '<instance x="0" y="0"><block type="robControls_start" id="start" deletable="false">' +
+    '<mutation declare="false"></mutation><field name="DEBUG">FALSE</field>' +
+    `<statement name="ST">${statements}</statement></block></instance></block_set></program>` +
+    '</export>'
+  );
+}
+
+const RED = '<block type="mbedColour_picker" id="red"><field name="COLOUR">#ff0000</field></block>';
+
+/** The blocks that the start block of the migrated program runs, in order. */
+function migratedStatements(xml: string, robot: RobotId): BlocklyBlockState[] {
+  const { programWorkspace } = migrateLegacyXml(xml, robot);
+  const start = programWorkspace.blocks?.blocks?.[0];
+  const statements: BlocklyBlockState[] = [];
+  // Legacy statements stay in the start block's `ST` input.
+  for (let block = start?.inputs?.ST?.block; block; block = block.next?.block) {
+    statements.push(block);
+  }
+  return statements;
+}
+
+/** A workspace whose start block runs `statements`, in order. */
+function startingWith(statements: BlocklyBlockState[]): BlocklyWorkspaceState {
+  const chain = statements.reduceRight<BlocklyBlockState | undefined>(
+    (next, block, i) => ({
+      ...block,
+      id: `${block.id}${i}`,
+      ...(next ? { next: { block: next } } : {}),
+    }),
+    undefined,
+  );
+  const start: BlocklyBlockState = { type: 'robControls_start', id: 'start' };
+  return {
+    blocks: { languageVersion: 0, blocks: [chain ? { ...start, next: { block: chain } } : start] },
+  };
+}
+
+/** The bytecode of `statements` of the Blockly workspace, on `robot` in its standard configuration. */
+function bytecode(robot: RobotId, statements: BlocklyBlockState[]): StackMachineInstruction[] {
+  const manifest = getRequiredPlatformManifest(robot);
+  const program = parseBlocklyWorkspaceToAst(startingWith(statements), manifest.id);
+  return generateStackMachineBytecode(program, manifest.presetConfigurations[0].configuration).ops;
+}
+
+/** A statement that shows the reading of the sensor `block` as text. */
+const showing = (block: BlocklyBlockState): BlocklyBlockState => ({
+  type: 'robActions_display_text',
+  id: 'show',
+  fields: { TYPE: 'TEXT' },
+  inputs: { OUT: { block } },
+});
+
+describe('Calliope blocks', () => {
+  it('migrates the legacy RGB LED blocks with their colour and LED', () => {
+    const [classic] = migratedStatements(
+      legacyProgram(
+        'calliope2017NoBlue',
+        `<block type="actions_rgbLed_hidden_on_calliope" id="on"><value name="COLOUR">${RED}</value></block>`,
+      ),
+      'calliope2017NoBlue',
+    );
+    expect(classic.type).toBe('robActions_led_on');
+    expect(classic.fields?.ACTORPORT).toBe('_R');
+    expect(classic.inputs?.COLOR?.block?.type).toBe('robColour_picker');
+
+    const [v3] = migratedStatements(
+      legacyProgram(
+        'calliopev3',
+        '<block type="actions_rgbLeds_hidden_off_calliopev3" id="off"><field name="SLOT">2</field></block>',
+      ),
+      'calliopev3',
+    );
+    expect(v3.type).toBe('robActions_led_off');
+    expect(v3.fields?.SLOT).toBe('2');
+  });
+
+  it('migrates the legacy mbed blocks to the common ones', () => {
+    const types = migratedStatements(
+      legacyProgram(
+        'calliope2017NoBlue',
+        '<block type="mbedActions_display_clear" id="clear"></block>' +
+          '<block type="mbedSensors_timer_reset" id="timer"></block>' +
+          '<block type="robActions_NNstep" id="nn"></block>',
+      ),
+      'calliope2017NoBlue',
+    ).map((block) => block.type);
+    expect(types).toEqual([
+      'robActions_display_clear',
+      'robSensors_timer_reset',
+      'robActions_nnstep',
+    ]);
+  });
+
+  it('lights single LEDs of the V3 in the simulation', () => {
+    const ops = bytecode('calliopev3', [
+      {
+        type: 'robActions_led_on',
+        id: 'on',
+        fields: { ACTORPORT: '_R', SLOT: '1' },
+        inputs: {
+          COLOUR: { block: { type: 'robColour_picker', id: 'c', fields: { COLOUR: '#ff0000' } } },
+        },
+      },
+    ]);
+    expect(ops).toContainEqual(
+      expect.objectContaining({ opc: C.RGBLED_ON_ACTION, [C.PORT]: '_R', [C.SLOT]: '1' }),
+    );
+  });
+
+  it('reads touched pins and the position in the simulation', () => {
+    const ops = bytecode('calliope2017NoBlue', [
+      showing({
+        type: 'robSensors_pintouch_getSample',
+        id: 'touch',
+        fields: { SENSORPORT: '2' },
+      }),
+      showing({ type: 'robSensors_gesture_getSample', id: 'gesture', fields: { MODE: 'FACE_UP' } }),
+    ]);
+    expect(ops).toContainEqual(
+      expect.objectContaining({
+        opc: C.GET_SAMPLE,
+        [C.SENSOR_TYPE]: 'pintouch',
+        [C.SENSOR_MODE]: 'value',
+        [C.PORT]: '2',
+      }),
+    );
+    expect(ops).toContainEqual(
+      expect.objectContaining({ [C.SENSOR_TYPE]: 'gesture', [C.SENSOR_MODE]: 'face_up' }),
+    );
+  });
+
+  it('needs a pin sensor to read a pin, but none to touch one', () => {
+    const manifest = getRequiredPlatformManifest('calliope2017NoBlue');
+    const standard = manifest.presetConfigurations[0].configuration;
+    const program = parseBlocklyWorkspaceToAst(
+      startingWith([
+        showing({
+          type: 'robSensors_pintouch_getSample',
+          id: 'touch',
+          fields: { SENSORPORT: '0' },
+        }),
+        showing({
+          type: 'robSensors_pin_getSample',
+          id: 'pin',
+          fields: { MODE: 'ANALOG', SENSORPORT: 'S1' },
+        }),
+      ]),
+      manifest.id,
+    );
+    const missing = (config: ConfigurationModel) =>
+      validateProgramAgainstConfiguration(program, config, manifest)
+        .diagnostics.filter((d) => d.code === 'MISSING_CONFIG_COMPONENT')
+        .map((d) => d.blockId);
+    expect(missing(standard)).toEqual(['pin']);
+    const withSensor: ConfigurationModel = {
+      ...standard,
+      components: {
+        ...standard.components,
+        S1: {
+          id: 'S1',
+          name: 'S1',
+          componentType: 'ANALOGOUT',
+          isBuiltin: false,
+          connections: { PORT: '1' },
+          properties: {},
+        },
+      },
+    };
+    expect(missing(withSensor)).toEqual([]);
+  });
+
+  it('times pin pulses on the board only', () => {
+    expect(
+      stackMachineSupports({
+        kind: 'PinReadExpr',
+        meta: { blockId: 'pin', blockType: 'robSensors_pin_getSample' },
+        pin: 'S1',
+        mode: 'PULSEHIGH',
+      }),
+    ).toBe(false);
+  });
+
+  it('generates the legacy C++ and MicroPython for pins and gestures', () => {
+    const configuration: ConfigurationModel = {
+      robot: 'calliope2017NoBlue',
+      components: {
+        S1: {
+          id: 'S1',
+          name: 'S1',
+          componentType: 'ANALOGOUT',
+          isBuiltin: false,
+          connections: { PORT: '1' },
+          properties: {},
+        },
+      },
+    };
+    const program = parseBlocklyWorkspaceToAst(
+      startingWith([
+        showing({
+          type: 'robSensors_pintouch_getSample',
+          id: 'touch',
+          fields: { SENSORPORT: '0' },
+        }),
+        showing({ type: 'robSensors_gesture_getSample', id: 'gesture', fields: { MODE: 'UP' } }),
+        showing({
+          type: 'robSensors_pin_getSample',
+          id: 'pin',
+          fields: { MODE: 'ANALOG', SENSORPORT: 'S1' },
+        }),
+      ]),
+      'calliope2017NoBlue',
+    );
+    const cpp = generateCppSource(
+      program,
+      configuration,
+      getRequiredPlatformManifest('calliope2017NoBlue').codegen,
+    );
+    expect(cpp).toContain('_uBit.io.P12.isTouched()');
+    expect(cpp).toContain('MICROBIT_ACCELEROMETER_EVT_TILT_UP');
+    expect(cpp).toContain('_uBit.io.P0.getAnalogValue()');
+
+    const python = generatePythonSource(
+      { ...program, robot: 'calliopev3' },
+      { ...configuration, robot: 'calliopev3' },
+      getRequiredPlatformManifest('calliopev3').codegen,
+    );
+    expect(python).toContain('pin0.is_touched()');
+    expect(python).toContain('("up" == accelerometer.current_gesture())');
+    expect(python).toContain('pin1.read_analog()');
+  });
+});

@@ -24,8 +24,16 @@ export const STACK_MACHINE_UNSUPPORTED_KINDS = [
 
 /** Whether the simulation can run the node, for nodes of kinds it supports in general. */
 export function stackMachineSupports(node: NepoExpr | NepoStmt): boolean {
-  // The scene has no infrared ball for the HiTechnic IR seeker to sense.
-  return node.kind !== 'SensorExpr' || node.sensorType !== 'IRSEEKER';
+  switch (node.kind) {
+    // The scene has no infrared ball for the HiTechnic IR seeker to sense.
+    case 'SensorExpr':
+      return node.sensorType !== 'IRSEEKER';
+    // Simulated pins have a voltage, but no pulses to time.
+    case 'PinReadExpr':
+      return node.mode === 'ANALOG' || node.mode === 'DIGITAL';
+    default:
+      return true;
+  }
 }
 
 const numConst = (value: number): NepoExpr => ({
@@ -674,6 +682,7 @@ export function generateStackMachineBytecode(
           emit({
             opc: C.RGBLED_ON_ACTION,
             [C.PORT]: stmt.port,
+            ...(stmt.slot ? { [C.SLOT]: stmt.slot } : {}),
             [C.BLOCK_ID]: stmt.meta.blockId,
           });
         } else {
@@ -690,6 +699,7 @@ export function generateStackMachineBytecode(
         emit({
           opc: C.RGBLED_OFF_ACTION,
           [C.PORT]: stmt.port,
+          ...(stmt.slot ? { [C.SLOT]: stmt.slot } : {}),
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
         break;
