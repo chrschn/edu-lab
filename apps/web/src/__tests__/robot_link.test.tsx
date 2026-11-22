@@ -187,13 +187,14 @@ describe('battery', () => {
         state: 'connected',
         via: 'daemon',
         token: TOKEN,
-        batteryVoltage: '7.12',
+        // 20 % of the EV3's Li-Ion range from 7.1 V to 7.8 V
+        batteryVoltage: '7.24',
         batteryType: 'li-ion',
       }),
     );
     openPopover();
     const gauge = container.querySelector('.edu-battery-gauge');
-    const charge = t('ROBOT_LINK_BATTERY_CHARGE', { percent: 10, volts: '7.1' });
+    const charge = t('ROBOT_LINK_BATTERY_CHARGE', { percent: 20, volts: '7.2' });
     expect(gauge?.getAttribute('aria-label')).toBe(charge);
     expect(gauge?.getAttribute('title')).toBe(charge);
     expect(gauge?.classList.contains('low')).toBe(true);
