@@ -47,6 +47,7 @@ export const CONTROL_BLOCKS: NepoBlockJson[] = [
       { type: 'input_value', name: 'BY', check: 'Number' },
       { type: 'input_statement', name: 'DO' },
     ],
+    inputsInline: true,
     previousStatement: null,
     nextStatement: null,
     colour: STANDARD_CATEGORY_COLORS.CONTROL,
