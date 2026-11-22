@@ -370,6 +370,8 @@ export type SimBackgroundId = z.infer<typeof SimBackgroundIdSchema>;
 export const RobotViewLedSchema = z.object({
   port: z.string().min(1),
   elementId: z.string().min(1),
+  /** One LED of a multi-LED component, which programs can address by this slot. */
+  slot: z.string().min(1).optional(),
 });
 export type RobotViewLed = z.infer<typeof RobotViewLedSchema>;
 
@@ -379,6 +381,13 @@ export const RobotViewKeySchema = z.object({
   elementId: z.string().min(1),
 });
 export type RobotViewKey = z.infer<typeof RobotViewKeySchema>;
+
+/** Pin that can be touched on the board, e.g. `0` or the `LOGO`. */
+export const RobotViewPinSchema = z.object({
+  port: z.string().min(1),
+  elementId: z.string().min(1),
+});
+export type RobotViewPin = z.infer<typeof RobotViewPinSchema>;
 
 /** Group with one element child per LED (the part that lights up), in any order. */
 export const RobotViewMatrixSchema = z.object({
@@ -408,6 +417,7 @@ export const RobotViewSchema = z.object({
   display: RobotViewDisplaySchema.optional(),
   leds: z.array(RobotViewLedSchema).optional(),
   keys: z.array(RobotViewKeySchema).optional(),
+  pins: z.array(RobotViewPinSchema).optional(),
 });
 export type RobotView = z.infer<typeof RobotViewSchema>;
 
@@ -691,6 +701,8 @@ export const RobotPluginManifestSchema = z.object({
   simBackgrounds: z.array(SimBackgroundIdSchema).min(1).optional(),
   simStartPosCm: z.number().positive().optional(),
   robotView: RobotViewSchema.optional(),
+  /** The simulation shows the robot view as a stationary board, unless the robot drives. */
+  boardSimulation: z.boolean().optional(),
   customCategories: z.array(CustomCategoryDefSchema).default([]),
   hardware: HardwareCatalogueSchema.optional(),
   batteryVoltages: z.partialRecord(BatteryTypeSchema, VoltageRangeSchema).optional(),

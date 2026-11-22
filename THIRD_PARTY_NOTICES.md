@@ -26,7 +26,8 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
   - `packages/platforms/assets/backgrounds/`: simulation backgrounds, from the Open Roberta Lab's
     `simBackgrounds`
   - `packages/platforms/assets/robot_views/`: robot views, from the Open Roberta Lab's robot
-    images
+    images; `calliope.svg` and `calliope_v3.svg` come from `simBackgrounds/calliopeBackground.svg`
+    and `calliopeV3Background.svg`, with touch areas for the pins and an ID for the logo added
   - `packages/i18n/src/locales/`: block texts and their translations, from the Blockly fork's
     `msg/js/<locale>.js` (extracted by `packages/i18n/scripts/extract_legacy_locales.ts`)
   - `packages/platforms/src/manifests/`: the hardware catalogues (connectors, their pins and

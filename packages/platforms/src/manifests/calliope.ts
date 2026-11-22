@@ -7,6 +7,7 @@ import type {
   RobotId,
   RobotPluginManifest,
   RobotView,
+  RobotViewPin,
 } from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import {
@@ -229,12 +230,19 @@ function createCalliopePresets(
   ];
 }
 
+/** The touch areas of the pins 0 to 3. */
+const CALLIOPE_TOUCH_PINS: RobotViewPin[] = ['0', '1', '2', '3'].map((port) => ({
+  port,
+  elementId: `pinTouch${port}`,
+}));
+
 const CALLIOPE_VIEW: RobotView = {
   file: 'calliope.svg',
   name: 'Calliope mini',
   matrix: MBED_MATRIX,
   leds: [{ port: '_R', elementId: 'rgbLed' }],
   keys: MBED_KEYS,
+  pins: CALLIOPE_TOUCH_PINS,
 };
 
 const CALLIOPE_V3_VIEW: RobotView = {
@@ -242,11 +250,12 @@ const CALLIOPE_V3_VIEW: RobotView = {
   name: 'Calliope mini V3',
   matrix: MBED_MATRIX,
   leds: [
-    { port: '_R', elementId: 'rgbLed0' },
-    { port: '_R', elementId: 'rgbLed1' },
-    { port: '_R', elementId: 'rgbLed2' },
+    { port: '_R', elementId: 'rgbLed0', slot: '0' },
+    { port: '_R', elementId: 'rgbLed1', slot: '1' },
+    { port: '_R', elementId: 'rgbLed2', slot: '2' },
   ],
   keys: MBED_KEYS,
+  pins: [...CALLIOPE_TOUCH_PINS, { port: 'LOGO', elementId: 'logo' }],
 };
 
 /** The Calliope mini V3 runs MicroPython and has three RGB LEDs and a touch logo. */
@@ -287,6 +296,7 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
     transports: [TRANSPORTS.daplink, TRANSPORTS.fileDownload],
     chassis: { file: 'stationary_board.svg', ids: STATIONARY_BOARD_SVG_IDS },
     robotView: CALLIOPE_VIEW,
+    boardSimulation: true,
     customCategories: [],
     hardware: calliopeHardware(id),
     programmingBlocks: ALL_STANDARD_BLOCKS,

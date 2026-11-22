@@ -359,5 +359,10 @@
 		<ellipse stroke="null" fill="#ffffff" cx="60.42021" cy="452.22977" id="svg_309" rx="25.34691" ry="25.40303"/>
 		<ellipse stroke="null" fill="#d8d8d8" cx="60.42021" cy="452.22977" id="svg_311" rx="25.34691" ry="25.40303"/>
 		<ellipse stroke="null" fill="#d8d8da" cx="648.18347" cy="790.51786" id="svg_315" rx="25.34691" ry="25.40303"/>
+		<!-- EDU Lab: touch areas of the pins -->
+		<ellipse id="pinTouch0" cx="60.92" cy="452.48" rx="52" ry="50" fill="#000000" fill-opacity="0"/>
+		<ellipse id="pinTouch1" cx="259.78" cy="792.77" rx="52" ry="50" fill="#000000" fill-opacity="0"/>
+		<ellipse id="pinTouch2" cx="648.68" cy="791.44" rx="52" ry="50" fill="#000000" fill-opacity="0"/>
+		<ellipse id="pinTouch3" cx="847.13" cy="452.39" rx="52" ry="50" fill="#000000" fill-opacity="0"/>
  </g>
 </svg>

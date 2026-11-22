@@ -139,7 +139,9 @@ export function validateSimBackgrounds(backgroundsDir: string): string[] {
 
 /** IDs of the SVG elements that `view` refers to. */
 function robotViewElementIds(view: RobotView): string[] {
-  const ids = [...(view.leds ?? []), ...(view.keys ?? [])].map((item) => item.elementId);
+  const ids = [...(view.leds ?? []), ...(view.keys ?? []), ...(view.pins ?? [])].map(
+    (item) => item.elementId,
+  );
   if (view.matrix) ids.push(view.matrix.elementId);
   if (view.display) ids.push(view.display.elementId);
   return ids;
