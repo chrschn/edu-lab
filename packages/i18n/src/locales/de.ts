@@ -451,6 +451,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CONNECTION_WAIT_FOR_CONNECTION: 'Warte auf Verbindung',
   CONNECTION_WAIT_TOOLTIP: 'Wartet, bis sich ein anderer Roboter per Bluetooth verbindet.',
   CONTROLS_FOREACH_TYPED_TITLE: 'Für Wert %1 %2 aus der Liste %3',
+  CONTROLS_IF_ADD_BRANCH: 'Fügt einen „sonst falls“ Zweig hinzufügen',
+  CONTROLS_IF_REMOVE_BRANCH: 'Entfernt den letzten „sonst falls“ Zweig',
   DISPLAY_CHARACTER: 'Zeichen',
   DISPLAY_CLEAR: 'Lösche Bildschirm',
   DISPLAY_IMAGE: 'Bild',

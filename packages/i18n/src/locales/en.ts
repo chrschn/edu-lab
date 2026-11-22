@@ -437,6 +437,8 @@ export const EN_MESSAGES = {
   CONNECTION_WAIT_FOR_CONNECTION: 'wait for connection',
   CONNECTION_WAIT_TOOLTIP: 'Waits until another robot connects over Bluetooth.',
   CONTROLS_FOREACH_TYPED_TITLE: 'for each %1 %2 in list %3',
+  CONTROLS_IF_ADD_BRANCH: 'add an "else if" branch',
+  CONTROLS_IF_REMOVE_BRANCH: 'remove the last "else if" branch',
   DISPLAY_CHARACTER: 'character',
   DISPLAY_CLEAR: 'clear display',
   DISPLAY_IMAGE: 'image',
