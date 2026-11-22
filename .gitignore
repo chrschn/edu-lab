@@ -77,6 +77,7 @@ __pycache__/
 !.vscode/settings.json
 .zprofile
 .zshrc
+scratchpad.md
 Thumbs.db
 
 # Terraform & Cloud Infrastructure
