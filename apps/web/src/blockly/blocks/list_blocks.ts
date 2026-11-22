@@ -56,6 +56,7 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
       { type: 'input_value', name: 'FIND' },
     ],
     output: 'Number',
+    inputsInline: true,
     colour: STANDARD_CATEGORY_COLORS.LISTS,
   },
   {
@@ -83,6 +84,7 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
       { type: 'input_value', name: 'AT', check: 'Number' },
     ],
     output: null,
+    inputsInline: true,
     colour: STANDARD_CATEGORY_COLORS.LISTS,
   },
   {
@@ -112,6 +114,7 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
     ],
     previousStatement: null,
     nextStatement: null,
+    inputsInline: true,
     colour: STANDARD_CATEGORY_COLORS.LISTS,
   },
 ];

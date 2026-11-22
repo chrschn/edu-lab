@@ -398,6 +398,7 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     ],
     previousStatement: null,
     nextStatement: null,
+    inputsInline: true,
     colour: STANDARD_CATEGORY_COLORS.ACTION,
   },
   {

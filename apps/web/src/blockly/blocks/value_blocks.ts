@@ -24,6 +24,7 @@ export const VALUE_BLOCKS: NepoBlockJson[] = [
       { type: 'input_value', name: 'BLUE', check: 'Number' },
     ],
     output: 'Colour',
+    inputsInline: true,
     colour: STANDARD_CATEGORY_COLORS.COLOUR,
   },
 ];
