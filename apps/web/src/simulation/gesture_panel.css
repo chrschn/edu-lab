@@ -18,6 +18,7 @@
   color: var(--edu-text);
 }
 
+/* Buttons share a row while their labels fit on one line, and wrap otherwise. */
 .edu-gesture-events {
   grid-column: 1 / -1;
   display: flex;
@@ -26,6 +27,15 @@
 }
 
 .edu-gesture-btn {
-  flex: 1;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--edu-space-1);
   padding: var(--edu-space-1) var(--edu-space-2);
+}
+
+.edu-gesture-btn .edu-icon {
+  font-size: 18px;
 }

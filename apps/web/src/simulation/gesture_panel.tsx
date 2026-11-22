@@ -4,6 +4,8 @@ import { SIM_GESTURE_EVENTS, SIM_HUB_ORIENTATIONS } from '@edulab/simulator';
 import type { SimGestureEvent, SimHubOrientation } from '@edulab/simulator';
 import type { ReactElement } from 'react';
 import { useId, useState } from 'react';
+import { Icon } from '../icons/icon.js';
+import type { IconName } from '../icons/icons.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import { getSimulationScene } from './simulation_engine.js';
 import './gesture_panel.css';
@@ -22,6 +24,12 @@ const EVENT_KEYS: Readonly<Record<SimGestureEvent, MessageKey>> = {
   tapped: 'MODE_TAPPED',
   shake: 'SENSOR_GESTURE_SHAKE',
   freefall: 'SENSOR_GESTURE_FREEFALL',
+};
+
+const EVENT_ICONS: Readonly<Record<SimGestureEvent, IconName>> = {
+  tapped: 'gestureTapped',
+  shake: 'gestureShake',
+  freefall: 'gestureFreefall',
 };
 
 /** How the simulated hub lies, and buttons for gestures, on robots with a motion sensor. */
@@ -75,6 +83,7 @@ export function GesturePanel(): ReactElement | null {
             className="edu-modal-btn edu-gesture-btn"
             onClick={() => trigger(event)}
           >
+            <Icon name={EVENT_ICONS[event]} />
             {t(EVENT_KEYS[event], undefined, locale)}
           </button>
         ))}
