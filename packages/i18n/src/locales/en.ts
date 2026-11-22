@@ -398,6 +398,7 @@ export const EN_MESSAGES = {
   VALIDATION_VARIABLE_TYPE_MISMATCH:
     'Variable "{{name}}" has type "{{actual}}", but type "{{expected}}" is needed here.',
   VALIDATION_RETURN_OUTSIDE_FUNCTION: 'This block can only be used inside a function.',
+  VALIDATION_FLOW_CONTROL_OUTSIDE_LOOP: 'This block can only be used inside a loop.',
   VALIDATION_UNKNOWN_BLOCK: 'This block is unknown, so the program runs without it.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'This block is not supported on {{robot}} yet.',
   VALIDATION_UNSUPPORTED_IN_SIMULATION: 'This block is not supported in the simulation yet.',

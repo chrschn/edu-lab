@@ -8,13 +8,6 @@ const BREAK: Blockly.serialization.blocks.State = {
   fields: { FLOW: 'BREAK' },
 };
 
-/** The loop Blockly finds around a break block; without one, it disables the block. */
-function surroundLoop(block: Blockly.Block): unknown {
-  // Blockly's mixin method, which only rendered workspaces call on their own.
-  const getSurroundLoop: unknown = Reflect.get(block, 'getSurroundLoop');
-  return typeof getSurroundLoop === 'function' ? getSurroundLoop.call(block) : undefined;
-}
-
 describe('break and continue', () => {
   beforeAll(async () => {
     await loadLabLocale('en');
@@ -22,15 +15,28 @@ describe('break and continue', () => {
     registerNepoBlocks();
   });
 
-  it('count as inside the loops of the lab, and as outside without a loop', () => {
+  it('stay enabled and without a warning outside a loop', () => {
     const ws = new Blockly.Workspace();
-    const loops = ['robControls_loopForever', 'robControls_for', 'robControls_forEach'].map(
-      (type) => Blockly.serialization.blocks.append({ type, inputs: { DO: { block: BREAK } } }, ws),
+    const block = Blockly.serialization.blocks.append(BREAK, ws);
+    expect(block.onchange).toBeNull();
+    block.setDisabledReason(true, 'CONTROL_FLOW_NOT_IN_LOOP');
+    expect(block.isEnabled()).toBe(true);
+    expect(block.getIcon(Blockly.icons.IconType.WARNING)).toBeUndefined();
+  });
+
+  it('load enabled from a program saved with the block disabled outside a loop', () => {
+    const ws = new Blockly.Workspace();
+    const block = Blockly.serialization.blocks.append(
+      { ...BREAK, disabledReasons: ['CONTROL_FLOW_NOT_IN_LOOP'] },
+      ws,
     );
-    for (const loop of loops) {
-      const flow = loop.getInputTargetBlock('DO');
-      expect(flow && surroundLoop(flow)).toBe(loop);
-    }
-    expect(surroundLoop(Blockly.serialization.blocks.append(BREAK, ws))).toBeNull();
+    expect(block.isEnabled()).toBe(true);
+  });
+
+  it('can still be disabled by the user', () => {
+    const ws = new Blockly.Workspace();
+    const block = Blockly.serialization.blocks.append(BREAK, ws);
+    block.setDisabledReason(true, Blockly.constants.MANUALLY_DISABLED);
+    expect(block.isEnabled()).toBe(false);
   });
 });

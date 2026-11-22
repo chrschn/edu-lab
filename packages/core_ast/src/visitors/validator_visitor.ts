@@ -245,6 +245,8 @@ export function validateProgramAgainstConfiguration(
   let currentMethod: NepoMethodDecl | undefined;
   // Variables of the loops enclosing the statement being visited.
   const loopVariables: string[] = [];
+  // Loops enclosing the statement being visited, within its function or the main program.
+  let loopDepth = 0;
 
   /** Reports a reference to no variable, an undeclared one, or a parameter out of scope. */
   function checkVariableScope(name: string, blockId: string): void {
@@ -380,8 +382,21 @@ export function validateProgramAgainstConfiguration(
         break;
       case 'RepeatStmt':
         if (stmt.varName !== undefined) loopVariables.push(stmt.varName);
+        loopDepth++;
         stmt.statements.forEach(visitStmt);
+        loopDepth--;
         if (stmt.varName !== undefined) loopVariables.pop();
+        break;
+      case 'FlowControlStmt':
+        if (loopDepth === 0) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'FLOW_CONTROL_OUTSIDE_LOOP',
+            messageI18nKey: 'VALIDATION_FLOW_CONTROL_OUTSIDE_LOOP',
+            messageParams: {},
+            blockId: stmt.meta.blockId,
+          });
+        }
         break;
       case 'MathChangeStmt':
         checkVariableScope(stmt.varName, stmt.meta.blockId);

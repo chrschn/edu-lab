@@ -258,6 +258,61 @@ describe('@edulab/core-ast', () => {
     ]);
   });
 
+  it('reports break and continue outside of a loop', () => {
+    const flow = (id: string, mode: string) => ({
+      type: 'controls_flow_statements',
+      id,
+      fields: { FLOW: mode },
+    });
+    const ast = parseBlocklyWorkspaceToAst({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 'start',
+            next: {
+              block: {
+                type: 'robControls_loopForever',
+                id: 'loop',
+                inputs: {
+                  DO: {
+                    block: {
+                      type: 'robControls_if',
+                      id: 'if',
+                      inputs: {
+                        IF0: {
+                          block: { type: 'logic_boolean', id: 'cond', fields: { BOOL: 'TRUE' } },
+                        },
+                        DO0: { block: flow('in_loop', 'BREAK') },
+                      },
+                    },
+                  },
+                },
+                next: { block: flow('after_loop', 'CONTINUE') },
+              },
+            },
+          },
+          {
+            type: 'robProcedures_defnoreturn',
+            id: 'def',
+            fields: { NAME: 'doSomething' },
+            inputs: { STACK: { block: flow('in_function', 'BREAK') } },
+          },
+        ],
+      },
+    });
+    const { valid, diagnostics } = validateProgramAgainstConfiguration(ast, {
+      robot: 'ev3lejosv1',
+      components: {},
+    });
+    expect(valid).toBe(false);
+    expect(diagnostics.map((d) => [d.severity, d.code, d.blockId])).toEqual([
+      ['error', 'FLOW_CONTROL_OUTSIDE_LOOP', 'in_function'],
+      ['error', 'FLOW_CONTROL_OUTSIDE_LOOP', 'after_loop'],
+    ]);
+  });
+
   it('reports references to undeclared variables as errors, which block running', () => {
     const change = (id: string, name: string) => ({
       type: 'math_change',
