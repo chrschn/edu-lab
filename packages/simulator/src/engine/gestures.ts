@@ -50,5 +50,8 @@ export function gestureValues(gestures: SimGestures, nowMs: number): Record<stri
   for (const event of SIM_GESTURE_EVENTS) {
     values[event] = (gestures.eventUntilMs[event] ?? 0) > nowMs;
   }
+  // The names of the micro:bit and the Calliope mini for lying display up or down.
+  values.face_up = values.front;
+  values.face_down = values.back;
   return values;
 }

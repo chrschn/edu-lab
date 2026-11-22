@@ -21,7 +21,10 @@ export type SimSensorMode =
   | 'y'
   | 'theta'
   | 'degree'
-  | 'force';
+  | 'force'
+  | 'value'
+  | 'analog'
+  | 'digital';
 
 /** One reading of a sensor. */
 export interface SimSensorModeValue {
@@ -73,6 +76,11 @@ const SENSOR_MODES: Readonly<Record<SimSensorType, ReadonlyArray<[SimSensorMode,
     ],
     [C.ENCODER_SENSOR_SAMPLE]: [['degree', '°']],
     [C.GESTURE]: [],
+    [C.LIGHT]: [['value', '%']],
+    [C.TEMPERATURE]: [['value', '°']],
+    [C.SOUND]: [['value', '%']],
+    [C.PIN]: [['analog'], ['digital']],
+    pintouch: [['pressed']],
   };
 
 /** Simulated sensor type of a configured component type, if the scene simulates it. */
@@ -87,6 +95,11 @@ const SENSOR_TYPE_OF_COMPONENT: Readonly<Partial<Record<ComponentType, SimSensor
   ODOMETRY: C.ODOMETRY,
   MOTOR: C.ENCODER_SENSOR_SAMPLE,
   KEYS: C.KEYS,
+  LIGHT: C.LIGHT,
+  TEMPERATURE: C.TEMPERATURE,
+  SOUND: C.SOUND,
+  DIGITALOUT: C.PIN,
+  ANALOGOUT: C.PIN,
 };
 
 /** Readings of the configured sensors of `robot` the scene simulates, in configuration order. */
@@ -97,7 +110,8 @@ function sensorReadouts(robot: SimRobotInstance): SimSensorReadout[] {
     const type = comp.componentType;
     const sensorType = isComponentType(type) ? SENSOR_TYPE_OF_COMPONENT[type] : undefined;
     if (!sensorType) continue;
-    const port = comp.connections.PORT || comp.name;
+    // Programs read pins by the name of their sensor, the others by the port.
+    const port = sensorType === C.PIN ? comp.name : comp.connections.PORT || comp.name;
     // Robot-wide sensors like the gyro are kept without a port.
     const sensor = sensors[port]?.[sensorType] ?? sensors.NO_PORT?.[sensorType];
     if (!sensor) continue;

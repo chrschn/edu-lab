@@ -51,7 +51,12 @@ export type SimSensorType =
   | typeof C.INFRARED
   | typeof C.TOUCH
   | typeof C.KEYS
-  | typeof C.GESTURE;
+  | typeof C.GESTURE
+  | typeof C.LIGHT
+  | typeof C.TEMPERATURE
+  | typeof C.SOUND
+  | typeof C.PIN
+  | 'pintouch';
 
 /** State of a simulated sensor of one type on one port. */
 export interface Sensor {
@@ -94,6 +99,11 @@ export interface SimHardwareState {
     biases: Record<string, number>;
     activationKey: string;
   };
+}
+
+/** Key of the state of one LED of the multi-LED component on `port`. */
+export function rgbLedKey(port: string, slot: string): string {
+  return `${port}:${slot}`;
 }
 
 /** Reading of `sensor` in `mode` as the program sees it. */
@@ -640,16 +650,13 @@ export class StackMachineInterpreter {
 
       case C.RGBLED_ON_ACTION: {
         const color = toText(this.stack.pop(), '#ffffff');
-        const port = toText(op[C.PORT], 'R');
-        this.hardwareState.actions.leds[port] = { mode: 'on', color };
+        this.setRgbLed(op, { mode: 'on', color });
         return false;
       }
 
-      case C.RGBLED_OFF_ACTION: {
-        const port = toText(op[C.PORT], 'R');
-        this.hardwareState.actions.leds[port] = { mode: 'off', color: '#000000' };
+      case C.RGBLED_OFF_ACTION:
+        this.setRgbLed(op, { mode: 'off', color: '#000000' });
         return false;
-      }
 
       case C.LED_ACTION: {
         const port = toText(op[C.PORT], 'L');
@@ -835,6 +842,22 @@ export class StackMachineInterpreter {
   }
 
   /** The sensor of the type on the port, or else the one without a port (like the gyro). */
+  /**
+   * Sets one LED of a multi-LED component, under `<port>:<slot>`, or all of them, which also drops
+   * the LEDs set one by one.
+   */
+  private setRgbLed(op: StackMachineInstruction, led: { mode: string; color: string }): void {
+    const port = toText(op[C.PORT], 'R');
+    const slot = op[C.SLOT] === undefined ? 'ALL' : String(op[C.SLOT]);
+    const { leds } = this.hardwareState.actions;
+    if (slot.toUpperCase() !== 'ALL') {
+      leds[rgbLedKey(port, slot)] = led;
+      return;
+    }
+    for (const key of Object.keys(leds)) if (key.startsWith(`${port}:`)) delete leds[key];
+    leds[port] = led;
+  }
+
   private findSensor(port: string, sensorType: string): Sensor | undefined {
     return (
       this.hardwareState.sensors[port]?.[sensorType] ??

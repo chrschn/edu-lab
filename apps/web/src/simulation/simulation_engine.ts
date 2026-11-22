@@ -2,7 +2,7 @@
 import { simBackgroundsFor } from '@edulab/platforms';
 import type { SharedSimRect } from '@edulab/protocol';
 import type { SimObstacle } from '@edulab/simulator';
-import { DEFAULT_OBSTACLE_COLOR, SimulationScene } from '@edulab/simulator';
+import { copyBoardInputs, DEFAULT_OBSTACLE_COLOR, SimulationScene } from '@edulab/simulator';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { useLabStore } from '../store/use_lab_store.js';
@@ -83,6 +83,12 @@ function rebuildSimulationScene(preservePose: boolean): void {
   });
   if (previousRobot) {
     robot.trail = previousRobot.trail.map((line) => [...line]);
+  }
+  // What the robot view sets by hand stays, as long as it is the same robot.
+  const handSet = currentScene.robots[0];
+  if (handSet && handSet.manifest.id === manifest.id) {
+    robot.boardInputs = copyBoardInputs(handSet.boardInputs);
+    robot.gestures.orientation = handSet.gestures.orientation;
   }
   scene.setPenDown(simPenDown);
   currentScene = scene;

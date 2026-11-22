@@ -1,5 +1,5 @@
 import type { RobotView } from '@edulab/protocol';
-import { ledLit, litMatrixFrame, MATRIX_MAX_BRIGHTNESS } from '@edulab/simulator';
+import { ledLit, litMatrixFrame, MATRIX_MAX_BRIGHTNESS, rgbLedKey } from '@edulab/simulator';
 import type { MatrixFrame, SimRobotInstance } from '@edulab/simulator';
 
 /** What a robot view shows of the robot at one time. */
@@ -31,8 +31,12 @@ export function robotViewState(
           nowMs,
         )
       : undefined,
-    leds: (view.leds ?? []).map(({ port }) => {
-      const led = lit ? actions?.leds[port] : undefined;
+    // An LED set on its own shows that, else what all LEDs of its component were set to.
+    leds: (view.leds ?? []).map(({ port, slot }) => {
+      const led = lit
+        ? ((slot !== undefined ? actions?.leds[rgbLedKey(port, slot)] : undefined) ??
+          actions?.leds[port])
+        : undefined;
       return led && ledLit(led.mode, nowMs) ? led.color : undefined;
     }),
     lines: view.display && showsText ? (actions?.displayText ?? '').split('\n') : [],

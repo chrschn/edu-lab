@@ -25,6 +25,14 @@ import { lightPercent, paletteColor, senseColor, sensedColorValue } from './grou
 import { setSensorValues, StackMachineInterpreter } from '../vm/interpreter.js';
 import type { SimGestureEvent, SimGestures, SimHubOrientation } from './gestures.js';
 import { GESTURE_EVENT_MS, gestureValues, hubTilt } from './gestures.js';
+import type { SimBoardInputs, SimPinInput } from './board_inputs.js';
+import {
+  boardPinPorts,
+  defaultBoardInputs,
+  pinInput,
+  simulatesBoard,
+  writeBoardSensors,
+} from './board_inputs.js';
 
 /** Start position of robots on a background, in cm from its top and left edge. */
 // The legacy lab's 150 px, minus its 10 px margin around the background, at 3 px per cm.
@@ -130,6 +138,8 @@ export interface SimRobotInstance {
   pressedKeys: Set<string>;
   /** How the hub lies and the gestures it senses, set in the robot's view. */
   gestures: SimGestures;
+  /** What the board's built-in sensors sense, set in the robot's view. */
+  boardInputs: SimBoardInputs;
   /** The heading at the last sensor update, for the gyro's rate. */
   lastHeading?: { deg: number; atMs: number };
   trail: Array<Array<{ x: number; y: number }>>;
@@ -285,6 +295,7 @@ export class SimulationScene {
       ),
       pressedKeys: new Set(),
       gestures: { orientation: 'front', eventUntilMs: {} },
+      boardInputs: defaultBoardInputs(),
       trail: [],
     };
 
@@ -329,6 +340,16 @@ export class SimulationScene {
     if (pressed) robot.pressedKeys.add(port);
     else robot.pressedKeys.delete(port);
     this.updateKeySensors(robot);
+  }
+
+  /** Sets some of the readings of the board's built-in sensors. */
+  setBoardInputs(robot: SimRobotInstance, inputs: Partial<Omit<SimBoardInputs, 'pins'>>): void {
+    Object.assign(robot.boardInputs, inputs);
+  }
+
+  /** Sets the voltage on pin `port` of the board, or whether a finger touches it. */
+  setPinInput(robot: SimRobotInstance, port: string, input: Partial<SimPinInput>): void {
+    robot.boardInputs.pins[port] = { ...pinInput(robot.boardInputs, port), ...input };
   }
 
   /** Lays the hub of `robot` with the side up. */
@@ -628,7 +649,12 @@ export class SimulationScene {
       rate_y: 0,
     });
     setSensorValues(state, 'NO_PORT', C.GESTURE, gestureValues(robot.gestures, nowMs));
-    setSensorValues(state, 'NO_PORT', 'compass', { angle: Math.round(deg) });
+    // A board lies still, so its compass shows the heading set by hand.
+    if (simulatesBoard(robot)) {
+      writeBoardSensors(state, robot.boardInputs, boardPinPorts(robot));
+    } else {
+      setSensorValues(state, 'NO_PORT', 'compass', { angle: Math.round(deg) });
+    }
 
     // Odometry in cm and degrees since the start of the program, in canvas orientation.
     const origin = robot.odometryOrigin;
