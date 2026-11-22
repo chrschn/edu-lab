@@ -246,6 +246,8 @@ export const CodegenFeatureSchema = z.enum([
   'matrix-images',
   /** Resets the angle of a motor's encoder and the heading of the gyro. */
   'sensor-resets',
+  /** Dims the whole LED matrix, whatever it shows. */
+  'display-brightness',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 

@@ -274,6 +274,14 @@ export function generateStackMachineBytecode(
       case 'GetVolumeExpr':
         emit({ opc: C.GET_VOLUME, [C.BLOCK_ID]: expr.meta.blockId });
         break;
+      case 'DisplayGetBrightnessExpr':
+        emit({ opc: C.DISPLAY_GET_BRIGHTNESS_ACTION, [C.BLOCK_ID]: expr.meta.blockId });
+        break;
+      case 'DisplayGetPixelExpr':
+        visitExpr(expr.x);
+        visitExpr(expr.y);
+        emit({ opc: C.DISPLAY_GET_PIXEL_BRIGHTNESS_ACTION, [C.BLOCK_ID]: expr.meta.blockId });
+        break;
       case 'PinReadExpr':
         emit({
           opc: C.GET_SAMPLE,
@@ -649,6 +657,16 @@ export function generateStackMachineBytecode(
         break;
       case 'ClearDisplayActionStmt':
         emit({ opc: C.CLEAR_DISPLAY_ACTION, [C.BLOCK_ID]: stmt.meta.blockId });
+        break;
+      case 'DisplaySetBrightnessActionStmt':
+        visitExpr(stmt.brightness);
+        emit({ opc: C.DISPLAY_SET_BRIGHTNESS_ACTION, [C.BLOCK_ID]: stmt.meta.blockId });
+        break;
+      case 'DisplaySetPixelActionStmt':
+        visitExpr(stmt.x);
+        visitExpr(stmt.y);
+        visitExpr(stmt.brightness);
+        emit({ opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION, [C.BLOCK_ID]: stmt.meta.blockId });
         break;
       case 'LedOnActionStmt':
         if (stmt.color) {

@@ -3,12 +3,13 @@ import { C } from '@edulab/protocol';
 import type { StackMachineInstruction } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import {
+  litMatrixFrame,
   matrixDisplayDurationMs,
   matrixDisplayFrame,
   SimulationScene,
   StackMachineInterpreter,
 } from '../index.js';
-import type { SimDisplay } from '../index.js';
+import type { SimDisplay, SimHardwareState } from '../index.js';
 
 const text = (value: string): StackMachineInstruction => ({
   opc: C.EXPR,
@@ -79,6 +80,113 @@ describe('display on an LED matrix', () => {
     lcd.stepFrame(0);
     expect(lcd.isTerminated()).toBe(true);
     expect(lcd.hardwareState.actions.displayText).toBe('Hi');
+  });
+});
+
+describe('LEDs of a matrix display', () => {
+  const num = (value: number): StackMachineInstruction => ({
+    opc: C.EXPR,
+    [C.EXPR]: C.NUM_CONST,
+    [C.VALUE]: value,
+  });
+  /** Reads the brightness of the LED at x, y of the display in `state`, as shown text. */
+  const read = (state: SimHardwareState, x: number, y: number) => {
+    const reader = new StackMachineInterpreter(
+      {
+        ops: [
+          num(x),
+          num(y),
+          { opc: C.DISPLAY_GET_PIXEL_BRIGHTNESS_ACTION },
+          { opc: C.SHOW_TEXT_ACTION, [C.MODE]: 'text' },
+        ],
+      },
+      structuredClone(state),
+    );
+    reader.stepFrame(0);
+    return reader.hardwareState.actions.displayText;
+  };
+
+  it('are set and read with brightness 0 to 9, x and y from 0', () => {
+    const matrix = new StackMachineInterpreter({
+      ops: [
+        num(1),
+        num(0),
+        num(9),
+        { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
+        num(4),
+        num(4),
+        num(3.6),
+        { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
+        // LEDs outside the display are ignored, brightnesses clamped.
+        num(5),
+        num(0),
+        num(9),
+        { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
+        num(0),
+        num(0),
+        num(20),
+        { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
+      ],
+    });
+    matrix.stepFrame(0);
+    expect(matrix.isTerminated()).toBe(true);
+    const state = matrix.hardwareState;
+    expect(matrixDisplayFrame(state.actions.display, 0).map((r) => r.join(''))).toEqual([
+      '99000',
+      '00000',
+      '00000',
+      '00000',
+      '00004',
+    ]);
+    expect([read(state, 1, 0), read(state, 4, 4), read(state, 2, 2), read(state, 5, 0)]).toEqual([
+      '9',
+      '4',
+      '0',
+      '0',
+    ]);
+  });
+
+  it('are dimmed together by the display brightness, which get pixel ignores', () => {
+    const dimmed = new StackMachineInterpreter({
+      ops: [
+        { opc: C.DISPLAY_GET_BRIGHTNESS_ACTION },
+        { opc: C.SHOW_TEXT_ACTION, [C.MODE]: 'text' },
+      ],
+    });
+    dimmed.stepFrame(0);
+    // The display starts at full brightness.
+    expect(dimmed.hardwareState.actions.displayText).toBe('9');
+
+    const matrix = new StackMachineInterpreter({
+      ops: [
+        num(0),
+        num(0),
+        num(9),
+        { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
+        num(1),
+        num(0),
+        num(2),
+        { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
+        num(3),
+        { opc: C.DISPLAY_SET_BRIGHTNESS_ACTION },
+      ],
+    });
+    matrix.stepFrame(0);
+    const { display, displayBrightness } = matrix.hardwareState.actions;
+    expect(displayBrightness).toBe(3);
+    expect(litMatrixFrame(display, displayBrightness, 0)[0]).toEqual([3, 1, 0, 0, 0]);
+    expect(read(matrix.hardwareState, 0, 0)).toBe('9');
+    const reader = new StackMachineInterpreter(
+      {
+        ops: [
+          { opc: C.DISPLAY_GET_BRIGHTNESS_ACTION },
+          { opc: C.SHOW_TEXT_ACTION, [C.MODE]: 'text' },
+        ],
+      },
+      structuredClone(matrix.hardwareState),
+    );
+    reader.stepFrame(0);
+    expect(reader.hardwareState.actions.displayText).toBe('3');
   });
 });
 

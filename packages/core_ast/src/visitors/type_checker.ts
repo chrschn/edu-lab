@@ -140,6 +140,8 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
       return sensorType(expr.sensorType, expr.mode);
     case 'MotorGetPowerExpr':
     case 'GetVolumeExpr':
+    case 'DisplayGetPixelExpr':
+    case 'DisplayGetBrightnessExpr':
       return 'NUMBER';
     case 'BluetoothConnectExpr':
     case 'BluetoothWaitForConnectionExpr':
@@ -241,6 +243,10 @@ class TypeWalker {
         break;
       case 'CustomExtensionExpr':
         this.extensionArgs(expr.args, scope);
+        break;
+      case 'DisplayGetPixelExpr':
+        this.expr(expr.x, 'NUMBER', scope);
+        this.expr(expr.y, 'NUMBER', scope);
         break;
       default:
         break;
@@ -347,6 +353,12 @@ class TypeWalker {
         break;
       case 'ShowPictureActionStmt':
         number(stmt.x, stmt.y);
+        break;
+      case 'DisplaySetBrightnessActionStmt':
+        number(stmt.brightness);
+        break;
+      case 'DisplaySetPixelActionStmt':
+        number(stmt.x, stmt.y, stmt.brightness);
         break;
       case 'DisplayImageActionStmt':
         this.expr(stmt.image, stmt.mode === 'ANIMATION' ? 'ARRAY_IMAGE' : 'IMAGE', scope);

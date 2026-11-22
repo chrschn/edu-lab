@@ -27,6 +27,10 @@ export const JAVA_UNSUPPORTED_KINDS = [
   'CustomExtensionExpr',
   'OmniDriveActionStmt',
   'DisplayImageActionStmt',
+  'DisplaySetBrightnessActionStmt',
+  'DisplayGetBrightnessExpr',
+  'DisplaySetPixelActionStmt',
+  'DisplayGetPixelExpr',
   // Only ported to ev3dev.
   'ShowPictureActionStmt',
   'BluetoothConnectExpr',

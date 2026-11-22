@@ -79,6 +79,19 @@ export const PYTHON_HELPERS: Record<string, { code: string; uses?: string[] }> =
     return (connection is not None and 0 <= connection < len(hal.bt_connections)
             and hal.bt_connections[connection] is not None)`,
   },
+  // Matrix display of the micro:bit and Calliope, brightness 0 to 9: LEDs outside the display are
+  // ignored and read as off, halves round up (Python's `round` rounds to even), as in the simulation.
+  _setPixel: {
+    code: `def _setPixel(x, y, brightness):
+    x, y = int(x), int(y)
+    if 0 <= x < 5 and 0 <= y < 5:
+        display.set_pixel(x, y, int(min(max(brightness, 0), 9) + 0.5))`,
+  },
+  _getPixel: {
+    code: `def _getPixel(x, y):
+    x, y = int(x), int(y)
+    return display.get_pixel(x, y) if 0 <= x < 5 and 0 <= y < 5 else 0`,
+  },
   // Robotino View helpers
   setSpeedOmnidrivePercent: {
     code: `def setSpeedOmnidrivePercent(x, y, z):
@@ -253,6 +266,9 @@ export function pythonColours(
   }
 }
 
+/** The runtimes of robots with an LED matrix display. */
+const MATRIX_RUNTIMES: readonly CodegenRuntime[] = ['micropython-mbed', 'spike', 'pybricks'];
+
 /** Whether the Python generator can translate the node for the robot. */
 export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfile): boolean {
   const runtime = codegen.runtime;
@@ -304,6 +320,9 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
     // SPIKE motors turn for an angle or a time, but not a distance.
     case 'MotorOnActionStmt':
       return (runtime !== 'pybricks' && runtime !== 'spike') || node.durationMode !== 'DISTANCE';
+    case 'DisplaySetPixelActionStmt':
+    case 'DisplayGetPixelExpr':
+      return MATRIX_RUNTIMES.includes(runtime);
     // The EV3 has no LEDs besides the brick light, and shows its own pictures instead of images.
     case 'DisplayImageActionStmt':
     case 'LedOnActionStmt':

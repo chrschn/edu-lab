@@ -870,6 +870,40 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       minCount: 1,
     },
   },
+  // Pixels of the LED matrix, brightness 0 to 9; only the Calliope's C++ dims the whole display.
+  {
+    blockType: 'mbedActions_display_setBrightness',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: { kind: 'requiresLedMatrix' },
+    codegenFeature: 'display-brightness',
+    defaultInputs: { BRIGHTNESS: num(9) },
+  },
+  {
+    blockType: 'mbedActions_display_getBrightness',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: { kind: 'requiresLedMatrix' },
+    codegenFeature: 'display-brightness',
+  },
+  {
+    blockType: 'mbedActions_display_setPixel',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: { kind: 'requiresLedMatrix' },
+    defaultInputs: { X: num(0), Y: num(0), BRIGHTNESS: num(9) },
+  },
+  {
+    blockType: 'mbedActions_display_getPixel',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: { kind: 'requiresLedMatrix' },
+    defaultInputs: { X: num(0), Y: num(0) },
+  },
 
   // ACTION -> LIGHTS
   {

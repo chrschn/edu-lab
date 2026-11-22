@@ -1,6 +1,12 @@
 import type { StackMachineInstruction, StackMachineProgram } from '@edulab/protocol';
 import { C } from '@edulab/protocol';
-import { matrixDisplayDurationMs } from '../engine/matrix_display.js';
+import {
+  brightnessLevel,
+  MATRIX_MAX_BRIGHTNESS,
+  matrixDisplayDurationMs,
+  matrixDisplayFrame,
+  withPixel,
+} from '../engine/matrix_display.js';
 
 /** Drive train of a simulated robot: lowercase ports of the wheel motors and its dimensions. */
 export interface SimDriveTrain {
@@ -72,6 +78,7 @@ export interface SimHardwareState {
   actions: {
     displayText: string;
     display: SimDisplay | null;
+    displayBrightness: number;
     leds: Record<string, { mode: string; color: string }>;
     tone: { frequency: number; duration: number } | null;
     playFile: string | null;
@@ -126,6 +133,7 @@ function createInitialHardwareState(): SimHardwareState {
     actions: {
       displayText: '',
       display: null,
+      displayBrightness: MATRIX_MAX_BRIGHTNESS,
       leds: {},
       tone: null,
       playFile: null,
@@ -607,6 +615,29 @@ export class StackMachineInterpreter {
         this.hardwareState.actions.display = null;
         return false;
 
+      // The whole display is dimmed when it is drawn; its LEDs keep their brightness.
+      case C.DISPLAY_SET_BRIGHTNESS_ACTION:
+        this.hardwareState.actions.displayBrightness = brightnessLevel(this.stack.pop());
+        return false;
+
+      case C.DISPLAY_GET_BRIGHTNESS_ACTION:
+        this.stack.push(this.hardwareState.actions.displayBrightness);
+        return false;
+
+      case C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION: {
+        const level = brightnessLevel(this.stack.pop());
+        const y = Math.trunc(Number(this.stack.pop() ?? 0));
+        const x = Math.trunc(Number(this.stack.pop() ?? 0));
+        return this.showFrame(withPixel(this.displayFrame(nowMs), x, y, level), nowMs);
+      }
+
+      case C.DISPLAY_GET_PIXEL_BRIGHTNESS_ACTION: {
+        const y = Math.trunc(Number(this.stack.pop() ?? 0));
+        const x = Math.trunc(Number(this.stack.pop() ?? 0));
+        this.stack.push(this.displayFrame(nowMs)[y]?.[x] ?? 0);
+        return false;
+      }
+
       case C.RGBLED_ON_ACTION: {
         const color = toText(this.stack.pop(), '#ffffff');
         const port = toText(op[C.PORT], 'R');
@@ -780,6 +811,17 @@ export class StackMachineInterpreter {
       default:
         return false;
     }
+  }
+
+  /** What the matrix display shows at `nowMs`, e.g. the current step of scrolling text. */
+  private displayFrame(nowMs: number): number[][] {
+    return matrixDisplayFrame(this.hardwareState.actions.display, nowMs);
+  }
+
+  /** Shows the frame as an image; returns whether execution yields. */
+  private showFrame(frame: number[][], nowMs: number): boolean {
+    this.hardwareState.actions.displayText = '';
+    return this.showOnDisplay({ kind: 'image', images: [frame], sinceMs: nowMs }, nowMs);
   }
 
   /** Shows `display`; returns whether execution yields. */

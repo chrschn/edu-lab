@@ -528,6 +528,17 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   DISPLAY_PICTURE_TOOLTIP: 'Zeigt ein Bild auf dem Bildschirm an.',
   DISPLAY_SHOW: 'Zeige',
   DISPLAY_TEXT: 'Text',
+  // Matrix display pixels
+  DISPLAY_BRIGHTNESS: 'Helligkeit',
+  DISPLAY_LED: 'LED',
+  DISPLAY_SET_BRIGHTNESS_TOOLTIP:
+    'Dimmt den Bildschirm oder macht ihn heller: 0 schaltet ihn aus, 9 ist am hellsten.',
+  DISPLAY_GET_BRIGHTNESS_TOOLTIP:
+    'Gibt die Helligkeit des Bildschirms zurück, von 0 (aus) bis 9 (am hellsten).',
+  DISPLAY_SET_PIXEL_TOOLTIP:
+    'Lässt die LED in Spalte x und Zeile y leuchten; 0, 0 ist die LED oben links. Helligkeit 0 schaltet sie aus, 9 ist am hellsten.',
+  DISPLAY_GET_PIXEL_TOOLTIP:
+    'Gibt die Helligkeit der LED in Spalte x und Zeile y zurück, von 0 (aus) bis 9; die LED oben links hat Position (0, 0).',
   FOR: 'für',
   LANGUAGE: 'Sprache',
   LANGUAGE_CZECH: 'Tschechisch',

@@ -276,6 +276,18 @@ export type NepoExpr =
       port: string;
     }
   | {
+      /** Brightness (0 to 9) of the LED in column x, row y of the matrix display, from 0. */
+      kind: 'DisplayGetPixelExpr';
+      meta: NepoSourceMeta;
+      x: NepoExpr;
+      y: NepoExpr;
+    }
+  | {
+      /** Brightness (0 to 9) by which the whole matrix display is dimmed. */
+      kind: 'DisplayGetBrightnessExpr';
+      meta: NepoSourceMeta;
+    }
+  | {
       /** Connects to the robot with the Bluetooth name. */
       kind: 'BluetoothConnectExpr';
       meta: NepoSourceMeta;
@@ -534,6 +546,20 @@ export type NepoStmt =
       kind: 'ClearDisplayActionStmt';
       meta: NepoSourceMeta;
       port?: string;
+    }
+  | {
+      /** Dims the whole matrix display to the brightness (0 to 9), whatever it shows. */
+      kind: 'DisplaySetBrightnessActionStmt';
+      meta: NepoSourceMeta;
+      brightness: NepoExpr;
+    }
+  | {
+      /** Lights the LED in column x, row y (from 0) of the matrix display with brightness 0 to 9. */
+      kind: 'DisplaySetPixelActionStmt';
+      meta: NepoSourceMeta;
+      x: NepoExpr;
+      y: NepoExpr;
+      brightness: NepoExpr;
     }
   | {
       kind: 'LedOnActionStmt';

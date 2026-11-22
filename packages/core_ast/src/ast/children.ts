@@ -26,7 +26,10 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
     case 'NnGetOutputNeuronExpr':
     case 'NnGetWeightExpr':
     case 'NnGetBiasExpr':
+    case 'DisplayGetBrightnessExpr':
       return [];
+    case 'DisplayGetPixelExpr':
+      return [expr.x, expr.y];
     case 'RgbColorExpr':
       return [expr.r, expr.g, expr.b, expr.a];
     case 'BinaryExpr':
@@ -118,6 +121,10 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
       return [stmt.image];
     case 'ShowPictureActionStmt':
       return [stmt.x, stmt.y];
+    case 'DisplaySetBrightnessActionStmt':
+      return [stmt.brightness];
+    case 'DisplaySetPixelActionStmt':
+      return [stmt.x, stmt.y, stmt.brightness];
     case 'LedOnActionStmt':
       return [stmt.color, stmt.brightness, stmt.ledIndex];
     case 'LedOffActionStmt':

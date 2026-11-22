@@ -32,7 +32,12 @@ const SENSOR_CLASSES: Readonly<Partial<Record<ComponentType, string>>> = {
 };
 
 /** Helper functions of the generated code. */
-export type SpikeHelper = 'get_sample_ultrasonic' | 'set_status_light' | 'get_midi_from';
+export type SpikeHelper =
+  | 'get_sample_ultrasonic'
+  | 'set_status_light'
+  | 'get_midi_from'
+  | 'set_pixel'
+  | 'get_pixel';
 
 const SPIKE_HELPERS: Record<SpikeHelper, HelperCode<SpikeHelper>> = {
   get_sample_ultrasonic: {
@@ -50,6 +55,19 @@ const SPIKE_HELPERS: Record<SpikeHelper, HelperCode<SpikeHelper>> = {
     code: `def get_midi_from(frequency):
     midi = round(69 + math.log(frequency / 440, 2) * 12)
     return min(max(midi, 44), 123)`,
+  },
+  // Blocks use brightness 0 to 9, the hub percent: LEDs outside the display are ignored and read
+  // as off, halves round up (Python's `round` rounds to even), as in the simulation.
+  set_pixel: {
+    code: `def set_pixel(x, y, brightness):
+    x, y = int(x), int(y)
+    if 0 <= x < 5 and 0 <= y < 5:
+        hub.light_matrix.set_pixel(x, y, int(min(max(brightness, 0), 9) + 0.5) * 100 // 9)`,
+  },
+  get_pixel: {
+    code: `def get_pixel(x, y):
+    x, y = int(x), int(y)
+    return int(hub.light_matrix.get_pixel(x, y) * 9 / 100 + 0.5) if 0 <= x < 5 and 0 <= y < 5 else 0`,
   },
 };
 
@@ -292,6 +310,10 @@ export function spikeStatement(
         : [`display.show([${emitExpr(stmt.image)}])`];
     case 'ClearDisplayActionStmt':
       return ['hub.light_matrix.off()'];
+    case 'DisplaySetPixelActionStmt':
+      return [
+        `${hardware.use('set_pixel')}(${emitExpr(stmt.x)}, ${emitExpr(stmt.y)}, ${emitExpr(stmt.brightness)})`,
+      ];
     case 'LedOnActionStmt':
       return [
         `${hardware.use('set_status_light')}(${stmt.color ? emitExpr(stmt.color) : "'white'"})`,

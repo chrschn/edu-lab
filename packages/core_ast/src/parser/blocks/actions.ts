@@ -225,6 +225,29 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
       };
     },
   },
+  // Matrix display of the Calliope and micro:bit: brightness 0 to 9, x and y from 0 at the top left
+  {
+    types: ['mbedActions_display_setBrightness'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'DisplaySetBrightnessActionStmt',
+        meta,
+        brightness: parse.expr(getInputBlock(block, 'BRIGHTNESS') ?? defaultNumConst(9)),
+      };
+    },
+  },
+  {
+    types: ['mbedActions_display_setPixel'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'DisplaySetPixelActionStmt',
+        meta,
+        x: parse.expr(getInputBlock(block, 'X') ?? defaultNumConst(0)),
+        y: parse.expr(getInputBlock(block, 'Y') ?? defaultNumConst(0)),
+        brightness: parse.expr(getInputBlock(block, 'BRIGHTNESS') ?? defaultNumConst(9)),
+      };
+    },
+  },
   // LED & Light Actions
   {
     types: [
@@ -441,6 +464,23 @@ export const ACTIONS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
     types: ['robActions_motor_getPower'],
     parse: (block, meta) => {
       return { kind: 'MotorGetPowerExpr', meta, port: getFieldString(block, 'MOTORPORT', 'B') };
+    },
+  },
+  {
+    types: ['mbedActions_display_getBrightness'],
+    parse: (_block, meta) => {
+      return { kind: 'DisplayGetBrightnessExpr', meta };
+    },
+  },
+  {
+    types: ['mbedActions_display_getPixel'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'DisplayGetPixelExpr',
+        meta,
+        x: parse.expr(getInputBlock(block, 'X') ?? defaultNumConst(0)),
+        y: parse.expr(getInputBlock(block, 'Y') ?? defaultNumConst(0)),
+      };
     },
   },
   {

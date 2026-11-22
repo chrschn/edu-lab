@@ -8,6 +8,7 @@ import type {
   NepoProgram,
   NepoStmt,
 } from '../../ast/nodes.js';
+import { forEachNode } from '../../ast/children.js';
 import { fillTemplate } from './extension_templates.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
@@ -82,6 +83,11 @@ export function cppSupports(node: NepoExpr | NepoStmt, { runtime }: CodegenProfi
       return node.sensorType === 'TIMER';
     case 'SensorExpr':
       return node.sensorType !== 'KEYS' || runtime in CPP_BUTTONS;
+    case 'DisplaySetBrightnessActionStmt':
+    case 'DisplayGetBrightnessExpr':
+    case 'DisplaySetPixelActionStmt':
+    case 'DisplayGetPixelExpr':
+      return runtime === 'calliope-mbed';
     default:
       return true;
   }
@@ -110,6 +116,28 @@ const IS_PRIME_HELPER = `inline bool _isPrime(double d) {
     return true;
 }`;
 
+/** Calliope matrix display helpers: blocks use brightness 0 to 9, the display 0 to 255. */
+const BRIGHTNESS_HELPER = `inline int _brightness(double brightness) {
+    if (brightness < 0) brightness = 0;
+    if (brightness > 9) brightness = 9;
+    return (int)round(brightness) * 255 / 9;
+}`;
+
+/** LEDs outside the display are ignored, as in the simulation. */
+const SET_PIXEL_HELPER = `inline void _setPixel(double x, double y, double brightness) {
+    if (x >= 0 && x < 5 && y >= 0 && y < 5) {
+        _uBit.display.image.setPixelValue((int)x, (int)y, _brightness(brightness));
+    }
+}`;
+
+/** LEDs outside the display read as off, as in the simulation. */
+const GET_PIXEL_HELPER = `inline double _getPixel(double x, double y) {
+    if (x >= 0 && x < 5 && y >= 0 && y < 5) {
+        return round(_uBit.display.image.getPixelValue((int)x, (int)y) * 9 / 255.0);
+    }
+    return 0;
+}`;
+
 const LIST_FUNCTIONS: Record<string, string> = {
   SUM: '_getListSum',
   MIN: '_getListMin',
@@ -129,6 +157,8 @@ function mapCppType(dt: NepoDataType): string {
       return 'String';
     case 'COLOUR':
       return 'uint32_t';
+    case 'IMAGE':
+      return 'MicroBitImage';
     case 'ARRAY_NUMBER':
       return 'std::list<double>';
     case 'ARRAY_BOOLEAN':
@@ -137,11 +167,22 @@ function mapCppType(dt: NepoDataType): string {
       return 'std::list<String>';
     case 'ARRAY_COLOUR':
       return 'std::list<uint32_t>';
+    case 'ARRAY_IMAGE':
+      return 'std::list<MicroBitImage>';
     case 'VOID':
       return 'void';
     default:
       return 'double';
   }
+}
+
+/** Whether the program sets the brightness of single LEDs of the matrix display. */
+function usesPixelBrightness(program: NepoProgram): boolean {
+  let uses = false;
+  forEachNode(program, (node) => {
+    if (node.kind === 'DisplaySetPixelActionStmt') uses = true;
+  });
+  return uses;
 }
 
 /** Generates C++ source code for the Calliope, Arduino, mBot, BOB3, and similar robots. */
@@ -406,6 +447,12 @@ export function generateCppSource(
         return expr.codeTemplate?.cpp
           ? fillTemplate(expr.codeTemplate.cpp, expr.args, emitExpr)
           : `${expr.symbol}()`;
+      // Only the Calliope has a matrix display (see `cppSupports`).
+      case 'DisplayGetBrightnessExpr':
+        return 'round(_uBit.display.getBrightness() * 9 / 255.0)';
+      case 'DisplayGetPixelExpr':
+        declarations.add(GET_PIXEL_HELPER);
+        return `_getPixel(${emitExpr(expr.x)}, ${emitExpr(expr.y)})`;
       default:
         expr satisfies UnsupportedNode<NepoExpr, typeof CPP_UNSUPPORTED_KINDS>;
         return '0';
@@ -503,6 +550,20 @@ export function generateCppSource(
         if (isCalliope) {
           lines.push(`${indent}_uBit.display.clear();`);
         }
+        break;
+      // The display dims whatever it shows.
+      case 'DisplaySetBrightnessActionStmt':
+        declarations.add(BRIGHTNESS_HELPER);
+        lines.push(
+          `${indent}_uBit.display.setBrightness(_brightness(${emitExpr(stmt.brightness)}));`,
+        );
+        break;
+      case 'DisplaySetPixelActionStmt':
+        declarations.add(BRIGHTNESS_HELPER);
+        declarations.add(SET_PIXEL_HELPER);
+        lines.push(
+          `${indent}_setPixel(${emitExpr(stmt.x)}, ${emitExpr(stmt.y)}, ${emitExpr(stmt.brightness)});`,
+        );
         break;
       case 'LedOnActionStmt':
         if (isCalliope) {
@@ -746,6 +807,10 @@ export function generateCppSource(
     lines.push('int main()');
     lines.push('{');
     lines.push('    _uBit.init();');
+    // The display shows brightnesses only in greyscale mode.
+    if (usesPixelBrightness(program)) {
+      lines.push('    _uBit.display.setDisplayMode(DISPLAY_MODE_GREYSCALE);');
+    }
     for (const gv of program.globalVariables) {
       if (gv.value) {
         lines.push(`    ___${gv.name} = ${emitExpr(gv.value)};`);

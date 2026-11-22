@@ -49,6 +49,9 @@ import { SPEECH_VOICES, speechVoiceOfLocale } from '../../ast/speech_language.js
 /** Node kinds the Python generator does not support; see also {@link pythonSupports}. */
 export const PYTHON_UNSUPPORTED_KINDS = [
   ...UNKNOWN_KINDS,
+  // Only the Calliope's C++ dims the whole display.
+  'DisplaySetBrightnessActionStmt',
+  'DisplayGetBrightnessExpr',
 ] as const satisfies readonly NepoNodeKind[];
 
 /** Statements whose support depends on the robot ({@link pythonSupports}). */
@@ -225,9 +228,19 @@ export function generatePythonSource(
           return `Image.${expr.predefinedName}`;
         }
         return `Image("${expr.grid.map((row) => row.join('')).join(':')}")`;
+      case 'DisplayGetPixelExpr': {
+        const getPixel = pybricks
+          ? pybricks.use('get_pixel')
+          : spike
+            ? spike.use('get_pixel')
+            : useHelper('_getPixel');
+        return `${getPixel}(${emitExpr(expr.x)}, ${emitExpr(expr.y)})`;
+      }
       case 'NullConst':
         return 'None';
+      // Reported by validation, see `PYTHON_UNSUPPORTED_KINDS`.
       case 'UnknownExpr':
+      case 'DisplayGetBrightnessExpr':
         return '0';
       case 'MathConst': {
         const map: Record<string, string> = {
@@ -550,6 +563,11 @@ export function generatePythonSource(
       case 'ClearDisplayActionStmt':
         lines.push(`${indent}display.clear()`);
         break;
+      case 'DisplaySetPixelActionStmt':
+        lines.push(
+          `${indent}${useHelper('_setPixel')}(${emitExpr(stmt.x)}, ${emitExpr(stmt.y)}, ${emitExpr(stmt.brightness)})`,
+        );
+        break;
       case 'LedOnActionStmt':
         lines.push(`${indent}led_on("${stmt.port}", ${stmt.color ? emitExpr(stmt.color) : '255'})`);
         break;
@@ -612,7 +630,9 @@ export function generatePythonSource(
           `${indent}${stmt.codeTemplate?.python ? fillTemplate(stmt.codeTemplate.python, stmt.args, emitExpr) : `${stmt.symbol}()`}`,
         );
         break;
+      // Reported by validation, see `PYTHON_UNSUPPORTED_KINDS`.
       case 'UnknownStmt':
+      case 'DisplaySetBrightnessActionStmt':
         break;
       default:
         emitRobotStmt(stmt, indent);

@@ -1,5 +1,5 @@
 import type { RobotView } from '@edulab/protocol';
-import { ledLit, matrixDisplayFrame } from '@edulab/simulator';
+import { ledLit, litMatrixFrame, MATRIX_MAX_BRIGHTNESS } from '@edulab/simulator';
 import type { MatrixFrame, SimRobotInstance } from '@edulab/simulator';
 
 /** What a robot view shows of the robot at one time. */
@@ -17,14 +17,22 @@ export function robotViewState(
   view: RobotView,
   nowMs: number,
 ): RobotViewState {
-  // Kept after the program ends, until it is started again.
+  // Text and pictures are kept after the program ends, until it is started again.
   const actions = robot?.interpreter.hardwareState.actions;
   const display = actions?.display ?? null;
   const showsText = display?.kind === 'text' || display?.kind === 'character';
+  // LEDs and the LED matrix go off when the program ends, as on the chassis.
+  const lit = robot !== undefined && !robot.interpreter.isTerminated();
   return {
-    matrix: view.matrix ? matrixDisplayFrame(display, nowMs) : undefined,
+    matrix: view.matrix
+      ? litMatrixFrame(
+          lit ? display : null,
+          actions?.displayBrightness ?? MATRIX_MAX_BRIGHTNESS,
+          nowMs,
+        )
+      : undefined,
     leds: (view.leds ?? []).map(({ port }) => {
-      const led = actions?.leds[port];
+      const led = lit ? actions?.leds[port] : undefined;
       return led && ledLit(led.mode, nowMs) ? led.color : undefined;
     }),
     lines: view.display && showsText ? (actions?.displayText ?? '').split('\n') : [],

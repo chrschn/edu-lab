@@ -275,7 +275,7 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
     displayName,
     announcement: 'none',
     targetLanguage: 'cpp',
-    codegen: { runtime: 'calliope-mbed' },
+    codegen: { runtime: 'calliope-mbed', features: ['display-brightness'] },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',
     compilerFamily: 'mbed-calliope',

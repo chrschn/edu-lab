@@ -3,6 +3,7 @@
  * from the legacy lab's `SpikePybricksPythonVisitor` and its helper methods.
  */
 import type { ComponentType, ConfigurationModel } from '@edulab/protocol';
+import { forEachNode } from '../../ast/children.js';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import type { HelperCode } from './hub_hardware.js';
 import { SpikeHubHardware } from './hub_hardware.js';
@@ -37,6 +38,9 @@ export type PybricksHelper =
   | 'is_tapped'
   | 'is_shaken'
   | 'show_animation'
+  | 'set_pixel'
+  | 'screen'
+  | 'get_pixel'
   | 'get_color'
   | 'hub_light_on'
   | 'display_text'
@@ -170,6 +174,55 @@ const PYBRICKS_HELPERS: Record<PybricksHelper, HelperCode<PybricksHelper>> = {
     wait(500 * len(images) - 10)
     hub.display.icon(images[-1])`,
   },
+  // Blocks use brightness 0 to 9, the hub percent and the row first; LEDs outside it are ignored.
+  set_pixel: {
+    code: `def set_pixel(x, y, brightness):
+    x, y = int(x), int(y)
+    if 0 <= x < 5 and 0 <= y < 5:
+        hub.display.pixel(y, x, int(min(max(brightness, 0), 9) + 0.5) * 100 // 9)`,
+  },
+  // The display can't be read, so a program that reads pixels shows everything through `screen`.
+  screen: {
+    code: `class Screen:
+    def __init__(self, display):
+        self.display = display
+        self.levels = [[0] * 5 for _ in range(5)]
+
+    def set_levels(self, level_at):
+        for row in range(5):
+            for column in range(5):
+                self.levels[row][column] = level_at(row, column)
+
+    def icon(self, matrix):
+        self.display.icon(matrix)
+        self.set_levels(lambda row, column: int(matrix[row, column] * 9 / 100 + 0.5))
+
+    def pixel(self, row, column, brightness):
+        self.display.pixel(row, column, brightness)
+        self.levels[row][column] = int(brightness * 9 / 100 + 0.5)
+
+    def off(self):
+        self.display.off()
+        self.set_levels(lambda row, column: 0)
+
+    # The text scrolls by and leaves the display dark.
+    def text(self, text):
+        self.display.text(text)
+        self.set_levels(lambda row, column: 0)
+
+    # Shows the images in a loop; \`show_animation\` ends with the last one.
+    def animate(self, matrices, interval):
+        self.display.animate(matrices, interval)
+
+
+screen = Screen(hub.display)`,
+  },
+  get_pixel: {
+    code: `def get_pixel(x, y):
+    x, y = int(x), int(y)
+    return screen.levels[y][x] if 0 <= x < 5 and 0 <= y < 5 else 0`,
+    uses: ['screen'],
+  },
   get_color: {
     // Colours whose hue is far from the measured one are none, dim greys are black.
     code: `def get_color(color_sensor):
@@ -230,6 +283,34 @@ const PYBRICKS_HELPERS: Record<PybricksHelper, HelperCode<PybricksHelper>> = {
 const SAD_FACE =
   'Matrix([[0, 0, 0, 0, 0], [0, 100, 0, 100, 0], [0, 0, 0, 0, 0], [0, 100, 100, 100, 0], [100, 0, 0, 0, 100]])';
 
+/** The helpers that show something on the display. */
+const DISPLAY_HELPERS = [
+  'show_animation',
+  'set_pixel',
+  'display_text',
+] as const satisfies readonly PybricksHelper[];
+
+/** The helpers of a program that reads pixels: they show everything through `screen`. */
+function screenHelpers(): Record<PybricksHelper, HelperCode<PybricksHelper>> {
+  const helpers = { ...PYBRICKS_HELPERS };
+  for (const name of DISPLAY_HELPERS) {
+    helpers[name] = {
+      code: helpers[name].code.replaceAll('hub.display.', 'screen.'),
+      uses: ['screen'],
+    };
+  }
+  return helpers;
+}
+
+/** Whether the program reads the brightness of pixels of the display. */
+function readsPixels(program: NepoProgram): boolean {
+  let reads = false;
+  forEachNode(program, (node) => {
+    if (node.kind === 'DisplayGetPixelExpr') reads = true;
+  });
+  return reads;
+}
+
 /**
  * Runs the program; on an error the hub shows a sad face and the error ends the program, so its
  * traceback reaches the lab.
@@ -267,8 +348,18 @@ const SENSOR_CLASSES: Readonly<Partial<Record<ComponentType, string>>> = {
 
 /** What a program uses of the hub, and the Pybricks code that sets it up. */
 export class PybricksHardware extends SpikeHubHardware<PybricksHelper> {
+  /** The program reads pixels, so it shows everything through `screen`, which remembers them. */
+  private readonly readsPixels: boolean;
+
   constructor(program: NepoProgram, config: ConfigurationModel) {
-    super(program, config, PYBRICKS_HELPERS);
+    const reads = readsPixels(program);
+    super(program, config, reads ? screenHelpers() : PYBRICKS_HELPERS);
+    this.readsPixels = reads;
+  }
+
+  /** The display, as the program shows things on it. */
+  display(): string {
+    return this.readsPixels ? this.use('screen') : 'hub.display';
   }
 
   /** The imports of the generated program. */
@@ -518,9 +609,11 @@ export function pybricksStatement(
     case 'DisplayImageActionStmt':
       return stmt.mode === 'ANIMATION'
         ? `${hardware.use('show_animation')}(list(${emitExpr(stmt.image)}))`
-        : `hub.display.icon(${emitExpr(stmt.image)})`;
+        : `${hardware.display()}.icon(${emitExpr(stmt.image)})`;
     case 'ClearDisplayActionStmt':
-      return 'hub.display.off()';
+      return `${hardware.display()}.off()`;
+    case 'DisplaySetPixelActionStmt':
+      return `${hardware.use('set_pixel')}(${emitExpr(stmt.x)}, ${emitExpr(stmt.y)}, ${emitExpr(stmt.brightness)})`;
     case 'LedOnActionStmt':
       return `${hardware.use('hub_light_on')}(${stmt.color ? emitExpr(stmt.color) : 'Color.WHITE'})`;
     case 'LedOffActionStmt':

@@ -1,7 +1,7 @@
 import type { SimDisplay } from '../vm/interpreter.js';
 
 /** Brightness of a fully lit LED of a matrix display. */
-const MATRIX_MAX_BRIGHTNESS = 9;
+export const MATRIX_MAX_BRIGHTNESS = 9;
 
 /** Rows and columns of a matrix display. */
 const MATRIX_SIZE = 5;
@@ -208,5 +208,26 @@ function imageFrame(rows: readonly number[][]): MatrixFrame {
     Array.from({ length: MATRIX_SIZE }, (_, c) =>
       Math.max(0, Math.min(MATRIX_MAX_BRIGHTNESS, Number(rows[r]?.[c]) || 0)),
     ),
+  );
+}
+
+/** A brightness from 0 to 9, rounded; anything else is clamped, a non-number is 0. */
+export function brightnessLevel(value: unknown): number {
+  return Math.round(Math.max(0, Math.min(MATRIX_MAX_BRIGHTNESS, Number(value) || 0)));
+}
+
+/** `frame` with the LED in column x, row y set to `level`; LEDs outside the display are ignored. */
+export function withPixel(frame: MatrixFrame, x: number, y: number, level: number): MatrixFrame {
+  return frame.map((row, r) => row.map((value, c) => (r === y && c === x ? level : value)));
+}
+
+/** What a matrix display shows of `display` at `nowMs`, dimmed by its `brightness` (0 to 9). */
+export function litMatrixFrame(
+  display: SimDisplay | null,
+  brightness: number,
+  nowMs: number,
+): MatrixFrame {
+  return matrixDisplayFrame(display, nowMs).map((row) =>
+    row.map((level) => Math.round((level * brightness) / MATRIX_MAX_BRIGHTNESS)),
   );
 }

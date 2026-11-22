@@ -514,6 +514,17 @@ export const EN_MESSAGES = {
   DISPLAY_PICTURE_TOOLTIP: 'Shows a picture on the display.',
   DISPLAY_SHOW: 'show',
   DISPLAY_TEXT: 'text',
+  // Matrix display pixels
+  DISPLAY_BRIGHTNESS: 'brightness',
+  DISPLAY_LED: 'LED',
+  DISPLAY_SET_BRIGHTNESS_TOOLTIP:
+    'Dims or brightens the whole display, whatever it shows: 0 turns it off, 9 is the brightest.',
+  DISPLAY_GET_BRIGHTNESS_TOOLTIP:
+    'Returns the brightness of the whole display, from 0 (off) to 9 (the brightest).',
+  DISPLAY_SET_PIXEL_TOOLTIP:
+    'Lights the LED in column x and row y; 0, 0 is the top left LED. Brightness 0 turns it off, 9 is the brightest.',
+  DISPLAY_GET_PIXEL_TOOLTIP:
+    'Returns the brightness of the LED in column x and row y, from 0 (off) to 9; the top left LED has position (0, 0).',
   FOR: 'for',
   LANGUAGE: 'language',
   LANGUAGE_CZECH: 'Czech',
