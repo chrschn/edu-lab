@@ -1,10 +1,26 @@
-/* Buttons for the board's position and gestures, and sliders for its sensors. */
+/* A dropdown for the board's position, buttons for gestures, and sliders for its sensors. */
 .edu-board-sensors {
   display: flex;
   flex-direction: column;
   gap: var(--edu-space-2);
   padding: var(--edu-space-2);
   font-size: 13px;
+  color: var(--edu-text);
+}
+
+.edu-board-position {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--edu-space-2);
+  align-items: center;
+}
+
+.edu-board-position-select {
+  min-width: 0;
+  padding: var(--edu-space-1);
+  border: 1px solid var(--edu-border);
+  border-radius: var(--edu-radius-sm);
+  background: var(--edu-surface);
   color: var(--edu-text);
 }
 
@@ -16,12 +32,6 @@
 
 .edu-board-gesture {
   padding: var(--edu-space-1) var(--edu-space-2);
-}
-
-.edu-board-gesture.active {
-  border-color: var(--edu-teal);
-  background: var(--edu-teal);
-  color: var(--edu-surface);
 }
 
 .edu-board-slider {

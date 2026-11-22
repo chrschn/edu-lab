@@ -130,7 +130,7 @@ function Slider({
   );
 }
 
-/** Buttons for the board's position and gestures, and sliders for its built-in sensors and pins. */
+/** A dropdown for the board's position, buttons for gestures, and sliders for its built-in sensors and pins. */
 export function BoardSensorPanel(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const configuration = useLabStore((s) => s.configuration);
@@ -145,6 +145,7 @@ export function BoardSensorPanel(): ReactElement {
   const [position, setPosition] = useState<SimHubOrientation>(
     () => simRobot()?.gestures.orientation ?? 'front',
   );
+  const positionId = useId();
 
   const setInput = (input: SliderSpec['input'], value: number) => {
     const robot = simRobot();
@@ -175,22 +176,29 @@ export function BoardSensorPanel(): ReactElement {
 
   return (
     <div className="edu-board-sensors">
+      <div className="edu-board-position">
+        <label htmlFor={positionId}>{t('SIM_GESTURE_ORIENTATION', undefined, locale)}</label>
+        <select
+          id={positionId}
+          className="edu-board-position-select"
+          value={position}
+          onChange={(e) => {
+            const entry = POSITIONS.find(([orientation]) => orientation === e.target.value);
+            if (entry) lay(entry[0]);
+          }}
+        >
+          {POSITIONS.map(([orientation, label]) => (
+            <option key={orientation} value={orientation}>
+              {t(label, undefined, locale)}
+            </option>
+          ))}
+        </select>
+      </div>
       <div
         className="edu-board-gestures"
         role="group"
         aria-label={t('SENSOR_GESTURE', undefined, locale)}
       >
-        {POSITIONS.map(([orientation, label]) => (
-          <button
-            key={orientation}
-            type="button"
-            className={`edu-modal-btn edu-board-gesture ${position === orientation ? 'active' : ''}`}
-            aria-pressed={position === orientation}
-            onClick={() => lay(orientation)}
-          >
-            {t(label, undefined, locale)}
-          </button>
-        ))}
         {EVENTS.map(([event, label]) => (
           <button
             key={event}
