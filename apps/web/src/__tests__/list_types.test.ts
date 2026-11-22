@@ -121,6 +121,24 @@ describe('list types', () => {
       expect(shadowType(repeat, 'ITEM')).toBe('math_number');
     });
 
+    it('are removed with their items, while plugged-in blocks are kept', () => {
+      const ws = new Blockly.Workspace();
+      const list = Blockly.serialization.blocks.append(
+        {
+          type: 'robLists_create_with',
+          inputs: {
+            ADD0: numberShadow,
+            ADD1: { ...numberShadow, block: { type: 'math_number', fields: { NUM: 5 } } },
+          },
+        },
+        ws,
+      );
+      const plugged = list.getInputTargetBlock('ADD1');
+      list.loadExtraState?.({ itemCount: 0 });
+      expect(ws.getAllBlocks(false)).toEqual([list, plugged]);
+      expect(plugged?.getParent()).toBeNull();
+    });
+
     it('are not added to the empty items of a loaded list', async () => {
       const ws = new Blockly.Workspace();
       const list = Blockly.serialization.blocks.append(

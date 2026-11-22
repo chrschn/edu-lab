@@ -204,8 +204,10 @@ function setListItemCount(block: Blockly.Block, count: number): void {
   let current = listItemCount(block);
   for (; current < count; current++) block.appendValueInput(`ADD${current}`);
   for (; current > Math.max(0, count); current--) {
-    const input = block.getInput(`ADD${current - 1}`);
-    input?.connection?.targetBlock()?.unplug();
+    const connection = block.getInput(`ADD${current - 1}`)?.connection;
+    // Unplugging a shadow would orphan it on the workspace, so it's disposed instead.
+    connection?.setShadowState(null);
+    connection?.targetBlock()?.unplug();
     block.removeInput(`ADD${current - 1}`);
   }
 }
