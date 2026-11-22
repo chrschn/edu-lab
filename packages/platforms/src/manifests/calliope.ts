@@ -230,10 +230,11 @@ function createCalliopePresets(
   ];
 }
 
-/** The touch areas of the pins 0 to 3. */
+/** The touch areas of the pins 0 to 3, each touched together with the minus pin. */
 const CALLIOPE_TOUCH_PINS: RobotViewPin[] = ['0', '1', '2', '3'].map((port) => ({
   port,
   elementId: `pinTouch${port}`,
+  groundElementId: 'pinTouchMinus',
 }));
 
 const CALLIOPE_VIEW: RobotView = {

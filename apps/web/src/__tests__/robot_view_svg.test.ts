@@ -5,6 +5,7 @@ import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import {
   KEY_PORTS_ATTRIBUTE,
+  PIN_GROUND_ATTRIBUTE,
   PIN_PORT_ATTRIBUTE,
   prepareRobotViewSvg,
 } from '../simulation/robot_view_svg.js';
@@ -30,5 +31,19 @@ describe('prepareRobotViewSvg', () => {
     );
     expect(pins).toEqual(expect.arrayContaining(['0', '1', '2', '3', 'LOGO']));
     expect(svg.querySelector(`[${KEY_PORTS_ATTRIBUTE}="A,B"]`)).not.toBeNull();
+  });
+
+  it('links the pins 0 to 3 of the Calliope mini to its minus pin, but not the logo', () => {
+    const view = getRequiredPlatformManifest('calliopev3').robotView;
+    if (!view) throw new Error('The Calliope mini V3 has no robot view');
+    const source = fs.readFileSync(path.join(ROBOT_VIEWS_DIR, view.file), 'utf8');
+    const svg = new DOMParser().parseFromString(prepareRobotViewSvg(source, view), 'image/svg+xml');
+    const groundOf = (port: string) =>
+      svg.querySelector(`[${PIN_PORT_ATTRIBUTE}="${port}"]`)?.getAttribute(PIN_GROUND_ATTRIBUTE);
+    const ground = groundOf('0');
+    expect(ground).toBeTruthy();
+    expect(svg.querySelector(`#${ground}`)?.classList.contains('edu-robot-view-ground')).toBe(true);
+    expect(groundOf('3')).toBe(ground);
+    expect(groundOf('LOGO')).toBeNull();
   });
 });

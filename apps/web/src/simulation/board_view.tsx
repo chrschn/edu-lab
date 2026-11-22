@@ -3,6 +3,7 @@ import type { RobotView } from '@edulab/protocol';
 import type { PointerEvent, ReactElement } from 'react';
 import {
   KEY_PORTS_ATTRIBUTE,
+  PIN_GROUND_ATTRIBUTE,
   PIN_PORT_ATTRIBUTE,
   prepareRobotViewSvg,
   RobotViewPainter,
@@ -58,7 +59,8 @@ function touchPin(port: string, touched: boolean): void {
 
 /** Button or pin held down with the pointer, and how to let go of it. */
 interface Held {
-  element: Element;
+  /** The elements shown pressed: the buttons, or the pin and its ground pin. */
+  elements: Element[];
   release: () => void;
 }
 
@@ -68,13 +70,29 @@ function holdAt(target: Element): Held | undefined {
   const ports = key?.getAttribute(KEY_PORTS_ATTRIBUTE)?.split(',');
   if (key && ports) {
     pressKeys(ports, true);
-    return { element: key, release: () => pressKeys(ports, false) };
+    // A key that presses several buttons, e.g. A+B, shows those buttons pressed as well.
+    const keys = Array.from(key.closest('svg')?.querySelectorAll(`[${KEY_PORTS_ATTRIBUTE}]`) ?? []);
+    const pressed = keys.filter((other) =>
+      other
+        .getAttribute(KEY_PORTS_ATTRIBUTE)
+        ?.split(',')
+        .every((port) => ports.includes(port)),
+    );
+    return {
+      elements: pressed.includes(key) ? pressed : [key, ...pressed],
+      release: () => pressKeys(ports, false),
+    };
   }
   const pin = target.closest(`[${PIN_PORT_ATTRIBUTE}]`);
   const port = pin?.getAttribute(PIN_PORT_ATTRIBUTE);
   if (pin && port) {
     touchPin(port, true);
-    return { element: pin, release: () => touchPin(port, false) };
+    const groundId = pin.getAttribute(PIN_GROUND_ATTRIBUTE);
+    const ground = groundId ? pin.closest('svg')?.querySelector(`#${CSS.escape(groundId)}`) : null;
+    return {
+      elements: ground ? [pin, ground] : [pin],
+      release: () => touchPin(port, false),
+    };
   }
   return undefined;
 }
@@ -111,7 +129,7 @@ export function BoardPicture({
     const held = heldRef.current;
     if (!held) return;
     heldRef.current = null;
-    held.element.classList.remove('pressed');
+    for (const element of held.elements) element.classList.remove('pressed');
     held.release();
   };
 
@@ -126,7 +144,7 @@ export function BoardPicture({
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     heldRef.current = held;
-    held.element.classList.add('pressed');
+    for (const element of held.elements) element.classList.add('pressed');
   };
 
   return (

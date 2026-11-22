@@ -14,6 +14,9 @@ export const KEY_PORTS_ATTRIBUTE = 'data-edu-keys';
 /** Attribute of touchable pin elements with the port of their pin. */
 export const PIN_PORT_ATTRIBUTE = 'data-edu-pin';
 
+/** Attribute of pin elements with the ID of the ground pin touched along with them. */
+export const PIN_GROUND_ATTRIBUTE = 'data-edu-pin-ground';
+
 const GLOW_FILTER_ID = `${ROBOT_VIEW_PREFIX}glow`;
 
 /** Blur of the glow, relative to the size of the LED. */
@@ -103,6 +106,10 @@ export function prepareRobotViewSvg(source: string, view: RobotView): string {
     const element = svg.querySelector(`#${CSS.escape(ROBOT_VIEW_PREFIX + pin.elementId)}`);
     element?.setAttribute(PIN_PORT_ATTRIBUTE, pin.port);
     element?.classList.add('edu-robot-view-pin');
+    if (!pin.groundElementId) continue;
+    const ground = svg.querySelector(`#${CSS.escape(ROBOT_VIEW_PREFIX + pin.groundElementId)}`);
+    if (ground) element?.setAttribute(PIN_GROUND_ATTRIBUTE, ground.id);
+    ground?.classList.add('edu-robot-view-ground');
   }
   return new XMLSerializer().serializeToString(svg);
 }

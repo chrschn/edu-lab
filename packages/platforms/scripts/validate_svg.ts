@@ -142,6 +142,7 @@ function robotViewElementIds(view: RobotView): string[] {
   const ids = [...(view.leds ?? []), ...(view.keys ?? []), ...(view.pins ?? [])].map(
     (item) => item.elementId,
   );
+  for (const pin of view.pins ?? []) if (pin.groundElementId) ids.push(pin.groundElementId);
   if (view.matrix) ids.push(view.matrix.elementId);
   if (view.display) ids.push(view.display.elementId);
   return ids;

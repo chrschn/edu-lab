@@ -20,8 +20,9 @@
   filter: brightness(0.7);
 }
 
-/* A finger on the pin, as in the legacy lab. */
-.edu-robot-view-pin.pressed {
+/* A finger on the pin and on its ground pin. */
+.edu-robot-view-pin.pressed,
+.edu-robot-view-ground.pressed {
   fill: var(--edu-success);
   fill-opacity: 0.6;
   /* For pins drawn by the SVG itself, e.g. the V3 logo */

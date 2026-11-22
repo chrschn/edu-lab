@@ -393,6 +393,8 @@ export type RobotViewKey = z.infer<typeof RobotViewKeySchema>;
 export const RobotViewPinSchema = z.object({
   port: z.string().min(1),
   elementId: z.string().min(1),
+  /** Ground pin is highlighted along with one of `elementId`. */
+  groundElementId: z.string().min(1).optional(),
 });
 export type RobotViewPin = z.infer<typeof RobotViewPinSchema>;
 
