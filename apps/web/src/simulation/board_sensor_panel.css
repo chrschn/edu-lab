@@ -24,14 +24,25 @@
   color: var(--edu-text);
 }
 
+/* Buttons share a row while their labels fit on one line, and wrap otherwise. */
 .edu-board-gestures {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--edu-space-1);
 }
 
 .edu-board-gesture {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--edu-space-1);
   padding: var(--edu-space-1) var(--edu-space-2);
+}
+
+.edu-board-gesture .edu-icon {
+  font-size: 18px;
 }
 
 .edu-board-slider {

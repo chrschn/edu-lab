@@ -6,6 +6,8 @@ import { boardPinSensors, defaultBoardInputs, pinInput, readsAnalogPin } from '@
 import type { SimBoardInputs, SimGestureEvent, SimHubOrientation } from '@edulab/simulator';
 import type { ReactElement } from 'react';
 import { useId, useMemo, useState } from 'react';
+import { Icon } from '../icons/icon.js';
+import type { IconName } from '../icons/icons.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import { getSimulationScene } from './simulation_engine.js';
 import './board_sensor_panel.css';
@@ -18,9 +20,9 @@ const POSITIONS: ReadonlyArray<[SimHubOrientation, MessageKey]> = [
   ['front', 'SENSOR_GESTURE_FACE_UP'],
 ];
 
-const EVENTS: ReadonlyArray<[SimGestureEvent, MessageKey]> = [
-  ['shake', 'SENSOR_GESTURE_SHAKE'],
-  ['freefall', 'SENSOR_GESTURE_FREEFALL'],
+const EVENTS: ReadonlyArray<[SimGestureEvent, MessageKey, IconName]> = [
+  ['shake', 'SENSOR_GESTURE_SHAKE', 'gestureShake'],
+  ['freefall', 'SENSOR_GESTURE_FREEFALL', 'gestureFreefall'],
 ];
 
 /** A built-in sensor set with a slider: its input, component type, label, range and unit. */
@@ -199,13 +201,14 @@ export function BoardSensorPanel(): ReactElement {
         role="group"
         aria-label={t('SENSOR_GESTURE', undefined, locale)}
       >
-        {EVENTS.map(([event, label]) => (
+        {EVENTS.map(([event, label, icon]) => (
           <button
             key={event}
             type="button"
             className="edu-modal-btn edu-board-gesture"
             onClick={() => trigger(event)}
           >
+            <Icon name={icon} />
             {t(label, undefined, locale)}
           </button>
         ))}
