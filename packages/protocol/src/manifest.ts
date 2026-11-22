@@ -294,6 +294,8 @@ export const BlockPlacementSchema = z.object({
   codegenFeature: CodegenFeatureSchema.optional(),
   /** Not offered if the robot's code generation has one of these features, whose blocks replace it. */
   unlessCodegenFeatures: z.array(CodegenFeatureSchema).optional(),
+  /** Not offered if the robot has an LED matrix, whose blocks replace it. */
+  unlessLedMatrix: z.boolean().optional(),
   defaultFields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
   defaultInputs: z.record(z.string(), z.unknown()).optional(),
 });

@@ -830,15 +830,16 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       componentTypes: ['DISPLAY', 'LEDMATRIX'],
       minCount: 1,
     },
-    unlessCodegenFeatures: ['ev3-pictures', 'matrix-images'],
+    unlessCodegenFeatures: ['ev3-pictures'],
+    unlessLedMatrix: true,
   },
+  // An LED matrix shows an image drawn pixel by pixel or a predefined one.
   {
     blockType: 'robActions_display_picture_new',
     tier: 'beginner',
     category: 'ACTION',
     subcategory: 'DISPLAY',
-    availabilityRule: { kind: 'requiresComponent', componentTypes: ['DISPLAY'], minCount: 1 },
-    codegenFeature: 'matrix-images',
+    availabilityRule: { kind: 'requiresLedMatrix' },
     defaultInputs: { VALUE: { block: { type: 'mbedImage_image' } } },
   },
   {
@@ -846,8 +847,7 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'beginner',
     category: 'ACTION',
     subcategory: 'DISPLAY',
-    availabilityRule: { kind: 'requiresComponent', componentTypes: ['DISPLAY'], minCount: 1 },
-    codegenFeature: 'matrix-images',
+    availabilityRule: { kind: 'requiresLedMatrix' },
     defaultInputs: { VALUE: { block: { type: 'mbedImage_get_image' } } },
   },
   {

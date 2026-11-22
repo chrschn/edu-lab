@@ -57,6 +57,35 @@ describe('image category', () => {
     }
   });
 
+  it('offers "show image" once with a matrix image and once with a predefined one', () => {
+    for (const manifest of withLedMatrix) {
+      const showImages = filterToolboxPlacements(
+        manifest,
+        defaultConfiguration(manifest),
+        'beginner',
+      ).filter((p) => p.blockType === 'robActions_display_picture_new');
+      expect(
+        showImages.map((p) => p.defaultInputs),
+        manifest.id,
+      ).toEqual([
+        { VALUE: { block: { type: 'mbedImage_image' } } },
+        { VALUE: { block: { type: 'mbedImage_get_image' } } },
+      ]);
+    }
+  });
+
+  it('keeps the plain "show image" block for displays without an LED matrix', () => {
+    const mbot2 = ALL_ROBOT_PLATFORMS.find((m) => m.id === 'mbot2');
+    expect(mbot2?.robotView?.matrix).toBeUndefined();
+    if (!mbot2) return;
+    const showImages = filterToolboxPlacements(
+      mbot2,
+      defaultConfiguration(mbot2),
+      'beginner',
+    ).filter((p) => p.blockType === 'robActions_display_picture_new');
+    expect(showImages.map((p) => p.defaultInputs)).toEqual([undefined]);
+  });
+
   it.each(withLedMatrix.map((m) => [m.id, m]))('shows its images on %s', (_, manifest) => {
     const config = defaultConfiguration(manifest);
     const placements = filterToolboxPlacements(manifest, config, 'beginner').filter(

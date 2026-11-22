@@ -524,6 +524,7 @@ export function filterToolboxPlacements(
     const features = manifest.codegen.features ?? [];
     if (placement.codegenFeature && !features.includes(placement.codegenFeature)) return false;
     if (placement.unlessCodegenFeatures?.some((f) => features.includes(f))) return false;
+    if (placement.unlessLedMatrix && manifest.robotView?.matrix !== undefined) return false;
 
     const rule = placement.availabilityRule;
     switch (rule.kind) {
