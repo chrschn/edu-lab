@@ -146,6 +146,9 @@ describe('@edulab/web dynamic toolbox builder & modular store/runner', () => {
       kind: 'error',
       message: t('VALIDATION_BANNER_INVALID_PROGRAM'),
     });
+    // Each refusal reveals the warnings of the offending blocks anew.
+    const simReveal = useLabStore.getState().diagnosticsReveal;
+    expect(simReveal?.blockIds).toEqual(['set_x']);
 
     store.dismissToast();
     runProgramOnRobot();
@@ -153,6 +156,8 @@ describe('@edulab/web dynamic toolbox builder & modular store/runner', () => {
       kind: 'error',
       message: t('VALIDATION_BANNER_INVALID_PROGRAM'),
     });
+    expect(useLabStore.getState().diagnosticsReveal?.blockIds).toEqual(['set_x']);
+    expect(useLabStore.getState().diagnosticsReveal?.id).not.toBe(simReveal?.id);
 
     // Fixing the program closes its error toast.
     store.updateWorkspaceState(previousWorkspace);

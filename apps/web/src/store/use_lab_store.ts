@@ -13,8 +13,14 @@ export type { LabState } from './lab_state.js';
 export type { DrawerId, FloatingWindowId, TabId } from './layout_slice.js';
 export type { RobotLink, RobotLinkDisplayState, RobotLinkVia } from './robot_link_slice.js';
 export type { ScreenPoint } from './simulation_slice.js';
-export type { StatusToast, ToastKind, ToastOptions, ToastPlacement } from './toast_slice.js';
-export { runError } from './toast_slice.js';
+export type {
+  DiagnosticsReveal,
+  StatusToast,
+  ToastKind,
+  ToastOptions,
+  ToastPlacement,
+} from './toast_slice.js';
+export { revealDiagnostics, runError } from './toast_slice.js';
 
 export const useLabStore = create<LabState>()((...args) => {
   const state: LabState = {

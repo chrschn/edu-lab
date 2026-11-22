@@ -11,6 +11,12 @@
   fill: var(--edu-warning-icon-mark);
 }
 
+/* Warning bubbles, the only bubbles with plain text, in one colour instead of their block's. */
+.edu-blockly-div .blocklyBubble:has(> g > .blocklyBubbleText) > g > .blocklyBubbleTail,
+.edu-blockly-div .blocklyBubble:has(> g > .blocklyBubbleText) > g > .blocklyDraggable {
+  fill: var(--edu-warning-bubble);
+}
+
 /* Stacks not attached to a start block or function definition (see markDetachedStacks). */
 .edu-blockly-div .edu-block-detached {
   opacity: 0.4;

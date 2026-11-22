@@ -4,7 +4,7 @@ import { simBackgroundsFor } from '@edulab/platforms';
 import type { SharedSimLayout, SimBackgroundId } from '@edulab/protocol';
 import type { SceneOrientation } from '../simulation/canvas_renderer.js';
 import type { LabSlice } from './lab_state.js';
-import { newToast, runError } from './toast_slice.js';
+import { newToast, revealDiagnostics, runError } from './toast_slice.js';
 
 /** Point on the screen in CSS px. */
 export interface ScreenPoint {
@@ -64,7 +64,11 @@ export const createSimulationSlice: LabSlice<SimulationSlice> = (set) => ({
           state.locale,
           blocksSimulationRun,
         );
-        return { simRunning: false, statusToast: newToast('error', message, options) };
+        return {
+          simRunning: false,
+          statusToast: newToast('error', message, options),
+          diagnosticsReveal: revealDiagnostics(state.diagnostics, blocksSimulationRun),
+        };
       }
       return { simRunning };
     }),

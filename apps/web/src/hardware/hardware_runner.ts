@@ -3,7 +3,7 @@ import { blocksRobotRun } from '@edulab/core-ast';
 import type { FlashPayload } from '@edulab/hardware-web';
 import { t } from '@edulab/i18n';
 import type { RobotPluginManifest, TransportDescriptor } from '@edulab/protocol';
-import { runError, useLabStore } from '../store/use_lab_store.js';
+import { revealDiagnostics, runError, useLabStore } from '../store/use_lab_store.js';
 import { hardwareManager, runOnDirectRobot, stopDirectRobot } from './direct_link.js';
 import { compileMpy, toBase64 } from './mpy_compiler.js';
 import { robotLinkName, runOnLinkedRobot } from './robot_link.js';
@@ -29,6 +29,7 @@ export function runProgramOnRobot(): void {
   if (diagnostics.some(blocksRobotRun)) {
     const { message, options } = runError(configuration, manifest, locale, blocksRobotRun);
     showToast('error', message, options);
+    useLabStore.setState({ diagnosticsReveal: revealDiagnostics(diagnostics, blocksRobotRun) });
     return;
   }
 

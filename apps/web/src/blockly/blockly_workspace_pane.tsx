@@ -31,6 +31,8 @@ import { setBlocklyLocale } from './blockly_locale.js';
 import { searchToolbox } from './toolbox_search.js';
 import { TYPE_HINT_RENDERER } from './type_hint_renderer.js';
 import { watchTypeHints } from './type_hints.js';
+import { watchWarningReveals } from './warning_reveal.js';
+import type { WarningReveals } from './warning_reveal.js';
 
 /** Width of the Blockly area in CSS px below which the toolbox shows only icons. */
 const COMPACT_TOOLBOX_BELOW_PX = 768;
@@ -121,12 +123,15 @@ export function BlocklyWorkspacePane(): ReactElement {
   const loadedPxtExtensions = useLabStore((s) => s.loadedPxtExtensions);
   const configuration = useLabStore((s) => s.configuration);
   const diagnostics = useLabStore((s) => s.diagnostics);
+  const diagnosticsReveal = useLabStore((s) => s.diagnosticsReveal);
   const workspaceRevision = useLabStore((s) => s.workspaceRevision);
   const updateWorkspaceState = useLabStore((s) => s.updateWorkspaceState);
   const setTier = useLabStore((s) => s.setTier);
 
   const blocklyDivRef = useRef<HTMLDivElement | null>(null);
   const workspaceRef = useRef<Blockly.WorkspaceSvg | null>(null);
+  const warningRevealsRef = useRef<WarningReveals | null>(null);
+  const revealIdRef = useRef<number | undefined>(undefined);
   const robotFabBarRef = useRef<HTMLDivElement | null>(null);
   const [toolboxHeaderHost, setToolboxHeaderHost] = useState<HTMLDivElement | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -207,6 +212,9 @@ export function BlocklyWorkspacePane(): ReactElement {
     };
     ws.addChangeListener(listener);
     const stopTypeHints = watchTypeHints(ws);
+    warningRevealsRef.current = watchWarningReveals(ws);
+    // A refusal from before the workspace was mounted is not revealed again.
+    revealIdRef.current = useLabStore.getState().diagnosticsReveal?.id;
 
     // Blockly only re-lays out on window resizes, so also follow container resizes, and keep the
     // run buttons left of the trashcan.
@@ -230,6 +238,8 @@ export function BlocklyWorkspacePane(): ReactElement {
       resizeObserver.disconnect();
       ws.removeChangeListener(listener);
       stopTypeHints();
+      warningRevealsRef.current?.stop();
+      warningRevealsRef.current = null;
       ws.dispose();
       workspaceRef.current = null;
       setToolboxHeaderHost(null);
@@ -318,28 +328,25 @@ export function BlocklyWorkspacePane(): ReactElement {
     searchInputRef.current?.focus();
   };
 
-  // Attach validation warnings directly to offending Blockly blocks, and open the warning bubble.
-  // A bubble closed by the user stays closed until the diagnostics change.
-  const shownDiagnosticsRef = useRef(new Map<string, string>());
+  // Attach validation warnings to the offending blocks. Their bubbles open only by a click on the
+  // warning icon, or briefly when a run is refused.
   useEffect(() => {
     const ws = workspaceRef.current;
     if (!ws) return;
-    const shown = new Map<string, string>();
     for (const block of ws.getAllBlocks(false)) {
       const diag = diagnostics.find((d) => d.blockId === block.id);
       const text = diag ? t(diag.messageI18nKey, diag.messageParams, locale) : null;
       if ((block.getIcon(Blockly.icons.IconType.WARNING)?.getText() ?? null) !== text) {
         block.setWarningText(text);
       }
-      if (!diag) continue;
-      const key = `${diag.code}:${JSON.stringify(diag.messageParams)}`;
-      shown.set(block.id, key);
-      if (shownDiagnosticsRef.current.get(block.id) !== key) {
-        void block.getIcon(Blockly.icons.IconType.WARNING)?.setBubbleVisible(true);
-      }
     }
-    shownDiagnosticsRef.current = shown;
   }, [diagnostics, locale, workspaceRevision]);
+
+  useEffect(() => {
+    if (!diagnosticsReveal || diagnosticsReveal.id === revealIdRef.current) return;
+    revealIdRef.current = diagnosticsReveal.id;
+    warningRevealsRef.current?.reveal(diagnosticsReveal.blockIds);
+  }, [diagnosticsReveal]);
 
   return (
     <>

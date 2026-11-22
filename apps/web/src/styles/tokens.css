@@ -46,6 +46,8 @@
   /* The warning triangle on blocks */
   --edu-warning-icon: #ffd400;
   --edu-warning-icon-mark: #000000;
+  /* The bubble with a block's warnings: a lighter tone of the triangle */
+  --edu-warning-bubble: #ffec73;
   /* Pixels of matrix images on blocks */
   --edu-image-pixel-on: #5a0056;
   --edu-image-pixel-off: var(--edu-block-image);

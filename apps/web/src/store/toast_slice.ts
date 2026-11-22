@@ -35,8 +35,16 @@ export interface StatusToast {
   id: number;
 }
 
+/** Blocks whose warnings are shown briefly because a run was refused for them. */
+export interface DiagnosticsReveal {
+  blockIds: string[];
+  /** Distinguishes repeated refusals, so each one shows the warnings anew. */
+  id: number;
+}
+
 export interface ToastSlice {
   statusToast: StatusToast | null;
+  diagnosticsReveal: DiagnosticsReveal | null;
   showToast: (kind: ToastKind, message: string, options?: ToastOptions) => void;
   dismissToast: () => void;
 }
@@ -88,8 +96,20 @@ export function runError(
   };
 }
 
+let lastRevealId = 0;
+
+/** Reveals the warnings of the blocks whose diagnostics prevent a run. */
+export function revealDiagnostics(
+  diagnostics: readonly ValidationDiagnostic[],
+  blocksRun: (d: ValidationDiagnostic) => boolean,
+): DiagnosticsReveal {
+  const blockIds = diagnostics.filter(blocksRun).flatMap((d) => (d.blockId ? [d.blockId] : []));
+  return { blockIds, id: ++lastRevealId };
+}
+
 export const createToastSlice: LabSlice<ToastSlice> = (set) => ({
   statusToast: null,
+  diagnosticsReveal: null,
   showToast: (kind, message, options) => set({ statusToast: newToast(kind, message, options) }),
   dismissToast: () => set({ statusToast: null }),
 });
