@@ -154,7 +154,7 @@ export function drawSimulationSceneOnCanvas(
   scene: SimulationScene,
   orientation: SceneOrientation = 'landscape',
   selection: SceneSelection = {},
-  nowMs = performance.now(),
+  nowMs = Date.now(),
 ): void {
   const { width, height } = ctx.canvas;
   const { scale, offsetX, offsetY } = sceneViewTransform(width, height, scene, orientation);
