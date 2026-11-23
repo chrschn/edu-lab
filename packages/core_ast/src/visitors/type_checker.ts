@@ -139,6 +139,8 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
       return listOf(expr.itemType);
     case 'ListGetIndexExpr':
       return elementOf(expressionType(expr.list, scope));
+    case 'ListGetSublistExpr':
+      return expressionType(expr.list, scope);
     case 'SensorExpr':
       return sensorType(expr.sensorType, expr.mode);
     case 'MotorGetPowerExpr':
@@ -241,6 +243,11 @@ class TypeWalker {
       case 'ListGetIndexExpr':
         this.expr(expr.list, 'ARRAY', scope);
         this.expr(expr.index, 'NUMBER', scope);
+        break;
+      case 'ListGetSublistExpr':
+        this.expr(expr.list, 'ARRAY', scope);
+        this.expr(expr.fromIndex, 'NUMBER', scope);
+        this.expr(expr.toIndex, 'NUMBER', scope);
         break;
       case 'ListIndexOfExpr':
         this.expr(expr.list, 'ARRAY', scope);

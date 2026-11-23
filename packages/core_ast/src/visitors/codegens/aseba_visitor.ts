@@ -32,6 +32,7 @@ export const ASEBA_UNSUPPORTED_KINDS = [
   'ListLengthExpr',
   'ListIsEmptyExpr',
   'ListGetIndexExpr',
+  'ListGetSublistExpr',
   'ListIndexOfExpr',
   'PinReadExpr',
   'MotorGetPowerExpr',

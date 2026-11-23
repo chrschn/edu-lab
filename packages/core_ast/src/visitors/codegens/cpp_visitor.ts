@@ -518,6 +518,10 @@ export function generateCppSource(
           expr.op === 'GET_REMOVE' ? '_getAndRemoveListElementByIndex' : '_getListElementByIndex';
         return `${fn}(${list}, ${listIndex(list, expr.position, expr.index)})`;
       }
+      case 'ListGetSublistExpr': {
+        const list = emitExpr(expr.list);
+        return `_getSubList(${list}, ${listIndex(list, expr.from, expr.fromIndex)}, ${listIndex(list, expr.to, expr.toIndex)})`;
+      }
       case 'ListIndexOfExpr':
         return `${expr.position === 'LAST' ? '_getLastOccuranceOfElement' : '_getFirstOccuranceOfElement'}(${emitExpr(expr.list)}, ${emitExpr(expr.item)})`;
       case 'NnGetOutputNeuronExpr':

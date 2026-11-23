@@ -368,6 +368,16 @@ export function generatePythonSource(
           ? `${emitExpr(expr.list)}.pop(${ix})`
           : `${emitExpr(expr.list)}[${ix}]`;
       }
+      case 'ListGetSublistExpr': {
+        const list = emitExpr(expr.list);
+        const from = expr.fromIndex ? emitExpr(expr.fromIndex) : '0';
+        const to = expr.toIndex ? emitExpr(expr.toIndex) : '0';
+        const start = expr.from === 'FIRST' ? '' : listIndex(expr.from, from);
+        // The slice's end is exclusive, the block's is not.
+        const end =
+          expr.to === 'LAST' ? '' : expr.to === 'FROM_START' ? `${to} + 1` : `len(${list}) - ${to}`;
+        return `${list}[${start}:${end}]`;
+      }
       case 'ListIndexOfExpr':
         return `${emitExpr(expr.list)}.index(${emitExpr(expr.item)})`;
       case 'MethodCallExpr':

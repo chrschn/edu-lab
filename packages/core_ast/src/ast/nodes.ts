@@ -277,6 +277,16 @@ export type NepoExpr =
       index?: NepoExpr;
     }
   | {
+      /** The items from `from` to `to`, both included. */
+      kind: 'ListGetSublistExpr';
+      meta: NepoSourceMeta;
+      from: 'FROM_START' | 'FROM_END' | 'FIRST';
+      to: 'FROM_START' | 'FROM_END' | 'LAST';
+      list: NepoExpr;
+      fromIndex?: NepoExpr;
+      toIndex?: NepoExpr;
+    }
+  | {
       kind: 'ListIndexOfExpr';
       meta: NepoSourceMeta;
       position: 'FIRST' | 'LAST';

@@ -80,6 +80,25 @@ export const LISTS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
     },
   },
   {
+    types: ['robLists_getSublist', 'lists_getSublist'],
+    parse: (block, meta, parse) => {
+      const fromIndex = getInputBlock(block, 'AT1');
+      const toIndex = getInputBlock(block, 'AT2');
+      return {
+        kind: 'ListGetSublistExpr',
+        meta,
+        from: getFieldString(block, 'WHERE1', 'FROM_START') as ExprField<
+          'ListGetSublistExpr',
+          'from'
+        >,
+        to: getFieldString(block, 'WHERE2', 'FROM_START') as ExprField<'ListGetSublistExpr', 'to'>,
+        list: parse.expr(getInputBlock(block, 'LIST')),
+        fromIndex: fromIndex ? parse.expr(fromIndex) : undefined,
+        toIndex: toIndex ? parse.expr(toIndex) : undefined,
+      };
+    },
+  },
+  {
     types: ['robLists_indexOf', 'lists_indexOf'],
     parse: (block, meta, parse) => {
       return {
@@ -109,6 +128,23 @@ export const LISTS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
         list: parse.expr(getInputBlock(block, 'LIST')),
         index: getInputBlock(block, 'AT') ? parse.expr(getInputBlock(block, 'AT')) : undefined,
         value: getInputBlock(block, 'TO') ? parse.expr(getInputBlock(block, 'TO')) : undefined,
+      };
+    },
+  },
+  {
+    // A get block is a statement only in its `REMOVE` mode.
+    types: ['robLists_getIndex', 'lists_getIndex'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'ListSetIndexStmt',
+        meta,
+        op: 'REMOVE',
+        position: getFieldString(block, 'WHERE', 'FROM_START') as StmtField<
+          'ListSetIndexStmt',
+          'position'
+        >,
+        list: parse.expr(getInputBlock(block, 'VALUE')),
+        index: getInputBlock(block, 'AT') ? parse.expr(getInputBlock(block, 'AT')) : undefined,
       };
     },
   },

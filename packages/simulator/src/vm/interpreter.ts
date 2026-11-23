@@ -1148,6 +1148,22 @@ export class StackMachineInterpreter {
         if (String(op[C.OP]).toLowerCase() === C.GET_REMOVE) list.splice(ix, 1);
         break;
       }
+      case C.LIST_GET_SUBLIST: {
+        const positions = op[C.POSITION];
+        const [from, to] = Array.isArray(positions) ? positions.map(String) : [];
+        const toIndex = to === C.FROM_START || to === C.FROM_END ? Number(this.stack.pop()) : 0;
+        const fromIndex =
+          from === C.FROM_START || from === C.FROM_END ? Number(this.stack.pop()) : 0;
+        const list = this.stack.pop();
+        if (!Array.isArray(list) || from === undefined || to === undefined) {
+          this.stack.push([]);
+          break;
+        }
+        // Both ends are included.
+        const start = listIndex(list, from, fromIndex);
+        this.stack.push(list.slice(start, listIndex(list, to, toIndex) + 1));
+        break;
+      }
       default:
         this.stack.push(0);
         break;

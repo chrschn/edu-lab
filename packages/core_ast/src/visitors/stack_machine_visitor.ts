@@ -280,6 +280,17 @@ export function generateStackMachineBytecode(
           [C.BLOCK_ID]: expr.meta.blockId,
         });
         break;
+      case 'ListGetSublistExpr':
+        visitExpr(expr.list);
+        if (needsIndex(expr.from)) visitExpr(expr.fromIndex ?? numConst(0));
+        if (needsIndex(expr.to)) visitExpr(expr.toIndex ?? numConst(0));
+        emit({
+          opc: C.EXPR,
+          [C.EXPR]: C.LIST_GET_SUBLIST,
+          [C.POSITION]: [expr.from.toLowerCase(), expr.to.toLowerCase()],
+          [C.BLOCK_ID]: expr.meta.blockId,
+        });
+        break;
       case 'ListIndexOfExpr':
         visitExpr(expr.list);
         visitExpr(expr.item);

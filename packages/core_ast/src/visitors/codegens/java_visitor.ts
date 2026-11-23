@@ -357,6 +357,13 @@ export function generateJavaSource(
         const method = expr.op === 'GET_REMOVE' ? 'remove' : 'get';
         return `${list}.${method}( (int) (${listIndex(list, expr.position, expr.index)}))`;
       }
+      case 'ListGetSublistExpr': {
+        const list = emitExpr(expr.list);
+        // `subList` excludes its end, the block includes it.
+        const from = `(int) (${listIndex(list, expr.from, expr.fromIndex)})`;
+        const to = `(int) (${listIndex(list, expr.to, expr.toIndex)}) + 1`;
+        return `new ArrayList<>(${list}.subList(${from}, ${to}))`;
+      }
       case 'ListIndexOfExpr':
         return `${emitExpr(expr.list)}.${expr.position === 'LAST' ? 'lastIndexOf' : 'indexOf'}(${emitExpr(expr.item)})`;
       case 'NnGetOutputNeuronExpr':

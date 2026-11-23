@@ -61,6 +61,8 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
       return [expr.item, expr.count];
     case 'ListGetIndexExpr':
       return [expr.list, expr.index];
+    case 'ListGetSublistExpr':
+      return [expr.list, expr.fromIndex, expr.toIndex];
     case 'ListIndexOfExpr':
       return [expr.list, expr.item];
     case 'MethodCallExpr':

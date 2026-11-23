@@ -70,6 +70,7 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
         options: [
           ['%{BKY_LISTS_GET_INDEX_GET}', 'GET'],
           ['%{BKY_LISTS_GET_INDEX_GET_REMOVE}', 'GET_REMOVE'],
+          ['%{BKY_LISTS_GET_INDEX_REMOVE}', 'REMOVE'],
         ],
       },
       {
@@ -77,6 +78,7 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
         name: 'WHERE',
         options: [
           ['%{BKY_LISTS_GET_INDEX_FROM_START}', 'FROM_START'],
+          ['%{BKY_LISTS_GET_INDEX_FROM_END}', 'FROM_END'],
           ['%{BKY_LISTS_GET_INDEX_FIRST}', 'FIRST'],
           ['%{BKY_LISTS_GET_INDEX_LAST}', 'LAST'],
         ],
@@ -86,6 +88,7 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
     output: null,
     inputsInline: true,
     colour: STANDARD_CATEGORY_COLORS.LISTS,
+    mutator: 'edu_list_get_mode',
   },
   {
     type: 'robLists_setIndex',
@@ -105,6 +108,7 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
         name: 'WHERE',
         options: [
           ['%{BKY_LISTS_GET_INDEX_FROM_START}', 'FROM_START'],
+          ['%{BKY_LISTS_GET_INDEX_FROM_END}', 'FROM_END'],
           ['%{BKY_LISTS_GET_INDEX_FIRST}', 'FIRST'],
           ['%{BKY_LISTS_GET_INDEX_LAST}', 'LAST'],
         ],
@@ -115,6 +119,37 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
     previousStatement: null,
     nextStatement: null,
     inputsInline: true,
+    colour: STANDARD_CATEGORY_COLORS.LISTS,
+  },
+  {
+    type: 'robLists_getSublist',
+    message0: '%{BKY_LISTS_GET_SUBLIST_INPUT_IN_LIST} %1 %2 %3 %4 %5 %{BKY_LISTS_GET_SUBLIST_TAIL}',
+    args0: [
+      { type: 'input_value', name: 'LIST', check: 'Array' },
+      {
+        type: 'field_dropdown',
+        name: 'WHERE1',
+        options: [
+          ['%{BKY_LISTS_GET_SUBLIST_START_FROM_START}', 'FROM_START'],
+          ['%{BKY_LISTS_GET_SUBLIST_START_FROM_END}', 'FROM_END'],
+          ['%{BKY_LISTS_GET_SUBLIST_START_FIRST}', 'FIRST'],
+        ],
+      },
+      { type: 'input_value', name: 'AT1', check: 'Number' },
+      {
+        type: 'field_dropdown',
+        name: 'WHERE2',
+        options: [
+          ['%{BKY_LISTS_GET_SUBLIST_END_FROM_START}', 'FROM_START'],
+          ['%{BKY_LISTS_GET_SUBLIST_END_FROM_END}', 'FROM_END'],
+          ['%{BKY_LISTS_GET_SUBLIST_END_LAST}', 'LAST'],
+        ],
+      },
+      { type: 'input_value', name: 'AT2', check: 'Number' },
+    ],
+    output: 'Array',
+    inputsInline: true,
+    tooltip: '%{BKY_LISTS_GET_SUBLIST_TOOLTIP}',
     colour: STANDARD_CATEGORY_COLORS.LISTS,
   },
 ];

@@ -614,6 +614,13 @@ const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     availabilityRule: { kind: 'always' },
     defaultInputs: { AT: num(0) },
   },
+  {
+    blockType: 'robLists_getSublist',
+    tier: 'expert',
+    category: 'LISTS',
+    availabilityRule: { kind: 'always' },
+    defaultInputs: { AT1: num(0), AT2: num(0) },
+  },
 
   // COLOUR
   {
