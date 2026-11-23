@@ -61,7 +61,7 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
   },
   {
     type: 'robLists_getIndex',
-    message0: '%{BKY_LISTS_GET_INDEX_INPUT_IN_LIST} %1 %2 %3 %4',
+    message0: '%{BKY_LISTS_GET_INDEX_INPUT_IN_LIST} %1 %2 %3 %4 %5',
     args0: [
       { type: 'input_value', name: 'VALUE', check: 'Array' },
       {
@@ -83,16 +83,20 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
           ['%{BKY_LISTS_GET_INDEX_LAST}', 'LAST'],
         ],
       },
+      // The position stays on its own input, so hiding the index input keeps it.
+      { type: 'input_dummy' },
       { type: 'input_value', name: 'AT', check: 'Number' },
     ],
     output: null,
     inputsInline: true,
     colour: STANDARD_CATEGORY_COLORS.LISTS,
     mutator: 'edu_list_get_mode',
+    extensions: ['edu_list_index_inputs'],
   },
   {
     type: 'robLists_setIndex',
-    message0: '%{BKY_LISTS_SET_INDEX_INPUT_IN_LIST} %1 %2 %3 %4 %{BKY_LISTS_SET_INDEX_INPUT_TO} %5',
+    message0:
+      '%{BKY_LISTS_SET_INDEX_INPUT_IN_LIST} %1 %2 %3 %4 %5 %{BKY_LISTS_SET_INDEX_INPUT_TO} %6',
     args0: [
       { type: 'input_value', name: 'LIST', check: 'Array' },
       {
@@ -113,6 +117,8 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
           ['%{BKY_LISTS_GET_INDEX_LAST}', 'LAST'],
         ],
       },
+      // The position stays on its own input, so hiding the index input keeps it.
+      { type: 'input_dummy' },
       { type: 'input_value', name: 'AT', check: 'Number' },
       { type: 'input_value', name: 'TO' },
     ],
@@ -120,10 +126,12 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
     nextStatement: null,
     inputsInline: true,
     colour: STANDARD_CATEGORY_COLORS.LISTS,
+    extensions: ['edu_list_index_inputs'],
   },
   {
     type: 'robLists_getSublist',
-    message0: '%{BKY_LISTS_GET_SUBLIST_INPUT_IN_LIST} %1 %2 %3 %4 %5 %{BKY_LISTS_GET_SUBLIST_TAIL}',
+    message0:
+      '%{BKY_LISTS_GET_SUBLIST_INPUT_IN_LIST} %1 %2 %3 %4 %5 %6 %7 %{BKY_LISTS_GET_SUBLIST_TAIL}',
     args0: [
       { type: 'input_value', name: 'LIST', check: 'Array' },
       {
@@ -135,6 +143,8 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
           ['%{BKY_LISTS_GET_SUBLIST_START_FIRST}', 'FIRST'],
         ],
       },
+      // The position stays on its own input, so hiding the index input keeps it.
+      { type: 'input_dummy' },
       { type: 'input_value', name: 'AT1', check: 'Number' },
       {
         type: 'field_dropdown',
@@ -145,11 +155,13 @@ export const LIST_BLOCKS: NepoBlockJson[] = [
           ['%{BKY_LISTS_GET_SUBLIST_END_LAST}', 'LAST'],
         ],
       },
+      { type: 'input_dummy' },
       { type: 'input_value', name: 'AT2', check: 'Number' },
     ],
     output: 'Array',
     inputsInline: true,
     tooltip: '%{BKY_LISTS_GET_SUBLIST_TOOLTIP}',
     colour: STANDARD_CATEGORY_COLORS.LISTS,
+    extensions: ['edu_list_index_inputs'],
   },
 ];

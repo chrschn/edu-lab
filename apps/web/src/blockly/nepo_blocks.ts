@@ -29,6 +29,7 @@ import { registerImageEditing } from './image_editing.js';
 import { FieldPixel } from './image_pixel_field.js';
 import { DEFAULT_LIST_ITEMS, addListItemShadow, syncListItemShadows } from './list_item_shadows.js';
 import { registerListGetMode } from './list_get_mode.js';
+import { registerListIndexInputs } from './list_index_inputs.js';
 import { FieldPredefinedImage } from './predefined_image_field.js';
 import { FieldImageAction, FieldImageBrush, FieldImageToolbarGap } from './image_toolbar.js';
 import type { NepoBlockJson } from './blocks/nepo_block_json.js';
@@ -93,6 +94,7 @@ export function registerNepoBlocks(): void {
   registerImageEditing();
   registerIfBranches();
   registerListGetMode();
+  registerListIndexInputs();
   const builtinDefs = new Map(Object.entries(Blockly.Blocks));
   registerVariableBlocks();
   registerProcedureBlocks();
