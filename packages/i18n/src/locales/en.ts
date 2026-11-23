@@ -702,6 +702,9 @@ export const EN_MESSAGES = {
   DEFAULT_TEXT_WORLD: ' world',
   WAIT: 'wait ms',
   WAIT_UNTIL: 'wait until',
+  WAIT_OR: 'or wait until',
+  WAIT_ADD_BRANCH: 'add an "or wait until" branch',
+  WAIT_REMOVE_BRANCH: 'remove the last "or wait until" branch',
   SENSOR_KEY_ANY: 'any',
   PROCEDURES_DEF_TITLE: 'function',
 } satisfies Record<string, string>;

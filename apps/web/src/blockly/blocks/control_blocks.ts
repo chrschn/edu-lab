@@ -84,6 +84,7 @@ export const CONTROL_BLOCKS: NepoBlockJson[] = [
       { type: 'input_value', name: 'WAIT0', check: 'Boolean' },
       { type: 'input_statement', name: 'DO0' },
     ],
+    mutator: 'edu_wait_branches',
     previousStatement: null,
     nextStatement: null,
     colour: STANDARD_CATEGORY_COLORS.CONTROL,

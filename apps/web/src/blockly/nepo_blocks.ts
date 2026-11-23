@@ -24,7 +24,7 @@ import {
   FEATURE_VARIANTS,
   matrixImageBlock,
 } from './blocks/feature_blocks.js';
-import { registerIfBranches } from './if_branches.js';
+import { registerConditionBranches } from './condition_branches.js';
 import { registerImageEditing } from './image_editing.js';
 import { FieldPixel } from './image_pixel_field.js';
 import { DEFAULT_LIST_ITEMS, addListItemShadow, syncListItemShadows } from './list_item_shadows.js';
@@ -92,7 +92,7 @@ export function registerNepoBlocks(): void {
     }
   }
   registerImageEditing();
-  registerIfBranches();
+  registerConditionBranches();
   registerListGetMode();
   registerListIndexInputs();
   const builtinDefs = new Map(Object.entries(Blockly.Blocks));

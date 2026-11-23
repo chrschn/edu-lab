@@ -4,7 +4,7 @@ import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
 
 const inputNames = (block: Blockly.Block) => block.inputList.map((input) => input.name);
 
-describe('if branches', () => {
+describe('condition branches', () => {
   beforeAll(() => registerNepoBlocks());
 
   it('adds "else if" branches before the else branch', () => {
@@ -50,6 +50,26 @@ describe('if branches', () => {
     expect(condition.getParent()).toBeNull();
     expect(statement.isDisposed()).toBe(false);
     expect(statement.getParent()).toBeNull();
+    ws.dispose();
+  });
+
+  it('adds "or wait until" branches to the wait block', () => {
+    const ws = new Blockly.Workspace();
+    const block = Blockly.serialization.blocks.append(
+      {
+        type: 'robControls_wait',
+        // Legacy XML stores the count as `wait`, imported as `waitCount`.
+        extraState: { waitCount: 2 },
+        inputs: { WAIT2: { block: { type: 'logic_boolean' } } },
+      },
+      ws,
+    );
+    expect(inputNames(block)).toEqual(['WAIT0', 'DO0', 'WAIT1', 'DO1', 'WAIT2', 'DO2']);
+    expect(block.getInputTargetBlock('WAIT2')?.type).toBe('logic_boolean');
+    expect(block.saveExtraState?.()).toEqual({ waitCount: 2 });
+    block.loadExtraState?.({ waitCount: 0 });
+    expect(inputNames(block)).toEqual(['WAIT0', 'DO0']);
+    expect(block.saveExtraState?.()).toBeNull();
     ws.dispose();
   });
 });
