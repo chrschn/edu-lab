@@ -14,7 +14,7 @@ edu-lab/
 │   └── platforms.json      # Which robot platforms a deployment shows, hides, or disables
 ├── apps/
 │   ├── api/                # Fastify REST API, Drizzle ORM (PostgreSQL / PGlite), RobotCommunicator, & Legacy HSQLDB Migration CLI
-│   ├── compiler_workers/   # Stateless CompilerSandboxRunner (Local + Cloud Run / ECS Fargate) & Dockerfiles
+│   ├── compiler_workers/   # Stateless CompilerSandboxRunner (local + compiler worker) & the worker's Dockerfile
 │   └── web/                # React 19 + Official Blockly v11+ Web IDE
 └── packages/
     ├── protocol/           # Shared Zod schemas, opcodes (C.ts), & manifest contracts
@@ -70,6 +70,17 @@ pnpm run dev     # Web UI on http://localhost:1999, API on http://localhost:3000
 ```
 
 To run programs on real robots from the browser, use a Chromium-based browser (Chromium, Google Chrome, Microsoft Edge): Firefox doesn't support WebUSB, WebSerial, or WebBluetooth. On Linux, your user also needs access to the USB and serial devices, usually by membership in the `dialout` group (`uucp` on Arch): `sudo usermod -aG dialout $USER`, then log in again.
+
+To compile C++ programs for the Calliope mini 1.x and 2.x, the server needs the Arm GNU Toolchain 9-2019-q4 (x86-64 Linux). Newer versions, such as those of most distributions, may produce programs that need too much of the board's small RAM. Unpack it where the server looks for it, or set `ARM_GCC_BIN_DIR` to its `bin` folder:
+
+```bash
+mkdir -p apps/compiler_workers/.cache/toolchain && cd apps/compiler_workers/.cache/toolchain
+curl -fLO https://developer.arm.com/-/media/Files/downloads/gnu-rm/9-2019q4/gcc-arm-none-eabi-9-2019-q4-major-x86_64-linux.tar.bz2
+echo "bcd840f839d5bf49279638e9f67890b2ef3a7c9c7a9b25271e83ec4ff41d177a  gcc-arm-none-eabi-9-2019-q4-major-x86_64-linux.tar.bz2" | sha256sum --check
+tar xjf gcc-arm-none-eabi-9-2019-q4-major-x86_64-linux.tar.bz2
+```
+
+Without it, these programs can't be compiled, and the tests that need the compiler are skipped. Public servers compile C++ in a [compiler worker](docs/architecture.md#compiler-worker).
 
 ## Quick Start Commands
 

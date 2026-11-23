@@ -2,6 +2,7 @@ pnpm-lock.yaml
 **/node_modules/**
 **/dist/**
 **/.turbo/**
+apps/compiler_workers/.cache/**
 apps/api/drizzle/**
 packages/platforms/src/chassis_geometry.generated.ts
 packages/i18n/src/locales/generated/**

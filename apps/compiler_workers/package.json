@@ -10,10 +10,15 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "worker": "tsx src/worker.ts",
+    "build:worker": "esbuild src/worker.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/worker.mjs"
   },
   "dependencies": {
     "@edulab/protocol": "workspace:*",
     "@edulab/platforms": "workspace:*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

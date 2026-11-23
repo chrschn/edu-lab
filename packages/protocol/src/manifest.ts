@@ -602,6 +602,21 @@ export const CompilerFamilySchema = z.enum([
 ]);
 export type CompilerFamily = z.infer<typeof CompilerFamilySchema>;
 
+/** File extension of the program as it is sent to the robot. */
+export const BinaryExtensionSchema = z.enum([
+  'hex',
+  'bin',
+  'zip',
+  'jar',
+  'mpy',
+  'ft',
+  'wav',
+  'py',
+  'aesl',
+  'json',
+]);
+export type BinaryExtension = z.infer<typeof BinaryExtensionSchema>;
+
 /** Data types of NEPO variables, parameters, and return values, as stored in programs. */
 export const DataTypeSchema = z.enum([
   'Number',
@@ -725,7 +740,7 @@ const RobotPluginManifestFieldsSchema = z.object({
   targetLanguage: TargetLanguageSchema,
   codegen: CodegenProfileSchema,
   sourceExtension: z.enum(['py', 'cpp', 'java', 'aesl', 'json']),
-  binaryExtension: z.enum(['hex', 'bin', 'zip', 'jar', 'mpy', 'ft', 'wav', 'py', 'aesl', 'json']),
+  binaryExtension: BinaryExtensionSchema,
   compilerFamily: CompilerFamilySchema,
   configurationStyle: z.enum(['new-visual', 'port-blocks', 'fixed']),
   hasSimulation: z.boolean(),

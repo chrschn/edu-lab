@@ -20,7 +20,7 @@ async function compileAndQueue(
   sourceCode: string,
 ) {
   const result = await ctx.compiler.compile({
-    manifest,
+    robot: manifest.id,
     programName: req.programName,
     sourceCode,
     extensionFiles: req.extensionFiles,
@@ -47,6 +47,7 @@ async function compileAndQueue(
     compiledCodeBase64: result.compiledBase64,
     binaryExtension: result.binaryExtension,
     compilerOut: result.compilerOutput,
+    compileError: result.error,
   };
 }
 

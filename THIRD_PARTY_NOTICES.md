@@ -48,6 +48,9 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
     ultrasonic and LED bar helper functions, from the Open Roberta Lab's `calliope.methods.yml`
   - `apps/compiler_workers/src/micropython_hex.ts`: embedding a program into a MicroPython
     runtime image, ported from the lab's `RobotMbed/compile.py` (repository `ora-cc-rsc`)
+  - `apps/compiler_workers/src/calliope_cpp.ts`: the compiler and linker options of the Calliope's
+    C++ programs, from `ora-cc-rsc`'s `RobotMbed/compile.sh`; `NEPODefs.h` in
+    `apps/compiler_workers/resources/calliope/`, from `RobotMbed/ext-libs/` and `libs2016/` there
   - `apps/compiler_workers/resources/micropython/libraries/callibot2.py`: the Calli:bot driver
     of the Calliope mini V3, from `ora-cc-rsc`'s `RobotMbed/runtimeHex/pythonLibraries/`. Fixed
     there: reverse speeds are sent as their magnitude, the unused `time.sleep` import (which
@@ -72,6 +75,30 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
 - **Used in:** `apps/compiler_workers/resources/micropython/*_runtime.hex.gz`, the images that
   the `mbed-hex-merge` compiler embeds programs into
 - **Changes:** gzip-compressed; the uncompressed Intel HEX is unchanged.
+
+## Calliope mini C++ libraries
+
+Headers and compiled libraries in `apps/compiler_workers/resources/calliope/sdk2016.tar.zst` (from
+`ora-cc-rsc`'s `RobotMbed/libs2016/`, commit `fb55a6e`) and `sdk2017.tar.zst` (from release v2.2.4 of
+https://github.com/OpenRoberta/microbit, plus `RobotMbed/ext-libs/`), packed by
+`apps/compiler_workers/scripts/pack_calliope_sdk.sh`. They are linked into the programs that the
+server compiles for the Calliope mini 1.x and 2.x. The license texts are in the archives.
+
+- **microbit, microbit-dal** (the Calliope's forks): Copyright 2016 British Broadcasting
+  Corporation, provided by Lancaster University; MIT License
+- **mbed-classic** and **ble** (BLE API): Copyright ARM Limited; Apache License 2.0, the same text
+  as [LICENSE](LICENSE). The CMSIS headers in mbed-classic: Copyright ARM Limited, BSD 3-clause
+  license in each file
+- **ble-nrf51822** and **nrf51-sdk**: Copyright Nordic Semiconductor ASA and ARM Limited; Apache
+  License 2.0 and Nordic's BSD-like license, stated in each file
+- **S110 softdevice 8.0.0** (`s110_nrf51822_8.0.0_softdevice.hex`) and the bootloader settings
+  (`BLE_BOOTLOADER_RESERVED.hex`): Copyright 2015 Nordic Semiconductor ASA; S110/S120/S130 License
+  Agreement (binary redistribution, in `ble-nrf51822/softdevice_nrf51822_licence_agreement.txt`)
+- **FourDigitDisplay**: Frankie Chu, changed by Patrick Werner; GNU Lesser General Public License
+  2.1 or later. Its source is in the archives, so that it can be changed and relinked.
+- **Grove_LED_Bar**: Copyright 2013 Seeed Technology Inc., changed by Patrick Werner; MIT License
+- **Sht31**: written by Limor Fried/Ladyada for Adafruit Industries; BSD license
+- **Changes:** debug information and the files of other boards are removed.
 
 ## MicroPython sensor and display libraries
 

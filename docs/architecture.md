@@ -28,8 +28,11 @@ edu-lab/
 │   ├── compiler_workers/         # Stateless cross-compiler orchestrator (LocalProcess & CloudHttp runners)
 │   │   ├── src/index.ts          # CompilerSandboxRunner (avr, arm-esp32, mbed-calliope, mbed-hex-merge, python-mpy)
 │   │   ├── src/micropython_hex.ts # mbed-hex-merge: main.py into the MicroPython runtime HEX (V3 inlines libraries)
+│   │   ├── src/calliope_cpp.ts   # mbed-calliope: C++ → HEX with arm-none-eabi-g++ (libraries: calliope_sdk.ts)
+│   │   ├── src/worker_server.ts  # The compiler worker's HTTP server (entry point: worker.ts)
 │   │   ├── resources/micropython/ # Runtime images (micro:bit V1/V2, Calliope V3) and the V3 Python libraries
-│   │   └── docker/               # Multi-cloud container Dockerfiles (Cloud Run / ECS Fargate)
+│   │   ├── resources/calliope/   # The Calliope's C++ libraries, packed by scripts/pack_calliope_sdk.sh
+│   │   └── docker/Dockerfile     # The compiler worker's image
 │   └── web/                      # React 19 + Official Blockly v11+ + Zustand frontend (Vite)
 │       └── src/
 │           ├── app.tsx           # Top-level IDE layout shell composing workspace tabs, drawers & modals
@@ -161,6 +164,38 @@ edu-lab/
   0x3E000, on the nRF52833 boards into the filesystem as `main.py`. For the Calliope V3,
   `from <library> import …` lines are replaced with the library's source (`callibot2`, `sht31`,
   `tcs3472`, `tm1637` in `resources/micropython/libraries/`), so the program is one file.
+
+- **Calliope C++** (`mbed-calliope`: Calliope 1.x and 2.x): the server compiles the program with
+  `arm-none-eabi-g++` 9.2.1 (`apps/compiler_workers/src/calliope_cpp.ts`) and merges it with the
+  Bluetooth softdevice and the bootloader settings. The `calliope2016` has its own library set,
+  `calliope2017` links the variants with the Bluetooth services. The libraries are unpacked from
+  `resources/calliope/` into `apps/compiler_workers/.cache/` on first use. The compiler is taken
+  from `ARM_GCC_BIN_DIR`, `.cache/toolchain/` or the `PATH`. A failed compile tells why
+  (`CompileError`), e.g. `TOO_LARGE` for programs that overflow the RAM or reach into the
+  bootloader.
+
+### Compiler worker
+
+C++ programs can include any file their compiler can read, so a public server must not compile
+them itself. With `COMPILER_WORKER_URL` the API sends them to a compiler worker
+(`CloudHttpCompilerRunner`); with `NODE_ENV=production` and no worker it refuses them. Programs that
+only get embedded into a runtime image stay in the API. Without either variable, as in development,
+the API compiles in its own process.
+
+The worker (`worker_server.ts`: `POST /compile`, `GET /health`) runs in a container with the
+toolchain and the libraries, but without secrets. It compiles two programs at a time, each for at
+most 30 s per step:
+
+```bash
+podman build -f apps/compiler_workers/docker/Dockerfile -t edu-lab-compiler .
+podman network create --internal edu-lab-compiler
+podman run -d --name edu-lab-compiler --network edu-lab-compiler --read-only \
+  --tmpfs /tmp:rw,size=64m --cap-drop ALL --security-opt no-new-privileges \
+  --memory 1g --pids-limit 128 edu-lab-compiler
+```
+
+The internal network reaches no other host; the API's container joins it and gets
+`COMPILER_WORKER_URL=http://edu-lab-compiler:8080`. Docker takes the same options.
 
 ### Robot link and the play button
 

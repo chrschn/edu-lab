@@ -3,9 +3,18 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as util from 'node:util';
 import * as zlib from 'node:zlib';
+import { bytesToIntelHex } from './intel_hex.js';
 
 /** A MicroPython runtime image that a program is embedded into. */
 export type MicroPythonRuntime = 'microbit-v1' | 'microbit-v2' | 'calliope-v3';
+
+/** The program doesn't fit next to the runtime. */
+export class ProgramTooLargeError extends Error {
+  constructor(maxSize: number) {
+    super(`The program must be smaller than ${maxSize} bytes.`);
+    this.name = 'ProgramTooLargeError';
+  }
+}
 
 const RESOURCE_DIR = fileURLToPath(new URL('../resources/micropython/', import.meta.url));
 
@@ -84,7 +93,7 @@ function embedV1Script(runtimeHex: string, script: Buffer): string {
   let block = Buffer.concat([header, script]);
   block = Buffer.concat([block, Buffer.alloc(16 - (block.length % 16))]);
   if (block.length > V1_MAX_BLOCK_SIZE) {
-    throw new Error(`The program must be smaller than ${V1_MAX_BLOCK_SIZE} bytes.`);
+    throw new ProgramTooLargeError(V1_MAX_BLOCK_SIZE);
   }
   const records = runtimeHex.split(/\s+/).filter((record) => record !== '');
   const scriptRecords = bytesToIntelHex(V1_SCRIPT_ADDRESS, block, 0x00).split('\n');
@@ -96,7 +105,7 @@ function embedFilesystem(runtimeHex: string, script: Buffer): string {
   const fsSize = FS_END_ADDRESS - FS_START_ADDRESS;
   const maxSize = (fsSize / FS_CHUNK_SIZE) * FS_CHUNK_DATA_SIZE - 9;
   if (script.length >= maxSize) {
-    throw new Error(`The program must be smaller than ${maxSize} bytes.`);
+    throw new ProgramTooLargeError(maxSize);
   }
   const uicrIndex = runtimeHex.lastIndexOf(UICR_RECORD);
   if (uicrIndex < 0) throw new Error('The MicroPython runtime has no UICR record.');
@@ -142,32 +151,6 @@ function filesystemChunks(script: Buffer): Buffer {
 
 function padChunk(content: Buffer): Buffer {
   return Buffer.concat([content, Buffer.alloc(FS_CHUNK_SIZE - content.length, 0xff)]);
-}
-
-/** Intel HEX records of the data, starting with an Extended Linear Address record. */
-export function bytesToIntelHex(address: number, data: Buffer, recordType: number): string {
-  const elaRecord = (addr: number): string =>
-    hexRecord([0x02, 0x00, 0x00, 0x04, (addr >> 24) & 0xff, (addr >> 16) & 0xff]);
-  let ela = address >>> 16;
-  const records = [elaRecord(address)];
-  for (let offset = 0; offset < data.length; offset += 16, address += 16) {
-    if (address >>> 16 !== ela) {
-      ela = address >>> 16;
-      records.push(elaRecord(address));
-    }
-    const chunk = data.subarray(offset, offset + 16);
-    records.push(
-      hexRecord([chunk.length, (address >> 8) & 0xff, address & 0xff, recordType, ...chunk]),
-    );
-  }
-  return records.join('\n');
-}
-
-/** A record of the bytes (length, address, type, data) with its checksum. */
-function hexRecord(bytes: number[]): string {
-  const sum = bytes.reduce((total, b) => total + b, 0);
-  const hex = Buffer.from([...bytes, -sum & 0xff]).toString('hex');
-  return `:${hex.toUpperCase()}`;
 }
 
 /** Appends padding records so the text length is a multiple of 512, the USB block size. */

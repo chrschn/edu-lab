@@ -1,7 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "agentGuidance": false,
-  "globalPassThroughEnv": ["DEBUG"],
+  "globalPassThroughEnv": ["DEBUG", "ARM_GCC_BIN_DIR", "COMPILER_WORKER_URL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

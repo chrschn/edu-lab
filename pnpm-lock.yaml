@@ -266,6 +266,10 @@ importers:
       '@edulab/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+    devDependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
 
   apps/web:
     dependencies:

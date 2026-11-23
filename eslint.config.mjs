@@ -14,6 +14,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/.turbo/**',
+      'apps/compiler_workers/.cache/**',
       'apps/api/drizzle/**',
       '**/*.generated.ts',
       'packages/i18n/src/locales/generated/**',

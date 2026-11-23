@@ -3,44 +3,54 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { promisify } from 'node:util';
-import type { CompilerFamily, RobotId, RobotPluginManifest } from '@edulab/protocol';
+import { getRequiredPlatformManifest } from '@edulab/platforms';
+import { CompileResultSchema } from '@edulab/protocol';
+import type {
+  CompileError,
+  CompileRequest,
+  CompileResult,
+  CompilerFamily,
+  RobotId,
+} from '@edulab/protocol';
+import { compileCalliopeCpp } from './calliope_cpp.js';
 import type { MicroPythonRuntime } from './micropython_hex.js';
-import { buildMicroPythonHex } from './micropython_hex.js';
+import { ProgramTooLargeError, buildMicroPythonHex } from './micropython_hex.js';
 
 const execFileAsync = promisify(execFile);
 
-export interface CompileJobRequest {
-  manifest: RobotPluginManifest;
-  programName: string;
-  sourceCode: string;
-  extensionFiles?: Record<string, string>;
-}
-
-export interface CompileJobResult {
-  success: boolean;
-  compiledBase64?: string;
-  binaryExtension: string;
-  compilerOutput: string;
-}
-
 export interface CompilerSandboxRunner {
-  compile(job: CompileJobRequest): Promise<CompileJobResult>;
+  compile(job: CompileRequest): Promise<CompileResult>;
 }
 
-/** Compiles with the local toolchains, for development and tests. */
+export interface LocalCompilerOptions {
+  /** The MicroPython cross-compiler of ABI v6, for Pybricks programs. */
+  mpyCross?: string;
+  /**
+   * Whether C++ programs are compiled. They can include any file that the process can read, so a
+   * public server leaves them to a compiler worker.
+   */
+  compileCpp?: boolean;
+}
+
+/** Compiles with the local toolchains. */
 export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
-  /** @param mpyCross The MicroPython cross-compiler of ABI v6, for Pybricks programs. */
-  constructor(private readonly mpyCross = process.env.MPY_CROSS_PATH || 'mpy-cross-v6') {}
+  private readonly mpyCross: string;
+  private readonly compileCpp: boolean;
+
+  constructor(options: LocalCompilerOptions = {}) {
+    this.mpyCross = options.mpyCross ?? (process.env.MPY_CROSS_PATH || 'mpy-cross-v6');
+    this.compileCpp = options.compileCpp ?? true;
+  }
 
   /** Compiles a Pybricks program to `.mpy` bytecode, which the hub runs as its main module. */
-  private async compileMpy(srcFile: string, tmpDir: string): Promise<CompileJobResult> {
+  private async compileMpy(srcFile: string, tmpDir: string): Promise<CompileResult> {
     const outFile = path.join(tmpDir, 'program.mpy');
     try {
       await execFileAsync(this.mpyCross, ['-s', '__main__.py', '-o', outFile, srcFile], {
         timeout: 15000,
       });
     } catch (error) {
-      return { success: false, binaryExtension: 'mpy', compilerOutput: compilerErrorText(error) };
+      return compileFailure('mpy', error);
     }
     const mpy = await fs.readFile(outFile);
     return {
@@ -51,9 +61,10 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
     };
   }
 
-  async compile(job: CompileJobRequest): Promise<CompileJobResult> {
-    const family: CompilerFamily = job.manifest.compilerFamily;
-    const binExt = job.manifest.binaryExtension;
+  async compile(job: CompileRequest): Promise<CompileResult> {
+    const manifest = getRequiredPlatformManifest(job.robot);
+    const family = manifest.compilerFamily;
+    const binExt = manifest.binaryExtension;
 
     if (family === 'none') {
       return {
@@ -66,9 +77,20 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
 
     if (family === 'mbed-hex-merge') return compileMicroPythonHex(job);
 
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), `edu-compile-${job.manifest.id}-`));
+    if (family === 'mbed-calliope') {
+      if (this.compileCpp) return compileCalliopeCpp(job.robot, job.sourceCode);
+      return {
+        success: false,
+        binaryExtension: binExt,
+        error: 'UNAVAILABLE',
+        compilerOutput: 'This server has no compiler worker for C++ programs.',
+      };
+    }
+
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), `edu-compile-${job.robot}-`));
     try {
-      const srcFile = path.join(tmpDir, `${job.programName}.${job.manifest.sourceExtension}`);
+      // A fixed file name: the program's name must not become part of a path.
+      const srcFile = path.join(tmpDir, `program.${manifest.sourceExtension}`);
       await fs.writeFile(srcFile, job.sourceCode, 'utf8');
 
       if (family === 'python-mpy') return await this.compileMpy(srcFile, tmpDir);
@@ -80,7 +102,7 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
         success: true,
         compiledBase64: Buffer.from(payload, 'utf8').toString('base64'),
         binaryExtension: binExt,
-        compilerOutput: `Compiled ${job.programName}.${job.manifest.sourceExtension} for target ${job.manifest.id} (${family}).`,
+        compilerOutput: `Compiled ${job.programName}.${manifest.sourceExtension} for target ${job.robot} (${family}).`,
       };
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true });
@@ -97,13 +119,14 @@ const MICROPYTHON_RUNTIMES: Partial<Record<RobotId, MicroPythonRuntime>> = {
 };
 
 /** Embeds the program into the platform's MicroPython runtime image. */
-async function compileMicroPythonHex(job: CompileJobRequest): Promise<CompileJobResult> {
-  const runtime = MICROPYTHON_RUNTIMES[job.manifest.id];
+async function compileMicroPythonHex(job: CompileRequest): Promise<CompileResult> {
+  const runtime = MICROPYTHON_RUNTIMES[job.robot];
   if (!runtime) {
     return {
       success: false,
       binaryExtension: 'hex',
-      compilerOutput: `No MicroPython runtime for ${job.manifest.id}.`,
+      error: 'FAILED',
+      compilerOutput: `No MicroPython runtime for ${job.robot}.`,
     };
   }
   try {
@@ -115,14 +138,32 @@ async function compileMicroPythonHex(job: CompileJobRequest): Promise<CompileJob
       compilerOutput: `Embedded the program into the ${runtime} MicroPython runtime.`,
     };
   } catch (error) {
-    return { success: false, binaryExtension: 'hex', compilerOutput: compilerErrorText(error) };
+    return compileFailure('hex', error);
   }
+}
+
+/** The result of a compiler that couldn't be run or reported errors. */
+function compileFailure(
+  binaryExtension: CompileResult['binaryExtension'],
+  error: unknown,
+): CompileResult {
+  const compilerOutput = compilerErrorText(error);
+  return { success: false, binaryExtension, error: compileErrorOf(error), compilerOutput };
+}
+
+function compileErrorOf(error: unknown): CompileError {
+  if (error instanceof ProgramTooLargeError) return 'TOO_LARGE';
+  return isMissingFile(error) ? 'UNAVAILABLE' : 'FAILED';
+}
+
+function isMissingFile(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
 }
 
 /** The compiler's error output, or why it couldn't be run. */
 function compilerErrorText(error: unknown): string {
   if (typeof error !== 'object' || error === null) return String(error);
-  if ('code' in error && error.code === 'ENOENT') return 'The compiler is not installed.';
+  if (isMissingFile(error)) return 'The compiler is not installed.';
   if ('stderr' in error && typeof error.stderr === 'string' && error.stderr.trim() !== '') {
     return error.stderr.trim();
   }
@@ -131,28 +172,39 @@ function compilerErrorText(error: unknown): string {
     : 'The compiler failed.';
 }
 
-/** Compiles with remote worker services over HTTP. */
-export class CloudHttpCompilerRunner implements CompilerSandboxRunner {
-  constructor(private readonly workerEndpoints: Record<CompilerFamily, string>) {}
+/** The compiler families whose compilers run in the compiler worker. */
+const WORKER_FAMILIES: readonly CompilerFamily[] = ['mbed-calliope'];
 
-  async compile(job: CompileJobRequest): Promise<CompileJobResult> {
-    const endpoint = this.workerEndpoints[job.manifest.compilerFamily];
-    if (!endpoint) {
-      const local = new LocalProcessCompilerRunner();
-      return local.compile(job);
-    }
-    const res = await fetch(`${endpoint}/compile`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(job),
-    });
-    if (!res.ok) {
+/** Longer than the worker takes for a program, including its wait for others. */
+const WORKER_TIMEOUT_MS = 120_000;
+
+/** Compiles C++ programs with a compiler worker, see `worker_server.ts`; others locally. */
+export class CloudHttpCompilerRunner implements CompilerSandboxRunner {
+  private readonly local = new LocalProcessCompilerRunner({ compileCpp: false });
+
+  /** @param workerUrl The worker's base URL, e.g. `http://compiler:8080`. */
+  constructor(private readonly workerUrl: string) {}
+
+  async compile(job: CompileRequest): Promise<CompileResult> {
+    const manifest = getRequiredPlatformManifest(job.robot);
+    if (!WORKER_FAMILIES.includes(manifest.compilerFamily)) return this.local.compile(job);
+    try {
+      const response = await fetch(`${this.workerUrl.replace(/\/$/, '')}/compile`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(job),
+        signal: AbortSignal.timeout(WORKER_TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`The compiler worker answered HTTP ${response.status}.`);
+      return CompileResultSchema.parse(await response.json());
+    } catch (error) {
       return {
         success: false,
-        binaryExtension: job.manifest.binaryExtension,
-        compilerOutput: `Cloud compiler worker returned HTTP ${res.status}`,
+        binaryExtension: manifest.binaryExtension,
+        error: 'UNAVAILABLE',
+        // The cause may name internal hosts, so only its kind is reported.
+        compilerOutput: `The compiler worker can't be used (${error instanceof Error ? error.name : 'unknown error'}).`,
       };
     }
-    return (await res.json()) as CompileJobResult;
   }
 }

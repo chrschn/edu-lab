@@ -1,17 +1,16 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import { LocalProcessCompilerRunner } from '../index.js';
-import { bytesToIntelHex, buildMicroPythonHex } from '../micropython_hex.js';
+import { bytesToIntelHex } from '../intel_hex.js';
+import { buildMicroPythonHex } from '../micropython_hex.js';
 
 describe('@edulab/compiler-workers', () => {
   it('packages C++ for festobionicv2', async () => {
     const runner = new LocalProcessCompilerRunner();
-    const festoV2 = getRequiredPlatformManifest('festobionicv2');
     const resFesto = await runner.compile({
-      manifest: festoV2,
+      robot: 'festobionicv2',
       programName: 'BionicsV2',
       sourceCode: 'void setup() { pinMode(33, OUTPUT); digitalWrite(33, HIGH); } void loop() {}',
     });
@@ -30,7 +29,7 @@ async function fakeCompiler(body: string): Promise<string> {
 
 describe('compiling Pybricks programs', () => {
   const job = {
-    manifest: getRequiredPlatformManifest('spikePybricks'),
+    robot: 'spikePybricks' as const,
     programName: 'NEPOprog',
     sourceCode: 'print(1)\n',
   };
@@ -38,21 +37,25 @@ describe('compiling Pybricks programs', () => {
   it('returns the .mpy file that mpy-cross writes, as the main module', async () => {
     // Arguments: -s __main__.py -o <out> <source>
     const compiler = await fakeCompiler('[ "$2" = __main__.py ] && printf \'M\\006\' > "$4"');
-    const result = await new LocalProcessCompilerRunner(compiler).compile(job);
+    const result = await new LocalProcessCompilerRunner({ mpyCross: compiler }).compile(job);
     expect(result).toMatchObject({ success: true, binaryExtension: 'mpy' });
     expect(Buffer.from(result.compiledBase64 ?? '', 'base64')).toEqual(Buffer.from([0x4d, 6]));
   });
 
   it("fails with the compiler's errors, or if it isn't installed", async () => {
     const compiler = await fakeCompiler('echo "SyntaxError: invalid syntax" >&2; exit 1');
-    expect(await new LocalProcessCompilerRunner(compiler).compile(job)).toEqual({
+    expect(await new LocalProcessCompilerRunner({ mpyCross: compiler }).compile(job)).toEqual({
       success: false,
       binaryExtension: 'mpy',
+      error: 'FAILED',
       compilerOutput: 'SyntaxError: invalid syntax',
     });
-    const missing = await new LocalProcessCompilerRunner('/nonexistent/mpy-cross-v6').compile(job);
+    const missing = await new LocalProcessCompilerRunner({
+      mpyCross: '/nonexistent/mpy-cross-v6',
+    }).compile(job);
     expect(missing).toMatchObject({
       success: false,
+      error: 'UNAVAILABLE',
       compilerOutput: 'The compiler is not installed.',
     });
   });
@@ -120,9 +123,9 @@ describe('MicroPython HEX images', () => {
 
   it('compiles the mbed-hex-merge platforms and rejects programs that are too big', async () => {
     const runner = new LocalProcessCompilerRunner();
-    for (const id of ['calliopev3', 'microbit', 'microbitv2', 'joycar']) {
+    for (const id of ['calliopev3', 'microbit', 'microbitv2', 'joycar'] as const) {
       const result = await runner.compile({
-        manifest: getRequiredPlatformManifest(id),
+        robot: id,
         programName: 'NEPOprog',
         sourceCode: script,
       });
@@ -131,12 +134,13 @@ describe('MicroPython HEX images', () => {
       expect(hex.startsWith(':')).toBe(true);
     }
     const tooBig = await runner.compile({
-      manifest: getRequiredPlatformManifest('microbit'),
+      robot: 'microbit',
       programName: 'NEPOprog',
       sourceCode: 'x'.repeat(9000),
     });
     expect(tooBig).toMatchObject({
       success: false,
+      error: 'TOO_LARGE',
       compilerOutput: 'The program must be smaller than 8188 bytes.',
     });
   });

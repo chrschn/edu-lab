@@ -1,4 +1,5 @@
 import { getPresetConfiguration, resetPlatformAvailability } from '@edulab/platforms';
+import type { CompileRequest } from '@edulab/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   buildFastifyApp,
@@ -250,6 +251,45 @@ describe('saved programs', () => {
 });
 
 describe('project workflow', () => {
+  it('tells why a program was not compiled', async () => {
+    const conn = await createDatabaseClient('memory://');
+    try {
+      const jobs: CompileRequest[] = [];
+      const app = await buildFastifyApp({
+        db: conn.db,
+        compilerRunner: {
+          compile: (job) => {
+            jobs.push(job);
+            return Promise.resolve({
+              success: false,
+              binaryExtension: 'hex',
+              compilerOutput: 'program.cpp:1:1: error: …',
+              error: 'FAILED',
+            });
+          },
+        },
+      });
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/projectWorkflow',
+        payload: {
+          workflow: 'compilenative',
+          robot: 'calliope2016',
+          configuration: getPresetConfiguration('calliope2016').configuration,
+          sourceCode: 'nonsense',
+        },
+      });
+      expect(jobs).toMatchObject([{ robot: 'calliope2016', sourceCode: 'nonsense' }]);
+      expect(res.json()).toMatchObject({
+        rc: 'error',
+        compileError: 'FAILED',
+        compilerOut: 'program.cpp:1:1: error: …',
+      });
+    } finally {
+      await conn.close();
+    }
+  });
+
   it('generates code that speaks in the requested UI language', async () => {
     const conn = await createDatabaseClient('memory://');
     try {

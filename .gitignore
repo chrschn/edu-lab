@@ -36,6 +36,7 @@ pgdata/
 packages/i18n/src/locales/generated/
 
 # Cross-Compiler & Firmware Binary Artifacts (@edulab/compiler-workers)
+apps/compiler_workers/.cache/
 edu-compile-*/
 __pycache__/
 *.py[cod]

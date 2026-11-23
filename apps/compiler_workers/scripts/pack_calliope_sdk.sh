@@ -1,0 +1,64 @@
+#!/bin/bash
+# Packs the Calliope C++ libraries into resources/calliope/sdk2016.tar.zst and sdk2017.tar.zst.
+#
+# Usage: pack_calliope_sdk.sh <ora-cc-rsc checkout> <microbit.zip> <toolchain bin folder>
+#
+# - ora-cc-rsc: https://github.com/OpenRoberta/ora-cc-rsc, commit fb55a6e
+# - microbit.zip: https://github.com/OpenRoberta/microbit/releases/download/v2.2.4/microbit.zip
+# - toolchain: Arm GNU Toolchain 9-2019-q4-major, see docker/Dockerfile
+set -euo pipefail
+
+rsc="$(realpath "$1")/RobotMbed"
+zip="$(realpath "$2")"
+gcc="$(realpath "$3")"
+out="$(realpath "$(dirname "$0")/../resources")/calliope"
+
+echo "06fd57f91700dbc6214f3d6ccf4b2dd8b4727434427369dc9225deb717a68873  $zip" | sha256sum --check --quiet
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$out" "$work/in2017"
+cp -r --no-preserve=mode "$rsc/libs2016" "$work/in2016"
+unzip -q "$zip" -d "$work/in2017"
+
+# The release of the 2017 libraries lacks the libraries for the Grove modules.
+cp "$rsc/ext-libs/NEPODefs.h" "$work/in2017/microbit/inc/"
+for library in FourDigitDisplay Grove_LED_Bar Sht31; do
+  cp -r --no-preserve=mode "$rsc/ext-libs/$library" "$work/in2017/"
+  mkdir -p "$work/in2017/$library/target"
+  (cd "$work" && bash "$rsc/compileLibrary.sh" "$gcc/" "$library" "in2017/$library" in2017 \
+    >"$work/$library.log" 2>&1) || { cat "$work/$library.log"; exit 1; }
+done
+
+for year in 2016 2017; do
+  in="$work/in$year"
+  sdk="$work/sdk$year"
+  mkdir "$sdk"
+  cd "$in"
+
+  # Libraries without debug information; the Bluetooth variants (-b) only exist for 2017.
+  for library in *.a; do
+    [[ "$year" == 2016 && "$library" == *-b.a ]] && continue
+    cp "$library" "$sdk/"
+    "$gcc/arm-none-eabi-strip" --strip-debug --enable-deterministic-archives "$sdk/$library"
+  done
+
+  # Headers (of the other mbed boards: none), license texts, and the sources of the LGPL library.
+  find . \( -name '*.h' -o -iname '*licen*' -o -iname 'apache-2.0.txt' -o -iname 'BSD-3*' \) \
+    -not -path './mbed-classic/targets/*' -exec cp --parents {} "$sdk/" \;
+  for folder in hal/TARGET_NORDIC cmsis/TARGET_NORDIC; do
+    find "mbed-classic/targets/$folder" -name '*.h' -exec cp --parents {} "$sdk/" \;
+  done
+  cp mbed-classic/targets/cmsis/*.h "$sdk/mbed-classic/targets/cmsis/"
+  cp FourDigitDisplay/FourDigitDisplay.cpp "$sdk/FourDigitDisplay/"
+
+  # The linker script and the images that the program is merged with.
+  cp NRF51822_16K.ld BLE_BOOTLOADER_RESERVED.hex s110_nrf51822_8.0.0_softdevice.hex "$sdk/"
+  find "$sdk" -name '.yotta*' -delete
+
+  cd "$sdk"
+  find . -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
+  tar --sort=name --mtime='2000-01-01 00:00Z' --owner=0 --group=0 --numeric-owner -cf - . |
+    zstd -19 --quiet --force -o "$out/sdk$year.tar.zst"
+done
+ls -l "$out"

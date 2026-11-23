@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   BatteryTypeSchema,
+  BinaryExtensionSchema,
   ConfigurationModelSchema,
   RobotPluginManifestSchema,
 } from './manifest.js';
@@ -150,9 +151,44 @@ export const ProjectWorkflowRequestSchema = z.object({
 });
 export type ProjectWorkflowRequest = z.infer<typeof ProjectWorkflowRequestSchema>;
 
+/** Why a program wasn't compiled. */
+export const CompileErrorSchema = z.enum([
+  /** The compiler reports errors in the program. */
+  'FAILED',
+  /** The program doesn't fit into the robot's memory. */
+  'TOO_LARGE',
+  'TIMEOUT',
+  /** Too many programs are being compiled. */
+  'BUSY',
+  /** The compiler is missing or can't be reached. */
+  'UNAVAILABLE',
+]);
+export type CompileError = z.infer<typeof CompileErrorSchema>;
+
+/** A compile job, also as sent to the compiler worker (`POST /compile`). */
+export const CompileRequestSchema = z.object({
+  robot: z.enum(ROBOT_IDS),
+  programName: z.string().min(1),
+  sourceCode: z.string(),
+  extensionFiles: z.record(z.string(), z.string()).optional(),
+});
+export type CompileRequest = z.infer<typeof CompileRequestSchema>;
+
+export const CompileResultSchema = z.object({
+  success: z.boolean(),
+  /** The program as it is sent to the robot, if it compiled. */
+  compiledBase64: z.string().optional(),
+  binaryExtension: BinaryExtensionSchema,
+  compilerOutput: z.string(),
+  /** Set if the program wasn't compiled. */
+  error: CompileErrorSchema.optional(),
+});
+export type CompileResult = z.infer<typeof CompileResultSchema>;
+
 export const ProjectWorkflowResponseSchema = z.object({
   rc: z.enum(['ok', 'error']),
   message: z.string().optional(),
+  compileError: CompileErrorSchema.optional(),
   sourceCode: z.string().optional(),
   simProgram: z.record(z.string(), z.unknown()).optional(),
   compiledCodeBase64: z.string().optional(),

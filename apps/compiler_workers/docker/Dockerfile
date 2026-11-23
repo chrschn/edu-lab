@@ -1,0 +1,39 @@
+# The compiler worker: compiles C++ programs of the Calliope mini in a container of its own.
+#
+# Build (from the repository root): podman build -f apps/compiler_workers/docker/Dockerfile -t edu-lab-compiler .
+# Run: see "Compiler worker" in docs/architecture.md; it must not reach the internet or any secrets.
+FROM docker.io/library/node:24-trixie-slim AS build
+WORKDIR /repo
+RUN npm install --global pnpm@12.21.0
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY apps/compiler_workers/package.json apps/compiler_workers/
+COPY packages/protocol/package.json packages/protocol/
+COPY packages/platforms/package.json packages/platforms/
+RUN pnpm install --frozen-lockfile --filter '@edulab/compiler-workers...'
+COPY packages/protocol packages/protocol
+COPY packages/platforms packages/platforms
+COPY apps/compiler_workers apps/compiler_workers
+RUN pnpm --filter @edulab/compiler-workers run build:worker
+
+FROM docker.io/library/node:24-trixie-slim AS toolchain
+RUN apt-get update && apt-get install -y --no-install-recommends bzip2 ca-certificates curl
+# GCC 9.2.1 also built the Calliope's libraries; newer C libraries need more of its small RAM.
+RUN curl -fsSL -o /tmp/gcc.tar.bz2 \
+      https://developer.arm.com/-/media/Files/downloads/gnu-rm/9-2019q4/gcc-arm-none-eabi-9-2019-q4-major-x86_64-linux.tar.bz2 && \
+    echo "bcd840f839d5bf49279638e9f67890b2ef3a7c9c7a9b25271e83ec4ff41d177a  /tmp/gcc.tar.bz2" | sha256sum --check && \
+    mkdir /opt/gcc && \
+    tar -xjf /tmp/gcc.tar.bz2 --strip-components=1 -C /opt/gcc && \
+    # The compilers for the other cores and the documentation take most of the space.
+    rm -rf /opt/gcc/share /opt/gcc/bin/*gdb* /opt/gcc/lib/gcc/arm-none-eabi/9.2.1/plugin && \
+    find /opt/gcc -type d \( -name 'v7*' -o -name 'v8*' -o -name 'v5te' -o -name arm \) -path '*thumb*' -prune -exec rm -rf {} +
+
+FROM docker.io/library/node:24-trixie-slim
+ENV NODE_ENV=production PORT=8080 ARM_GCC_BIN_DIR=/opt/gcc/bin
+WORKDIR /app
+COPY --from=toolchain /opt/gcc /opt/gcc
+COPY --from=build /repo/apps/compiler_workers/dist/worker.mjs dist/worker.mjs
+COPY apps/compiler_workers/resources/calliope resources/calliope
+RUN node dist/worker.mjs --unpack
+USER node
+EXPOSE 8080
+CMD ["node", "dist/worker.mjs"]
