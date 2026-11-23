@@ -21,6 +21,7 @@ import {
   getExtraStateString,
   getFieldString,
   getInputBlock,
+  isBlockDisabled,
   normalizeDataType,
 } from './block_state.js';
 import { ACTIONS_EXPRESSIONS, ACTIONS_STATEMENTS } from './blocks/actions.js';
@@ -120,7 +121,7 @@ export function parseStatementChain(firstBlock: BlocklyBlockState | undefined): 
   const stmts: NepoStmt[] = [];
   let current = firstBlock;
   while (current) {
-    const parsed = current.enabled === false ? null : parseSingleStatement(current);
+    const parsed = isBlockDisabled(current) ? null : parseSingleStatement(current);
     if (parsed) stmts.push(parsed);
     current = current.next?.block;
   }
@@ -137,7 +138,7 @@ function parseGlobalDeclarations(firstBlock: BlocklyBlockState | undefined): Nep
   const vars: NepoVarDecl[] = [];
   let current = firstBlock;
   while (current) {
-    if (current.type === 'robGlobalVariables_declare' && current.enabled !== false) {
+    if (current.type === 'robGlobalVariables_declare' && !isBlockDisabled(current)) {
       vars.push({
         meta: extractMeta(current),
         name: getFieldString(current, 'VAR', 'item'),
@@ -215,11 +216,12 @@ export function parseBlocklyWorkspaceToAst(
       : undefined;
 
   const methods: NepoMethodDecl[] = [];
+  const disabledMethodNames: string[] = [];
   for (const b of topBlocks) {
-    if (
-      (b.type === 'robProcedures_defnoreturn' || b.type === 'robProcedures_defreturn') &&
-      b.enabled !== false
-    ) {
+    if (b.type !== 'robProcedures_defnoreturn' && b.type !== 'robProcedures_defreturn') continue;
+    if (isBlockDisabled(b)) {
+      disabledMethodNames.push(getFieldString(b, 'NAME', 'doSomething'));
+    } else {
       methods.push(parseMethodDeclaration(b));
     }
   }
@@ -232,6 +234,7 @@ export function parseBlocklyWorkspaceToAst(
     neuralNetwork: workspace.edulabMeta?.neuralNetwork,
     globalVariables,
     methods,
+    ...(disabledMethodNames.length > 0 ? { disabledMethodNames } : {}),
     mainStatements,
     arduinoLoopStatements,
   };

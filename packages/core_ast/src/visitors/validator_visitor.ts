@@ -313,6 +313,23 @@ export function validateProgramAgainstConfiguration(
     });
   }
 
+  const methodNames = new Set(program.methods.map((m) => m.name));
+  const disabledMethodNames = new Set(program.disabledMethodNames);
+
+  /** Reports a call of a function that is disabled or not defined. */
+  function checkCall(name: string, blockId: string): void {
+    if (methodNames.has(name)) return;
+    diagnostics.push({
+      severity: 'error',
+      code: 'FUNCTION_UNDEFINED',
+      messageI18nKey: disabledMethodNames.has(name)
+        ? 'VALIDATION_FUNCTION_DISABLED'
+        : 'VALIDATION_FUNCTION_UNDEFINED',
+      messageParams: { name },
+      blockId,
+    });
+  }
+
   /** Reports the block if one of its inputs is empty or holds a disabled block. */
   function checkInputs(inputs: ReadonlyArray<NepoExpr | undefined>, blockId: string): void {
     const missing = inputs.some((e) => e !== undefined && (isEmptyInput(e) || e.meta.disabled));
@@ -341,6 +358,9 @@ export function validateProgramAgainstConfiguration(
     switch (expr.kind) {
       case 'VarRef':
         checkVariableScope(expr.name, expr.meta.blockId);
+        break;
+      case 'MethodCallExpr':
+        checkCall(expr.name, expr.meta.blockId);
         break;
       case 'MotorGetPowerExpr':
         useMotor(expr.port, expr.meta.blockId);
@@ -516,6 +536,9 @@ export function validateProgramAgainstConfiguration(
         if (stmt.sensorType === 'TIMER') {
           usedHardware.usesTimer = true;
         }
+        break;
+      case 'MethodCallVoidStmt':
+        checkCall(stmt.name, stmt.meta.blockId);
         break;
       case 'MethodReturnStmt':
         if (!currentMethod) {

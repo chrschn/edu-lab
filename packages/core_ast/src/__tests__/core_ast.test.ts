@@ -325,6 +325,79 @@ describe('@edulab/core-ast', () => {
     ]);
   });
 
+  it('skips blocks disabled by the user, but not a break saved as disabled outside a loop', () => {
+    const ast = parseBlocklyWorkspaceToAst({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 'start',
+            next: {
+              block: {
+                type: 'robControls_wait_time',
+                id: 'disabled_wait',
+                disabledReasons: ['MANUALLY_DISABLED'],
+                next: {
+                  block: {
+                    type: 'controls_flow_statements',
+                    id: 'break',
+                    fields: { FLOW: 'BREAK' },
+                    disabledReasons: ['CONTROL_FLOW_NOT_IN_LOOP'],
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(ast.mainStatements.map((s) => s.meta.blockId)).toEqual(['break']);
+    const { diagnostics } = validateProgramAgainstConfiguration(ast, {
+      robot: 'ev3lejosv1',
+      components: {},
+    });
+    expect(diagnostics.map((d) => [d.code, d.blockId])).toEqual([
+      ['FLOW_CONTROL_OUTSIDE_LOOP', 'break'],
+    ]);
+  });
+
+  it('reports calls of functions that are disabled or not defined', () => {
+    const call = (id: string, name: string) => ({
+      type: 'robProcedures_callnoreturn',
+      id,
+      extraState: { name, args: [] },
+    });
+    const ast = parseBlocklyWorkspaceToAst({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 'start',
+            next: {
+              block: { ...call('callOff', 'off'), next: { block: call('callNone', 'none') } },
+            },
+          },
+          {
+            type: 'robProcedures_defnoreturn',
+            id: 'off',
+            fields: { NAME: 'off' },
+            disabledReasons: ['MANUALLY_DISABLED'],
+          },
+        ],
+      },
+    });
+    const { diagnostics } = validateProgramAgainstConfiguration(ast, {
+      robot: 'ev3lejosv1',
+      components: {},
+    });
+    expect(diagnostics.map((d) => [d.code, d.messageI18nKey, d.blockId])).toEqual([
+      ['FUNCTION_UNDEFINED', 'VALIDATION_FUNCTION_DISABLED', 'callOff'],
+      ['FUNCTION_UNDEFINED', 'VALIDATION_FUNCTION_UNDEFINED', 'callNone'],
+    ]);
+  });
+
   it('reports references to undeclared variables as errors, which block running', () => {
     const change = (id: string, name: string) => ({
       type: 'math_change',

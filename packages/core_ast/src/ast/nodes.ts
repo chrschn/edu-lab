@@ -76,6 +76,8 @@ export interface NepoProgram {
   neuralNetwork?: NeuralNetworkDefinition;
   globalVariables: NepoVarDecl[];
   methods: NepoMethodDecl[];
+  /** Names of disabled functions, so they aren't in `methods`. */
+  disabledMethodNames?: string[];
   mainStatements: NepoStmt[];
   arduinoLoopStatements?: NepoStmt[];
 }

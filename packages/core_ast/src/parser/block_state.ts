@@ -25,6 +25,7 @@ export interface BlocklyBlockState {
   x?: number;
   y?: number;
   enabled?: boolean;
+  disabledReasons?: string[];
   collapsed?: boolean;
   inline?: boolean;
   data?: string;
@@ -70,11 +71,22 @@ export interface BlocklyWorkspaceState {
   };
 }
 
+/** Reasons the lab ignores: the validator reports a break or continue outside a loop instead. */
+const IGNORED_DISABLED_REASONS: ReadonlySet<string> = new Set(['CONTROL_FLOW_NOT_IN_LOOP']);
+
+/** Whether the block is disabled, so the program runs without it. */
+export function isBlockDisabled(block: BlocklyBlockState): boolean {
+  return (
+    block.enabled === false ||
+    (block.disabledReasons ?? []).some((reason) => !IGNORED_DISABLED_REASONS.has(reason))
+  );
+}
+
 export function extractMeta(block: BlocklyBlockState): NepoSourceMeta {
   return {
     blockId: block.id,
     blockType: block.type,
-    disabled: block.enabled === false,
+    disabled: isBlockDisabled(block),
     collapsed: block.collapsed,
     inline: block.inline,
     comment: block.icons?.comment?.text,
