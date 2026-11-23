@@ -6,6 +6,7 @@ export {
 } from './capabilities.js';
 export type { DriverFactory } from './connection_manager.js';
 export { WebHardwareConnectionManager, hasDriver, registerDriver } from './connection_manager.js';
+export { DapLinkDriver } from './drivers/daplink.js';
 export { MicroPythonReplSerialDriver } from './drivers/micropython_repl_serial.js';
 export type { HubCapabilities } from './drivers/pybricks_ble.js';
 export {
@@ -41,4 +42,18 @@ export type {
 export { browserBluetooth } from './web_bluetooth.js';
 export type { SerialApi, SerialPortLike, SerialRequestOptions } from './web_serial.js';
 export { browserSerial } from './web_serial.js';
+export type {
+  UsbAlternateInterface,
+  UsbApi,
+  UsbConfiguration,
+  UsbConnectionEvent,
+  UsbConnectionListener,
+  UsbControlSetup,
+  UsbDevice,
+  UsbDeviceFilter,
+  UsbEndpoint,
+  UsbInResult,
+  UsbInterface,
+} from './web_usb.js';
+export { browserUsb } from './web_usb.js';
 export { WedoBleProtocol } from './wedo_ble.js';

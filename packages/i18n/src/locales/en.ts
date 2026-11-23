@@ -112,6 +112,9 @@ export const EN_MESSAGES = {
   HARDWARE_ERROR_NOT_CONNECTED: '{{brick}} is not connected.',
   HARDWARE_ERROR_CAPABILITIES: 'The firmware of {{brick}} is not supported. Please update it.',
   HARDWARE_ERROR_PROGRAM_TOO_LARGE: 'The program is too large for {{brick}}.',
+  HARDWARE_ERROR_FLASH_FAILED: 'The program could not be written to {{brick}}. Please try again.',
+  HARDWARE_ERROR_INTERFACE_OUTDATED:
+    'The interface firmware of {{brick}} is too old to receive programs from the browser.',
   HARDWARE_ERROR_BUSY: 'A program is still being sent to {{brick}}.',
   HARDWARE_ERROR_COMMUNICATION: 'The connection to {{brick}} failed. Please try again.',
   HARDWARE_ERROR_STOP_FAILED: 'The program on {{brick}} could not be stopped.',
@@ -220,7 +223,7 @@ export const EN_MESSAGES = {
   PRESET_FESTO_V2: 'Festo Bionics Kit V2 (4 Servos + 5 RGB LEDs)',
 
   // Hardware Transports
-  TRANSPORT_WEBUSB_DAPLINK: 'WebUSB (Direct DAPLink Flash)',
+  TRANSPORT_WEBUSB_DAPLINK: 'USB (DAPLink)',
   TRANSPORT_WEBSERIAL_STK500: 'WebSerial (Direct USB-UART AVR Flash)',
   TRANSPORT_WEBSERIAL_PROGBOB: 'WebSerial (ProgBob ISP Adapter)',
   TRANSPORT_WEBSERIAL_BOSSA: 'WebSerial (SAM-BA / BOSSA Flash)',

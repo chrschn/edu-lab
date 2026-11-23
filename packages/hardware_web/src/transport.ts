@@ -19,6 +19,8 @@ export type HardwareErrorCode =
   | 'NOT_CONNECTED'
   | 'CAPABILITIES'
   | 'PROGRAM_TOO_LARGE'
+  | 'FLASH_FAILED'
+  | 'INTERFACE_OUTDATED'
   | 'BUSY'
   | 'COMMUNICATION'
   | 'STOP_FAILED';
