@@ -109,19 +109,20 @@ class TM1637(object):
 		self.write(self.encode_string(string))
 
 	def number(self, num):
-		num = max(-999, min(num, 9999))
+		num = max(-999, min(int(num), 9999))
 		string = '{0: >4d}'.format(num)
 		self.write(self.encode_string(string))
 
 	def numbers(self, num1, num2, colon=True):
-		num1 = max(-9, min(num1, 99))
-		num2 = max(-9, min(num2, 99))
+		num1 = max(-9, min(int(num1), 99))
+		num2 = max(-9, min(int(num2), 99))
 		segments = self.encode_string('{0:0>2d}{1:0>2d}'.format(num1, num2))
 		if colon:
 			segments[1] |= 0x80 # colon on
 		self.write(segments)
 
 	def temperature(self, num):
+		num = int(num)
 		if num < -9:
 			self.write([0x38, 0x3F]) # LO
 		elif num > 99:

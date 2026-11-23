@@ -1,5 +1,4 @@
 from calliopemini import i2c, pin_A0_SCL, pin_A0_SDA
-from time import sleep
 
 class Callibot2(object):
     """Klasse für den Callibot des Calliope Mini, gesteuert von einem ESP32 über I2C-Bus."""
@@ -70,7 +69,7 @@ class Callibot2(object):
             self.buf = bytearray([self.motorLinks, 0, speed])
             self.i2cSetMotor(self.buf)
         elif speed < 0:
-            self.buf = bytearray([self.motorLinks, 1, speed])
+            self.buf = bytearray([self.motorLinks, 1, -speed])
             self.i2cSetMotor(self.buf)
 
     def set_speed_motor_r(self, speed):          # Motor rechts wird mit speed gesetzt
@@ -83,7 +82,7 @@ class Callibot2(object):
             self.buf = bytearray([self.motorRechts, 0, speed])
             self.i2cSetMotor(self.buf)
         elif speed < 0:
-            self.buf = bytearray([self.motorRechts, 1, speed])
+            self.buf = bytearray([self.motorRechts, 1, -speed])
             self.i2cSetMotor(self.buf)
 
     def set_speed_motor(self, motor, speed):
@@ -106,7 +105,7 @@ class Callibot2(object):
 
     def stop_motor_r(self):
         """Stoppt den rechten Motor."""
-        self.right_Speed = 0
+        self.right_speed = 0
         self.buf = bytearray([self.motorRechts, 0, 0])
         self.i2cSetMotor(self.buf)
 
@@ -124,7 +123,7 @@ class Callibot2(object):
     # Servo
     def servo(self, nr, pos):
         buffer = bytearray(2)
-        pos = max(0, min(180, pos))
+        pos = max(0, min(180, int(pos)))
         if nr == 1:  # Servo left
             buffer[0] = 0x15
         elif nr == 2:  # Servo right

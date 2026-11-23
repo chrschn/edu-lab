@@ -49,7 +49,10 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
   - `apps/compiler_workers/src/micropython_hex.ts`: embedding a program into a MicroPython
     runtime image, ported from the lab's `RobotMbed/compile.py` (repository `ora-cc-rsc`)
   - `apps/compiler_workers/resources/micropython/libraries/callibot2.py`: the Calli:bot driver
-    of the Calliope mini V3, from `ora-cc-rsc`'s `RobotMbed/runtimeHex/pythonLibraries/`
+    of the Calliope mini V3, from `ora-cc-rsc`'s `RobotMbed/runtimeHex/pythonLibraries/`. Fixed
+    there: reverse speeds are sent as their magnitude, the unused `time.sleep` import (which
+    replaced the board's millisecond `sleep` in the inlined program) is removed, stopping the
+    right motor resets its speed, and servo positions are converted to integers.
   - Code throughout the repository that ports the Open Roberta Lab's behavior, such as block
     definitions, code generators, the simulation, and robot protocols. For example, the ev3dev
     Python generator (`packages/core_ast/src/visitors/codegens/ev3dev_python.ts`) ports the
@@ -77,7 +80,8 @@ Copied from `ora-cc-rsc`'s `RobotMbed/runtimeHex/pythonLibraries/` into
 mini V3 programs that import them.
 
 - `tm1637.py`: Copyright 2017 Mike Causer, https://github.com/mcauser/microbit-tm1637, MIT
-  License (full text in the file)
+  License (full text in the file); changed to import `calliopemini`, and `number`, `numbers`
+  and `temperature` convert their arguments to integers, so floats no longer raise an error
 - `tcs3472.py`: Copyright 2018 Pimoroni Ltd., https://github.com/pimoroni/micropython-envirobit,
   MIT License (full text in `LICENSE_tcs3472.txt` there); changed to import `calliopemini` and
   without the demo loop
