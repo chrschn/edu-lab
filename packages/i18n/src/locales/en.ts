@@ -730,9 +730,14 @@ export const EN_MESSAGES = {
   SENSOR_COLOURTCS3472_GETSAMPLE_TOOLTIP:
     'Returns the colour, the brightness in percent, or the red, green and blue values that the TCS3472 colour sensor measures.',
   SENSOR_IRSEEKER_GETSAMPLE_TOOLTIP: 'Gets the direction of an infrared beacon in degrees.',
-  SENSOR_IS: 'is',
   SENSOR_IS_PRESSED: 'pressed?',
   SENSOR_KEY: 'button',
+  SENSOR_KEYC: 'front button',
+  SENSOR_LOGOTOUCH: 'logo touch sensor',
+  SENSOR_LOGOTOUCH_GETSAMPLE_TOOLTIP: 'Is the logo touched?',
+  SENSOR_SOUND_CALLIOPE: 'microphone',
+  MICROPHONE_GETSAMPLE_TOOLTIP:
+    'Gets the current reading from the microphone in % (mapped to 0 - 100). If the value is always low, the value has to be multiplied by 10, because the amplification is missing on the hardware.',
   SENSOR_LIGHT: 'light sensor',
   SENSOR_PIN: 'pin',
   SENSOR_PINTOUCH: 'pin',

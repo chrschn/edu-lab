@@ -410,11 +410,6 @@ const LEGACY_BLOCKS: Partial<Record<string, LegacyBlockRename>> = {
   actions_rgbLed_hidden_off_calliope: CALLIOPE_LED_OFF,
   actions_rgbLeds_hidden_on_calliopev3: CALLIOPE_LED_ON,
   actions_rgbLeds_hidden_off_calliopev3: CALLIOPE_LED_OFF,
-  // Legacy programs name the logo by its configuration's name; `LOGO` is the lab's.
-  robSensors_logotouch_getSample: {
-    type: 'robSensors_touch_getSample',
-    addFields: { SENSORPORT: 'LOGO' },
-  },
   mbedSensors_timer_reset: { type: 'robSensors_timer_reset', addFields: { SENSORPORT: '1' } },
   mbedSensors_getRssi: { type: 'robSensors_rssi_getSample' },
   robActions_NNstep: { type: 'robActions_nnstep' },
@@ -435,7 +430,6 @@ const LEGACY_BLOCKS: Partial<Record<string, LegacyBlockRename>> = {
   // The LEDs of the Calli:bot, which are LEDs and RGB LEDs of the configuration.
   actions_rgbLed_on: { type: 'robActions_led_on', inputs: { COLOUR: 'COLOR' } },
   actions_rgbLed_off: { type: 'robActions_led_off' },
-  robSensors_keyc_getSample: { type: 'robSensors_key_getSample' },
   mbedColour_picker: { type: 'robColour_picker' },
   mbedColour_rgb: { type: 'robColour_rgb' },
   // Legacy encoders count `ROTATION`s.

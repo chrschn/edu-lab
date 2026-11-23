@@ -471,6 +471,9 @@ export function generatePythonSource(
               const lineSensor = callibotPart(config, expr.port, 'infrared');
               if (lineSensor) return `callibot.get_line_sensor(${CALLIBOT_IDS[lineSensor]})`;
             }
+            if (expr.sensorType === 'GYRO') {
+              return `${useHelper('_getRotation')}("${expr.slot === 'Y' ? 'roll' : 'pitch'}")`;
+            }
             if (expr.sensorType === 'ACCELEROMETER') {
               const axis = (name: string) => `accelerometer.get_${name}()`;
               return expr.slot === 'STRENGTH'

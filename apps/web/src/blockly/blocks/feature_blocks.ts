@@ -65,6 +65,77 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
       tooltip: '%{BKY_SENSOR_GESTURE_GETSAMPLE_TOOLTIP}',
     },
   },
+  // The board's own sensors, which have no port to choose.
+  {
+    feature: 'board-sensors',
+    block: {
+      type: 'robSensors_light_getSample',
+      message0: '%{BKY_SENSOR_GET} %{BKY_MODE_VALUE} % %{BKY_SENSOR_LIGHT}',
+      output: 'Number',
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    },
+  },
+  {
+    feature: 'board-sensors',
+    block: {
+      type: 'robSensors_temperature_getSample',
+      message0: '%{BKY_SENSOR_GET} %{BKY_MODE_VALUE} °C %{BKY_SENSOR_TEMPERATURE}',
+      output: 'Number',
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    },
+  },
+  {
+    feature: 'board-sensors',
+    block: {
+      type: 'robSensors_sound_getSample',
+      message0: '%{BKY_SENSOR_GET} %{BKY_MODE_SOUND} % %{BKY_SENSOR_SOUND_CALLIOPE}',
+      output: 'Number',
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+      tooltip: '%{BKY_MICROPHONE_GETSAMPLE_TOOLTIP}',
+    },
+  },
+  {
+    feature: 'board-sensors',
+    block: {
+      type: 'robSensors_compass_getSample',
+      message0: '%{BKY_SENSOR_GET} %{BKY_MODE_ANGLE} ° %{BKY_SENSOR_COMPASS}',
+      output: 'Number',
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    },
+  },
+  {
+    // The tilt of the board about its x axis (pitch) and y axis (roll).
+    feature: 'board-sensors',
+    block: {
+      type: 'robSensors_gyro_getSample',
+      message0: '%{BKY_SENSOR_GET} %{BKY_MODE_ANGLE} ° %{BKY_SENSOR_GYRO} %1',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'SLOT',
+          options: [
+            ['x', 'X'],
+            ['y', 'Y'],
+          ],
+        },
+      ],
+      output: 'Number',
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    },
+  },
+  {
+    // Buttons A and B; the Calli:bot's bumpers have a block of their own.
+    feature: 'board-sensors',
+    block: {
+      type: 'robSensors_key_getSample',
+      message0: '%{BKY_SENSOR_KEY} %1 %{BKY_SENSOR_IS_PRESSED}',
+      args0: [
+        { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'KEYS', requires: 'key' },
+      ],
+      output: 'Boolean',
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    },
+  },
   {
     feature: 'led-slots',
     block: {
@@ -369,7 +440,7 @@ export const FEATURE_BLOCKS: NepoBlockJson[] = [
   },
   {
     type: 'robSensors_pintouch_getSample',
-    message0: '%{BKY_SENSOR_IS} %{BKY_SENSOR_PINTOUCH} %1 %{BKY_SENSOR_IS_PRESSED}',
+    message0: '%{BKY_SENSOR_PINTOUCH} %1 %{BKY_SENSOR_IS_PRESSED}',
     args0: [
       {
         type: 'field_dropdown',
@@ -380,6 +451,28 @@ export const FEATURE_BLOCKS: NepoBlockJson[] = [
           ['2', '2'],
           ['3', '3'],
         ],
+      },
+    ],
+    output: 'Boolean',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+  },
+  // The logo of the Calliope mini V3 and the micro:bit V2, which programs name `LOGO`.
+  {
+    type: 'robSensors_logotouch_getSample',
+    message0: '%{BKY_SENSOR_LOGOTOUCH} %{BKY_SENSOR_IS_PRESSED}',
+    output: 'Boolean',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    tooltip: '%{BKY_SENSOR_LOGOTOUCH_GETSAMPLE_TOOLTIP}',
+  },
+  {
+    type: 'robSensors_keyc_getSample',
+    message0: '%{BKY_SENSOR_KEYC} %1 %{BKY_SENSOR_IS_PRESSED}',
+    args0: [
+      {
+        type: 'field_component_port',
+        name: 'SENSORPORT',
+        componentTypes: ['KEYS'],
+        requires: 'callibot-key',
       },
     ],
     output: 'Boolean',

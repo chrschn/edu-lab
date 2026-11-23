@@ -40,7 +40,7 @@ export const SENSOR_BLOCKS: NepoBlockJson[] = [
   },
   {
     type: 'robSensors_touch_getSample',
-    message0: '%{BKY_SENSOR_IS} %{BKY_SENSOR_TOUCH} %1 %{BKY_SENSOR_IS_PRESSED}',
+    message0: '%{BKY_SENSOR_TOUCH} %1 %{BKY_SENSOR_IS_PRESSED}',
     args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'TOUCH' }],
     output: 'Boolean',
     colour: STANDARD_CATEGORY_COLORS.SENSORS,
@@ -71,7 +71,7 @@ export const SENSOR_BLOCKS: NepoBlockJson[] = [
   },
   {
     type: 'robSensors_key_getSample',
-    message0: '%{BKY_SENSOR_IS} %{BKY_SENSOR_KEY} %1 %{BKY_SENSOR_IS_PRESSED}',
+    message0: '%{BKY_SENSOR_KEY} %1 %{BKY_SENSOR_IS_PRESSED}',
     args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'KEYS' }],
     output: 'Boolean',
     colour: STANDARD_CATEGORY_COLORS.SENSORS,
@@ -154,7 +154,7 @@ export const SENSOR_BLOCKS: NepoBlockJson[] = [
   // The board's accelerometer, without a port, as in legacy programs.
   {
     type: 'robSensors_accelerometer_getSample',
-    message0: '%{BKY_SENSOR_GET} %{BKY_MODE_VALUE} mg %{BKY_SENSOR_ACCELEROMETER} %1',
+    message0: '%{BKY_SENSOR_GET} %{BKY_MODE_VALUE} milli-g %{BKY_SENSOR_ACCELEROMETER} %1',
     args0: [
       {
         type: 'field_dropdown',

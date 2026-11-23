@@ -1,9 +1,10 @@
 /** Component port dropdowns, and sensor blocks that follow their sensor mode. */
 import { getSensorPortNames } from '@edulab/core-ast';
-import type { ComponentType, ConfigurationModel } from '@edulab/protocol';
+import type { Capability, ComponentType, ConfigurationModel } from '@edulab/protocol';
 import { C, isOfType } from '@edulab/protocol';
 import * as Blockly from 'blockly';
 import { getFieldString } from './blockly_typing.js';
+import { robotConnectors } from './robot_features.js';
 
 let configurationSource: () => ConfigurationModel | undefined = () => undefined;
 
@@ -18,6 +19,8 @@ const NO_PORT = 'NO_PORT';
 interface ComponentPortOptions {
   sensorType?: string;
   componentTypes?: readonly ComponentType[];
+  /** Offers only the components on a connector with this capability, e.g. the board's buttons. */
+  requires?: Capability;
 }
 
 /** A dropdown argument of the configured components of the types, e.g. the motors. */
@@ -41,6 +44,7 @@ export class FieldComponentPort extends Blockly.FieldDropdown {
     return new FieldComponentPort({
       sensorType: options.sensorType,
       componentTypes: options.componentTypes,
+      requires: options.requires,
     });
   }
 
@@ -54,13 +58,31 @@ export class FieldComponentPort extends Blockly.FieldDropdown {
       const names = Object.values(config.components)
         .filter((c) => isOfType(c, componentTypes))
         .map((c) => c.name);
-      return names.length ? names : [NO_PORT];
+      const ports = this.onRequiredConnectors(config, names);
+      return ports.length ? ports : [NO_PORT];
     }
     // `robSensors_getSample` selects the sensor type with its `SENSORTYPE` field.
     const sensorType =
       this.portSpec?.sensorType ?? getFieldString(block, 'SENSORTYPE').split('_')[0];
-    const ports = sensorType ? getSensorPortNames(config, sensorType) : [];
+    const ports = this.onRequiredConnectors(
+      config,
+      sensorType ? getSensorPortNames(config, sensorType) : [],
+    );
     return ports.length ? ports : [NO_PORT];
+  }
+
+  /** The `names` of components on a connector with the required capability, and any of them. */
+  private onRequiredConnectors(config: ConfigurationModel, names: string[]): string[] {
+    const requires = this.portSpec?.requires;
+    const connectors = robotConnectors();
+    if (!requires || connectors.length === 0) return names;
+    const provides = (name: string) => {
+      const port = Object.values(config.components).find((c) => c.name === name)?.connections.PORT;
+      return connectors.some((c) => c.id === port && c.provides.includes(requires));
+    };
+    const kept = names.filter(provides);
+    // "Any" stands for the kept components only if there are several.
+    return names.includes(C.ANY) && kept.length > 1 ? [...kept, C.ANY] : kept;
   }
 
   private portOptions(): Blockly.MenuOption[] {

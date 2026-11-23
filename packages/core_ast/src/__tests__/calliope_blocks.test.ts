@@ -248,4 +248,92 @@ describe('Calliope blocks', () => {
     expect(python).toContain('("up" == accelerometer.current_gesture())');
     expect(python).toContain('pin1.read_analog()');
   });
+
+  it('keeps the legacy logo touch and front button blocks, and reads them as before', () => {
+    const types = migratedStatements(
+      legacyProgram(
+        'calliopev3',
+        '<block type="mbedActions_display_text" id="a"><field name="TYPE">TEXT</field>' +
+          '<value name="OUT"><block type="robSensors_logotouch_getSample" id="logo">' +
+          '<mutation mode="PRESSED"></mutation><field name="SENSORPORT">L</field></block></value>' +
+          '</block>',
+      ),
+      'calliopev3',
+    ).map((block) => block.inputs?.OUT?.block?.type);
+    expect(types).toEqual(['robSensors_logotouch_getSample']);
+
+    const program = parseBlocklyWorkspaceToAst(
+      startingWith([
+        showing({ type: 'robSensors_logotouch_getSample', id: 'logo' }),
+        showing({ type: 'robSensors_keyc_getSample', id: 'bumper', fields: { SENSORPORT: 'K_L' } }),
+      ]),
+      'calliopev3',
+    );
+    const exprs = program.mainStatements.flatMap((s) =>
+      s.kind === 'DisplayTextActionStmt' && s.text.kind === 'SensorExpr' ? [s.text] : [],
+    );
+    expect(exprs.map((e) => [e.sensorType, e.mode, e.port])).toEqual([
+      ['TOUCH', 'PRESSED', 'LOGO'],
+      ['KEYS', 'PRESSED', 'K_L'],
+    ]);
+  });
+
+  it('reads the built-in sensors without a port', () => {
+    const manifest = getRequiredPlatformManifest('calliope2017NoBlue');
+    const program = parseBlocklyWorkspaceToAst(
+      startingWith(
+        [
+          'robSensors_light_getSample',
+          'robSensors_temperature_getSample',
+          'robSensors_sound_getSample',
+          'robSensors_compass_getSample',
+        ].map((type, i) => showing({ type, id: `s${i}` })),
+      ),
+      manifest.id,
+    );
+    const config = manifest.presetConfigurations[0].configuration;
+    expect(validateProgramAgainstConfiguration(program, config, manifest).diagnostics).toEqual([]);
+    const cpp = generateCppSource(program, config, manifest.codegen);
+    expect(cpp).toContain('_uBit.display.readLightLevel()');
+    expect(cpp).toContain('_uBit.thermometer.getTemperature()');
+    expect(cpp).toContain('_uBit.io.P21.getMicrophoneValue()');
+    expect(cpp).toContain('_uBit.compass.heading()');
+  });
+
+  it('reads the tilt of the gyro as pitch and roll', () => {
+    const gyro = (slot: string) =>
+      showing({ type: 'robSensors_gyro_getSample', id: `gyro${slot}`, fields: { SLOT: slot } });
+    const program = parseBlocklyWorkspaceToAst(
+      startingWith([gyro('X'), gyro('Y')]),
+      'calliope2017NoBlue',
+    );
+    const configOf = (robot: RobotId) =>
+      getRequiredPlatformManifest(robot).presetConfigurations[0].configuration;
+    const cpp = generateCppSource(
+      program,
+      configOf('calliope2017NoBlue'),
+      getRequiredPlatformManifest('calliope2017NoBlue').codegen,
+    );
+    expect(cpp).toContain('_uBit.accelerometer.getPitch()');
+    expect(cpp).toContain('_uBit.accelerometer.getRoll()');
+
+    const python = generatePythonSource(
+      { ...program, robot: 'calliopev3' },
+      configOf('calliopev3'),
+      getRequiredPlatformManifest('calliopev3').codegen,
+    );
+    expect(python).toContain('def _getRotation(dim):');
+    expect(python).toContain('_getRotation("pitch")');
+    expect(python).toContain('_getRotation("roll")');
+
+    const ops = bytecode('calliope2017NoBlue', [gyro('Y')]);
+    expect(ops).toContainEqual(
+      expect.objectContaining({
+        opc: C.GET_SAMPLE,
+        [C.SENSOR_TYPE]: 'gyro',
+        [C.SENSOR_MODE]: 'angle',
+        [C.SLOT]: 'Y',
+      }),
+    );
+  });
 });

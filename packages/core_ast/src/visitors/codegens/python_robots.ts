@@ -241,6 +241,20 @@ def toSlowCheck(rawSpeed, percentSpeed):
         di.write_digital(0)
     sleep(1)`,
   },
+  // The board's tilt in degrees from its acceleration: pitch about the x axis, roll about the y axis.
+  _getRotation: {
+    code: `def _getRotation(dim):
+    x = -accelerometer.get_y()
+    y = accelerometer.get_x()
+    z = -accelerometer.get_z()
+    roll = math.atan2(y, z)
+    if dim == "roll":
+        return math.floor((-360 * roll) / (2 * math.pi))
+    factor = y * math.sin(roll) + z * math.cos(roll)
+    if factor == 0:
+        return 0
+    return math.floor((360 * math.atan(-x / factor)) / (2 * math.pi))`,
+  },
   // An ultrasonic sensor on a Grove socket triggers and echoes on one pin; the result is in cm.
   _ultrasonicDistance: {
     code: `def _ultrasonicDistance(pin):

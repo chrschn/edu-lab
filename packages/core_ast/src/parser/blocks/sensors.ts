@@ -88,6 +88,8 @@ const SENSOR_TYPES: Readonly<Record<string, string>> = {
   ENCODER: 'ENCODER',
   KEY: 'KEYS',
   KEYS: 'KEYS',
+  // The Calli:bot's bumpers.
+  KEYC: 'KEYS',
   TIMER: 'TIMER',
   SOUND: 'SOUND',
   TEMPERATURE: 'TEMPERATURE',
@@ -97,6 +99,9 @@ const SENSOR_TYPES: Readonly<Record<string, string>> = {
   ODOMETRY: 'ODOMETRY',
   OPTICAL: 'OPTICAL',
 };
+
+/** The modes of sensor blocks that have no `MODE` field, where it isn't `VALUE`. */
+const DEFAULT_MODES: Readonly<Record<string, string>> = { KEYS: 'PRESSED', GYRO: 'ANGLE' };
 
 /** Generic sensor blocks: `robSensors_getSample` and `robSensors_<sensor>_getSample`. */
 export const GENERIC_SENSOR_EXPRESSION: BlockParser<NepoExpr> = {
@@ -117,12 +122,19 @@ export const GENERIC_SENSOR_EXPRESSION: BlockParser<NepoExpr> = {
         slot: slot || undefined,
       };
     }
+    // Legacy programs name the logo by its configuration's name; `LOGO` is the lab's.
+    if (block.type === 'robSensors_logotouch_getSample') {
+      return { kind: 'SensorExpr', meta, sensorType: 'TOUCH', mode: 'PRESSED', port: 'LOGO' };
+    }
     const match = /^robSensors_([a-zA-Z0-9]+)_getSample$/.exec(block.type);
     if (match) {
       const rawSensor = match[1].toUpperCase();
       const sensorType = SENSOR_TYPES[rawSensor] ?? rawSensor;
-      const defaultMode = sensorType === 'KEYS' ? 'PRESSED' : 'VALUE';
-      const mode = getFieldString(block, 'MODE', defaultMode).toUpperCase();
+      const mode = getFieldString(
+        block,
+        'MODE',
+        DEFAULT_MODES[sensorType] ?? 'VALUE',
+      ).toUpperCase();
       // Legacy blocks of built-in sensors, e.g. gestures, have an empty port.
       const port = getFieldString(block, 'SENSORPORT') || 'NO_PORT';
       const slot = getFieldString(block, 'SLOT', '');

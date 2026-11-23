@@ -1229,6 +1229,7 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       componentTypes: ['TOUCH'],
       minCount: 1,
     },
+    unlessCodegenFeatures: ['board-sensors'],
   },
   {
     blockType: 'robSensors_infrared_getSample',
@@ -1259,6 +1260,12 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       componentTypes: ['KEYS'],
       minCount: 1,
     },
+  },
+  {
+    blockType: 'robSensors_keyc_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['CALLIBOT'], minCount: 1 },
   },
   {
     blockType: 'robSensors_gyro_getSample',
@@ -1444,6 +1451,13 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     codegenFeature: 'board-sensors',
   },
   {
+    blockType: 'robSensors_logotouch_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['TOUCH'], minCount: 1 },
+    codegenFeature: 'board-sensors',
+  },
+  {
     blockType: 'robSensors_pin_getSample',
     tier: 'expert',
     category: 'SENSORS',
@@ -1453,6 +1467,18 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       minCount: 1,
     },
     codegenFeature: 'board-sensors',
+  },
+  {
+    blockType: 'robSensors_pin_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['DIGITALOUT', 'ANALOGOUT'],
+      minCount: 1,
+    },
+    codegenFeature: 'board-sensors',
+    defaultFields: { MODE: 'DIGITAL' },
   },
   {
     blockType: 'robSensors_encoder_reset',

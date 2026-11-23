@@ -1,6 +1,11 @@
 /** The current robot's manifest, for blocks whose fields depend on it. */
 import { supportedColours } from '@edulab/core-ast';
-import type { CodegenFeature, RobotPluginManifest, RobotViewMatrix } from '@edulab/protocol';
+import type {
+  CodegenFeature,
+  Connector,
+  RobotPluginManifest,
+  RobotViewMatrix,
+} from '@edulab/protocol';
 
 let robotSource: () => RobotPluginManifest | undefined = () => undefined;
 
@@ -23,4 +28,9 @@ export function robotMatrix(): RobotViewMatrix | undefined {
 export function robotColours(): readonly string[] | undefined {
   const manifest = robotSource();
   return manifest && supportedColours(manifest);
+}
+
+/** The connectors of the current robot, e.g. its ports and pins. */
+export function robotConnectors(): readonly Connector[] {
+  return robotSource()?.hardware?.connectors ?? [];
 }

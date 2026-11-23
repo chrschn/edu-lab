@@ -745,9 +745,14 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   SENSOR_COLOURTCS3472_GETSAMPLE_TOOLTIP:
     'Liefert die Farbe, die Helligkeit in Prozent oder die Rot-, Grün- und Blauwerte, die der Farbsensor TCS3472 misst.',
   SENSOR_IRSEEKER_GETSAMPLE_TOOLTIP: 'Liefert die Richtung einer Infrarot-Signalleuchte in Grad.',
-  SENSOR_IS: 'ist',
   SENSOR_IS_PRESSED: 'gedrückt?',
   SENSOR_KEY: 'Taste',
+  SENSOR_KEYC: 'Fronttaster',
+  SENSOR_LOGOTOUCH: 'Logo-Touch-Sensor',
+  SENSOR_LOGOTOUCH_GETSAMPLE_TOOLTIP: 'Gibt »wahr« zurück, wenn das Logo gedrückt wird.',
+  SENSOR_SOUND_CALLIOPE: 'Mikrofon',
+  MICROPHONE_GETSAMPLE_TOOLTIP:
+    'Gibt die aktuelle Lautstärke des Mikrofons in % zurück (0-100). Sollte bei deinem Calliope der Wert immer sehr niedrig sein, fehlt hardwareseitig die Verstärkung. Multipliziere den gemessenen Wert dann einfach mit 10.',
   SENSOR_LIGHT: 'Lichtsensor',
   SENSOR_PIN: 'Pin',
   SENSOR_PINTOUCH: 'Pin',

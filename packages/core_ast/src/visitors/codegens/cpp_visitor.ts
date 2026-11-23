@@ -515,6 +515,10 @@ export function generateCppSource(
           if (expr.sensorType === 'INFRARED' && lineSensor) {
             return `_cbGetSampleInfrared(_buf, &_i2c, ${CALLIBOT_IDS[lineSensor]})`;
           }
+          // The board's tilt: pitch about the x axis, roll about the y axis.
+          if (expr.sensorType === 'GYRO') {
+            return `_uBit.accelerometer.get${expr.slot === 'Y' ? 'Roll' : 'Pitch'}()`;
+          }
           if (expr.sensorType === 'ACCELEROMETER') {
             const axis = expr.slot === 'STRENGTH' ? 'Strength' : (expr.slot ?? 'X').toUpperCase();
             return `_uBit.accelerometer.get${axis}()`;
