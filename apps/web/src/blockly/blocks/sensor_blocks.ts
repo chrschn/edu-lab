@@ -145,6 +145,13 @@ export const SENSOR_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.SENSORS,
   },
   {
+    type: 'robSensors_rssi_getSample',
+    message0: '%{BKY_SENSOR_GET} %{BKY_MODE_VALUE} dBm %{BKY_SENSOR_RSSI}',
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    tooltip: '%{BKY_SENSOR_RSSI_GETSAMPLE_TOOLTIP}',
+  },
+  {
     type: 'robSensors_sound_getSample',
     message0: '%{BKY_SENSOR_GET} %{BKY_MODE_SOUND} % %{BKY_SENSOR_SOUND} %1',
     args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'SOUND' }],

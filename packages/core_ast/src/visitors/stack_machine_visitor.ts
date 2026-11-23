@@ -23,6 +23,7 @@ export function stackMachineRobotOnly(node: NepoExpr | NepoStmt): RobotOnlyReaso
     case 'RadioSendStmt':
     case 'RadioSetChannelStmt':
     case 'RadioReceiveExpr':
+    case 'RadioRssiExpr':
       return 'radio';
     // The scene has no other robots to connect to.
     case 'BluetoothConnectExpr':
@@ -399,6 +400,9 @@ export function generateStackMachineBytecode(
         if (expr.dataType === 'STRING') emitConst(C.STRING_CONST, '', expr.meta.blockId);
         else if (expr.dataType === 'BOOLEAN') emitConst(C.BOOL_CONST, false, expr.meta.blockId);
         else emitConst(C.NUM_CONST, 0, expr.meta.blockId);
+        break;
+      case 'RadioRssiExpr':
+        emitConst(C.NUM_CONST, 0, expr.meta.blockId);
         break;
       case 'BluetoothReceiveExpr':
         emitConst(C.STRING_CONST, '', expr.meta.blockId);

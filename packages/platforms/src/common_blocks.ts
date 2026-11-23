@@ -1299,6 +1299,13 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     },
   },
   {
+    blockType: 'robSensors_rssi_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'radio',
+  },
+  {
     blockType: 'robSensors_timer_getSample',
     tier: 'beginner',
     category: 'SENSORS',

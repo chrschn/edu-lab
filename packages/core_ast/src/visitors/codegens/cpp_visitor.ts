@@ -94,6 +94,7 @@ export function cppSupports(
       return runtime === 'calliope-mbed';
     case 'RadioSendStmt':
     case 'RadioReceiveExpr':
+    case 'RadioRssiExpr':
     case 'RadioSetChannelStmt':
       return runtime === 'calliope-mbed' && (features?.includes('radio') ?? false);
     default:
@@ -547,6 +548,8 @@ export function generateCppSource(
         return expr.dataType === 'STRING'
           ? 'ManagedString(_uBit.radio.datagram.recv())'
           : 'atoi((char*)_uBit.radio.datagram.recv().getBytes())';
+      case 'RadioRssiExpr':
+        return '_uBit.radio.getRSSI()';
       default:
         expr satisfies UnsupportedNode<NepoExpr, typeof CPP_UNSUPPORTED_KINDS>;
         return '0';

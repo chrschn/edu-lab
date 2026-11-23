@@ -43,7 +43,7 @@ import {
 import type { UnsupportedNode } from './unsupported.js';
 import { UNKNOWN_KINDS } from './unsupported.js';
 import type { CodegenOptions } from './codegen_options.js';
-import { usesRadio } from './radio.js';
+import { usesRadio, usesRadioRssi } from './radio.js';
 import { usesSpeech } from './speech.js';
 import { SPEECH_VOICES, speechVoiceOfLocale } from '../../ast/speech_language.js';
 
@@ -443,6 +443,9 @@ export function generatePythonSource(
         return `${useHelper('_isConnected')}(${emitExpr(expr.connection)})`;
       case 'RadioReceiveExpr':
         return `${useHelper('_receiveMessage')}("${expr.dataType}")`;
+      // Set by `_receiveMessage`.
+      case 'RadioRssiExpr':
+        return '_rssi';
       case 'CustomExtensionExpr':
         return expr.codeTemplate?.python
           ? fillTemplate(expr.codeTemplate.python, expr.args, emitExpr)
@@ -849,6 +852,7 @@ export function generatePythonSource(
   }
 
   if (radio) lines.push('radio.on()', '');
+  if (radio && usesRadioRssi(program)) lines.push('_rssi = 0', '');
 
   // Emit global variables
   for (const gv of program.globalVariables) {

@@ -166,6 +166,8 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
       return 'BOOLEAN';
     case 'RadioReceiveExpr':
       return expr.dataType;
+    case 'RadioRssiExpr':
+      return 'NUMBER';
     case 'MethodCallExpr':
       return scope.methods.get(expr.name)?.returnType ?? expr.returnType;
     case 'NullConst':

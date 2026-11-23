@@ -209,3 +209,87 @@ describe('Calliope radio messages', () => {
     ]);
   });
 });
+
+/** A program that shows the signal strength, saved by the legacy lab with `blockType`. */
+function rssiProgram(robot: RobotId, blockType = 'robSensors_rssi_getSample'): NepoProgram {
+  const xml =
+    '<export xmlns="http://de.fhg.iais.roberta.blockly"><program>' +
+    `<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="${robot}" xmlversion="3.1">` +
+    '<instance x="0" y="0"><block type="robControls_start" id="start" deletable="false">' +
+    '<mutation declare="false"></mutation><field name="DEBUG">FALSE</field></block>' +
+    '<block type="robActions_display_text" id="show"><field name="TYPE">TEXT</field>' +
+    `<value name="OUT"><block type="${blockType}" id="rssi"><mutation mode="VALUE"></mutation>` +
+    '<field name="MODE">VALUE</field><field name="SENSORPORT"></field><field name="SLOT"></field>' +
+    '</block></value></block></instance></block_set></program></export>';
+  return parseBlocklyWorkspaceToAst(migrateLegacyXml(xml, robot).programWorkspace, robot);
+}
+
+describe('Calliope radio signal strength', () => {
+  it('parses the legacy blocks', () => {
+    for (const blockType of ['robSensors_rssi_getSample', 'mbedSensors_getRssi']) {
+      const [show] = rssiProgram('calliopev3', blockType).mainStatements;
+      expect(show).toMatchObject({ text: { kind: 'RadioRssiExpr', meta: { blockId: 'rssi' } } });
+    }
+    expect(checkProgramTypes(rssiProgram('calliopev3'))).toEqual([]);
+  });
+
+  it('generates C++ for the Calliope mini 1.0 to 2.0', () => {
+    const cpp = generateCppSource(
+      rssiProgram('calliope2017NoBlue'),
+      standardConfig('calliope2017NoBlue'),
+      getRequiredPlatformManifest('calliope2017NoBlue').codegen,
+    );
+    expect(cpp).toContain('    _uBit.radio.enable();');
+    expect(cpp).toContain('_uBit.radio.getRSSI()');
+  });
+
+  it('generates MicroPython that keeps the strength of the last message', () => {
+    const codegen = getRequiredPlatformManifest('calliopev3').codegen;
+    const python = generatePythonSource(
+      rssiProgram('calliopev3'),
+      standardConfig('calliopev3'),
+      codegen,
+    );
+    expect(python).toContain('import radio\n');
+    expect(python).toContain('radio.on()\n\n_rssi = 0\n');
+    expect(python).toContain('_rssi');
+    // Without the signal strength block, only the receive helper sets it.
+    const received = generatePythonSource(
+      radioProgram('calliopev3'),
+      standardConfig('calliopev3'),
+      codegen,
+    );
+    expect(received).toContain('    global _rssi\n');
+    expect(received).not.toContain('_rssi = 0');
+  });
+
+  it('is offered with the radio blocks', () => {
+    const offered = (robot: RobotId) =>
+      filterToolboxPlacements(getRequiredPlatformManifest(robot), standardConfig(robot), 'expert')
+        .filter((p) => p.blockType === 'robSensors_rssi_getSample')
+        .map((p) => p.category);
+    expect(offered('calliopev3')).toEqual(['SENSORS']);
+    expect(offered('calliope2016')).toEqual(['SENSORS']);
+    expect(offered('calliope2017')).toEqual([]);
+  });
+
+  it('is reported on the Bluetooth board and is 0 in the simulation', () => {
+    const codes = (robot: RobotId) =>
+      validateProgramAgainstConfiguration(
+        rssiProgram(robot),
+        standardConfig(robot),
+        getRequiredPlatformManifest(robot),
+      )
+        .diagnostics.filter((d) => d.blockId === 'rssi')
+        .map((d) => d.code);
+    expect(codes('calliope2017')).toEqual(['UNSUPPORTED_ON_ROBOT']);
+    expect(codes('calliopev3')).toEqual(['ROBOT_ONLY']);
+    const { ops } = generateStackMachineBytecode(
+      rssiProgram('calliopev3'),
+      standardConfig('calliopev3'),
+    );
+    expect(
+      ops.filter((op) => op[C.BLOCK_ID] === 'rssi').map((op) => [op[C.EXPR], op[C.VALUE]]),
+    ).toEqual([[C.NUM_CONST, 0]]);
+  });
+});

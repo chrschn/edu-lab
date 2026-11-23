@@ -69,6 +69,7 @@ export const ASEBA_UNSUPPORTED_KINDS = [
   'BluetoothCheckConnectExpr',
   'BluetoothSendStmt',
   'RadioReceiveExpr',
+  'RadioRssiExpr',
   'RadioSendStmt',
   'RadioSetChannelStmt',
   'ClearDisplayActionStmt',

@@ -417,7 +417,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   VALIDATION_UNKNOWN_BLOCK: 'Dieser Block ist unbekannt, das Programm läuft ohne ihn.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'Dieser Block wird auf {{robot}} noch nicht unterstützt.',
   VALIDATION_ROBOT_ONLY_RADIO:
-    'Funktioniert auf der echten Hardware. In der Simulation werden Nachrichten nirgendwohin gesendet und keine empfangen, daher liefert das Empfangen 0, falsch oder einen leeren Text.',
+    'Funktioniert auf der echten Hardware. In der Simulation werden Nachrichten nirgendwohin gesendet und keine empfangen, daher liefert das Empfangen 0, falsch oder einen leeren Text und die Empfangsstärke 0.',
   VALIDATION_ROBOT_ONLY_BLUETOOTH:
     'Funktioniert auf dem echten Roboter. In der Simulation gibt es keine anderen Roboter: Verbinden und Warten auf eine Verbindung enden sofort ohne Verbindung, Nachrichten werden nirgendwohin gesendet, und Empfangen liefert einen leeren Text.',
   VALIDATION_ROBOT_ONLY_EXTENSION:
@@ -677,6 +677,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   SENSOR_HTCOLOUR: 'HT Farbsensor',
   SENSOR_INFRARED: 'Infrarotsensor',
   SENSOR_IRSEEKER: 'HT Infrarotsensor',
+  SENSOR_RSSI_GETSAMPLE_TOOLTIP:
+    'Liefert die Empfangsstärke der zuletzt empfangenen Funknachricht in dBm, eine negative Zahl, die umso näher an 0 liegt, je stärker das Signal ist, oder 0, falls keine ankam.',
   SENSOR_IRSEEKER_GETSAMPLE_TOOLTIP: 'Liefert die Richtung einer Infrarot-Signalleuchte in Grad.',
   SENSOR_IS: 'ist',
   SENSOR_IS_PRESSED: 'gedrückt?',
@@ -692,6 +694,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   NAO_LED_ALL: 'alle',
   SENSOR_RESET: 'Setze',
   SENSOR_RESET_II: 'zurück',
+  SENSOR_RSSI: 'Empfangsstärke',
   SENSOR_SOUND: 'Geräuschsensor',
   SENSOR_TEMPERATURE: 'Temperatursensor',
   SENSOR_TIMER: 'Zeitgeber',

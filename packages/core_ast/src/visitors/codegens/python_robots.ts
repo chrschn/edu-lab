@@ -79,11 +79,15 @@ export const PYTHON_HELPERS: Record<string, { code: string; uses?: string[] }> =
     return (connection is not None and 0 <= connection < len(hal.bt_connections)
             and hal.bt_connections[connection] is not None)`,
   },
-  // The last radio message as `type`, or 0, False or '' if none arrived. MicroPython's `send`
-  // puts 3 header bytes in front of the text, which `receive_full` keeps.
+  // The last radio message as `type`, or 0, False or '' if none arrived; it keeps the message's
+  // signal strength in `_rssi`. MicroPython's `send` puts 3 header bytes in front of the text,
+  // which `receive_full` keeps.
   _receiveMessage: {
     code: `def _receiveMessage(type):
+    global _rssi
     details = radio.receive_full()
+    if details:
+        _rssi = details[1]
     msg = details[0].decode('utf-8')[3:] if details else None
     if type == "NUMBER":
         try:
@@ -310,6 +314,7 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
       return codegen.features?.includes('bluetooth') ?? false;
     case 'RadioSendStmt':
     case 'RadioReceiveExpr':
+    case 'RadioRssiExpr':
     case 'RadioSetChannelStmt':
       return runtime === 'micropython-mbed' && (codegen.features?.includes('radio') ?? false);
     case 'SayTextActionStmt':

@@ -5,6 +5,12 @@ import { getFieldString } from '../block_state.js';
 /** Parsers of the sensors blocks that are values. */
 export const SENSORS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
   {
+    types: ['robSensors_rssi_getSample'],
+    parse: (_block, meta) => {
+      return { kind: 'RadioRssiExpr', meta };
+    },
+  },
+  {
     types: ['robSensors_get_outputneuron_val'],
     parse: (block, meta) => {
       return {

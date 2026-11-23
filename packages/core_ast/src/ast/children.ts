@@ -31,6 +31,7 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
     case 'NnGetBiasExpr':
     case 'DisplayGetBrightnessExpr':
     case 'RadioReceiveExpr':
+    case 'RadioRssiExpr':
       return [];
     case 'DisplayGetPixelExpr':
       return [expr.x, expr.y];

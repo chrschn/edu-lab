@@ -359,6 +359,11 @@ export type NepoExpr =
       dataType: RadioDataType;
     }
   | {
+      /** The signal strength of the last radio message in dBm, or 0 if none arrived. */
+      kind: 'RadioRssiExpr';
+      meta: NepoSourceMeta;
+    }
+  | {
       kind: 'GetVolumeExpr';
       meta: NepoSourceMeta;
       port?: string;

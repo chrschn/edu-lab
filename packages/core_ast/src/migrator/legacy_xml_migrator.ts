@@ -389,6 +389,7 @@ const LEGACY_BLOCKS: Partial<Record<string, LegacyBlockRename>> = {
     addFields: { SENSORPORT: 'LOGO' },
   },
   mbedSensors_timer_reset: { type: 'robSensors_timer_reset', addFields: { SENSORPORT: '1' } },
+  mbedSensors_getRssi: { type: 'robSensors_rssi_getSample' },
   robActions_NNstep: { type: 'robActions_nnstep' },
   // The micro:bit and Calliope blocks, which have the fields of the common blocks.
   mbedActions_display_text: { type: 'robActions_display_text' },

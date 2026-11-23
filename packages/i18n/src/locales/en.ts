@@ -405,7 +405,7 @@ export const EN_MESSAGES = {
   VALIDATION_UNKNOWN_BLOCK: 'This block is unknown, so the program runs without it.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'This block is not supported on {{robot}} yet.',
   VALIDATION_ROBOT_ONLY_RADIO:
-    'Works on the real hardware. In the simulation, messages are not sent anywhere and none arrive, so receiving returns 0, false or an empty text.',
+    'Works on the real hardware. In the simulation, messages are not sent anywhere and none arrive, so receiving returns 0, false or an empty text, and the signal strength is 0.',
   VALIDATION_ROBOT_ONLY_BLUETOOTH:
     'Works on the real robot. In the simulation, there are no other robots: connecting and waiting for a connection end at once without a connection, messages are not sent anywhere, and receiving returns an empty text.',
   VALIDATION_ROBOT_ONLY_EXTENSION:
@@ -663,6 +663,8 @@ export const EN_MESSAGES = {
   SENSOR_HTCOLOUR: 'HT colour sensor',
   SENSOR_INFRARED: 'infrared sensor',
   SENSOR_IRSEEKER: 'HT infrared sensor',
+  SENSOR_RSSI_GETSAMPLE_TOOLTIP:
+    'Returns the signal strength of the last radio message received in dBm, a negative number that is closer to 0 the stronger the signal, or 0 if none arrived.',
   SENSOR_IRSEEKER_GETSAMPLE_TOOLTIP: 'Gets the direction of an infrared beacon in degrees.',
   SENSOR_IS: 'is',
   SENSOR_IS_PRESSED: 'pressed?',
@@ -678,6 +680,7 @@ export const EN_MESSAGES = {
   NAO_LED_ALL: 'all',
   SENSOR_RESET: 'reset',
   SENSOR_RESET_II: '',
+  SENSOR_RSSI: 'signal strength',
   SENSOR_SOUND: 'sound sensor',
   SENSOR_TEMPERATURE: 'temperature sensor',
   SENSOR_TIMER: 'timer',
