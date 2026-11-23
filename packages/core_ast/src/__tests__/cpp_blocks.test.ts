@@ -108,6 +108,109 @@ describe('C++ generator', () => {
     expect(cpp('uno', [append])).toContain('___s += String(1);');
   });
 
+  it('calls the math functions, with those for decimals on the Calliope', () => {
+    const call = (
+      robot: RobotId,
+      func: Extract<NepoExpr, { kind: 'MathSingleExpr' }>['func'],
+    ): string =>
+      cpp(robot, [assign('x', { kind: 'MathSingleExpr', meta: meta('m'), func, arg: ref('y') })]);
+    expect(call('calliope2017', 'ABS')).toContain('___x = fabs(___y);');
+    expect(call('uno', 'ABS')).toContain('___x = abs(___y);');
+    expect(call('uno', 'LN')).toContain('___x = log(___y);');
+    expect(call('calliope2017', 'POW10')).toContain('___x = pow(10.0, ___y);');
+    expect(call('calliope2017', 'ASIN')).toContain('___x = (180.0 / M_PI * asin(___y));');
+    const constrain = assign('x', {
+      kind: 'MathConstrainExpr',
+      meta: meta('c'),
+      value: ref('y'),
+      low: num(1),
+      high: num(2),
+    });
+    expect(cpp('calliope2017', [constrain])).toContain('___x = fmin(fmax(___y, 1), 2);');
+    const divide = assign('x', {
+      kind: 'BinaryExpr',
+      meta: meta('d'),
+      op: 'DIVIDE',
+      left: num(1),
+      right: num(2),
+    });
+    expect(cpp('calliope2017', [divide])).toContain('___x = (1 / ((double) 2));');
+    expect(cpp('uno', [divide])).toContain('___x = (1 / 2);');
+  });
+
+  it('uses the types and texts of the Calliope runtime', () => {
+    const colour: NepoExpr = { kind: 'ColorConst', meta: meta('c'), hexValue: '#ff0000' };
+    const globalVariables: NepoProgram['globalVariables'] = [
+      { meta: meta('s'), name: 's', varType: 'STRING' },
+      { meta: meta('c'), name: 'c', varType: 'COLOUR' },
+      { meta: meta('l'), name: 'l', varType: 'ARRAY_STRING' },
+    ];
+    const statements: NepoStmt[] = [
+      { kind: 'SerialWriteActionStmt', meta: meta('a'), value: colour },
+      { kind: 'SerialWriteActionStmt', meta: meta('b'), value: ref('c') },
+      { kind: 'DisplayTextActionStmt', meta: meta('d'), mode: 'TEXT', text: num(1) },
+    ];
+    const code = cpp('calliope2017', statements, { globalVariables });
+    expect(code).toContain(
+      'ManagedString ___s;\nMicroBitColor ___c;\nstd::list<ManagedString> ___l;',
+    );
+    expect(code).toContain(
+      [
+        '    _serialWrite(_castColorToString(MicroBitColor(255, 0, 0, 255)));',
+        '    _serialWrite(_castColorToString(___c));',
+        '    _uBit.display.scroll(ManagedString(1));',
+      ].join('\n'),
+    );
+    expect(cpp('uno', [], { globalVariables })).toContain('String ___s;\nuint32_t ___c;');
+  });
+
+  it('passes lists that are no variables to the list helpers of the Calliope', () => {
+    const list: NepoExpr = {
+      kind: 'ListCreateExpr',
+      meta: meta('l'),
+      itemType: 'NUMBER',
+      items: [num(1), num(2)],
+    };
+    const sum = assign('x', { kind: 'MathOnListExpr', meta: meta('s'), op: 'SUM', list });
+    expect(cpp('calliope2017', [sum])).toContain(
+      '___x = _getListSum(_lvalue(std::list<double>{1, 2}));',
+    );
+  });
+
+  it('lets the functions of the Calliope change the lists they get', () => {
+    const methods: NepoProgram['methods'] = [
+      {
+        meta: meta('m'),
+        name: 'f',
+        parameters: [
+          { name: 'l', paramType: 'ARRAY_NUMBER' },
+          { name: 'n', paramType: 'NUMBER' },
+        ],
+        returnType: 'VOID',
+        statements: [],
+      },
+    ];
+    expect(cpp('calliope2017', [], { methods })).toContain(
+      'void ____f(std::list<double> &___l, double ___n) {',
+    );
+  });
+
+  it('reads the timers and starts the accelerometer of the Calliope', () => {
+    const sensor = (sensorType: string, port: string): NepoStmt =>
+      assign('x', { kind: 'SensorExpr', meta: meta('s'), sensorType, mode: 'VALUE', port });
+    const code = cpp('calliope2017', [
+      sensor('TIMER', '1'),
+      { kind: 'SensorResetStmt', meta: meta('r'), sensorType: 'TIMER', port: '2' },
+    ]);
+    expect(code).toContain('int _initTime = 0;\nint _initTime2 = 0;');
+    expect(code).toContain('___x = (_uBit.systemTime() - _initTime);');
+    expect(code).toContain('_initTime2 = _uBit.systemTime();');
+    expect(code).not.toContain('updateSample');
+    expect(cpp('calliope2017', [sensor('GESTURE', 'NO_PORT')])).toContain(
+      '    _uBit.init();\n    _uBit.accelerometer.updateSample();',
+    );
+  });
+
   it('declares the helpers and timer variables a program uses', () => {
     const code = cpp('uno', [
       assign('p', { kind: 'MathPropExpr', meta: meta('p'), prop: 'PRIME', arg1: num(7) }),

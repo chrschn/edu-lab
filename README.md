@@ -80,7 +80,7 @@ echo "bcd840f839d5bf49279638e9f67890b2ef3a7c9c7a9b25271e83ec4ff41d177a  gcc-arm-
 tar xjf gcc-arm-none-eabi-9-2019-q4-major-x86_64-linux.tar.bz2
 ```
 
-Without it, these programs can't be compiled, and the tests that need the compiler are skipped. Public servers compile C++ in a [compiler worker](docs/architecture.md#compiler-worker).
+Without it, these programs can't be compiled. `pnpm --filter @edulab/compiler-workers run test:compiler` runs the tests that use the compiler. Public servers compile C++ in a [compiler worker](docs/architecture.md#compiler-worker).
 
 ## Quick Start Commands
 

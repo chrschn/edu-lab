@@ -1,14 +1,13 @@
-import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type { RobotId } from '@edulab/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { armToolchainDir } from '../calliope_sdk.js';
 import { compileCalliopeCpp } from '../calliope_cpp.js';
 import { CloudHttpCompilerRunner, LocalProcessCompilerRunner } from '../index.js';
 import { parseHexSegments } from '../intel_hex.js';
 import { createWorkerServer } from '../worker_server.js';
+import { TEST_COMPILER } from './arm_toolchain.js';
 
 const BLINK = `#include "MicroBit.h"
 #include "NEPODefs.h"
@@ -137,20 +136,7 @@ describe('compiler worker', () => {
   });
 });
 
-const toolchain = await armToolchainDir();
-
-/** Whether the real compiler is installed; see README.md. */
-function hasToolchain(): boolean {
-  try {
-    const compiler = toolchain ? path.join(toolchain, 'arm-none-eabi-g++') : 'arm-none-eabi-g++';
-    execFileSync(compiler, ['--version'], { stdio: 'ignore' });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-describe.skipIf(!hasToolchain())('with the Arm toolchain (ARM_GCC_BIN_DIR)', () => {
+describe.skipIf(!TEST_COMPILER)('with the Arm toolchain', () => {
   it.each(['calliope2016', 'calliope2017', 'calliope2017NoBlue'] as const)(
     'builds an image of softdevice, program and bootloader settings for %s',
     async (robot) => {

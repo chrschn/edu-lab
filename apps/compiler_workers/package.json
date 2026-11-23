@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:compiler": "EDU_LAB_TEST_COMPILER=1 vitest run",
     "worker": "tsx src/worker.ts",
     "build:worker": "esbuild src/worker.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/worker.mjs"
   },
@@ -19,6 +20,7 @@
     "@edulab/platforms": "workspace:*"
   },
   "devDependencies": {
+    "@edulab/core-ast": "workspace:*",
     "esbuild": "^0.28.2"
   }
 }

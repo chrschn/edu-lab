@@ -172,7 +172,8 @@ edu-lab/
   `resources/calliope/` into `apps/compiler_workers/.cache/` on first use. The compiler is taken
   from `ARM_GCC_BIN_DIR`, `.cache/toolchain/` or the `PATH`. A failed compile tells why
   (`CompileError`), e.g. `TOO_LARGE` for programs that overflow the RAM or reach into the
-  bootloader.
+  bootloader. `pnpm --filter @edulab/compiler-workers run test:compiler` compiles the generated
+  code of the legacy lab's test programs for each board; run it after changing the C++ generator.
 
 ### Compiler worker
 

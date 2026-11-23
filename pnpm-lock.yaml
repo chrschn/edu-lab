@@ -267,6 +267,9 @@ importers:
         specifier: workspace:*
         version: link:../../packages/protocol
     devDependencies:
+      '@edulab/core-ast':
+        specifier: workspace:*
+        version: link:../../packages/core_ast
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2

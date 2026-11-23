@@ -168,7 +168,7 @@ describe('matrix display blocks', () => {
       getRequiredPlatformManifest(robot).codegen,
     );
     expect(code).toContain(
-      '_uBit.display.scroll(round(_uBit.display.getBrightness() * 9 / 255.0));',
+      '_uBit.display.scroll(ManagedString(round(_uBit.display.getBrightness() * 9 / 255.0)));',
     );
     expect(code).toContain('_uBit.display.setDisplayMode(DISPLAY_MODE_GREYSCALE);');
     expect(code).toContain(

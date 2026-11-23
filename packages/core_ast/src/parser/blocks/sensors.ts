@@ -113,6 +113,14 @@ export const GENERIC_SENSOR_EXPRESSION: BlockParser<NepoExpr> = {
       const mode = modeParts.join('_') || getFieldString(block, 'MODE', 'DISTANCE');
       const port = getFieldString(block, 'SENSORPORT', '1');
       const slot = getFieldString(block, 'SLOT', '');
+      if (sensorType === 'PIN') {
+        return {
+          kind: 'PinReadExpr',
+          meta,
+          pin: port || 'NO_PORT',
+          mode: mode as ExprField<'PinReadExpr', 'mode'>,
+        };
+      }
       return {
         kind: 'SensorExpr',
         meta,

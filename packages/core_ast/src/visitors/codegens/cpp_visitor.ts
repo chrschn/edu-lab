@@ -10,6 +10,8 @@ import type {
   NepoStmt,
 } from '../../ast/nodes.js';
 import { forEachNode } from '../../ast/children.js';
+import type { MethodSignature } from '../type_checker.js';
+import { expressionType } from '../type_checker.js';
 import type { CallibotConnector } from './callibot.js';
 import { callibotMotors, callibotPart, componentConnector, usesCallibot } from './callibot.js';
 import { ADDON_SENSOR_TYPES, tcs3472Settings, usedCalliopeAddons } from './calliope_addons.js';
@@ -267,16 +269,18 @@ const LIST_FUNCTIONS: Record<string, string> = {
   STD_DEV: '_getListStandardDeviation',
 };
 
-function mapCppType(dt: NepoDataType): string {
+function mapCppType(dt: NepoDataType, isCalliope: boolean): string {
+  const string = isCalliope ? 'ManagedString' : 'String';
+  const colour = isCalliope ? 'MicroBitColor' : 'uint32_t';
   switch (dt) {
     case 'NUMBER':
       return 'double';
     case 'BOOLEAN':
       return 'bool';
     case 'STRING':
-      return 'String';
+      return string;
     case 'COLOUR':
-      return 'uint32_t';
+      return colour;
     case 'IMAGE':
       return 'MicroBitImage';
     case 'ARRAY_NUMBER':
@@ -284,9 +288,9 @@ function mapCppType(dt: NepoDataType): string {
     case 'ARRAY_BOOLEAN':
       return 'std::list<bool>';
     case 'ARRAY_STRING':
-      return 'std::list<String>';
+      return `std::list<${string}>`;
     case 'ARRAY_COLOUR':
-      return 'std::list<uint32_t>';
+      return `std::list<${colour}>`;
     case 'ARRAY_IMAGE':
       return 'std::list<MicroBitImage>';
     case 'VOID':
@@ -296,13 +300,88 @@ function mapCppType(dt: NepoDataType): string {
   }
 }
 
+/** Sends a line over USB. */
+const SERIAL_WRITE_HELPER = `inline void _serialWrite(ManagedString text) {
+    text = text + ManagedString("\\r\\n");
+    _uBit.serial.setTxBufferSize(text.length());
+    _uBit.serial.send(text, MicroBitSerialMode::ASYNC);
+    _uBit.sleep(_ITERATION_SLEEP_TIMEOUT);
+}`;
+
+const isListType = (type: NepoDataType): boolean => type.startsWith('ARRAY');
+
+/** Lets a list that is no variable be passed to a function that may change it. */
+const LVALUE_HELPER = `template<typename T>
+inline T& _lvalue(T&& value) {
+    return value;
+}`;
+
+/** The call of a function of one number; `abs` is the runtime's absolute value of decimals. */
+function cppMathFunction(
+  func: Extract<NepoExpr, { kind: 'MathSingleExpr' }>['func'],
+  arg: string,
+  abs: 'abs' | 'fabs',
+): string {
+  switch (func) {
+    case 'ROOT':
+      return `sqrt(${arg})`;
+    case 'ABS':
+      return `${abs}(${arg})`;
+    case 'LN':
+      return `log(${arg})`;
+    case 'LOG10':
+      return `log10(${arg})`;
+    case 'EXP':
+      return `exp(${arg})`;
+    case 'POW10':
+      return `pow(10.0, ${arg})`;
+    case 'SQUARE':
+      return `pow(${arg}, 2)`;
+    case 'SIN':
+      return `sin(M_PI / 180.0 * (${arg}))`;
+    case 'COS':
+      return `cos(M_PI / 180.0 * (${arg}))`;
+    case 'TAN':
+      return `tan(M_PI / 180.0 * (${arg}))`;
+    case 'ASIN':
+      return `(180.0 / M_PI * asin(${arg}))`;
+    case 'ACOS':
+      return `(180.0 / M_PI * acos(${arg}))`;
+    case 'ATAN':
+      return `(180.0 / M_PI * atan(${arg}))`;
+    case 'ROUND':
+      return `round(${arg})`;
+    case 'ROUNDUP':
+      return `ceil(${arg})`;
+    case 'ROUNDDOWN':
+      return `floor(${arg})`;
+  }
+}
+
+/** Whether the program has a node like this. */
+function uses(program: NepoProgram, test: (node: NepoExpr | NepoStmt) => boolean): boolean {
+  let found = false;
+  forEachNode(program, (node) => {
+    if (test(node)) found = true;
+  });
+  return found;
+}
+
 /** Whether the program shows images or sets the brightness of single LEDs of the matrix display. */
 function usesPixelBrightness(program: NepoProgram): boolean {
-  let uses = false;
-  forEachNode(program, (node) => {
-    if (node.kind === 'DisplaySetPixelActionStmt' || node.kind === 'ImageConst') uses = true;
-  });
-  return uses;
+  return uses(
+    program,
+    (node) => node.kind === 'DisplaySetPixelActionStmt' || node.kind === 'ImageConst',
+  );
+}
+
+/** The sensors that the Calliope reads from its accelerometer. */
+const ACCELEROMETER_SENSORS: readonly string[] = ['GESTURE', 'ACCELEROMETER', 'GYRO', 'COMPASS'];
+
+/** The motor ports of the Calliope that motors are configured for. */
+function boardMotorPorts(config: ConfigurationModel): string[] {
+  const motors = Object.values(config.components).filter((c) => isOfType(c, ['MOTOR']));
+  return ['A', 'B'].filter((port) => motors.some((c) => c.connections.PORT === port));
 }
 
 /** Generates C++ source code for the Calliope, Arduino, mBot, BOB3, and similar robots. */
@@ -322,10 +401,17 @@ export function generateCppSource(
   // The add-on modules are set up at the start too.
   const addons = isCalliope ? usedCalliopeAddons(program) : new Set<never>();
 
+  // Both motors of the Calliope run together only with the driver set up for them.
+  const motorPair =
+    isCalliope &&
+    uses(program, (node) => node.kind === 'MotorPairOnActionStmt') &&
+    boardMotorPorts(config).length === 2;
+
   if (isCalliope) {
     lines.push('#define _GNU_SOURCE');
     lines.push('#include "MicroBit.h"');
     lines.push('#include "NEPODefs.h"');
+    if (motorPair) lines.push('#include "nrf_gpiote.h"');
     if (addons.has('fourDigitDisplay')) lines.push('#include "FourDigitDisplay.h"');
     if (addons.has('ledBar')) lines.push('#include "Grove_LED_Bar.h"');
     if (addons.has('humidity')) lines.push('#include "Sht31.h"');
@@ -388,6 +474,54 @@ export function generateCppSource(
   /** Declarations the program needs (helpers, timers), placed before the global variables. */
   const declarations = new Set<string>();
 
+  const cppType = (type: NepoDataType): string => mapCppType(type, isCalliope);
+
+  /** The types of the variables that are visible at the current statement. */
+  const globalTypes = program.globalVariables.map((gv) => [gv.name, gv.varType] as const);
+  const variables = new Map<string, NepoDataType>(globalTypes);
+  const methods = new Map(
+    program.methods.map((m): [string, MethodSignature] => [
+      m.name,
+      { parameters: m.parameters.map((p) => p.paramType), returnType: m.returnType },
+    ]),
+  );
+  const typeOf = (expr: NepoExpr): NepoDataType => expressionType(expr, { variables, methods });
+
+  /** The value as a text. */
+  const emitString = (expr: NepoExpr): string => {
+    const code = emitExpr(expr);
+    if (!isCalliope) return `${stringType}(${code})`;
+    if (typeOf(expr) === 'COLOUR') return `_castColorToString(${code})`;
+    return expr.kind === 'StringConst' ? code : `ManagedString(${code})`;
+  };
+
+  /** A list that functions of the Calliope's runtime can take, which expect a variable. */
+  const emitList = (expr: NepoExpr): string => {
+    const code = emitExpr(expr);
+    if (!isCalliope || expr.kind === 'VarRef') return code;
+    switch (expr.kind) {
+      case 'ListCreateExpr':
+        declarations.add(LVALUE_HELPER);
+        return `_lvalue(${cppType(typeOf(expr))}${code})`;
+      case 'TernaryExpr':
+      case 'MethodCallExpr':
+        declarations.add(LVALUE_HELPER);
+        return `_lvalue(${cppType(typeOf(expr))}(${code}))`;
+      default:
+        return code;
+    }
+  };
+
+  const emitArgs = (args: NepoExpr[]): string =>
+    args.map((arg) => (isListType(typeOf(arg)) ? emitList(arg) : emitExpr(arg))).join(', ');
+
+  /** The variable with the time the timer was reset. */
+  const calliopeTimer = (port: string): string => {
+    const name = port === '1' || port === '' ? '_initTime' : `_initTime${port}`;
+    declarations.add(`int ${name} = 0;`);
+    return name;
+  };
+
   /** Property of a configured component, e.g. `MOTOR_REVERSE`. */
   const componentProperty = (name: string, key: string): string | undefined => {
     const comp =
@@ -405,12 +539,17 @@ export function generateCppSource(
     return CALLIOPE_PINS[pin] ?? pin;
   };
 
+  /** The ports of the configured motors that are connected to the Calliope itself. */
+  const boardMotors = isCalliope ? boardMotorPorts(config) : [];
+  // A single motor gets the whole driver, and only so can it turn backwards.
+  const singleMotor = boardMotors.length === 1;
+
   /** Runs the Calliope's motor `name`, a board or Calli:bot motor, at `speed`. */
   const calliopeMotorOn = (name: string, speed: string): string => {
     const motor = callibotPart(config, name, 'motor');
     return motor
       ? `_cbSetMotor(_buf, &_i2c, ${CALLIBOT_IDS[motor]}, ${speed});`
-      : `_uBit.soundmotor.motor${componentPort(name) ?? name}On(${speed});`;
+      : `_uBit.soundmotor.motor${singleMotor ? '' : (componentPort(name) ?? name)}On(${speed});`;
   };
 
   /** Index argument for a list position. */
@@ -508,35 +647,22 @@ export function generateCppSource(
         if (expr.op === 'MOD') {
           return `fmod(${emitExpr(expr.left)}, ${emitExpr(expr.right)})`;
         }
-        return `(${emitExpr(expr.left)} ${C_FAMILY_BINARY_OPS[expr.op]} ${emitExpr(expr.right)})`;
+        const [left, right] = [emitExpr(expr.left), emitExpr(expr.right)];
+        // Whole numbers are divided as decimals too, and not all types have an operator !=.
+        if (isCalliope && expr.op === 'DIVIDE') return `(${left} / ((double) ${right}))`;
+        if (isCalliope && expr.op === 'NEQ') return `(!(${left} == ${right}))`;
+        return `(${left} ${C_FAMILY_BINARY_OPS[expr.op]} ${right})`;
       }
       case 'UnaryExpr':
-        return expr.op === 'NOT' ? `(!${emitExpr(expr.expr)})` : `(-${emitExpr(expr.expr)})`;
+        if (expr.op === 'NOT') return `(!${emitExpr(expr.expr)})`;
+        return expr.expr.kind === 'NumConst' && expr.expr.value < 0
+          ? `(-(${emitExpr(expr.expr)}))`
+          : `(-${emitExpr(expr.expr)})`;
       case 'TernaryExpr':
         return `(${emitExpr(expr.condition)} ? ${emitExpr(expr.thenExpr)} : ${emitExpr(expr.elseExpr)})`;
-      case 'MathSingleExpr': {
-        const a = emitExpr(expr.arg);
-        switch (expr.func) {
-          case 'ROOT':
-            return `sqrt(${a})`;
-          case 'ABS':
-            return `abs(${a})`;
-          case 'SIN':
-            return `sin(M_PI / 180.0 * (${a}))`;
-          case 'COS':
-            return `cos(M_PI / 180.0 * (${a}))`;
-          case 'TAN':
-            return `tan(M_PI / 180.0 * (${a}))`;
-          case 'ROUND':
-            return `round(${a})`;
-          case 'ROUNDUP':
-            return `ceil(${a})`;
-          case 'ROUNDDOWN':
-            return `floor(${a})`;
-          default:
-            return a;
-        }
-      }
+      case 'MathSingleExpr':
+        // The Calliope's abs() is the one of integers.
+        return cppMathFunction(expr.func, emitExpr(expr.arg), isCalliope ? 'fabs' : 'abs');
       case 'SensorExpr': {
         if (expr.sensorType === 'KEYS')
           return cppButtonPressed(runtime, expr.port, config) ?? 'false';
@@ -545,6 +671,9 @@ export function generateCppSource(
             return 'round(_uBit.display.readLightLevel() * _GET_LIGHTLEVEL_MULTIPLIER)';
           if (expr.sensorType === 'TEMPERATURE') return '_uBit.thermometer.getTemperature()';
           if (expr.sensorType === 'COMPASS') return '_uBit.compass.heading()';
+          if (expr.sensorType === 'TIMER') {
+            return `(_uBit.systemTime() - ${calliopeTimer(expr.port)})`;
+          }
           if (expr.sensorType === 'SOUND') return '_uBit.io.P21.getMicrophoneValue()';
           if (expr.sensorType === 'PINTOUCH') {
             return `_uBit.io.${CALLIOPE_PINS[expr.port] ?? expr.port}.isTouched()`;
@@ -605,7 +734,7 @@ export function generateCppSource(
         return expr.mode === 'ANALOG' ? `analogRead(${expr.pin})` : `digitalRead(${expr.pin})`;
       }
       case 'MethodCallExpr':
-        return `____${expr.name}(${expr.args.map(emitExpr).join(', ')})`;
+        return `____${expr.name}(${emitArgs(expr.args)})`;
       case 'MathPropExpr': {
         const a = emitExpr(expr.arg1);
         switch (expr.prop) {
@@ -629,7 +758,8 @@ export function generateCppSource(
       }
       case 'MathConstrainExpr': {
         const [value, low, high] = [emitExpr(expr.value), emitExpr(expr.low), emitExpr(expr.high)];
-        if (isCalliope) return `min(max(${value}, ${low}), ${high})`;
+        // The Calliope's min() and max() are those of integers.
+        if (isCalliope) return `fmin(fmax(${value}, ${low}), ${high})`;
         if (isNibo) return `_CLAMP(${value}, ${low}, ${high})`;
         return `std::min(std::max((double) ${value}, (double) ${low}), (double) ${high})`;
       }
@@ -642,14 +772,14 @@ export function generateCppSource(
       case 'MathRandomFloatExpr':
         return '((double) rand() / (RAND_MAX))';
       case 'MathOnListExpr': {
-        const list = emitExpr(expr.list);
+        const list = emitList(expr.list);
         // No random element yet: returns the first one.
         return expr.op === 'RANDOM'
           ? `_getListElementByIndex(${list}, 0)`
           : `${LIST_FUNCTIONS[expr.op]}(${list})`;
       }
       case 'TextJoinExpr':
-        return expr.items.map((item) => `${stringType}(${emitExpr(item)})`).join(' + ');
+        return expr.items.map(emitString).join(' + ');
       case 'NumberCastExpr': {
         const value = emitExpr(expr.value);
         return expr.to === 'CHAR'
@@ -674,21 +804,21 @@ export function generateCppSource(
         return `_createListRepeat(${emitExpr(expr.count)}, ${cast}${emitExpr(expr.item)})`;
       }
       case 'ListLengthExpr':
-        return `((int) ${emitExpr(expr.list)}.size())`;
+        return `((int) ${emitList(expr.list)}.size())`;
       case 'ListIsEmptyExpr':
-        return `${emitExpr(expr.list)}.empty()`;
+        return `${emitList(expr.list)}.empty()`;
       case 'ListGetIndexExpr': {
-        const list = emitExpr(expr.list);
+        const list = emitList(expr.list);
         const fn =
           expr.op === 'GET_REMOVE' ? '_getAndRemoveListElementByIndex' : '_getListElementByIndex';
         return `${fn}(${list}, ${listIndex(list, expr.position, expr.index)})`;
       }
       case 'ListGetSublistExpr': {
-        const list = emitExpr(expr.list);
+        const list = emitList(expr.list);
         return `_getSubList(${list}, ${listIndex(list, expr.from, expr.fromIndex)}, ${listIndex(list, expr.to, expr.toIndex)})`;
       }
       case 'ListIndexOfExpr':
-        return `${expr.position === 'LAST' ? '_getLastOccuranceOfElement' : '_getFirstOccuranceOfElement'}(${emitExpr(expr.list)}, ${emitExpr(expr.item)})`;
+        return `${expr.position === 'LAST' ? '_getLastOccuranceOfElement' : '_getFirstOccuranceOfElement'}(${emitList(expr.list)}, ${emitExpr(expr.item)})`;
       case 'NnGetOutputNeuronExpr':
         return `____${expr.neuronName}`;
       case 'NnGetWeightExpr':
@@ -725,9 +855,8 @@ export function generateCppSource(
         lines.push(`${indent}___${stmt.varName} = ${emitExpr(stmt.expr)};`);
         break;
       case 'VarDeclarationStmt':
-        lines.push(
-          `${indent}${mapCppType(stmt.varType)} ___${stmt.name} = ${emitExpr(stmt.value)};`,
-        );
+        lines.push(`${indent}${cppType(stmt.varType)} ___${stmt.name} = ${emitExpr(stmt.value)};`);
+        variables.set(stmt.name, stmt.varType);
         break;
       case 'IfStmt': {
         stmt.branches.forEach((b, idx) => {
@@ -770,6 +899,15 @@ export function generateCppSource(
           stmt.statements.forEach((s) => emitStmt(s, `${indent}    `));
           lines.push(`${indent}    ${loopSleep}`);
           lines.push(`${indent}}`);
+        } else {
+          const varName = stmt.varName || 'item';
+          const varType = stmt.varType ?? 'NUMBER';
+          const list = stmt.listExpr ? emitExpr(stmt.listExpr) : '{}';
+          variables.set(varName, varType);
+          lines.push(`${indent}for (${cppType(varType)} ___${varName} : ${list}) {`);
+          stmt.statements.forEach((s) => emitStmt(s, `${indent}    `));
+          lines.push(`${indent}    ${loopSleep}`);
+          lines.push(`${indent}}`);
         }
         break;
       }
@@ -801,7 +939,11 @@ export function generateCppSource(
           lines.push(
             motor
               ? `${indent}_cbSetMotor(_buf, &_i2c, ${CALLIBOT_IDS[motor]}, 0);`
-              : `${indent}_uBit.soundmotor.motor${componentPort(stmt.port) ?? stmt.port}Off();`,
+              : `${indent}${
+                  singleMotor
+                    ? `_uBit.soundmotor.motor${stmt.mode === 'NONFLOAT' ? 'Break' : 'Coast'}()`
+                    : `_uBit.soundmotor.motor${componentPort(stmt.port) ?? stmt.port}Off()`
+                };`,
           );
         }
         break;
@@ -857,11 +999,10 @@ export function generateCppSource(
         lines.push(`${indent}_ledBar.setLed(${emitExpr(stmt.led)}, ${emitExpr(stmt.brightness)});`);
         break;
       case 'MotorPairStopActionStmt': {
-        const motors = Object.values(config.components).filter((c) => isOfType(c, ['MOTOR']));
-        const boardPorts = new Set(motors.map((c) => c.connections.PORT));
-        for (const port of ['A', 'B']) {
-          if (boardPorts.has(port)) lines.push(`${indent}_uBit.soundmotor.motor${port}Off();`);
-        }
+        if (singleMotor) lines.push(`${indent}_uBit.soundmotor.motorCoast();`);
+        else
+          for (const port of boardMotors)
+            lines.push(`${indent}_uBit.soundmotor.motor${port}Off();`);
         if (callibotMotors(config).length > 0) {
           lines.push(`${indent}_cbSetMotors(_buf, &_i2c, 0, 0);`);
         }
@@ -870,13 +1011,20 @@ export function generateCppSource(
       case 'DisplayTextActionStmt':
         if (isCalliope) {
           const fn = stmt.mode === 'CHARACTER' ? 'print' : 'scroll';
-          lines.push(`${indent}_uBit.display.${fn}(${emitExpr(stmt.text)});`);
+          lines.push(`${indent}_uBit.display.${fn}(${emitString(stmt.text)});`);
         } else {
           lines.push(`${indent}Serial.println(${emitExpr(stmt.text)});`);
         }
         break;
       case 'DisplayImageActionStmt':
-        if (isCalliope) {
+        if (!isCalliope) break;
+        if (stmt.mode === 'ANIMATION') {
+          // Passed by its items, each shown for a moment.
+          lines.push(`${indent}for (MicroBitImage _image : ${emitExpr(stmt.image)}) {`);
+          lines.push(`${indent}    _uBit.display.print(_image, 0, 0, 255, 200);`);
+          lines.push(`${indent}}`);
+          lines.push(`${indent}_uBit.display.clear();`);
+        } else {
           lines.push(`${indent}_uBit.display.print(${emitExpr(stmt.image)});`);
         }
         break;
@@ -962,15 +1110,27 @@ export function generateCppSource(
         }
         break;
       case 'PinWriteActionStmt':
+        if (isCalliope) {
+          const method = stmt.mode === 'ANALOG' ? 'setAnalogValue' : 'setDigitalValue';
+          const pin = calliopePin(stmt.pin);
+          lines.push(`${indent}_uBit.io.${pin}.${method}(${emitExpr(stmt.value)});`);
+          break;
+        }
         lines.push(
           `${indent}${stmt.mode === 'ANALOG' ? 'analogWrite' : 'digitalWrite'}(${stmt.pin}, ${emitExpr(stmt.value)});`,
         );
         break;
       case 'SerialWriteActionStmt':
+        if (isCalliope) {
+          // The buffer takes the whole line, so that sending doesn't wait.
+          declarations.add(SERIAL_WRITE_HELPER);
+          lines.push(`${indent}_serialWrite(${emitString(stmt.value)});`);
+          break;
+        }
         lines.push(`${indent}Serial.println(${emitExpr(stmt.value)});`);
         break;
       case 'MethodCallVoidStmt':
-        lines.push(`${indent}____${stmt.name}(${stmt.args.map(emitExpr).join(', ')});`);
+        lines.push(`${indent}____${stmt.name}(${emitArgs(stmt.args)});`);
         break;
       case 'MethodReturnStmt': {
         const ret = `return${stmt.returnValue ? ` ${emitExpr(stmt.returnValue)}` : ''};`;
@@ -991,6 +1151,8 @@ export function generateCppSource(
         lines.push(`${indent}}`);
         break;
       case 'FlowControlStmt':
+        // Skips the end of the iteration, so other fibers get their time here.
+        if (isCalliope && stmt.mode !== 'BREAK') lines.push(`${indent}${loopSleep}`);
         lines.push(`${indent}${stmt.mode === 'BREAK' ? 'break' : 'continue'};`);
         break;
       case 'MathChangeStmt':
@@ -999,12 +1161,12 @@ export function generateCppSource(
       case 'TextAppendStmt':
         lines.push(
           isCalliope
-            ? `${indent}___${stmt.varName} = ___${stmt.varName} + ManagedString(${emitExpr(stmt.text)});`
+            ? `${indent}___${stmt.varName} = ___${stmt.varName} + ${emitString(stmt.text)};`
             : `${indent}___${stmt.varName} += String(${emitExpr(stmt.text)});`,
         );
         break;
       case 'ListSetIndexStmt': {
-        const list = emitExpr(stmt.list);
+        const list = emitList(stmt.list);
         const value = stmt.value ? emitExpr(stmt.value) : '0';
         const ix = listIndex(list, stmt.position, stmt.index);
         if (stmt.op === 'REMOVE') {
@@ -1082,8 +1244,7 @@ export function generateCppSource(
       case 'SensorResetStmt':
         if (!cppSupports(stmt, codegen)) break;
         if (isCalliope) {
-          declarations.add('int _initTime = 0;');
-          lines.push(`${indent}_initTime = _uBit.systemTime();`);
+          lines.push(`${indent}${calliopeTimer(stmt.port)} = _uBit.systemTime();`);
         } else {
           declarations.add(`unsigned long __time_${stmt.port} = millis();`);
           lines.push(`${indent}__time_${stmt.port} = millis();`);
@@ -1124,8 +1285,14 @@ export function generateCppSource(
     }
   }
 
-  const signature = (m: NepoMethodDecl) =>
-    `${mapCppType(m.returnType)} ____${m.name}(${m.parameters.map((p) => `${mapCppType(p.paramType)} ___${p.name}`).join(', ')})`;
+  // The Calliope's functions change the lists they get, as in the other languages.
+  const signature = (m: NepoMethodDecl) => {
+    const parameters = m.parameters.map((p) => {
+      const reference = isCalliope && isListType(p.paramType) ? ' &' : ' ';
+      return `${cppType(p.paramType)}${reference}___${p.name}`;
+    });
+    return `${cppType(m.returnType)} ____${m.name}(${parameters.join(', ')})`;
+  };
 
   // Neural network: neuron, weight, and bias variables and the step function
   const nn = program.neuralNetwork;
@@ -1156,7 +1323,7 @@ export function generateCppSource(
 
   const declarationsAt = lines.length;
   for (const gv of program.globalVariables) {
-    lines.push(`${mapCppType(gv.varType)} ___${gv.name};`);
+    lines.push(`${cppType(gv.varType)} ___${gv.name};`);
   }
   // Prototypes, so that functions can be called before their definition.
   for (const m of program.methods) {
@@ -1168,6 +1335,15 @@ export function generateCppSource(
     lines.push('int main()');
     lines.push('{');
     lines.push('    _uBit.init();');
+    // Starts the accelerometer, which otherwise recognizes no gestures.
+    if (
+      uses(
+        program,
+        (node) => node.kind === 'SensorExpr' && ACCELEROMETER_SENSORS.includes(node.sensorType),
+      )
+    ) {
+      lines.push('    _uBit.accelerometer.updateSample();');
+    }
     if (callibot) lines.push('    _cbInit(_buf, &_i2c, &_uBit);');
     if (addons.has('colour')) {
       const [gain, time] = tcs3472Settings(config);
@@ -1181,6 +1357,12 @@ export function generateCppSource(
       lines.push('    _uBit.display.setDisplayMode(DISPLAY_MODE_GREYSCALE);');
     }
     if (usesRadio(program)) lines.push('    _uBit.radio.enable();');
+    if (motorPair) {
+      lines.push(
+        '    nrf_gpiote_task_configure(0, CALLIOPE_PIN_MOTOR_IN2, NRF_GPIOTE_POLARITY_TOGGLE, NRF_GPIOTE_INITIAL_VALUE_HIGH);',
+        '    nrf_gpiote_task_configure(1, CALLIOPE_PIN_MOTOR_IN1, NRF_GPIOTE_POLARITY_TOGGLE, NRF_GPIOTE_INITIAL_VALUE_LOW);',
+      );
+    }
     for (const gv of program.globalVariables) {
       if (gv.value) {
         lines.push(`    ___${gv.name} = ${emitExpr(gv.value)};`);
@@ -1232,6 +1414,10 @@ export function generateCppSource(
   for (const m of program.methods) {
     lines.push('');
     lines.push(`${signature(m)} {`);
+    // Only the function's own variables and the global ones are visible.
+    variables.clear();
+    for (const [name, type] of globalTypes) variables.set(name, type);
+    for (const p of m.parameters) variables.set(p.name, p.paramType);
     m.statements.forEach((s) => emitStmt(s, '    '));
     if (m.returnExpr) {
       lines.push(`    return ${emitExpr(m.returnExpr)};`);
