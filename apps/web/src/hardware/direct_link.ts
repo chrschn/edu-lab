@@ -4,6 +4,7 @@ import type { DriverEvent, FlashPayload, HardwareTransportDriver } from '@edulab
 import { t } from '@edulab/i18n';
 import type { MessageKey } from '@edulab/i18n';
 import type { TransportDescriptor } from '@edulab/protocol';
+import type { RobotLinkProgress, TransportProblem } from '../store/use_lab_store.js';
 import { useLabStore } from '../store/use_lab_store.js';
 
 /** The connection manager of all robot transports. */
@@ -38,19 +39,26 @@ export async function runOnDirectRobot(
   sending = true;
   try {
     const connected = await connectedDriver(transport);
-    if (!connected) return;
+    setLinkProgress({ phase: 'compiling' });
     const payload = await buildPayload();
     // A compiler error returns a null payload.
     if (!payload) return;
     showToast('info', t('ROBOT_DIRECT_SENDING', { brick: brickName() }, locale));
     output = '';
-    await connected.flashAndRun(payload);
-    setLinkState('busy');
+    setLinkProgress({ phase: 'sending', percent: 0 });
+    await connected.flashAndRun(payload, (fraction) =>
+      setLinkProgress({ phase: 'sending', percent: Math.round(fraction * 100) }),
+    );
+    // Without an end to wait for, the next program can be sent at once.
+    if (connected.reportsProgramEnd) setLinkState('busy');
     showToast('success', t('ROBOT_DIRECT_STARTED', { brick: brickName() }, locale));
   } catch (error) {
-    showHardwareError(error);
+    const problem = transportProblem(transport, error);
+    if (problem) useLabStore.getState().setTransportProblem(problem);
+    else if (!selectedNone(error)) showHardwareError(error);
   } finally {
     sending = false;
+    setLinkProgress(undefined);
   }
 }
 
@@ -76,10 +84,8 @@ export async function disconnectDirectRobot(): Promise<void> {
   }
 }
 
-/** The driver of the transport, connecting it first; null if the user selected no robot. */
-async function connectedDriver(
-  transport: TransportDescriptor,
-): Promise<HardwareTransportDriver | null> {
+/** The driver of the transport, connecting it first. */
+async function connectedDriver(transport: TransportDescriptor): Promise<HardwareTransportDriver> {
   if (driver?.kind === transport.kind && driver.isConnected()) return driver;
   dropDriver();
   const created = hardwareManager.createDriver(transport.kind);
@@ -90,7 +96,6 @@ async function connectedDriver(
     await created.connect(transport);
   } catch (error) {
     clearRobotLink();
-    if (error instanceof HardwareError && error.code === 'NO_DEVICE_SELECTED') return null;
     throw error;
   }
   driver = created;
@@ -148,6 +153,12 @@ function setLinkState(state: 'connected' | 'busy' | 'disconnected'): void {
     setRobotLink({ ...robotLink, state });
 }
 
+function setLinkProgress(progress: RobotLinkProgress | undefined): void {
+  const { robotLink, setRobotLink } = useLabStore.getState();
+  if (robotLink.via === 'direct' && robotLink.state !== 'none')
+    setRobotLink({ ...robotLink, progress });
+}
+
 function dropDriver(): void {
   unsubscribe?.();
   unsubscribe = null;
@@ -166,6 +177,22 @@ const HARDWARE_ERROR_KEYS: Record<HardwareError['code'], MessageKey> = {
   COMMUNICATION: 'HARDWARE_ERROR_COMMUNICATION',
   STOP_FAILED: 'HARDWARE_ERROR_STOP_FAILED',
 };
+
+function selectedNone(error: unknown): boolean {
+  return error instanceof HardwareError && error.code === 'NO_DEVICE_SELECTED';
+}
+
+/** What a dialog that offers the download explains about the error, if it has one. */
+function transportProblem(
+  transport: TransportDescriptor,
+  error: unknown,
+): TransportProblem | undefined {
+  // Only boards with a drive can run a download.
+  if (transport.kind !== 'webusb-daplink') return undefined;
+  if (selectedNone(error)) return 'NO_BOARD_SELECTED';
+  const outdated = error instanceof HardwareError && error.code === 'INTERFACE_OUTDATED';
+  return outdated ? 'INTERFACE_OUTDATED' : undefined;
+}
 
 function showHardwareError(error: unknown): void {
   const { locale, showToast } = useLabStore.getState();

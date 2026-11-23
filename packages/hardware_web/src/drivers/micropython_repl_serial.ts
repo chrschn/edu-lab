@@ -28,6 +28,7 @@ type Phase = 'idle' | 'stdout' | 'stderr';
 
 export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
   readonly kind = 'webserial-repl';
+  readonly reportsProgramEnd = true;
   private readonly events = new DriverEvents();
   private readonly decoder = new TextDecoder();
   private port: SerialPortLike | null = null;

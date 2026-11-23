@@ -106,9 +106,9 @@ describe('@edulab/web dynamic toolbox builder & modular store/runner', () => {
     store.setShowRobotModal(false);
 
     runProgramOnRobot();
-    expect(useLabStore.getState().statusToast).toMatchObject({ kind: 'success' });
-    expect(useLabStore.getState().statusToast?.message).toContain('NEPOprog.hex');
-    store.dismissToast();
+    // The test environment has no WebUSB, so a dialog offers the download.
+    expect(useLabStore.getState().transportProblem).toBe('NO_BROWSER_API');
+    store.setTransportProblem(null);
   });
 
   it('refuses to run a program with errors on the robot and in the simulation', () => {

@@ -23,6 +23,7 @@ function matches(device: UsbDevice, filters: readonly UsbDeviceFilter[]): boolea
 
 export class DapLinkDriver implements HardwareTransportDriver {
   readonly kind = 'webusb-daplink';
+  readonly reportsProgramEnd = false;
   private readonly events = new DriverEvents();
   private api: UsbApi | null = null;
   private device: UsbDevice | null = null;

@@ -11,7 +11,13 @@ import { createToastSlice } from './toast_slice.js';
 
 export type { LabState } from './lab_state.js';
 export type { DrawerId, FloatingWindowId, TabId } from './layout_slice.js';
-export type { RobotLink, RobotLinkDisplayState, RobotLinkVia } from './robot_link_slice.js';
+export type {
+  RobotLink,
+  RobotLinkDisplayState,
+  RobotLinkProgress,
+  RobotLinkVia,
+  TransportProblem,
+} from './robot_link_slice.js';
 export type { ScreenPoint } from './simulation_slice.js';
 export type {
   DiagnosticsReveal,

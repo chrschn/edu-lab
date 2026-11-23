@@ -9,6 +9,7 @@ import type { RobotStatus, RobotTokenError, TransportDescriptor } from '@edulab/
 import type { RobotLink } from '../store/use_lab_store.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import { disconnectDirectRobot, hardwareManager } from './direct_link.js';
+import { postJson } from './lab_server.js';
 
 const POLL_INTERVAL_MS = 2000;
 const STORAGE_KEY = 'edu-robot-link';
@@ -204,14 +205,6 @@ async function poll(): Promise<void> {
   }
   // A lost robot may come back, so polling goes on until the link ends.
   if (useLabStore.getState().robotLink.token === token && !pollTimer) schedulePoll();
-}
-
-function postJson(url: string, body: object): Promise<Response> {
-  return fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
 }
 
 function readStoredLink(): StoredLink | null {

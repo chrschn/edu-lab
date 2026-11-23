@@ -60,6 +60,16 @@
   background: var(--edu-danger);
 }
 
+/* How much of the program is sent; the width of "100 %" keeps the pill from jumping. */
+.edu-robot-link-percent {
+  min-width: 5ch;
+  margin-left: var(--edu-space-1);
+  color: var(--edu-text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 @keyframes edu-robot-link-blink {
   50% {
     opacity: 0.35;

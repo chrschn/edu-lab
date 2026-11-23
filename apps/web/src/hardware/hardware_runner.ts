@@ -7,6 +7,7 @@ import { revealDiagnostics, runError, useLabStore } from '../store/use_lab_store
 import { hardwareManager, runOnDirectRobot, stopDirectRobot } from './direct_link.js';
 import { compileMpy, toBase64 } from './mpy_compiler.js';
 import { robotLinkName, runOnLinkedRobot } from './robot_link.js';
+import { compileOnServer, compilesOnServer } from './server_compiler.js';
 
 /** How the play button reaches the robot; undefined if it downloads the program. */
 export function robotTransport(manifest: RobotPluginManifest): TransportDescriptor | undefined {
@@ -23,7 +24,7 @@ export function runProgramOnRobot(): void {
     nativeCodeOverride,
     generatedSourceCode,
     showToast,
-    setTransportUnsupportedOpen,
+    setTransportProblem,
   } = useLabStore.getState();
 
   if (diagnostics.some(blocksRobotRun)) {
@@ -46,7 +47,7 @@ export function runProgramOnRobot(): void {
   }
   // The robot has drivers, but none works in this browser: the dialog offers the download.
   if (hardwareManager.unsupportedDriverTransports(manifest.transports).length > 0) {
-    setTransportUnsupportedOpen(true);
+    setTransportProblem('NO_BROWSER_API');
     return;
   }
   downloadProgram();
@@ -56,8 +57,8 @@ export function runProgramOnRobot(): void {
 export function downloadProgram(): void {
   const { manifest, nativeCodeOverride, generatedSourceCode } = useLabStore.getState();
   const sourceCode = nativeCodeOverride ?? generatedSourceCode;
-  // Only programs compiled in the browser wait for the compiler.
-  if (compilesInBrowser(manifest)) {
+  // Only compiled programs wait for the compiler.
+  if (compilesInBrowser(manifest) || compilesOnServer(manifest)) {
     void programPayload(sourceCode).then((payload) => payload && saveProgramFile(payload));
   } else {
     saveProgramFile(sourcePayload(sourceCode));
@@ -79,9 +80,10 @@ function compilesInBrowser(manifest: RobotPluginManifest): boolean {
   return manifest.compilerFamily === 'python-mpy';
 }
 
-/** The program as the robot runs it; null if it doesn't compile, which a toast reports. */
+/** The program as the robot runs it; null if it doesn't compile, which is reported. */
 async function programPayload(sourceCode: string): Promise<FlashPayload | null> {
   const { manifest, programName } = useLabStore.getState();
+  if (compilesOnServer(manifest)) return compileOnServer(sourceCode);
   if (!compilesInBrowser(manifest)) return sourcePayload(sourceCode);
   const { mpy, errors } = await compileMpy(sourceCode);
   if (!mpy) {

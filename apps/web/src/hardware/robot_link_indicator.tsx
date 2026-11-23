@@ -5,7 +5,7 @@ import type { VoltageRange } from '@edulab/protocol';
 import type { ReactElement } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { RobotLinkDisplayState } from '../store/use_lab_store.js';
+import type { RobotLinkDisplayState, RobotLinkProgress } from '../store/use_lab_store.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import { disconnectRobot } from './robot_link.js';
 import './robot_link_indicator.css';
@@ -35,7 +35,7 @@ const BATTERY_CRITICAL_PERCENT = 10;
 export function RobotLinkIndicator(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const batteryVoltages = useLabStore((s) => s.manifest.batteryVoltages);
-  const { state, brickName, batteryVoltage, batteryType, batteryLevel } = useLabStore(
+  const { state, brickName, batteryVoltage, batteryType, batteryLevel, progress } = useLabStore(
     useShallow((s) => s.robotLink),
   );
   const [open, setOpen] = useState(false);
@@ -57,7 +57,11 @@ export function RobotLinkIndicator(): ReactElement {
     };
   }, [open]);
 
-  const stateText = t(STATE_KEYS[state], undefined, locale);
+  const stateText = progress
+    ? progressText(progress, locale)
+    : t(STATE_KEYS[state], undefined, locale);
+  // The dot blinks until the robot has the program.
+  const dot = progress ? 'waiting' : state;
   const label = t('ROBOT_LINK_INDICATOR', { state: stateText }, locale);
 
   return (
@@ -70,12 +74,15 @@ export function RobotLinkIndicator(): ReactElement {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className={`edu-robot-link-dot ${state}`} />
+        <span className={`edu-robot-link-dot ${dot}`} />
+        {progress?.phase === 'sending' && (
+          <span className="edu-robot-link-percent">{percentText(progress.percent, locale)}</span>
+        )}
       </button>
       {open && (
         <div className="edu-robot-link-popover" role="dialog" aria-label={label}>
           <div className="edu-robot-link-state">
-            <span className={`edu-robot-link-dot ${state}`} />
+            <span className={`edu-robot-link-dot ${dot}`} />
             {stateText}
           </div>
           {/* Daemon links have a token, browser links a driver; either can be ended. */}
@@ -115,6 +122,16 @@ export function RobotLinkIndicator(): ReactElement {
       )}
     </span>
   );
+}
+
+function progressText(progress: RobotLinkProgress, locale: LocaleCode): string {
+  if (progress.phase === 'compiling') return t('ROBOT_LINK_COMPILING', undefined, locale);
+  const percent = percentText(progress.percent, locale);
+  return t('ROBOT_LINK_SENDING', { percent }, locale);
+}
+
+function percentText(percent: number, locale: LocaleCode): string {
+  return new Intl.NumberFormat(locale, { style: 'percent' }).format(percent / 100);
 }
 
 interface BatteryRowProps {

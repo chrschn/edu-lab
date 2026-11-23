@@ -35,6 +35,7 @@ Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 /** A Bluetooth robot that records what the lab asked it to do. */
 class FakeDriver implements HardwareTransportDriver {
   readonly kind = 'webble-pybricks';
+  readonly reportsProgramEnd = true;
   readonly events = new DriverEvents();
   readonly flashed: FlashPayload[] = [];
   connectError: HardwareError | null = null;
@@ -124,7 +125,7 @@ describe('running on a robot the browser connects to', () => {
       (button) => button.textContent === t('TRANSPORT_UNSUPPORTED_DOWNLOAD'),
     );
     act(() => download?.click());
-    expect(useLabStore.getState().transportUnsupportedOpen).toBe(false);
+    expect(useLabStore.getState().transportProblem).toBeNull();
     expect(container.querySelector('.edu-transport-unsupported')).toBeNull();
     await settle();
     // The download is the compiled program.

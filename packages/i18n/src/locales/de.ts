@@ -81,6 +81,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   ROBOT_LINK_STATE_BUSY: 'Führt ein Programm aus',
   ROBOT_LINK_STATE_DISCONNECTED: 'Verbindung unterbrochen',
   ROBOT_LINK_INDICATOR: 'Verbindung zum Roboter: {{state}}',
+  ROBOT_LINK_COMPILING: 'Das Programm wird übersetzt',
+  ROBOT_LINK_SENDING: 'Das Programm wird gesendet: {{percent}}',
   ROBOT_LINK_HINT_CONNECT: 'Klicke auf die Start-Taste, um deinen Roboter zu verbinden.',
   ROBOT_LINK_NAME: 'Name',
   ROBOT_LINK_BATTERY: 'Batterie',
@@ -105,6 +107,24 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   TRANSPORT_UNSUPPORTED_HINT:
     'Nutze eine aktuelle Version von Chrome oder Edge, oder lade das Programm herunter und kopiere es selbst auf den Roboter.',
   TRANSPORT_UNSUPPORTED_DOWNLOAD: 'Programm herunterladen',
+  TRANSPORT_PROBLEM_TITLE: 'Das Programm konnte nicht an {{robot}} gesendet werden',
+  TRANSPORT_NO_BOARD_TEXT:
+    'Es wurde kein Board ausgewählt. Fehlt deines in der Liste, prüfe sein USB-Kabel.',
+  TRANSPORT_NO_BOARD_CALLIOPE2:
+    'Der Calliope mini 2 steht nie in der Liste, weil er keine Programme aus dem Browser empfangen kann.',
+  TRANSPORT_OUTDATED_HINT:
+    'Nach einem Update der Schnittstellen-Firmware (DAPLink) funktioniert es.',
+  TRANSPORT_DRIVE_HINT:
+    'Du kannst das Programm auch herunterladen und auf das Laufwerk kopieren, als das sich das Board am Computer zeigt.',
+  SERVER_COMPILING: 'Das Programm wird übersetzt …',
+  SERVER_COMPILE_TIMEOUT:
+    'Das Übersetzen des Programms hat zu lange gedauert. Bitte versuche es noch einmal.',
+  SERVER_COMPILE_BUSY:
+    'Der Lab-Server übersetzt gerade andere Programme. Bitte versuche es gleich noch einmal.',
+  SERVER_COMPILE_UNAVAILABLE:
+    'Der Lab-Server kann gerade keine Programme für {{brick}} übersetzen.',
+  COMPILER_OUTPUT_TITLE: 'Das Programm konnte nicht übersetzt werden',
+  COMPILER_OUTPUT_TEXT: 'Der Compiler meldet:',
   MPY_COMPILE_FAILED: 'Das Programm konnte nicht übersetzt werden: {{error}}',
   ROBOT_DIRECT_SENDING: 'Sende das Programm an {{brick}} …',
   ROBOT_DIRECT_STARTED: 'Das Programm läuft auf {{brick}}.',
@@ -173,6 +193,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   ROBOT_CHANGE_WARNING:
     'Beim Wechsel zu „{{robot}}“ werden das Programm, die Roboter-Konfiguration und die Simulation zurückgesetzt. Nicht gespeicherte Änderungen gehen verloren. Möchtest du fortfahren?',
   BUTTON_CANCEL: 'Abbrechen',
+  BUTTON_CLOSE: 'Schließen',
   BUTTON_CONTINUE: 'Fortfahren',
   LOCALE_LOAD_FAILED: '{{language}} konnte nicht geladen werden. Prüfe deine Internetverbindung.',
 

@@ -51,6 +51,8 @@ export type DriverEventListener = (event: DriverEvent) => void;
 /** A driver that connects to a robot from the browser and transfers programs to it. */
 export interface HardwareTransportDriver {
   readonly kind: TransportKind;
+  /** Whether the driver emits `running` events, so that the lab knows when a program ended. */
+  readonly reportsProgramEnd: boolean;
   /** Asks the user for the device, so it must be called from a user gesture. */
   connect(descriptor: TransportDescriptor): Promise<void>;
   isConnected(): boolean;

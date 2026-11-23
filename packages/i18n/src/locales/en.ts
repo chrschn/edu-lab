@@ -79,6 +79,8 @@ export const EN_MESSAGES = {
   ROBOT_LINK_STATE_BUSY: 'Running a program',
   ROBOT_LINK_STATE_DISCONNECTED: 'Connection lost',
   ROBOT_LINK_INDICATOR: 'Robot connection: {{state}}',
+  ROBOT_LINK_COMPILING: 'Compiling the program',
+  ROBOT_LINK_SENDING: 'Sending the program: {{percent}}',
   ROBOT_LINK_HINT_CONNECT: 'Click the play button to connect your robot.',
   ROBOT_LINK_NAME: 'Name',
   ROBOT_LINK_BATTERY: 'Battery',
@@ -102,6 +104,20 @@ export const EN_MESSAGES = {
   TRANSPORT_UNSUPPORTED_HINT:
     'Use a current version of Chrome or Edge, or download the program and copy it to the robot yourself.',
   TRANSPORT_UNSUPPORTED_DOWNLOAD: 'Download program',
+  TRANSPORT_PROBLEM_TITLE: 'The program could not be sent to {{robot}}',
+  TRANSPORT_NO_BOARD_TEXT:
+    'No board was selected. If yours is not in the list, check its USB cable.',
+  TRANSPORT_NO_BOARD_CALLIOPE2:
+    'The Calliope mini 2 is never in the list, since it cannot receive programs from the browser.',
+  TRANSPORT_OUTDATED_HINT: 'It works after an update of the interface firmware (DAPLink).',
+  TRANSPORT_DRIVE_HINT:
+    'You can also download the program and copy it to the drive that the board shows on your computer.',
+  SERVER_COMPILING: 'Compiling the program …',
+  SERVER_COMPILE_TIMEOUT: 'Compiling the program took too long. Please try again.',
+  SERVER_COMPILE_BUSY: 'The lab server is compiling other programs. Please try again in a moment.',
+  SERVER_COMPILE_UNAVAILABLE: 'The lab server cannot compile programs for {{brick}} right now.',
+  COMPILER_OUTPUT_TITLE: 'The program could not be compiled',
+  COMPILER_OUTPUT_TEXT: 'The compiler reports:',
   MPY_COMPILE_FAILED: 'The program could not be compiled: {{error}}',
   ROBOT_DIRECT_SENDING: 'Sending the program to {{brick}} …',
   ROBOT_DIRECT_STARTED: 'The program runs on {{brick}}.',
@@ -164,6 +180,7 @@ export const EN_MESSAGES = {
   ROBOT_CHANGE_WARNING:
     'Switching to "{{robot}}" resets the program, the robot configuration, and the simulation. Unsaved changes will be lost. Do you want to continue?',
   BUTTON_CANCEL: 'Cancel',
+  BUTTON_CLOSE: 'Close',
   BUTTON_CONTINUE: 'Continue',
   LOCALE_LOAD_FAILED: '{{language}} could not be loaded. Check your internet connection.',
 

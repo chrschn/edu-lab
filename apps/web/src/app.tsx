@@ -6,6 +6,7 @@ import { SubheaderTabBar } from './components/subheader_tab_bar.js';
 import { TopNavbar } from './components/top_navbar.js';
 import { TAB_PANELS } from './components/panels.js';
 import { RobotConnectDialog } from './hardware/robot_connect_dialog.js';
+import { CompilerOutputDialog } from './hardware/compiler_output_dialog.js';
 import { TransportUnsupportedDialog } from './hardware/transport_unsupported_dialog.js';
 import { SimRobotViewWindow } from './simulation/robot_view_window.js';
 import { SimValuesWindow } from './simulation/sim_values_panel.js';
@@ -41,6 +42,7 @@ export function App(): ReactElement {
       <RobotSelectorModal />
       <RobotConnectDialog />
       <TransportUnsupportedDialog />
+      <CompilerOutputDialog />
     </div>
   );
 }

@@ -95,6 +95,7 @@ function sameBytes(a: Uint8Array | null, b: Uint8Array): boolean {
 
 export class PybricksBleDriver implements HardwareTransportDriver {
   readonly kind = 'webble-pybricks';
+  readonly reportsProgramEnd = true;
   private readonly events = new DriverEvents();
   private readonly stdout = new TextDecoder();
   private device: BleDevice | null = null;

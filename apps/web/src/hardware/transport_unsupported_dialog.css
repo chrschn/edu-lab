@@ -1,4 +1,4 @@
-/* The dialog that lists the robot's drivers this browser can't run. */
+/* The dialog that explains why a program can't be sent to the robot. */
 .edu-transport-unsupported {
   width: 440px;
 }

@@ -48,6 +48,7 @@ describe('WebHardwareConnectionManager', () => {
   it('picks the first transport with a driver that the browser supports, else the daemon', () => {
     const fake: HardwareTransportDriver = {
       kind: 'webble-uart',
+      reportsProgramEnd: true,
       connect: () => Promise.resolve(),
       isConnected: () => false,
       deviceName: () => undefined,
@@ -63,12 +64,23 @@ describe('WebHardwareConnectionManager', () => {
     expect(withoutBle.pickTransport([ble, daemon])).toBe(daemon);
     expect(withBle.pickTransport([download])).toBeUndefined();
     expect(withBle.createDriver('webble-uart')).toBe(fake);
-    expect(withBle.createDriver('webusb-daplink')).toBeUndefined();
+    expect(withBle.createDriver('webserial-bossa')).toBeUndefined();
 
     // Only robots that can't use any transport list their drivers as unsupported.
     expect(withoutBle.unsupportedDriverTransports([ble])).toEqual([ble]);
     expect(withoutBle.unsupportedDriverTransports([ble, daemon])).toEqual([]);
     expect(withBle.unsupportedDriverTransports([ble])).toEqual([]);
     expect(withoutBle.unsupportedDriverTransports([download])).toEqual([]);
+  });
+
+  it('uses DAPLink only for boards of its USB vendor', () => {
+    const manager = new WebHardwareConnectionManager(() => ({ ...noApis, webusb: true }));
+    const dapLink = (vendorId: number): TransportDescriptor => ({
+      kind: 'webusb-daplink',
+      labelI18nKey: 'TRANSPORT_WEBUSB_DAPLINK',
+      usbFilters: [{ vendorId }],
+    });
+    expect(manager.pickTransport([dapLink(0x0d28)])).toBeDefined();
+    expect(manager.pickTransport([dapLink(0x16d0)])).toBeUndefined();
   });
 });

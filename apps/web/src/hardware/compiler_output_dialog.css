@@ -1,0 +1,26 @@
+/* The dialog with the compiler's errors. */
+.edu-compiler-output {
+  width: 720px;
+}
+
+.edu-compiler-output .edu-modal-body p {
+  margin: 0 0 var(--edu-space-3);
+  font-size: 14px;
+  color: var(--edu-text);
+}
+
+.edu-compiler-output-text {
+  max-height: 50vh;
+  margin: 0;
+  padding: var(--edu-space-3);
+  overflow: auto;
+  border: 1px solid var(--edu-border-subtle);
+  border-radius: var(--edu-radius-sm);
+  background: var(--edu-surface-muted);
+  color: var(--edu-text);
+  font-family: monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
