@@ -27,6 +27,8 @@ edu-lab/
 │   │       └── cli/migrate_legacy_db.ts # Streaming HSQLDB .script -> PostgreSQL/PGlite migrator
 │   ├── compiler_workers/         # Stateless cross-compiler orchestrator (LocalProcess & CloudHttp runners)
 │   │   ├── src/index.ts          # CompilerSandboxRunner (avr, arm-esp32, mbed-calliope, mbed-hex-merge, python-mpy)
+│   │   ├── src/micropython_hex.ts # mbed-hex-merge: main.py into the MicroPython runtime HEX (V3 inlines libraries)
+│   │   ├── resources/micropython/ # Runtime images (micro:bit V1/V2, Calliope V3) and the V3 Python libraries
 │   │   └── docker/               # Multi-cloud container Dockerfiles (Cloud Run / ECS Fargate)
 │   └── web/                      # React 19 + Official Blockly v11+ + Zustand frontend (Vite)
 │       └── src/
@@ -152,6 +154,12 @@ edu-lab/
   `apps/web/src/hardware/mpy_compiler.ts` with the WebAssembly build of mpy-cross (ABI v6, npm
   `@pybricks/mpy-cross-v6`), whose `.wasm` Vite serves from the lab's origin. The server's
   `LocalProcessCompilerRunner` calls `mpy-cross-v6` (or `MPY_CROSS_PATH`) as a fallback.
+- **MicroPython `.hex`** (`mbed-hex-merge`: micro:bit V1/V2, Joy-Car, Calliope mini V3): the
+  server embeds the program into the board's MicroPython runtime image
+  (`apps/compiler_workers/src/micropython_hex.ts`). On V1 it goes into the script block at
+  0x3E000, on the nRF52833 boards into the filesystem as `main.py`. For the Calliope V3,
+  `from <library> import …` lines are replaced with the library's source (`callibot2`, `sht31`,
+  `tcs3472`, `tm1637` in `resources/micropython/libraries/`), so the program is one file.
 
 ### Robot link and the play button
 

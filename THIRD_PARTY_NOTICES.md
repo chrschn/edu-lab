@@ -46,12 +46,45 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
     from the Open Roberta Lab's `spikePybricks.methods.yml`
   - `packages/core_ast/src/visitors/codegens/python_robots.ts`: the Calliope mini V3 motor, servo
     and ultrasonic helper functions, from the Open Roberta Lab's `calliope.methods.yml`
+  - `apps/compiler_workers/src/micropython_hex.ts`: embedding a program into a MicroPython
+    runtime image, ported from the lab's `RobotMbed/compile.py` (repository `ora-cc-rsc`)
+  - `apps/compiler_workers/resources/micropython/libraries/callibot2.py`: the Calli:bot driver
+    of the Calliope mini V3, from `ora-cc-rsc`'s `RobotMbed/runtimeHex/pythonLibraries/`
   - Code throughout the repository that ports the Open Roberta Lab's behavior, such as block
     definitions, code generators, the simulation, and robot protocols. For example, the ev3dev
     Python generator (`packages/core_ast/src/visitors/codegens/ev3dev_python.ts`) ports the
     lab's `Ev3PythonVisitor.java`.
 - **Changes:** the assets are adapted (e.g. resized, cleaned up, or given element IDs), the
   texts are partly reworded, and ported code is rewritten in TypeScript.
+
+## MicroPython runtime images
+
+- **Copyright:** Damien P. George and the MicroPython contributors; the micro:bit ports by the
+  Micro:bit Educational Foundation; the Calliope mini V3 port by Calliope gGmbH
+- **Source:** `ora-cc-rsc`'s `RobotMbed/runtimeHex/` (commit `fb55a6e`), built from
+  https://github.com/bbcmicrobit/micropython (V1: v1.0.1),
+  https://github.com/microbit-foundation/micropython-microbit-v2 (V2: v2.1.2) and its Calliope
+  fork (V3: v2.1.2b)
+- **License:** MIT
+- **Used in:** `apps/compiler_workers/resources/micropython/*_runtime.hex.gz`, the images that
+  the `mbed-hex-merge` compiler embeds programs into
+- **Changes:** gzip-compressed; the uncompressed Intel HEX is unchanged.
+
+## MicroPython sensor and display libraries
+
+Copied from `ora-cc-rsc`'s `RobotMbed/runtimeHex/pythonLibraries/` into
+`apps/compiler_workers/resources/micropython/libraries/`; the compiler inlines them into Calliope
+mini V3 programs that import them.
+
+- `tm1637.py`: Copyright 2017 Mike Causer, https://github.com/mcauser/microbit-tm1637, MIT
+  License (full text in the file)
+- `tcs3472.py`: Copyright 2018 Pimoroni Ltd., https://github.com/pimoroni/micropython-envirobit,
+  MIT License (full text in `LICENSE_tcs3472.txt` there); changed to import `calliopemini` and
+  without the demo loop
+- `sht31.py`: Léo Meillier (leomlr, Vittascience),
+  https://github.com/vittascience/microbit-libraries; changed to import `calliopemini`. Neither
+  the file nor the repository states a license for it. The README calls the content open source,
+  and the author's own files there (`game.py`, `morpion.py`) are MIT licensed.
 
 ## Material Symbols Rounded
 

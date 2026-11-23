@@ -3,7 +3,9 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { promisify } from 'node:util';
-import type { CompilerFamily, RobotPluginManifest } from '@edulab/protocol';
+import type { CompilerFamily, RobotId, RobotPluginManifest } from '@edulab/protocol';
+import type { MicroPythonRuntime } from './micropython_hex.js';
+import { buildMicroPythonHex } from './micropython_hex.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -62,35 +64,14 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
       };
     }
 
+    if (family === 'mbed-hex-merge') return compileMicroPythonHex(job);
+
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), `edu-compile-${job.manifest.id}-`));
     try {
       const srcFile = path.join(tmpDir, `${job.programName}.${job.manifest.sourceExtension}`);
       await fs.writeFile(srcFile, job.sourceCode, 'utf8');
 
       if (family === 'python-mpy') return await this.compileMpy(srcFile, tmpDir);
-
-      if (family === 'mbed-hex-merge') {
-        // MicroPython Intel HEX merge format for Calliope V3 / micro:bit V1 / V2 / Joy-Car
-        const encodedPy = Buffer.from(job.sourceCode, 'utf8');
-        const hexLines: string[] = [':020000040003F7'];
-        for (let offset = 0; offset < encodedPy.length; offset += 16) {
-          const chunk = encodedPy.subarray(offset, Math.min(offset + 16, encodedPy.length));
-          const addrHex = (0xe000 + offset).toString(16).padStart(4, '0').toUpperCase();
-          const lenHex = chunk.length.toString(16).padStart(2, '0').toUpperCase();
-          const dataHex = Buffer.from(chunk).toString('hex').toUpperCase();
-          let sum = chunk.length + ((0xe000 + offset) >> 8) + ((0xe000 + offset) & 0xff);
-          for (const b of chunk) sum += b;
-          const checksum = ((~sum + 1) & 0xff).toString(16).padStart(2, '0').toUpperCase();
-          hexLines.push(`:${lenHex}${addrHex}00${dataHex}${checksum}`);
-        }
-        hexLines.push(':00000001FF');
-        return {
-          success: true,
-          compiledBase64: Buffer.from(hexLines.join('\n'), 'utf8').toString('base64'),
-          binaryExtension: 'hex',
-          compilerOutput: 'Merged MicroPython script into Intel HEX image.',
-        };
-      }
 
       // Without a local cross-compiler, package the source (or a HEX stub), so the UI can be tested.
       const payload = binExt === 'hex' ? `:040000000C943400B8\n:00000001FF\n` : job.sourceCode;
@@ -104,6 +85,37 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }
+  }
+}
+
+/** The MicroPython runtime of each `mbed-hex-merge` platform. */
+const MICROPYTHON_RUNTIMES: Partial<Record<RobotId, MicroPythonRuntime>> = {
+  microbit: 'microbit-v1',
+  microbitv2: 'microbit-v2',
+  joycar: 'microbit-v2',
+  calliopev3: 'calliope-v3',
+};
+
+/** Embeds the program into the platform's MicroPython runtime image. */
+async function compileMicroPythonHex(job: CompileJobRequest): Promise<CompileJobResult> {
+  const runtime = MICROPYTHON_RUNTIMES[job.manifest.id];
+  if (!runtime) {
+    return {
+      success: false,
+      binaryExtension: 'hex',
+      compilerOutput: `No MicroPython runtime for ${job.manifest.id}.`,
+    };
+  }
+  try {
+    const hex = await buildMicroPythonHex(runtime, job.sourceCode);
+    return {
+      success: true,
+      compiledBase64: Buffer.from(hex, 'ascii').toString('base64'),
+      binaryExtension: 'hex',
+      compilerOutput: `Embedded the program into the ${runtime} MicroPython runtime.`,
+    };
+  } catch (error) {
+    return { success: false, binaryExtension: 'hex', compilerOutput: compilerErrorText(error) };
   }
 }
 

@@ -4,22 +4,11 @@ import * as path from 'node:path';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import { LocalProcessCompilerRunner } from '../index.js';
+import { bytesToIntelHex, buildMicroPythonHex } from '../micropython_hex.js';
 
 describe('@edulab/compiler-workers', () => {
-  it('compiles MicroPython Intel HEX merge images for calliopev3 and packages C++ for festobionicv2', async () => {
+  it('packages C++ for festobionicv2', async () => {
     const runner = new LocalProcessCompilerRunner();
-    const calliopeV3 = getRequiredPlatformManifest('calliopev3');
-    const resHex = await runner.compile({
-      manifest: calliopeV3,
-      programName: 'NEPOprog',
-      sourceCode: 'from calliopemini import *\ndisplay.scroll("Hi")\n',
-    });
-    expect(resHex.success).toBe(true);
-    expect(resHex.binaryExtension).toBe('hex');
-    const decodedHex = Buffer.from(resHex.compiledBase64!, 'base64').toString('utf8');
-    expect(decodedHex).toContain(':020000040003F7');
-    expect(decodedHex).toContain(':00000001FF');
-
     const festoV2 = getRequiredPlatformManifest('festobionicv2');
     const resFesto = await runner.compile({
       manifest: festoV2,
@@ -65,6 +54,90 @@ describe('compiling Pybricks programs', () => {
     expect(missing).toMatchObject({
       success: false,
       compilerOutput: 'The compiler is not installed.',
+    });
+  });
+});
+
+/** The data bytes of the records of the given type, in file order. */
+function recordData(hex: string, recordType: number): Buffer {
+  const type = recordType.toString(16).padStart(2, '0').toUpperCase();
+  const data = hex
+    .split('\n')
+    .filter((line) => line.slice(7, 9).toUpperCase() === type)
+    .map((line) => Buffer.from(line.slice(9, -2), 'hex'));
+  return Buffer.concat(data);
+}
+
+describe('MicroPython HEX images', () => {
+  const script = 'from calliopemini import *\ndisplay.scroll("Hi")\n';
+
+  it('writes Intel HEX records with checksums and address records', () => {
+    expect(bytesToIntelHex(0x3e000, Buffer.from('MP'), 0x00)).toBe(
+      ':020000040003F7\n:02E000004D5081',
+    );
+    const split = bytesToIntelHex(0xfff0, Buffer.alloc(32), 0x00).split('\n');
+    expect(split.filter((line) => line.slice(7, 9) === '04')).toEqual([
+      ':020000040000FA',
+      ':020000040001F9',
+    ]);
+  });
+
+  it('stores the script as main.py in the filesystem of the nRF52833 runtimes', async () => {
+    for (const runtime of ['microbit-v2', 'calliope-v3'] as const) {
+      const hex = await buildMicroPythonHex(runtime, script);
+      const fsData = recordData(hex, 0x0d);
+      expect(fsData.subarray(0, 10)).toEqual(
+        Buffer.from([0xfe, 9 + script.length, 7, ...Buffer.from('main.py')]),
+      );
+      expect(fsData.subarray(10, 10 + script.length).toString()).toBe(script);
+      // The filesystem sits right before the UICR records, padded to a 512-byte boundary.
+      const uicr = hex.lastIndexOf(':020000041000EA');
+      const fsStart = hex.lastIndexOf(':020000040006F4', uicr);
+      expect(fsStart).toBeGreaterThan(0);
+      expect((uicr - fsStart) % 512).toBe(0);
+      expect(hex.trimEnd().endsWith(':00000001FF')).toBe(true);
+    }
+  });
+
+  it('writes the script block of the micro:bit V1 runtime', async () => {
+    const hex = await buildMicroPythonHex('microbit-v1', script);
+    const lines = hex.trimEnd().split('\n');
+    const start = lines.lastIndexOf(':020000040003F7');
+    const header = Buffer.from(lines[start + 1].slice(9, -2), 'hex');
+    expect(header.subarray(0, 4)).toEqual(Buffer.from([0x4d, 0x50, script.length, 0]));
+    expect(lines.at(-1)).toBe(':00000001FF');
+  });
+
+  it('inlines the imported libraries into the Calliope V3 program only', async () => {
+    const program = 'from callibot2 import Callibot2\n\ncallibot = Callibot2()\n';
+    const fsText = (hex: string): string => recordData(hex, 0x0d).toString('latin1');
+    const v3 = fsText(await buildMicroPythonHex('calliope-v3', program));
+    expect(v3).toContain('class Callibot2(object):');
+    expect(v3).not.toContain('from callibot2 import');
+    const v2 = fsText(await buildMicroPythonHex('microbit-v2', program));
+    expect(v2).toContain('from callibot2 import Callibot2');
+  });
+
+  it('compiles the mbed-hex-merge platforms and rejects programs that are too big', async () => {
+    const runner = new LocalProcessCompilerRunner();
+    for (const id of ['calliopev3', 'microbit', 'microbitv2', 'joycar']) {
+      const result = await runner.compile({
+        manifest: getRequiredPlatformManifest(id),
+        programName: 'NEPOprog',
+        sourceCode: script,
+      });
+      expect(result).toMatchObject({ success: true, binaryExtension: 'hex' });
+      const hex = Buffer.from(result.compiledBase64 ?? '', 'base64').toString('ascii');
+      expect(hex.startsWith(':')).toBe(true);
+    }
+    const tooBig = await runner.compile({
+      manifest: getRequiredPlatformManifest('microbit'),
+      programName: 'NEPOprog',
+      sourceCode: 'x'.repeat(9000),
+    });
+    expect(tooBig).toMatchObject({
+      success: false,
+      compilerOutput: 'The program must be smaller than 8188 bytes.',
     });
   });
 });
