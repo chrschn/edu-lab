@@ -8,41 +8,41 @@ import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../ast/nodes
 import type { UnsupportedNode } from './codegens/unsupported.js';
 import { UNKNOWN_KINDS } from './codegens/unsupported.js';
 
-/** Node kinds the stack-machine generator (simulation) does not support yet. */
+/** Node kinds the stack-machine generator (simulation) does not support. */
 export const STACK_MACHINE_UNSUPPORTED_KINDS = [
   ...UNKNOWN_KINDS,
-  // MakeCode extension blocks only provide C++ and Python code templates.
-  'CustomExtensionExpr',
-  'CustomExtensionStmt',
-  // The simulation has no other robots to connect to.
-  'BluetoothConnectExpr',
-  'BluetoothWaitForConnectionExpr',
-  'BluetoothReceiveExpr',
-  'BluetoothCheckConnectExpr',
-  'BluetoothSendStmt',
 ] as const satisfies readonly NepoNodeKind[];
 
-/**
- * Node kinds the simulation runs, but only as a stand-in for the robot: the simulated board has
- * no other boards, so radio messages reach no one and none arrive.
- */
-export const STACK_MACHINE_ROBOT_ONLY_KINDS = [
-  'RadioSendStmt',
-  'RadioSetChannelStmt',
-  'RadioReceiveExpr',
-] as const satisfies readonly NepoNodeKind[];
+/** Why the simulation runs a block only as a stand-in for the robot. */
+export type RobotOnlyReason = 'radio' | 'bluetooth' | 'extension' | 'irseeker' | 'pin-pulse';
 
-/** Whether the simulation can run the node, for nodes of kinds it supports in general. */
-export function stackMachineSupports(node: NepoExpr | NepoStmt): boolean {
+/** Why the simulation runs the node only as a stand-in, or `undefined` if it runs it fully. */
+export function stackMachineRobotOnly(node: NepoExpr | NepoStmt): RobotOnlyReason | undefined {
   switch (node.kind) {
+    // The simulated board has no other boards: messages reach no one and none arrive.
+    case 'RadioSendStmt':
+    case 'RadioSetChannelStmt':
+    case 'RadioReceiveExpr':
+      return 'radio';
+    // The scene has no other robots to connect to.
+    case 'BluetoothConnectExpr':
+    case 'BluetoothWaitForConnectionExpr':
+    case 'BluetoothReceiveExpr':
+    case 'BluetoothCheckConnectExpr':
+    case 'BluetoothSendStmt':
+      return 'bluetooth';
+    // MakeCode extension blocks only provide C++ and Python code templates.
+    case 'CustomExtensionExpr':
+    case 'CustomExtensionStmt':
+      return 'extension';
     // The scene has no infrared ball for the EV3 HiTechnic IR seeker to sense.
     case 'SensorExpr':
-      return node.sensorType !== 'IRSEEKER';
-    // Simulated pins have a voltage but no pulses, so PULSEHIGH and PULSELOW can't be timed.
+      return node.sensorType === 'IRSEEKER' ? 'irseeker' : undefined;
+    // Simulated pins have a voltage but no pulses to time.
     case 'PinReadExpr':
-      return node.mode === 'ANALOG' || node.mode === 'DIGITAL';
+      return node.mode === 'PULSEHIGH' || node.mode === 'PULSELOW' ? 'pin-pulse' : undefined;
     default:
-      return true;
+      return undefined;
   }
 }
 
@@ -83,6 +83,11 @@ export function generateStackMachineBytecode(
     const idx = ops.length;
     ops.push(op);
     return idx;
+  }
+
+  /** Pushes the constant `value` of the expression type `type`, for the block `blockId`. */
+  function emitConst(type: string, value: number | string | boolean, blockId: string): void {
+    emit({ opc: C.EXPR, [C.EXPR]: type, [C.VALUE]: value, [C.BLOCK_ID]: blockId });
   }
 
   // Emit neural network initialization if present
@@ -286,6 +291,10 @@ export function generateStackMachineBytecode(
         });
         break;
       case 'SensorExpr':
+        if (stackMachineRobotOnly(expr)) {
+          emitConst(C.NUM_CONST, 0, expr.meta.blockId);
+          break;
+        }
         emit({
           opc: C.GET_SAMPLE,
           [C.SENSOR_TYPE]: expr.sensorType.toLowerCase(),
@@ -318,6 +327,10 @@ export function generateStackMachineBytecode(
         emit({ opc: C.DISPLAY_GET_PIXEL_BRIGHTNESS_ACTION, [C.BLOCK_ID]: expr.meta.blockId });
         break;
       case 'PinReadExpr':
+        if (stackMachineRobotOnly(expr)) {
+          emitConst(C.NUM_CONST, 0, expr.meta.blockId);
+          break;
+        }
         emit({
           opc: C.GET_SAMPLE,
           [C.SENSOR_TYPE]: C.PIN,
@@ -354,17 +367,27 @@ export function generateStackMachineBytecode(
       case 'MethodCallExpr':
         emitCall(expr.name, expr.args, expr.meta.blockId);
         break;
-      // No message arrives, so the block returns what it returns on a board that received none.
-      case 'RadioReceiveExpr': {
-        const [type, value] =
-          expr.dataType === 'STRING'
-            ? [C.STRING_CONST, '']
-            : expr.dataType === 'BOOLEAN'
-              ? [C.BOOL_CONST, false]
-              : [C.NUM_CONST, 0];
-        emit({ opc: C.EXPR, [C.EXPR]: type, [C.VALUE]: value, [C.BLOCK_ID]: expr.meta.blockId });
+      // Stand-ins for the robot (see `stackMachineRobotOnly`). No message arrives, so the blocks
+      // return what they return on a robot that received none.
+      case 'RadioReceiveExpr':
+        if (expr.dataType === 'STRING') emitConst(C.STRING_CONST, '', expr.meta.blockId);
+        else if (expr.dataType === 'BOOLEAN') emitConst(C.BOOL_CONST, false, expr.meta.blockId);
+        else emitConst(C.NUM_CONST, 0, expr.meta.blockId);
         break;
-      }
+      case 'BluetoothReceiveExpr':
+        emitConst(C.STRING_CONST, '', expr.meta.blockId);
+        break;
+      // No robot ever connects, so connecting and waiting end at once without a connection.
+      case 'BluetoothConnectExpr':
+      case 'BluetoothWaitForConnectionExpr':
+        emit({ opc: C.EXPR, [C.EXPR]: C.NULL_CONST, [C.BLOCK_ID]: expr.meta.blockId });
+        break;
+      case 'BluetoothCheckConnectExpr':
+        emitConst(C.BOOL_CONST, false, expr.meta.blockId);
+        break;
+      case 'CustomExtensionExpr':
+        emitConst(C.NUM_CONST, 0, expr.meta.blockId);
+        break;
       default:
         expr satisfies UnsupportedNode<NepoExpr, typeof STACK_MACHINE_UNSUPPORTED_KINDS>;
         emit({ opc: C.EXPR, [C.EXPR]: C.NUM_CONST, [C.VALUE]: 0 });
@@ -874,9 +897,11 @@ export function generateStackMachineBytecode(
         if (skipIdx !== undefined) ops[skipIdx][C.TARGET] = ops.length;
         break;
       }
-      // Messages sent in the simulation reach no one (see `STACK_MACHINE_ROBOT_ONLY_KINDS`).
+      // Stand-ins for the robot that do nothing (see `stackMachineRobotOnly`).
       case 'RadioSendStmt':
       case 'RadioSetChannelStmt':
+      case 'BluetoothSendStmt':
+      case 'CustomExtensionStmt':
         break;
       default:
         stmt satisfies UnsupportedNode<NepoStmt, typeof STACK_MACHINE_UNSUPPORTED_KINDS>;

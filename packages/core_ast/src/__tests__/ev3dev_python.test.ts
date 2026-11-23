@@ -8,6 +8,7 @@ import {
   generateTargetSourceCode,
   migrateLegacyXml,
   parseBlocklyWorkspaceToAst,
+  stackMachineRobotOnly,
   supportsNode,
   validateProgramAgainstConfiguration,
 } from '../index.js';
@@ -377,10 +378,8 @@ describe('ev3dev Python generator', () => {
     const lejos = getRequiredPlatformManifest('ev3lejosv1').codegen;
     expect(supportsNode('java', sensor('IRSEEKER', 'MODULATED', '2'), lejos)).toBe(false);
     // The simulation has a HiTechnic colour sensor, but no infrared ball for the IR seeker.
-    expect(supportsNode('simulation', sensor('HT_COLOR', 'RGB', '1'), ev3dev.codegen)).toBe(true);
-    expect(supportsNode('simulation', sensor('IRSEEKER', 'MODULATED', '2'), ev3dev.codegen)).toBe(
-      false,
-    );
+    expect(stackMachineRobotOnly(sensor('HT_COLOR', 'RGB', '1'))).toBeUndefined();
+    expect(stackMachineRobotOnly(sensor('IRSEEKER', 'MODULATED', '2'))).toBe('irseeker');
   });
 
   it('reads legacy HiTechnic sensor blocks', () => {
@@ -494,7 +493,7 @@ describe('ev3dev Python generator', () => {
     const ast = parseBlocklyWorkspaceToAst(programWorkspace);
     expect(ast.globalVariables.map((v) => v.varType)).toEqual(['STRING', 'CONNECTION']);
     const { diagnostics } = validateProgramAgainstConfiguration(ast, defaultConfig(), ev3dev);
-    expect(diagnostics.filter((d) => d.code !== 'UNSUPPORTED_IN_SIMULATION')).toEqual([]);
+    expect(diagnostics.filter((d) => d.code !== 'ROBOT_ONLY')).toEqual([]);
 
     const code = generatePythonSource(ast, defaultConfig(), ev3dev.codegen);
     expect(code).toContain('___connection = None');
@@ -504,10 +503,16 @@ describe('ev3dev Python generator', () => {
     expect(code).toContain('hal.drawText(str(hal.waitForConnection()), 0, 0)');
     expect(code).toContain('hal.drawText(str(_isConnected(___connection)), 0, 0)');
     expect(code).toContain('def _isConnected(connection):');
-    // The simulation has no other robots to connect to.
+    // The simulation has no other robots to connect to, so it only stands in for these blocks.
     expect(
-      diagnostics.filter((d) => d.code === 'UNSUPPORTED_IN_SIMULATION').map((d) => d.blockId),
-    ).toContain('k');
+      diagnostics.filter((d) => d.code === 'ROBOT_ONLY').map((d) => [d.blockId, d.severity]),
+    ).toEqual([
+      ['c', 'info'],
+      ['send', 'info'],
+      ['r', 'info'],
+      ['w', 'info'],
+      ['k', 'info'],
+    ]);
     const lejos = getRequiredPlatformManifest('ev3lejosv1');
     const send = ast.mainStatements.find((stmt) => stmt.kind === 'BluetoothSendStmt');
     if (!send) throw new Error('No send block');

@@ -401,9 +401,16 @@ export const EN_MESSAGES = {
   VALIDATION_FLOW_CONTROL_OUTSIDE_LOOP: 'This block can only be used inside a loop.',
   VALIDATION_UNKNOWN_BLOCK: 'This block is unknown, so the program runs without it.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'This block is not supported on {{robot}} yet.',
-  VALIDATION_UNSUPPORTED_IN_SIMULATION: 'This block is not supported in the simulation yet.',
   VALIDATION_ROBOT_ONLY_RADIO:
     'Works on the real hardware. In the simulation, messages are not sent anywhere and none arrive, so receiving returns 0, false or an empty text.',
+  VALIDATION_ROBOT_ONLY_BLUETOOTH:
+    'Works on the real robot. In the simulation, there are no other robots: connecting and waiting for a connection end at once without a connection, messages are not sent anywhere, and receiving returns an empty text.',
+  VALIDATION_ROBOT_ONLY_EXTENSION:
+    'Works on the real hardware. The simulation skips extension blocks, and those that return a value return 0.',
+  VALIDATION_ROBOT_ONLY_IRSEEKER:
+    'Works on the real robot. The simulation has no infrared ball, so this sensor returns 0.',
+  VALIDATION_ROBOT_ONLY_PIN_PULSE:
+    'Works on the real hardware. Simulated pins have no pulses, so this block returns 0.',
   SIM_ROBOT_ONLY_NOTICE:
     'This program contains blocks that cannot be fully simulated, but work on the real hardware.',
   CONFIGURATION_INVALID: 'The robot configuration has errors.',

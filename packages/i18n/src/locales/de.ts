@@ -413,10 +413,16 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   VALIDATION_FLOW_CONTROL_OUTSIDE_LOOP: 'Dieser Block kann nur in einer Schleife verwendet werden.',
   VALIDATION_UNKNOWN_BLOCK: 'Dieser Block ist unbekannt, das Programm läuft ohne ihn.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'Dieser Block wird auf {{robot}} noch nicht unterstützt.',
-  VALIDATION_UNSUPPORTED_IN_SIMULATION:
-    'Dieser Block wird in der Simulation noch nicht unterstützt.',
   VALIDATION_ROBOT_ONLY_RADIO:
     'Funktioniert auf der echten Hardware. In der Simulation werden Nachrichten nirgendwohin gesendet und keine empfangen, daher liefert das Empfangen 0, falsch oder einen leeren Text.',
+  VALIDATION_ROBOT_ONLY_BLUETOOTH:
+    'Funktioniert auf dem echten Roboter. In der Simulation gibt es keine anderen Roboter: Verbinden und Warten auf eine Verbindung enden sofort ohne Verbindung, Nachrichten werden nirgendwohin gesendet, und Empfangen liefert einen leeren Text.',
+  VALIDATION_ROBOT_ONLY_EXTENSION:
+    'Funktioniert auf der echten Hardware. Die Simulation überspringt Erweiterungsblöcke, und solche, die einen Wert liefern, liefern 0.',
+  VALIDATION_ROBOT_ONLY_IRSEEKER:
+    'Funktioniert auf dem echten Roboter. Die Simulation hat keinen Infrarotball, daher liefert dieser Sensor 0.',
+  VALIDATION_ROBOT_ONLY_PIN_PULSE:
+    'Funktioniert auf der echten Hardware. Simulierte Pins haben keine Pulse, daher liefert dieser Block 0.',
   SIM_ROBOT_ONLY_NOTICE:
     'Dieses Programm enthält Blöcke, die sich nicht vollständig simulieren lassen, aber auf der echten Hardware funktionieren.',
   CONFIGURATION_INVALID: 'Die Roboter-Konfiguration enthält Fehler.',

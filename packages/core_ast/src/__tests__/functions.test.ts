@@ -224,8 +224,8 @@ describe('blocks a code generator does not support', () => {
     expect(codes('python', appendText('microbit'))).toEqual([]);
     expect(codes('cpp', appendText('uno'))).toEqual([]);
     expect(codes('aseba', appendText('thymio'))).toContainEqual(['UNSUPPORTED_ON_ROBOT', 'append']);
-    // Python supports MakeCode extension values, the simulation does not.
-    expect(codes('python', extensionValue)).toEqual([['UNSUPPORTED_IN_SIMULATION', 'ext']]);
+    // Python supports MakeCode extension values, and the simulation stands in for them.
+    expect(codes('python', extensionValue)).toEqual([]);
     // Functions are supported everywhere except on the Thymio (Aseba).
     expect(codes('cpp', functionProgram('calliope2017NoBlue'))).toEqual([]);
     expect(codes('aseba', functionProgram('thymio')).map(([, id]) => id)).toEqual(

@@ -9,30 +9,24 @@ import type {
 } from '@edulab/protocol';
 import type { MessageKey } from '@edulab/i18n';
 import { C, componentParts, isComponentType, isOfType } from '@edulab/protocol';
-import type {
-  NepoExpr,
-  NepoMethodDecl,
-  NepoNodeKind,
-  NepoProgram,
-  NepoStmt,
-} from '../ast/nodes.js';
+import type { NepoExpr, NepoMethodDecl, NepoProgram, NepoStmt } from '../ast/nodes.js';
 import { exprChildren, forEachNode, stmtBodies, stmtExprs } from '../ast/children.js';
 import { supportsNode } from './codegens/index.js';
 import { validateConfiguration } from './configuration_validator.js';
 import type { KeyedDiagnostic } from './keyed_diagnostic.js';
 import { checkProgramTypes } from './type_checker.js';
 import type { ExpectedType, TypeMismatch } from './type_checker.js';
-import type { STACK_MACHINE_ROBOT_ONLY_KINDS } from './stack_machine_visitor.js';
+import { stackMachineRobotOnly } from './stack_machine_visitor.js';
+import type { RobotOnlyReason } from './stack_machine_visitor.js';
 
-/** Why each block that the simulation only stands in for works on the robot alone. */
-const ROBOT_ONLY_MESSAGES: Record<(typeof STACK_MACHINE_ROBOT_ONLY_KINDS)[number], MessageKey> = {
-  RadioSendStmt: 'VALIDATION_ROBOT_ONLY_RADIO',
-  RadioSetChannelStmt: 'VALIDATION_ROBOT_ONLY_RADIO',
-  RadioReceiveExpr: 'VALIDATION_ROBOT_ONLY_RADIO',
+/** How blocks that the simulation only stands in for behave there, by the reason. */
+const ROBOT_ONLY_MESSAGES: Record<RobotOnlyReason, MessageKey> = {
+  radio: 'VALIDATION_ROBOT_ONLY_RADIO',
+  bluetooth: 'VALIDATION_ROBOT_ONLY_BLUETOOTH',
+  extension: 'VALIDATION_ROBOT_ONLY_EXTENSION',
+  irseeker: 'VALIDATION_ROBOT_ONLY_IRSEEKER',
+  'pin-pulse': 'VALIDATION_ROBOT_ONLY_PIN_PULSE',
 };
-
-const isRobotOnly = (kind: NepoNodeKind): kind is keyof typeof ROBOT_ONLY_MESSAGES =>
-  kind in ROBOT_ONLY_MESSAGES;
 
 /** A type name as a message reference, which messages show translated. */
 const typeLabel = (type: ExpectedType) => `%{BKY_VARIABLES_TYPE_${type}}`;
@@ -92,8 +86,7 @@ const PIN_COMPONENT_TYPES: readonly ComponentType[] = [
 ];
 
 /** Whether a diagnostic prevents running the program on the robot. */
-export const blocksRobotRun = (d: ValidationDiagnostic) =>
-  d.severity === 'error' && d.code !== 'UNSUPPORTED_IN_SIMULATION';
+export const blocksRobotRun = (d: ValidationDiagnostic) => d.severity === 'error';
 
 /** Whether a diagnostic prevents running the program in the simulation. */
 export const blocksSimulationRun = (d: ValidationDiagnostic) =>
@@ -223,9 +216,9 @@ export function validateProgramAgainstConfiguration(
     });
   });
 
-  // Blocks the robot's code generator or the simulation cannot translate yet
+  // Blocks the robot's codegen cannot translate, and those the simulation only stands in for
   if (manifest) {
-    // `json` targets run the simulation bytecode, which the robot check already covers.
+    // `json` targets run the simulation bytecode on the robot, which the robot check covers.
     const checkSimulation = manifest.hasSimulation && manifest.targetLanguage !== 'json';
     forEachNode(program, (node) => {
       if (isUnknown(node)) return;
@@ -239,19 +232,12 @@ export function validateProgramAgainstConfiguration(
           blockId: node.meta.blockId,
         });
       }
-      if (checkSimulation && !supportsNode('simulation', node, manifest.codegen)) {
-        diagnostics.push({
-          severity: 'error',
-          code: 'UNSUPPORTED_IN_SIMULATION',
-          messageI18nKey: 'VALIDATION_UNSUPPORTED_IN_SIMULATION',
-          messageParams: {},
-          blockId: node.meta.blockId,
-        });
-      } else if (checkSimulation && onRobot && isRobotOnly(node.kind)) {
+      const robotOnly = stackMachineRobotOnly(node);
+      if (checkSimulation && onRobot && robotOnly) {
         diagnostics.push({
           severity: 'info',
           code: 'ROBOT_ONLY',
-          messageI18nKey: ROBOT_ONLY_MESSAGES[node.kind],
+          messageI18nKey: ROBOT_ONLY_MESSAGES[robotOnly],
           messageParams: {},
           blockId: node.meta.blockId,
         });

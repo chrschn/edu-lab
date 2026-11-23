@@ -9,7 +9,7 @@ import {
   generateStackMachineBytecode,
   migrateLegacyXml,
   parseBlocklyWorkspaceToAst,
-  stackMachineSupports,
+  stackMachineRobotOnly,
   validateProgramAgainstConfiguration,
 } from '../index.js';
 
@@ -191,13 +191,13 @@ describe('Calliope blocks', () => {
 
   it('times pin pulses on the board only', () => {
     expect(
-      stackMachineSupports({
+      stackMachineRobotOnly({
         kind: 'PinReadExpr',
         meta: { blockId: 'pin', blockType: 'robSensors_pin_getSample' },
         pin: 'S1',
         mode: 'PULSEHIGH',
       }),
-    ).toBe(false);
+    ).toBe('pin-pulse');
   });
 
   it('generates the legacy C++ and MicroPython for pins and gestures', () => {

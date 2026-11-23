@@ -8,7 +8,7 @@ import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/no
 import {
   generateStackMachineBytecode,
   STACK_MACHINE_UNSUPPORTED_KINDS,
-  stackMachineSupports,
+  stackMachineRobotOnly,
 } from '../stack_machine_visitor.js';
 import type { CodegenOptions } from './codegen_options.js';
 import { ASEBA_UNSUPPORTED_KINDS, asebaSupports, generateAsebaSource } from './aseba_visitor.js';
@@ -19,13 +19,12 @@ import { EV3_COLOURS } from './colour_names.js';
 import { generatePythonSource, PYTHON_UNSUPPORTED_KINDS } from './python_visitor.js';
 
 /** Node kinds each generator does not support yet; `json` targets run the simulation bytecode. */
-const UNSUPPORTED_KINDS: Record<TargetLanguage | 'simulation', ReadonlySet<NepoNodeKind>> = {
+const UNSUPPORTED_KINDS: Record<TargetLanguage, ReadonlySet<NepoNodeKind>> = {
   python: new Set(PYTHON_UNSUPPORTED_KINDS),
   cpp: new Set(CPP_UNSUPPORTED_KINDS),
   java: new Set(JAVA_UNSUPPORTED_KINDS),
   aseba: new Set(ASEBA_UNSUPPORTED_KINDS),
   json: new Set(STACK_MACHINE_UNSUPPORTED_KINDS),
-  simulation: new Set(STACK_MACHINE_UNSUPPORTED_KINDS),
 };
 
 /** Per-robot support of nodes, for target languages where it differs between robots. */
@@ -55,14 +54,15 @@ export function supportedColours(
   return colours && Object.keys(colours);
 }
 
-/** Whether the generator of `target`, or the simulation, can translate the node for the robot. */
+/** Whether the generator of `target` can translate the node for the robot. */
 export function supportsNode(
-  target: TargetLanguage | 'simulation',
+  target: TargetLanguage,
   node: NepoExpr | NepoStmt,
   codegen: CodegenProfile,
 ): boolean {
   if (UNSUPPORTED_KINDS[target].has(node.kind)) return false;
-  if (target === 'simulation' || target === 'json') return stackMachineSupports(node);
+  // Robots that run the bytecode themselves must not run the simulation's stand-ins.
+  if (target === 'json') return stackMachineRobotOnly(node) === undefined;
   return ROBOT_SUPPORT[target]?.(node, codegen) ?? true;
 }
 
