@@ -4,7 +4,9 @@ import {
   getExtraStateString,
   getFieldString,
   getInputBlock,
+  listItemBlocks,
   normalizeDataType,
+  optionalInput,
 } from '../block_state.js';
 
 /** Element type of a list block without a type field: its legacy `list_type` mutation, if any. */
@@ -12,19 +14,15 @@ function listTypeOfState(block: BlocklyBlockState): string {
   return getExtraStateString(block, 'listType', getExtraStateString(block, 'list_type', 'NUMBER'));
 }
 
+/** Whether a position counts from the start or end, so its block has an index input. */
+const isIndexed = (position: string) => position === 'FROM_START' || position === 'FROM_END';
+
 /** Parsers of the lists blocks that are values. */
 export const LISTS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
   {
     types: ['robLists_create_with', 'lists_create_with'],
     parse: (block, meta, parse) => {
-      const items: NepoExpr[] = [];
-      const itemCount = Number(block.extraState?.itemCount ?? 3);
-      for (let i = 0; i < Math.max(itemCount, 12); i++) {
-        const sub = getInputBlock(block, `ADD${i}`);
-        if (sub) {
-          items.push(parse.expr(sub));
-        }
-      }
+      const items = listItemBlocks(block).map((item) => parse.expr(item));
       const listType = normalizeDataType(
         getFieldString(block, 'LIST_TYPE', listTypeOfState(block)),
       );
@@ -66,35 +64,39 @@ export const LISTS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
   {
     types: ['robLists_getIndex', 'lists_getIndex'],
     parse: (block, meta, parse) => {
+      const position = getFieldString(block, 'WHERE', 'FROM_START') as ExprField<
+        'ListGetIndexExpr',
+        'position'
+      >;
       return {
         kind: 'ListGetIndexExpr',
         meta,
         op: getFieldString(block, 'MODE', 'GET') as 'GET' | 'GET_REMOVE',
-        position: getFieldString(block, 'WHERE', 'FROM_START') as ExprField<
-          'ListGetIndexExpr',
-          'position'
-        >,
+        position,
         list: parse.expr(getInputBlock(block, 'VALUE')),
-        index: getInputBlock(block, 'AT') ? parse.expr(getInputBlock(block, 'AT')) : undefined,
+        index: optionalInput(block, 'AT', isIndexed(position), parse),
       };
     },
   },
   {
     types: ['robLists_getSublist', 'lists_getSublist'],
     parse: (block, meta, parse) => {
-      const fromIndex = getInputBlock(block, 'AT1');
-      const toIndex = getInputBlock(block, 'AT2');
+      const from = getFieldString(block, 'WHERE1', 'FROM_START') as ExprField<
+        'ListGetSublistExpr',
+        'from'
+      >;
+      const to = getFieldString(block, 'WHERE2', 'FROM_START') as ExprField<
+        'ListGetSublistExpr',
+        'to'
+      >;
       return {
         kind: 'ListGetSublistExpr',
         meta,
-        from: getFieldString(block, 'WHERE1', 'FROM_START') as ExprField<
-          'ListGetSublistExpr',
-          'from'
-        >,
-        to: getFieldString(block, 'WHERE2', 'FROM_START') as ExprField<'ListGetSublistExpr', 'to'>,
+        from,
+        to,
         list: parse.expr(getInputBlock(block, 'LIST')),
-        fromIndex: fromIndex ? parse.expr(fromIndex) : undefined,
-        toIndex: toIndex ? parse.expr(toIndex) : undefined,
+        fromIndex: optionalInput(block, 'AT1', isIndexed(from), parse),
+        toIndex: optionalInput(block, 'AT2', isIndexed(to), parse),
       };
     },
   },
@@ -117,17 +119,19 @@ export const LISTS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
   {
     types: ['robLists_setIndex', 'lists_setIndex'],
     parse: (block, meta, parse) => {
+      const op = getFieldString(block, 'MODE', 'SET') as 'SET' | 'INSERT' | 'REMOVE';
+      const position = getFieldString(block, 'WHERE', 'FROM_START') as StmtField<
+        'ListSetIndexStmt',
+        'position'
+      >;
       return {
         kind: 'ListSetIndexStmt',
         meta,
-        op: getFieldString(block, 'MODE', 'SET') as 'SET' | 'INSERT' | 'REMOVE',
-        position: getFieldString(block, 'WHERE', 'FROM_START') as StmtField<
-          'ListSetIndexStmt',
-          'position'
-        >,
+        op,
+        position,
         list: parse.expr(getInputBlock(block, 'LIST')),
-        index: getInputBlock(block, 'AT') ? parse.expr(getInputBlock(block, 'AT')) : undefined,
-        value: getInputBlock(block, 'TO') ? parse.expr(getInputBlock(block, 'TO')) : undefined,
+        index: optionalInput(block, 'AT', isIndexed(position), parse),
+        value: optionalInput(block, 'TO', op !== 'REMOVE', parse),
       };
     },
   },
@@ -135,16 +139,17 @@ export const LISTS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
     // A get block is a statement only in its `REMOVE` mode.
     types: ['robLists_getIndex', 'lists_getIndex'],
     parse: (block, meta, parse) => {
+      const position = getFieldString(block, 'WHERE', 'FROM_START') as StmtField<
+        'ListSetIndexStmt',
+        'position'
+      >;
       return {
         kind: 'ListSetIndexStmt',
         meta,
         op: 'REMOVE',
-        position: getFieldString(block, 'WHERE', 'FROM_START') as StmtField<
-          'ListSetIndexStmt',
-          'position'
-        >,
+        position,
         list: parse.expr(getInputBlock(block, 'VALUE')),
-        index: getInputBlock(block, 'AT') ? parse.expr(getInputBlock(block, 'AT')) : undefined,
+        index: optionalInput(block, 'AT', isIndexed(position), parse),
       };
     },
   },

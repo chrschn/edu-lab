@@ -106,6 +106,43 @@ function isScalar(value: unknown): value is string | number | boolean {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
 
+/** The blocks of the `ADD<i>` item inputs of a list or text join block, `undefined` if empty. */
+export function listItemBlocks(block: BlocklyBlockState): Array<BlocklyBlockState | undefined> {
+  const connected = Object.keys(block.inputs ?? {}).flatMap((name) => {
+    const match = /^ADD(\d+)$/.exec(name);
+    return match ? [Number(match[1]) + 1] : [];
+  });
+  // Without an item count, e.g. in hand-written programs, the connected items count.
+  const count = Number(block.extraState?.itemCount ?? Math.max(0, ...connected));
+  return Array.from({ length: count }, (_, i) => getInputBlock(block, `ADD${i}`));
+}
+
+/** The highest index of a condition input `<prefix><i>` that holds a block, or 0. */
+function highestConditionIndex(block: BlocklyBlockState, prefix: string): number {
+  const pattern = new RegExp(`^(?:${prefix}|DO)(\\d+)$`);
+  return Math.max(
+    0,
+    ...Object.keys(block.inputs ?? {}).flatMap((name) => {
+      const match = pattern.exec(name);
+      return match ? [Number(match[1])] : [];
+    }),
+  );
+}
+
+/** The condition and statement blocks of each branch of an if or wait block, by `extraState`. */
+export function conditionBranchBlocks(
+  block: BlocklyBlockState,
+  prefix: 'IF' | 'WAIT',
+  countKey: 'elseIfCount' | 'waitCount',
+): Array<{ condition?: BlocklyBlockState; statements?: BlocklyBlockState }> {
+  const extra = Number(block.extraState?.[countKey] ?? 0);
+  const count = Math.max(Number.isFinite(extra) ? extra : 0, highestConditionIndex(block, prefix));
+  return Array.from({ length: count + 1 }, (_, i) => ({
+    condition: getInputBlock(block, `${prefix}${i}`),
+    statements: getInputBlock(block, `DO${i}`),
+  }));
+}
+
 /** Reads a scalar `extraState` entry as a string, or returns `fallback` if it is missing. */
 export function getExtraStateString(
   block: BlocklyBlockState,
@@ -187,4 +224,16 @@ export interface BlockParser<T> {
   types?: readonly string[];
   matches?: (type: string) => boolean;
   parse(block: BlocklyBlockState, meta: NepoSourceMeta, parse: ParseContext): T;
+}
+
+/** The input `name` if the block has it, as `required` tells, or if it holds a block. */
+export function optionalInput(
+  block: BlocklyBlockState,
+  name: string,
+  required: boolean,
+  parse: ParseContext,
+): NepoExpr | undefined {
+  return required || getInputBlock(block, name)
+    ? parse.expr(getInputBlock(block, name))
+    : undefined;
 }

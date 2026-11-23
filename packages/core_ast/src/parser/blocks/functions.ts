@@ -1,10 +1,12 @@
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
 import type { BlockParser, BlocklyBlockState, ParseContext } from '../block_state.js';
 import {
+  defaultBoolConst,
   getExtraStateString,
   getFieldString,
   getInputBlock,
   normalizeDataType,
+  optionalInput,
 } from '../block_state.js';
 
 /** The arguments of a call, one per parameter of its signature, empty ones as placeholders. */
@@ -64,12 +66,14 @@ export const FUNCTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
       return {
         kind: 'MethodReturnStmt',
         meta,
-        condition: getInputBlock(block, 'CONDITION')
-          ? parse.expr(getInputBlock(block, 'CONDITION'))
-          : undefined,
-        returnValue: getInputBlock(block, 'VALUE')
-          ? parse.expr(getInputBlock(block, 'VALUE'))
-          : undefined,
+        condition: parse.expr(getInputBlock(block, 'CONDITION') ?? defaultBoolConst(true)),
+        // In a function without a return value, the block has no value input (`value` 0).
+        returnValue: optionalInput(
+          block,
+          'VALUE',
+          getExtraStateString(block, 'value', '1') !== '0',
+          parse,
+        ),
       };
     },
   },

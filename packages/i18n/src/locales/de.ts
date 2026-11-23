@@ -411,6 +411,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Die Variable „{{name}}“ hat den Typ „{{actual}}“, braucht hier aber den Typ „{{expected}}“.',
   VALIDATION_RETURN_OUTSIDE_FUNCTION: 'Dieser Block kann nur in einer Funktion verwendet werden.',
   VALIDATION_FLOW_CONTROL_OUTSIDE_LOOP: 'Dieser Block kann nur in einer Schleife verwendet werden.',
+  VALIDATION_MISSING_INPUT: 'Ein Eingabewert fehlt.',
   VALIDATION_UNKNOWN_BLOCK: 'Dieser Block ist unbekannt, das Programm läuft ohne ihn.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'Dieser Block wird auf {{robot}} noch nicht unterstützt.',
   VALIDATION_ROBOT_ONLY_RADIO:

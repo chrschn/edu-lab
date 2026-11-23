@@ -2,6 +2,9 @@ import type { NepoExpr, NepoProgram, NepoStmt } from './nodes.js';
 
 type ExtensionArgs = Record<string, NepoExpr | string | number | boolean>;
 
+/** Whether `expr` is a placeholder the parser put into an empty input; it has no block. */
+export const isEmptyInput = (expr: NepoExpr) => expr.meta.blockId.startsWith('synthetic-');
+
 const extensionExprs = (args: ExtensionArgs): NepoExpr[] =>
   Object.values(args).filter((arg): arg is NepoExpr => typeof arg === 'object');
 

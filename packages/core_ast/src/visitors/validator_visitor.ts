@@ -10,7 +10,7 @@ import type {
 import type { MessageKey } from '@edulab/i18n';
 import { C, componentParts, isComponentType, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoMethodDecl, NepoProgram, NepoStmt } from '../ast/nodes.js';
-import { exprChildren, forEachNode, stmtBodies, stmtExprs } from '../ast/children.js';
+import { exprChildren, forEachNode, isEmptyInput, stmtBodies, stmtExprs } from '../ast/children.js';
 import { supportsNode } from './codegens/index.js';
 import { validateConfiguration } from './configuration_validator.js';
 import type { KeyedDiagnostic } from './keyed_diagnostic.js';
@@ -84,6 +84,24 @@ const PIN_COMPONENT_TYPES: readonly ComponentType[] = [
   'DIGITALOUT',
   'ANALOGOUT',
 ];
+
+/**
+ * Statements whose empty inputs take a default: the position of an EV3 picture, and the value of
+ * a function parameter, which its block has no input for.
+ */
+const OPTIONAL_INPUT_STATEMENTS: ReadonlySet<NepoStmt['kind']> = new Set([
+  'ShowPictureActionStmt',
+  'VarDeclarationStmt',
+]);
+
+/** The error of a block with an empty input. */
+const missingInput = (blockId: string): KeyedDiagnostic => ({
+  severity: 'error',
+  code: 'MISSING_INPUT',
+  messageI18nKey: 'VALIDATION_MISSING_INPUT',
+  messageParams: {},
+  blockId,
+});
 
 /** Whether a diagnostic prevents running the program on the robot. */
 export const blocksRobotRun = (d: ValidationDiagnostic) => d.severity === 'error';
@@ -295,6 +313,12 @@ export function validateProgramAgainstConfiguration(
     });
   }
 
+  /** Reports the block if one of its inputs is empty or holds a disabled block. */
+  function checkInputs(inputs: ReadonlyArray<NepoExpr | undefined>, blockId: string): void {
+    const missing = inputs.some((e) => e !== undefined && (isEmptyInput(e) || e.meta.disabled));
+    if (missing) diagnostics.push(missingInput(blockId));
+  }
+
   /** Records the use of a motor and reports it if it isn't configured. */
   function useMotor(port: string, blockId: string): void {
     usedHardware.usedActors.push({ port, actorType: 'MOTOR' });
@@ -311,6 +335,7 @@ export function validateProgramAgainstConfiguration(
 
   function visitExpr(expr: NepoExpr | undefined): void {
     if (!expr || expr.meta.disabled) return;
+    checkInputs(exprChildren(expr), expr.meta.blockId);
     exprChildren(expr).forEach(visitExpr);
 
     switch (expr.kind) {
@@ -383,6 +408,7 @@ export function validateProgramAgainstConfiguration(
 
   function visitStmt(stmt: NepoStmt): void {
     if (stmt.meta.disabled) return;
+    if (!OPTIONAL_INPUT_STATEMENTS.has(stmt.kind)) checkInputs(stmtExprs(stmt), stmt.meta.blockId);
     stmtExprs(stmt).forEach(visitExpr);
 
     switch (stmt.kind) {
@@ -516,10 +542,16 @@ export function validateProgramAgainstConfiguration(
   }
 
   for (const v of program.globalVariables) {
+    if (v.value === undefined) diagnostics.push(missingInput(v.meta.blockId));
+    checkInputs([v.value], v.meta.blockId);
     visitExpr(v.value);
   }
   for (const m of program.methods) {
     currentMethod = m;
+    if (m.returnType !== 'VOID' && m.returnExpr === undefined) {
+      diagnostics.push(missingInput(m.meta.blockId));
+    }
+    checkInputs([m.returnExpr], m.meta.blockId);
     m.statements.forEach(visitStmt);
     visitExpr(m.returnExpr);
   }

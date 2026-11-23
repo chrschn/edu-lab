@@ -20,7 +20,7 @@ export type {
   ToastOptions,
   ToastPlacement,
 } from './toast_slice.js';
-export { revealDiagnostics, runError } from './toast_slice.js';
+export { isDiagnosticShown, revealDiagnostics, runError } from './toast_slice.js';
 
 export const useLabStore = create<LabState>()((...args) => {
   const state: LabState = {

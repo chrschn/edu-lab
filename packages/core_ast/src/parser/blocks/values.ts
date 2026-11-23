@@ -7,7 +7,9 @@ import {
   defaultStringConst,
   getFieldString,
   getInputBlock,
+  listItemBlocks,
   normalizeDataType,
+  optionalInput,
 } from '../block_state.js';
 
 /** Parsers of the numbers, logic, text, colours, images and variables blocks that are values. */
@@ -195,9 +197,8 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
         meta,
         prop,
         arg1: parse.expr(getInputBlock(block, 'NUMBER_TO_CHECK')),
-        arg2: getInputBlock(block, 'DIVISOR')
-          ? parse.expr(getInputBlock(block, 'DIVISOR'))
-          : undefined,
+        // Only "divisible by" has the divisor input.
+        arg2: optionalInput(block, 'DIVISOR', prop === 'DIVISIBLE_BY', parse),
       };
     },
   },
@@ -272,14 +273,7 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
   {
     types: ['robText_join', 'text_join'],
     parse: (block, meta, parse) => {
-      const items: NepoExpr[] = [];
-      const itemCount = Number(block.extraState?.itemCount ?? 2);
-      for (let i = 0; i < Math.max(itemCount, 10); i++) {
-        const sub = getInputBlock(block, `ADD${i}`);
-        if (sub) {
-          items.push(parse.expr(sub));
-        }
-      }
+      const items = listItemBlocks(block).map((item) => parse.expr(item ?? defaultStringConst('')));
       return { kind: 'TextJoinExpr', meta, items };
     },
   },

@@ -107,6 +107,20 @@ export function revealDiagnostics(
   return { blockIds, id: ++lastRevealId };
 }
 
+/**
+ * Whether the workspace shows the diagnostic on its block. An empty input is shown only after a
+ * run was refused for it, so that blocks being put together show no warnings.
+ */
+export function isDiagnosticShown(
+  diagnostic: ValidationDiagnostic,
+  reveal: DiagnosticsReveal | null,
+): boolean {
+  if (diagnostic.code !== 'MISSING_INPUT') return true;
+  return (
+    diagnostic.blockId !== undefined && (reveal?.blockIds.includes(diagnostic.blockId) ?? false)
+  );
+}
+
 export const createToastSlice: LabSlice<ToastSlice> = (set) => ({
   statusToast: null,
   diagnosticsReveal: null,

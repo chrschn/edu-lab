@@ -1,6 +1,7 @@
-import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
+import type { NepoStmt } from '../../ast/nodes.js';
 import type { BlockParser } from '../block_state.js';
 import {
+  conditionBranchBlocks,
   defaultBoolConst,
   defaultNumConst,
   getFieldString,
@@ -13,21 +14,10 @@ export const CONTROL_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
   {
     types: ['robControls_if', 'robControls_ifElse', 'controls_if'],
     parse: (block, meta, parse) => {
-      const branches: Array<{ condition: NepoExpr; statements: NepoStmt[] }> = [];
-      const elseIfCount = Number(block.extraState?.elseIfCount ?? 0);
-      for (let i = 0; i <= Math.max(elseIfCount, 8); i++) {
-        const condBlock = getInputBlock(block, `IF${i}`);
-        const doBlock = getInputBlock(block, `DO${i}`);
-        if (condBlock || doBlock || i === 0) {
-          if (i > 0 && !condBlock && !doBlock) {
-            continue;
-          }
-          branches.push({
-            condition: parse.expr(condBlock ?? defaultBoolConst(true)),
-            statements: parse.statements(doBlock),
-          });
-        }
-      }
+      const branches = conditionBranchBlocks(block, 'IF', 'elseIfCount').map((branch) => ({
+        condition: parse.expr(branch.condition ?? defaultBoolConst(true)),
+        statements: parse.statements(branch.statements),
+      }));
       const elseBlock = getInputBlock(block, 'ELSE');
       return {
         kind: 'IfStmt',
@@ -107,21 +97,10 @@ export const CONTROL_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
   {
     types: ['robControls_wait', 'robControls_wait_for'],
     parse: (block, meta, parse) => {
-      const branches: Array<{ condition: NepoExpr; statements: NepoStmt[] }> = [];
-      const waitCount = Number(block.extraState?.waitCount ?? 0);
-      for (let i = 0; i <= Math.max(waitCount, 8); i++) {
-        const condBlock = getInputBlock(block, `WAIT${i}`);
-        const doBlock = getInputBlock(block, `DO${i}`);
-        if (condBlock || doBlock || i === 0) {
-          if (i > 0 && !condBlock && !doBlock) {
-            continue;
-          }
-          branches.push({
-            condition: parse.expr(condBlock ?? defaultBoolConst(true)),
-            statements: parse.statements(doBlock),
-          });
-        }
-      }
+      const branches = conditionBranchBlocks(block, 'WAIT', 'waitCount').map((branch) => ({
+        condition: parse.expr(branch.condition ?? defaultBoolConst(true)),
+        statements: parse.statements(branch.statements),
+      }));
       return { kind: 'WaitStmt', meta, branches };
     },
   },

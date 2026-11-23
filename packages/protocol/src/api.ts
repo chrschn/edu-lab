@@ -22,6 +22,7 @@ export const ValidationCodeSchema = z.enum([
   'MISSING_DIFF_DRIVE',
   'RETURN_OUTSIDE_FUNCTION',
   'FLOW_CONTROL_OUTSIDE_LOOP',
+  'MISSING_INPUT',
   // Configuration
   'UNKNOWN_COMPONENT',
   'MISSING_CONNECTION',

@@ -266,7 +266,9 @@ describe('type checker', () => {
       program([{ type: 'robControls_if', id: 'if', inputs: { IF0: { block: get('g', 'n') } } }]),
       { robot: 'ev3lejosv1', components: {} },
     );
-    expect(diagnostics.filter(blocksRobotRun).map((d) => d.code)).toEqual(['TYPE_MISMATCH']);
+    // The global variables of the test program have no values.
+    const errors = diagnostics.filter((d) => blocksRobotRun(d) && d.code !== 'MISSING_INPUT');
+    expect(errors.map((d) => d.code)).toEqual(['TYPE_MISMATCH']);
   });
 
   it('checks a single statement in a given scope', () => {

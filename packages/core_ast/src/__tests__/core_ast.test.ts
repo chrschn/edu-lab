@@ -10,6 +10,11 @@ import {
   parseBlocklyWorkspaceToAst,
   validateProgramAgainstConfiguration,
 } from '../index.js';
+import type { ValidationDiagnostic } from '@edulab/protocol';
+
+/** The diagnostics without those of empty inputs, which the test programs leave empty. */
+const withoutMissingInputs = (diagnostics: ValidationDiagnostic[]) =>
+  diagnostics.filter((d) => d.code !== 'MISSING_INPUT');
 
 describe('@edulab/core-ast', () => {
   it('migrates every block chained on the bus of a legacy Calli:bot', () => {
@@ -221,7 +226,14 @@ describe('@edulab/core-ast', () => {
       components: {},
     });
     expect(valid).toBe(false);
-    expect(diagnostics.map((d) => [d.severity, d.code, d.blockId, d.messageParams])).toEqual([
+    expect(
+      withoutMissingInputs(diagnostics).map((d) => [
+        d.severity,
+        d.code,
+        d.blockId,
+        d.messageParams,
+      ]),
+    ).toEqual([
       ['error', 'VARIABLE_OUT_OF_SCOPE', 'set_x_outside', { name: 'x', function: 'doSomething' }],
       ['error', 'VARIABLE_OUT_OF_SCOPE', 'get_x_outside', { name: 'x', function: 'doSomething' }],
     ]);
@@ -253,7 +265,7 @@ describe('@edulab/core-ast', () => {
       robot: 'ev3lejosv1',
       components: {},
     });
-    expect(diagnostics.map((d) => [d.severity, d.code, d.blockId])).toEqual([
+    expect(withoutMissingInputs(diagnostics).map((d) => [d.severity, d.code, d.blockId])).toEqual([
       ['error', 'RETURN_OUTSIDE_FUNCTION', 'outside'],
     ]);
   });
@@ -343,9 +355,14 @@ describe('@edulab/core-ast', () => {
       robot: 'ev3lejosv1',
       components: {},
     });
-    expect(diagnostics.map((d) => [d.severity, d.code, d.blockId, d.messageParams])).toEqual([
-      ['error', 'VARIABLE_UNDECLARED', 'afterLoop', { name: 'i' }],
-    ]);
+    expect(
+      withoutMissingInputs(diagnostics).map((d) => [
+        d.severity,
+        d.code,
+        d.blockId,
+        d.messageParams,
+      ]),
+    ).toEqual([['error', 'VARIABLE_UNDECLARED', 'afterLoop', { name: 'i' }]]);
     expect(valid).toBe(false);
     expect(diagnostics.every((d) => blocksRobotRun(d) && blocksSimulationRun(d))).toBe(true);
   });
@@ -367,7 +384,7 @@ describe('@edulab/core-ast', () => {
       robot: 'ev3lejosv1',
       components: {},
     });
-    expect(diagnostics.map((d) => [d.severity, d.code, d.blockId])).toEqual([
+    expect(withoutMissingInputs(diagnostics).map((d) => [d.severity, d.code, d.blockId])).toEqual([
       ['error', 'VARIABLE_MISSING', 'change'],
     ]);
   });

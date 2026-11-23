@@ -163,6 +163,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
         simRunning: false,
         simBackgroundIndex: 0,
         simStartLayout: null,
+        diagnosticsReveal: null,
         ...artifacts,
       }));
     },

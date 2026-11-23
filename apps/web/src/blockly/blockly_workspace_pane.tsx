@@ -13,7 +13,7 @@ import {
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import { shareProgramLink } from '../share/share_button.js';
-import { useLabStore } from '../store/use_lab_store.js';
+import { isDiagnosticShown, useLabStore } from '../store/use_lab_store.js';
 import './blockly_workspace_pane.css';
 import { registerNepoBlocks } from './nepo_blocks.js';
 import { setBlocklyConfigurationSource } from './sensor_ports.js';
@@ -336,8 +336,9 @@ export function BlocklyWorkspacePane(): ReactElement {
   useEffect(() => {
     const ws = workspaceRef.current;
     if (!ws) return;
+    const shown = diagnostics.filter((d) => isDiagnosticShown(d, diagnosticsReveal));
     const message = (blockId: string, robotOnly: boolean) => {
-      const diag = diagnostics.find(
+      const diag = shown.find(
         (d) => d.blockId === blockId && (d.code === 'ROBOT_ONLY') === robotOnly,
       );
       return diag ? t(diag.messageI18nKey, diag.messageParams, locale) : null;
@@ -349,7 +350,7 @@ export function BlocklyWorkspacePane(): ReactElement {
       }
       setRobotOnlyText(block, simDrawerOpen ? message(block.id, true) : null);
     }
-  }, [diagnostics, locale, workspaceRevision, simDrawerOpen]);
+  }, [diagnostics, diagnosticsReveal, locale, workspaceRevision, simDrawerOpen]);
 
   useEffect(() => {
     if (!diagnosticsReveal || diagnosticsReveal.id === revealIdRef.current) return;

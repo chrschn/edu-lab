@@ -1,6 +1,6 @@
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
 import type { BlockParser, ExprField } from '../block_state.js';
-import { defaultNumConst, getFieldString } from '../block_state.js';
+import { getFieldString } from '../block_state.js';
 
 /** Parsers of the sensors blocks that are values. */
 export const SENSORS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
@@ -136,6 +136,6 @@ export const GENERIC_SENSOR_EXPRESSION: BlockParser<NepoExpr> = {
         slot: slot || undefined,
       };
     }
-    return defaultNumConst(0);
+    return { kind: 'UnknownExpr', meta };
   },
 };

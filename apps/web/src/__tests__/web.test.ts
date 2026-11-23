@@ -117,7 +117,16 @@ describe('@edulab/web dynamic toolbox builder & modular store/runner', () => {
           {
             type: 'robControls_start',
             id: 'start_root',
-            next: { block: { type: 'variables_set', id: 'set_x', fields: { VAR: 'x' } } },
+            next: {
+              block: {
+                type: 'variables_set',
+                id: 'set_x',
+                fields: { VAR: 'x' },
+                inputs: {
+                  VALUE: { block: { type: 'math_number', id: 'one', fields: { NUM: 1 } } },
+                },
+              },
+            },
           },
           {
             type: 'robProcedures_defnoreturn',

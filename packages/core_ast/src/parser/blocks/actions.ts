@@ -8,6 +8,7 @@ import {
   getFieldString,
   getInputBlock,
   normalizeDataType,
+  optionalInput,
 } from '../block_state.js';
 
 /** Name of the EV3's built-in brick light in its configuration. */
@@ -47,9 +48,7 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
         meta,
         direction,
         speed: parse.expr(getInputBlock(block, 'POWER') ?? defaultNumConst(50)),
-        distance: getInputBlock(block, 'DISTANCE')
-          ? parse.expr(getInputBlock(block, 'DISTANCE'))
-          : undefined,
+        distance: optionalInput(block, 'DISTANCE', block.type.endsWith('_for'), parse),
         actorPort: actorPort || undefined,
         regulated: regulation(block),
       };
@@ -69,9 +68,7 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
         direction,
         speedLeft: parse.expr(getInputBlock(block, 'POWER_LEFT') ?? defaultNumConst(30)),
         speedRight: parse.expr(getInputBlock(block, 'POWER_RIGHT') ?? defaultNumConst(60)),
-        distance: getInputBlock(block, 'DISTANCE')
-          ? parse.expr(getInputBlock(block, 'DISTANCE'))
-          : undefined,
+        distance: optionalInput(block, 'DISTANCE', block.type.endsWith('_for'), parse),
         actorPort: actorPort || undefined,
         regulated: regulation(block),
       };
@@ -88,9 +85,7 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
         meta,
         direction,
         speed: parse.expr(getInputBlock(block, 'POWER') ?? defaultNumConst(50)),
-        angle: getInputBlock(block, 'DEGREE')
-          ? parse.expr(getInputBlock(block, 'DEGREE'))
-          : undefined,
+        angle: optionalInput(block, 'DEGREE', block.type.endsWith('_for'), parse),
         actorPort: actorPort || undefined,
         regulated: regulation(block),
       };
@@ -126,15 +121,19 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
         'MOTORROTATION',
         'ROTATIONS',
       ).toUpperCase() as StmtField<'MotorOnActionStmt', 'durationMode'>;
+      const durationValue = optionalInput(
+        block,
+        'VALUE',
+        block.type === 'robActions_motor_on_for',
+        parse,
+      );
       return {
         kind: 'MotorOnActionStmt',
         meta,
         port,
         speed: parse.expr(getInputBlock(block, 'POWER') ?? defaultNumConst(50)),
-        durationMode: getInputBlock(block, 'VALUE') ? durationMode : undefined,
-        durationValue: getInputBlock(block, 'VALUE')
-          ? parse.expr(getInputBlock(block, 'VALUE'))
-          : undefined,
+        durationMode: durationValue ? durationMode : undefined,
+        durationValue,
         isServo,
         regulated: regulation(block),
       };
@@ -287,14 +286,19 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
       'robActions_rgbLed_on',
     ],
     parse: (block, meta, parse) => {
-      // Legacy blocks name the colour input `COLOUR`.
-      const color = getInputBlock(block, 'COLOR') ?? getInputBlock(block, 'COLOUR');
+      // Legacy blocks name the colour input `COLOUR`; only some of them have one.
+      const color = optionalInput(
+        block,
+        getInputBlock(block, 'COLOUR') ? 'COLOUR' : 'COLOR',
+        block.type === 'robActions_led_on',
+        parse,
+      );
       const slot = getFieldString(block, 'SLOT', '');
       return {
         kind: 'LedOnActionStmt',
         meta,
         port: getFieldString(block, 'ACTORPORT', 'R'),
-        color: color ? parse.expr(color) : undefined,
+        color,
         brightness: getInputBlock(block, 'BRIGHTNESS')
           ? parse.expr(getInputBlock(block, 'BRIGHTNESS'))
           : undefined,
@@ -410,16 +414,13 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
   {
     types: ['robActions_sayText', 'robActions_sayText_parameters'],
     parse: (block, meta, parse) => {
+      const withParameters = block.type === 'robActions_sayText_parameters';
       return {
         kind: 'SayTextActionStmt',
         meta,
         text: parse.expr(getInputBlock(block, 'OUT') ?? defaultStringConst('Hello')),
-        speed: getInputBlock(block, 'VOICESPEED')
-          ? parse.expr(getInputBlock(block, 'VOICESPEED'))
-          : undefined,
-        pitch: getInputBlock(block, 'VOICEPITCH')
-          ? parse.expr(getInputBlock(block, 'VOICEPITCH'))
-          : undefined,
+        speed: optionalInput(block, 'VOICESPEED', withParameters, parse),
+        pitch: optionalInput(block, 'VOICEPITCH', withParameters, parse),
       };
     },
   },

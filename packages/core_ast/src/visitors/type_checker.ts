@@ -1,5 +1,6 @@
 /** Type rules of blocks: the type of each expression and the types each input accepts. */
 import type { BinaryOp, NepoDataType, NepoExpr, NepoProgram, NepoStmt } from '../ast/nodes.js';
+import { isEmptyInput } from '../ast/children.js';
 
 /** What an input accepts: one data type, any simple value, or any list. */
 export type ExpectedType = NepoDataType | 'PRIM' | 'ARRAY';
@@ -43,12 +44,9 @@ const listOf = (element: NepoDataType): NepoDataType =>
 const elementOf = (list: NepoDataType): NepoDataType =>
   LIST_TYPES.find(([, l]) => l === list)?.[0] ?? 'ANY';
 
-/** Whether `expr` fills an empty input; such placeholders have no block. */
-const isPlaceholder = (expr: NepoExpr) => expr.meta.blockId.startsWith('synthetic-');
-
 /** The type of a ternary branch; an empty one takes the type of the other branch. */
 const branchType = (expr: NepoExpr, scope: TypeScope): NepoDataType =>
-  isPlaceholder(expr) ? 'ANY' : expressionType(expr, scope);
+  isEmptyInput(expr) ? 'ANY' : expressionType(expr, scope);
 
 /** Whether a value of type `actual` fits where `expected` is accepted. */
 function fitsType(actual: NepoDataType, expected: ExpectedType): boolean {
@@ -183,7 +181,7 @@ class TypeWalker {
 
   /** Checks that `expr` fits `expected`, then checks its own inputs. */
   expr(expr: NepoExpr | undefined, expected: ExpectedType, scope: TypeScope): void {
-    if (!expr || expr.meta.disabled || isPlaceholder(expr)) return;
+    if (!expr || expr.meta.disabled || isEmptyInput(expr)) return;
     const actual = expressionType(expr, scope);
     if (!fitsType(actual, expected)) {
       this.mismatches.push({ blockId: expr.meta.blockId, expected, actual });
