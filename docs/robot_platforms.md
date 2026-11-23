@@ -28,6 +28,15 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
 | **Other**   | `thymio`                                                       | `thymio`       | `aesl` / `aesl` | `none`           | `fixed`       | Yes (multisim)          | `websocket-thymio`                          |
 | **Other**   | `wedo`                                                         | `wedo`         | `json` / `json` | `none`           | `new-visual`  | No                      | `webble-wedo`                               |
 
+## Calliope mini, micro:bit and Joy-Car
+
+- The server builds the HEX file: C++ for the Calliope mini 1.x and 2.x, MicroPython for the others.
+  It reaches the board over WebUSB (Chrome or Edge), or as a download that the user copies to the
+  board's drive.
+- **Calliope mini 1.x**: WebUSB needs DAPLink interface firmware 0247 or later, which many boards
+  don't have.
+- **Calliope mini 2.x**: download only, as its interface chip is a J-Link.
+
 ## SPIKE Prime
 
 - **Pybricks (`spikePybricks`)**: needs Pybricks firmware 3.2 or later; older firmware is refused

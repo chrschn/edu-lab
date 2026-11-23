@@ -23,7 +23,7 @@ edu-lab/
     ├── platforms/          # All 31 active robot plugins (one manifest file per robot family), preset configurations, SVG assets, & validate:svg
     ├── extensions_pxt/     # 100% client-side MakeCode (pxt.json + edulab.json + //% TS) loader
     ├── simulator/          # Stack-Machine VM & SVG-driven 2D <canvas> physics/sensor engine
-    └── hardware_web/       # Browser drivers: Pybricks over Web Bluetooth, MicroPython raw REPL over Web Serial
+    └── hardware_web/       # Browser drivers: Pybricks over Web Bluetooth, MicroPython raw REPL over Web Serial, DAPLink over WebUSB
 ```
 
 Directories and source/asset files (`.ts`, `.tsx`, `.css`, `.svg`) are named in snake_case, e.g. `packages/core_ast/src/parser/blockly_json_to_ast.ts`; npm package names stay kebab-case (`@edulab/core-ast`).
@@ -69,7 +69,13 @@ pnpm install
 pnpm run dev     # Web UI on http://localhost:1999, API on http://localhost:3000
 ```
 
-To run programs on real robots from the browser, use a Chromium-based browser (Chromium, Google Chrome, Microsoft Edge): Firefox doesn't support WebUSB, WebSerial, or WebBluetooth. On Linux, your user also needs access to the USB and serial devices, usually by membership in the `dialout` group (`uucp` on Arch): `sudo usermod -aG dialout $USER`, then log in again.
+To run programs on real robots from the browser, use a Chromium-based browser (Chromium, Google Chrome, Microsoft Edge): Firefox doesn't support WebUSB, WebSerial, or WebBluetooth. On Linux, your user also needs access to the USB and serial devices, usually by membership in the `dialout` group (`uucp` on Arch): `sudo usermod -aG dialout $USER`, then log in again. Flashing the Calliope mini, micro:bit, and Joy-Car over WebUSB needs a udev rule; reconnect the board afterwards:
+
+```bash
+echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="0d28", ATTR{idProduct}=="0204", TAG+="uaccess"' |
+  sudo tee /etc/udev/rules.d/70-edu-lab-daplink.rules
+sudo udevadm control --reload
+```
 
 To compile C++ programs for the Calliope mini 1.x and 2.x, the server needs the Arm GNU Toolchain 9-2019-q4 (x86-64 Linux). Newer versions, such as those of most distributions, may produce programs that need too much of the board's small RAM. Unpack it where the server looks for it, or set `ARM_GCC_BIN_DIR` to its `bin` folder:
 

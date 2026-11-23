@@ -63,7 +63,7 @@ edu-lab/
     │   └── src/manifests/        # One file per robot family (calliope.ts, ev3.ts, …); index.ts orders ALL_ROBOT_PLATFORMS
     ├── extensions_pxt/           # 100% client-side MakeCode loader (pxt.json + edulab.json + //% TS parser)
     ├── simulator/                # StackMachineInterpreter VM & SVG-driven 2D <canvas> SimulationScene
-    └── hardware_web/             # Browser drivers (Pybricks over Web Bluetooth, MicroPython raw REPL over Web Serial) and transport helpers
+    └── hardware_web/             # Browser drivers (Pybricks over Web Bluetooth, MicroPython raw REPL over Web Serial, DAPLink over WebUSB) and transport helpers
 ```
 
 - **Dependency Graph**: `@edulab/protocol` has no internal dependencies. `@edulab/i18n`, `@edulab/core-ast`, `@edulab/platforms`, and `@edulab/extensions-pxt` are 100% isomorphic (run identically in browser, Fastify API, and CLI).
@@ -138,10 +138,11 @@ edu-lab/
 - Each manifest lists its `transports` in order of preference. A transport kind can have a browser
   driver (`HardwareTransportDriver` in `packages/hardware_web/src/transport.ts`), registered in
   `connection_manager.ts`. A driver connects from the play button's click, sends and starts a
-  program, stops it, and reports a lost device, whether a program runs and what it prints. Its
+  program, stops it, and reports a lost device, whether a program runs and what it prints. A driver
+  without `reportsProgramEnd` leaves the robot ready for the next program at once. Its
   failures are `HardwareError`s with a closed `HardwareErrorCode`, which the lab shows as
-  `HARDWARE_ERROR_<code>`. Web Bluetooth and Web Serial are typed in `web_bluetooth.ts` and
-  `web_serial.ts`, as the DOM typings lack them.
+  `HARDWARE_ERROR_<code>`. The browser APIs are typed in `web_bluetooth.ts`,
+  `web_serial.ts` and `web_usb.ts`, as the DOM typings lack them.
 - Drivers so far:
   - **`webble-pybricks`** (`drivers/pybricks_ble.ts`, `spikePybricks`): the Pybricks protocol over
     GATT, ported from the legacy lab, for Pybricks firmware 3.2 or later. It writes the `.mpy`
@@ -150,7 +151,19 @@ edu-lab/
   - **`webserial-repl`** (`drivers/micropython_repl_serial.ts`, `spike`): runs the source in the
     MicroPython raw REPL and reads its output; Ctrl-C stops it. Only transports with `rawRepl: true`
     use it, as the `mbot2` speaks another protocol on its serial port.
-- The other transport kinds have no driver yet: `webusb-daplink`, `webserial-stk500`,
+  - **`webusb-daplink`** (`drivers/daplink.ts`; Calliope mini, micro:bit, Joy-Car): streams the HEX
+    file with DAPLink's vendor commands (`daplink_protocol.ts`) to the interface chip, which flashes
+    it and restarts the program. The packets go over the bulk endpoints of the vendor interface or,
+    in older firmware, over control transfers (`daplink_usb_transport.ts`). The board is open only
+    while flashing. Only transports with the vendor ID 0x0d28 use it, as the Edison V3 is no DAPLink.
+    - Interface firmware before 0247 has no flash commands, over WebHID either
+      (`INTERFACE_OUTDATED`), and the Calliope mini 2.x has a J-Link instead of DAPLink. For those
+      boards, a dialog (`transport_unsupported_dialog.tsx`) offers the HEX file to copy to the
+      board's drive.
+    - The "done" status of a write has another number since DAPLink 0254, and only a write reports
+      HEX errors. A transfer that was cut off leaves the board's stream open, so a refused open is
+      repeated after a close.
+- The other transport kinds have no driver yet: `webserial-stk500`,
   `webserial-progbob`, `webserial-bossa`, `webserial-esptool`, `webble-wedo`, `webble-uart`,
   `webaudio-edison`, `websocket-thymio`. `token-daemon` goes through the lab server
   (`/rest/pushcmd` and `/rest/download` in `RobotCommunicator`).
@@ -174,6 +187,10 @@ edu-lab/
   (`CompileError`), e.g. `TOO_LARGE` for programs that overflow the RAM or reach into the
   bootloader. `pnpm --filter @edulab/compiler-workers run test:compiler` compiles the generated
   code of the legacy lab's test programs for each board; run it after changing the C++ generator.
+
+The lab compiles programs of these two `.hex` families on the server (`server_compiler.ts` in
+`apps/web/src/hardware/`), both for the driver and for downloads, with the `compilenative` workflow,
+so that edited code is compiled too. Compiler errors are shown in a dialog.
 
 ### Compiler worker
 
