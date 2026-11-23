@@ -44,8 +44,8 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
     Lab's `PredefinedImage.java` (`RobotSpike`)
   - `packages/core_ast/src/visitors/codegens/pybricks_python.ts`: the Pybricks helper functions,
     from the Open Roberta Lab's `spikePybricks.methods.yml`
-  - `packages/core_ast/src/visitors/codegens/python_robots.ts`: the Calliope mini V3 motor, servo
-    and ultrasonic helper functions, from the Open Roberta Lab's `calliope.methods.yml`
+  - `packages/core_ast/src/visitors/codegens/python_robots.ts`: the Calliope mini V3 motor, servo,
+    ultrasonic and LED bar helper functions, from the Open Roberta Lab's `calliope.methods.yml`
   - `apps/compiler_workers/src/micropython_hex.ts`: embedding a program into a MicroPython
     runtime image, ported from the lab's `RobotMbed/compile.py` (repository `ora-cc-rsc`)
   - `apps/compiler_workers/resources/micropython/libraries/callibot2.py`: the Calli:bot driver

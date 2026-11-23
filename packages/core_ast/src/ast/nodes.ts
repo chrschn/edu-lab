@@ -33,6 +33,9 @@ export type NepoDataType =
 /** The types of radio messages. */
 export type RadioDataType = Extract<NepoDataType, 'NUMBER' | 'BOOLEAN' | 'STRING'>;
 
+/** The directions of a Motion Kit motor; it stops when off. */
+export type MotionKitDirection = 'FOREWARD' | 'BACKWARD' | 'OFF';
+
 export interface NepoVarDecl {
   meta: NepoSourceMeta;
   name: string;
@@ -592,6 +595,13 @@ export type NepoStmt =
       meta: NepoSourceMeta;
     }
   | {
+      /** Turns the Motion Kit's right and left motor; a missing side keeps turning as it did. */
+      kind: 'MotionKitActionStmt';
+      meta: NepoSourceMeta;
+      right?: MotionKitDirection;
+      left?: MotionKitDirection;
+    }
+  | {
       kind: 'OmniDriveActionStmt';
       meta: NepoSourceMeta;
       xSpeed: NepoExpr;
@@ -641,6 +651,34 @@ export type NepoStmt =
       meta: NepoSourceMeta;
       x: NepoExpr;
       y: NepoExpr;
+      brightness: NepoExpr;
+    }
+  | {
+      /** Turns the LED matrix on, or off so that the pins it shares are free. */
+      kind: 'SwitchLedMatrixActionStmt';
+      meta: NepoSourceMeta;
+      on: boolean;
+    }
+  | {
+      /** Shows a whole number from position 0 to 3 of the 4-digit display, with or without colon. */
+      kind: 'FourDigitDisplayShowActionStmt';
+      meta: NepoSourceMeta;
+      port: string;
+      value: NepoExpr;
+      position: NepoExpr;
+      colon: NepoExpr;
+    }
+  | {
+      kind: 'FourDigitDisplayClearActionStmt';
+      meta: NepoSourceMeta;
+      port: string;
+    }
+  | {
+      /** Lights the LED 0 to 9 of the LED bar with brightness 0 to 8. */
+      kind: 'LedBarSetActionStmt';
+      meta: NepoSourceMeta;
+      port: string;
+      led: NepoExpr;
       brightness: NepoExpr;
     }
   | {

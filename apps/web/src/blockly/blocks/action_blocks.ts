@@ -655,4 +655,119 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     nextStatement: null,
     colour: STANDARD_CATEGORY_COLORS.ACTION,
   },
+  // The Calliope's add-on modules
+  {
+    type: 'mbedActions_ledBar_set',
+    message0: '%{BKY_SET} %{BKY_LEDBAR} %1 LED %2 %{BKY_DISPLAY_BRIGHTNESS} %3',
+    args0: [
+      componentPortArg('ACTORPORT', ['LEDBAR']),
+      { type: 'input_value', name: 'X', check: 'Number' },
+      { type: 'input_value', name: 'BRIGHTNESS', check: 'Number', align: 'RIGHT' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_LEDBAR_SET_TOOLTIP}',
+  },
+  {
+    type: 'mbedActions_fourDigitDisplay_show',
+    message0:
+      '%{BKY_DISPLAY_SHOW} %{BKY_FOURDIGITDISPLAY} %1 %{BKY_VARIABLES_TYPE_NUMBER} %2 %{BKY_FOURDIGITDISPLAY_FROM_POSITION} %3 %{BKY_FOURDIGITDISPLAY_COLON} %4',
+    args0: [
+      componentPortArg('ACTORPORT', ['FOURDIGITDISPLAY']),
+      { type: 'input_value', name: 'VALUE', check: 'Number' },
+      { type: 'input_value', name: 'POSITION', check: 'Number', align: 'RIGHT' },
+      { type: 'input_value', name: 'COLON', check: 'Boolean', align: 'RIGHT' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_FOURDIGITDISPLAY_SHOW_TOOLTIP}',
+  },
+  {
+    type: 'mbedActions_fourDigitDisplay_clear',
+    message0: '%{BKY_DISPLAY_CLEAR_MODULE} %{BKY_FOURDIGITDISPLAY} %1',
+    args0: [componentPortArg('ACTORPORT', ['FOURDIGITDISPLAY'])],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_FOURDIGITDISPLAY_CLEAR_TOOLTIP}',
+  },
+  // The Motion Kit's right motor is on C16, its left one on C17.
+  {
+    type: 'mbedActions_motionkit_single_set',
+    message0: '%{BKY_MOTIONKIT} %1 %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'MOTORPORT',
+        options: [
+          ['%{BKY_LEFT}', 'C17'],
+          ['%{BKY_RIGHT}', 'C16'],
+          ['%{BKY_MOTIONKIT_BOTH}', 'BOTH'],
+        ],
+      },
+      {
+        type: 'field_dropdown',
+        name: 'DIRECTION',
+        options: [
+          ['%{BKY_MOTOR_FOREWARD}', 'FOREWARD'],
+          ['%{BKY_MOTOR_BACKWARD}', 'BACKWARD'],
+          ['%{BKY_OFF}', 'OFF'],
+        ],
+      },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_MOTIONKIT_SINGLE_TOOLTIP}',
+  },
+  {
+    type: 'mbedActions_motionkit_dual_set',
+    message0: '%{BKY_MOTIONKIT} %{BKY_LEFT} %1 %2 %{BKY_RIGHT} %3 %4',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'DIRECTION_LEFT',
+        options: [
+          ['%{BKY_MOTOR_FOREWARD}', 'FOREWARD'],
+          ['%{BKY_MOTOR_BACKWARD}', 'BACKWARD'],
+          ['%{BKY_OFF}', 'OFF'],
+        ],
+      },
+      { type: 'input_dummy' },
+      {
+        type: 'field_dropdown',
+        name: 'DIRECTION_RIGHT',
+        options: [
+          ['%{BKY_MOTOR_FOREWARD}', 'FOREWARD'],
+          ['%{BKY_MOTOR_BACKWARD}', 'BACKWARD'],
+          ['%{BKY_OFF}', 'OFF'],
+        ],
+      },
+      { type: 'input_dummy', align: 'RIGHT' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_MOTIONKIT_DUAL_TOOLTIP}',
+  },
+  {
+    type: 'mbedActions_switch_led_matrix',
+    message0: '%{BKY_LED_MATRIX_SWITCH} %{BKY_LED_MATRIX} %1',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'STATE',
+        options: [
+          ['%{BKY_ON}', 'ON'],
+          ['%{BKY_OFF}', 'OFF'],
+        ],
+      },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_LED_MATRIX_SWITCH_TOOLTIP}',
+  },
 ];

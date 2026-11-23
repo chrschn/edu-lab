@@ -1,8 +1,9 @@
 import { isEv3Picture } from '@edulab/platforms';
-import type { NepoExpr, NepoStmt, RadioDataType } from '../../ast/nodes.js';
+import type { MotionKitDirection, NepoExpr, NepoStmt, RadioDataType } from '../../ast/nodes.js';
 import { isSpeechLanguage } from '../../ast/speech_language.js';
 import type { BlockParser, BlocklyBlockState, StmtField } from '../block_state.js';
 import {
+  defaultBoolConst,
   defaultNumConst,
   defaultStringConst,
   getFieldString,
@@ -24,6 +25,12 @@ function regulation(block: BlocklyBlockState): boolean | undefined {
 function radioDataType(block: BlocklyBlockState): RadioDataType {
   const type = normalizeDataType(getFieldString(block, 'TYPE', 'Number'));
   return type === 'BOOLEAN' || type === 'STRING' ? type : 'NUMBER';
+}
+
+/** The direction of a Motion Kit dropdown; unknown ones stop the motor. */
+function motionKitDirection(block: BlocklyBlockState, field: string): MotionKitDirection {
+  const direction = getFieldString(block, field, 'FOREWARD');
+  return direction === 'FOREWARD' || direction === 'BACKWARD' ? direction : 'OFF';
 }
 
 /** The value of an empty connection input. */
@@ -210,6 +217,29 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
     types: ['mbedActions_motors_stop'],
     parse: (_block, meta) => ({ kind: 'MotorPairStopActionStmt', meta }),
   },
+  // The Motion Kit's right motor is on C16, its left one on C17.
+  {
+    types: ['mbedActions_motionkit_single_set'],
+    parse: (block, meta) => {
+      const motor = getFieldString(block, 'MOTORPORT', 'BOTH');
+      const direction = motionKitDirection(block, 'DIRECTION');
+      return {
+        kind: 'MotionKitActionStmt',
+        meta,
+        right: motor === 'C17' ? undefined : direction,
+        left: motor === 'C16' ? undefined : direction,
+      };
+    },
+  },
+  {
+    types: ['mbedActions_motionkit_dual_set'],
+    parse: (block, meta) => ({
+      kind: 'MotionKitActionStmt',
+      meta,
+      right: motionKitDirection(block, 'DIRECTION_RIGHT'),
+      left: motionKitDirection(block, 'DIRECTION_LEFT'),
+    }),
+  },
   // Display Actions
   {
     types: ['robActions_display_text', 'mbedActions_display_text'],
@@ -279,6 +309,44 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
         brightness: parse.expr(getInputBlock(block, 'BRIGHTNESS') ?? defaultNumConst(9)),
       };
     },
+  },
+  {
+    types: ['mbedActions_switch_led_matrix'],
+    parse: (block, meta) => ({
+      kind: 'SwitchLedMatrixActionStmt',
+      meta,
+      on: getFieldString(block, 'STATE', 'ON') !== 'OFF',
+    }),
+  },
+  // Legacy blocks have no port; the Grove socket takes one module of each kind.
+  {
+    types: ['mbedActions_fourDigitDisplay_show'],
+    parse: (block, meta, parse) => ({
+      kind: 'FourDigitDisplayShowActionStmt',
+      meta,
+      port: getFieldString(block, 'ACTORPORT', ''),
+      value: parse.expr(getInputBlock(block, 'VALUE') ?? defaultNumConst(1234)),
+      position: parse.expr(getInputBlock(block, 'POSITION') ?? defaultNumConst(0)),
+      colon: parse.expr(getInputBlock(block, 'COLON') ?? defaultBoolConst(true)),
+    }),
+  },
+  {
+    types: ['mbedActions_fourDigitDisplay_clear'],
+    parse: (block, meta) => ({
+      kind: 'FourDigitDisplayClearActionStmt',
+      meta,
+      port: getFieldString(block, 'ACTORPORT', ''),
+    }),
+  },
+  {
+    types: ['mbedActions_ledBar_set'],
+    parse: (block, meta, parse) => ({
+      kind: 'LedBarSetActionStmt',
+      meta,
+      port: getFieldString(block, 'ACTORPORT', ''),
+      led: parse.expr(getInputBlock(block, 'X') ?? defaultNumConst(0)),
+      brightness: parse.expr(getInputBlock(block, 'BRIGHTNESS') ?? defaultNumConst(5)),
+    }),
   },
   {
     types: ['mbedActions_display_setPixel'],

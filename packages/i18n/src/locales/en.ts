@@ -242,6 +242,8 @@ export const EN_MESSAGES = {
   VALIDATION_MISSING_DIFF_DRIVE:
     'Drive block requires two configured drive motors (Left and Right) in the Robot Configuration.',
   VALIDATION_SAME_MOTOR_TWICE: 'Choose two different motors; "{{port}}" is chosen twice.',
+  VALIDATION_MOTION_KIT_PINS_IN_USE:
+    'The Motion Kit uses the pins P1, P2, A0, A1, C16 and C17, which "{{name}}" of the configuration also uses. Remove it from the configuration.',
   CONFIGURATION_ERROR_OVERLAPPING_PORTS:
     '{{connector}} is used by several components: {{components}}.',
   CONFIGURATION_ERROR_UNKNOWN_COMPONENT: '"{{component}}" cannot be configured on this robot.',
@@ -266,6 +268,18 @@ export const EN_MESSAGES = {
   CONFIGURATION_CONNECTOR_TAKEN: '{{connector}} (used by {{component}})',
   CONFIGURATION_NO_FREE_CONNECTOR: 'No free connector left for this component.',
   CONFIGURATION_MOTOR_TYPE: 'Type',
+  CONFIGURATION_GAIN: 'Gain',
+  CONFIGURATION_GAIN_1X: '1×',
+  CONFIGURATION_GAIN_4X: '4×',
+  CONFIGURATION_GAIN_16X: '16×',
+  CONFIGURATION_GAIN_60X: '60×',
+  CONFIGURATION_I_TIME: 'Integration time',
+  CONFIGURATION_I_TIME_2_4MS: '2.4 ms',
+  CONFIGURATION_I_TIME_24MS: '24 ms',
+  CONFIGURATION_I_TIME_50MS: '50 ms',
+  CONFIGURATION_I_TIME_101MS: '101 ms',
+  CONFIGURATION_I_TIME_154MS: '154 ms',
+  CONFIGURATION_I_TIME_700MS: '700 ms',
   CONFIGURATION_MOTOR_LARGE: 'large motor',
   CONFIGURATION_MOTOR_MEDIUM: 'medium motor',
   CONFIGURATION_NAME_TAKEN: 'The name "{{name}}" is already used.',
@@ -289,6 +303,7 @@ export const EN_MESSAGES = {
   COMPONENT_DROP: 'Drop sensor',
   COMPONENT_ENCODER: 'Encoder motor',
   COMPONENT_ENVIRONMENTAL: 'Environmental sensor',
+  COMPONENT_FOURDIGITDISPLAY: '4-digit display',
   COMPONENT_GESTURE: 'Gesture sensor',
   COMPONENT_GYRO: 'Gyro sensor',
   COMPONENT_HTS221: 'Humidity sensor HTS221',
@@ -304,6 +319,7 @@ export const EN_MESSAGES = {
   COMPONENT_LCD: 'LCD',
   COMPONENT_LCDI2C: 'LCD 1602 I²C',
   COMPONENT_LED: 'LED',
+  COMPONENT_LEDBAR: 'LED bar',
   COMPONENT_LEDMATRIX: 'LED matrix',
   COMPONENT_LIGHT: 'Light sensor',
   COMPONENT_LINEDETECTOR: 'Line detector',
@@ -330,6 +346,7 @@ export const EN_MESSAGES = {
   COMPONENT_SOUND: 'Sound sensor',
   COMPONENT_SPEAKER: 'Speaker',
   COMPONENT_STEPMOTOR: 'Step motor',
+  COMPONENT_TCS3472: 'TCS3472 colour sensor',
   COMPONENT_TEMPERATURE: 'Temperature sensor',
   COMPONENT_TOUCH: 'Touch sensor',
   COMPONENT_ULTRASONIC: 'Ultrasonic sensor',
@@ -425,6 +442,12 @@ export const EN_MESSAGES = {
     'Works on the real robot. The simulation has no infrared ball, so this sensor returns 0.',
   VALIDATION_ROBOT_ONLY_PIN_PULSE:
     'Works on the real hardware. Simulated pins have no pulses, so this block returns 0.',
+  VALIDATION_ROBOT_ONLY_ADDON:
+    'Works on the real hardware. The simulation has no add-on modules, so this block does nothing or measures 0 or black.',
+  VALIDATION_ROBOT_ONLY_ACCELEROMETER:
+    'Works on the real hardware. The simulation measures no acceleration, so this block returns 0.',
+  VALIDATION_ROBOT_ONLY_DISPLAY_SWITCH:
+    'Works on the real hardware. In the simulation, the LED matrix stays on.',
   SIM_ROBOT_ONLY_NOTICE:
     'This program contains blocks that cannot be fully simulated, but work on the real hardware.',
   CONFIGURATION_INVALID: 'The robot configuration has errors.',
@@ -561,6 +584,20 @@ export const EN_MESSAGES = {
   // Matrix display pixels
   DISPLAY_BRIGHTNESS: 'brightness',
   DISPLAY_LED: 'LED',
+  DISPLAY_CLEAR_MODULE: 'clear',
+  FOURDIGITDISPLAY: '4-digit display',
+  FOURDIGITDISPLAY_FROM_POSITION: 'from position',
+  FOURDIGITDISPLAY_COLON: 'colon',
+  FOURDIGITDISPLAY_SHOW_TOOLTIP:
+    'Shows a whole number from 0 to 9999 on the 4-digit display, starting at position 0 to 3, with or without the colon.',
+  FOURDIGITDISPLAY_CLEAR_TOOLTIP: 'Clears the 4-digit display.',
+  LEDBAR: 'LED bar',
+  LEDBAR_SET_TOOLTIP:
+    'Lights the LED 0 to 9 of the LED bar with brightness 0 to 8; the other LEDs go off.',
+  LED_MATRIX_SWITCH: 'switch',
+  LED_MATRIX: 'LED matrix',
+  LED_MATRIX_SWITCH_TOOLTIP:
+    'Turns the LED matrix off, so that the pins it shares are free for other uses, or on again.',
   DISPLAY_SET_BRIGHTNESS_TOOLTIP:
     'Dims or brightens the whole display, whatever it shows: 0 turns it off, 9 is the brightest.',
   DISPLAY_GET_BRIGHTNESS_TOOLTIP:
@@ -614,6 +651,7 @@ export const EN_MESSAGES = {
   MODE_TEMPERATURE: 'temperature',
   MODE_UNMODULATED: 'unmodulated',
   MODE_VALUE: 'value',
+  MODE_HUMIDITY: 'humidity',
   MOTOR_BACKWARD: 'backwards',
   MOTOR_BRAKE: 'brake',
   MOTOR_DEGREE: 'degree',
@@ -628,6 +666,11 @@ export const EN_MESSAGES = {
   MOTOR_PAIR_ALL: 'all motors',
   MOTOR_PAIR_ON_TOOLTIP: 'Turns on both motors, each at its own speed.',
   MOTOR_PAIR_STOP_TOOLTIP: 'Stops all motors.',
+  MOTIONKIT: 'Motion Kit',
+  MOTIONKIT_BOTH: 'both',
+  MOTIONKIT_SINGLE_TOOLTIP:
+    'Turns the left, the right or both motors of the Motion Kit forwards or backwards, or stops them.',
+  MOTIONKIT_DUAL_TOOLTIP: 'Turns each motor of the Motion Kit forwards or backwards, or stops it.',
   MOTOR_REGULATION: 'regulation',
   MOTOR_RIGHT: 'right',
   MOTOR_ROTATION: 'rotation',
@@ -679,6 +722,13 @@ export const EN_MESSAGES = {
   SENSOR_IRSEEKER: 'HT infrared sensor',
   SENSOR_RSSI_GETSAMPLE_TOOLTIP:
     'Returns the signal strength of the last radio message received in dBm, a negative number that is closer to 0 the stronger the signal, or 0 if none arrived.',
+  SENSOR_ACCELEROMETER_GETSAMPLE_TOOLTIP:
+    'Returns the acceleration along the axis x, y or z, or its total strength, in milli-g; at rest, gravity alone is 1000 milli-g.',
+  SENSOR_HUMIDITY_GETSAMPLE_TOOLTIP:
+    'Returns the relative humidity in percent or the temperature in °C that the SHT31 sensor measures.',
+  SENSOR_MOISTURE_GETSAMPLE_TOOLTIP: 'Returns the moisture of the soil in percent, 100 in water.',
+  SENSOR_COLOURTCS3472_GETSAMPLE_TOOLTIP:
+    'Returns the colour, the brightness in percent, or the red, green and blue values that the TCS3472 colour sensor measures.',
   SENSOR_IRSEEKER_GETSAMPLE_TOOLTIP: 'Gets the direction of an infrared beacon in degrees.',
   SENSOR_IS: 'is',
   SENSOR_IS_PRESSED: 'pressed?',
@@ -695,6 +745,11 @@ export const EN_MESSAGES = {
   SENSOR_RESET: 'reset',
   SENSOR_RESET_II: '',
   SENSOR_RSSI: 'signal strength',
+  SENSOR_ACCELEROMETER: 'accelerometer',
+  SENSOR_ACCELEROMETER_STRENGTH: 'strength',
+  SENSOR_HUMIDITY: 'humidity sensor',
+  SENSOR_MOISTURE: 'moisture sensor',
+  SENSOR_COLOURTCS3472: 'colour sensor TCS3472',
   SENSOR_SOUND: 'sound sensor',
   SENSOR_TEMPERATURE: 'temperature sensor',
   SENSOR_TIMER: 'timer',

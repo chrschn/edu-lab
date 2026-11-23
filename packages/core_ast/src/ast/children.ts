@@ -91,6 +91,9 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
     case 'StopDriveStmt':
     case 'MotorStopActionStmt':
     case 'MotorPairStopActionStmt':
+    case 'MotionKitActionStmt':
+    case 'SwitchLedMatrixActionStmt':
+    case 'FourDigitDisplayClearActionStmt':
     case 'ClearDisplayActionStmt':
     case 'SetLanguageActionStmt':
     case 'StatusLightActionStmt':
@@ -146,6 +149,10 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
       return [stmt.brightness];
     case 'DisplaySetPixelActionStmt':
       return [stmt.x, stmt.y, stmt.brightness];
+    case 'FourDigitDisplayShowActionStmt':
+      return [stmt.value, stmt.position, stmt.colon];
+    case 'LedBarSetActionStmt':
+      return [stmt.led, stmt.brightness];
     case 'LedOnActionStmt':
       return [stmt.color, stmt.brightness, stmt.ledIndex];
     case 'LedOffActionStmt':

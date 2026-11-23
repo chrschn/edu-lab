@@ -11,6 +11,7 @@ import type { MessageKey } from '@edulab/i18n';
 import { C, componentParts, isComponentType, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoMethodDecl, NepoProgram, NepoStmt } from '../ast/nodes.js';
 import { exprChildren, forEachNode, isEmptyInput, stmtBodies, stmtExprs } from '../ast/children.js';
+import { motionKitPinConflict } from './codegens/calliope_addons.js';
 import { supportsNode } from './codegens/index.js';
 import { validateConfiguration } from './configuration_validator.js';
 import type { KeyedDiagnostic } from './keyed_diagnostic.js';
@@ -26,6 +27,9 @@ const ROBOT_ONLY_MESSAGES: Record<RobotOnlyReason, MessageKey> = {
   extension: 'VALIDATION_ROBOT_ONLY_EXTENSION',
   irseeker: 'VALIDATION_ROBOT_ONLY_IRSEEKER',
   'pin-pulse': 'VALIDATION_ROBOT_ONLY_PIN_PULSE',
+  addon: 'VALIDATION_ROBOT_ONLY_ADDON',
+  accelerometer: 'VALIDATION_ROBOT_ONLY_ACCELEROMETER',
+  'display-switch': 'VALIDATION_ROBOT_ONLY_DISPLAY_SWITCH',
 };
 
 /** A type name as a message reference, which messages show translated. */
@@ -350,6 +354,20 @@ export function validateProgramAgainstConfiguration(
     }
   }
 
+  /** Records the use of a module and reports it if no component of its type is configured. */
+  function useModule(port: string, componentType: ComponentType, blockId: string): void {
+    usedHardware.usedActors.push({ port, actorType: componentType });
+    if (!findComponentForPortOrType(config, port, [componentType], manifest)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'MISSING_CONFIG_COMPONENT',
+        messageI18nKey: 'VALIDATION_MISSING_COMPONENT',
+        messageParams: { componentType, port },
+        blockId,
+      });
+    }
+  }
+
   function visitExpr(expr: NepoExpr | undefined): void {
     if (!expr || expr.meta.disabled) return;
     checkInputs(exprChildren(expr), expr.meta.blockId);
@@ -527,6 +545,27 @@ export function validateProgramAgainstConfiguration(
       case 'OmniDriveActionStmt':
         usedHardware.usesOmniDrive = true;
         break;
+      case 'FourDigitDisplayShowActionStmt':
+      case 'FourDigitDisplayClearActionStmt':
+        useModule(stmt.port, 'FOURDIGITDISPLAY', stmt.meta.blockId);
+        break;
+      case 'LedBarSetActionStmt':
+        useModule(stmt.port, 'LEDBAR', stmt.meta.blockId);
+        break;
+      // The Motion Kit takes the Grove sockets and their pins.
+      case 'MotionKitActionStmt': {
+        const conflict = motionKitPinConflict(config);
+        if (conflict !== undefined) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'PINS_IN_USE',
+            messageI18nKey: 'VALIDATION_MOTION_KIT_PINS_IN_USE',
+            messageParams: { name: conflict },
+            blockId: stmt.meta.blockId,
+          });
+        }
+        break;
+      }
       case 'LedOnActionStmt':
         usedHardware.usedActors.push({ port: stmt.port, actorType: 'LED' });
         if (!findComponentForPortOrType(config, stmt.port, ['LED', 'RGBLED', 'LIGHT'], manifest)) {

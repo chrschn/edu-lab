@@ -250,6 +250,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   VALIDATION_MISSING_DIFF_DRIVE:
     'Dieser Fahr-Block benötigt zwei konfigurierte Antriebsmotoren (Links und Rechts) in der Roboter-Konfiguration.',
   VALIDATION_SAME_MOTOR_TWICE: 'Wähle zwei verschiedene Motoren; „{{port}}“ ist zweimal gewählt.',
+  VALIDATION_MOTION_KIT_PINS_IN_USE:
+    'Das Motion Kit nutzt die Pins P1, P2, A0, A1, C16 und C17, die auch „{{name}}“ aus der Konfiguration nutzt. Entferne es aus der Konfiguration.',
   CONFIGURATION_ERROR_OVERLAPPING_PORTS:
     '{{connector}} wird von mehreren Komponenten belegt: {{components}}.',
   CONFIGURATION_ERROR_UNKNOWN_COMPONENT:
@@ -278,6 +280,18 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CONFIGURATION_CONNECTOR_TAKEN: '{{connector}} (belegt von {{component}})',
   CONFIGURATION_NO_FREE_CONNECTOR: 'Für diese Komponente ist kein Anschluss mehr frei.',
   CONFIGURATION_MOTOR_TYPE: 'Typ',
+  CONFIGURATION_GAIN: 'Verstärkung',
+  CONFIGURATION_GAIN_1X: '1×',
+  CONFIGURATION_GAIN_4X: '4×',
+  CONFIGURATION_GAIN_16X: '16×',
+  CONFIGURATION_GAIN_60X: '60×',
+  CONFIGURATION_I_TIME: 'Integrationszeit',
+  CONFIGURATION_I_TIME_2_4MS: '2,4 ms',
+  CONFIGURATION_I_TIME_24MS: '24 ms',
+  CONFIGURATION_I_TIME_50MS: '50 ms',
+  CONFIGURATION_I_TIME_101MS: '101 ms',
+  CONFIGURATION_I_TIME_154MS: '154 ms',
+  CONFIGURATION_I_TIME_700MS: '700 ms',
   CONFIGURATION_MOTOR_LARGE: 'großer Motor',
   CONFIGURATION_MOTOR_MEDIUM: 'mittlerer Motor',
   CONFIGURATION_NAME_TAKEN: 'Der Name „{{name}}“ wird schon verwendet.',
@@ -301,6 +315,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   COMPONENT_DROP: 'Tropfensensor',
   COMPONENT_ENCODER: 'Encodermotor',
   COMPONENT_ENVIRONMENTAL: 'Umweltsensor',
+  COMPONENT_FOURDIGITDISPLAY: '4-Ziffern-Anzeige',
   COMPONENT_GESTURE: 'Gestensensor',
   COMPONENT_GYRO: 'Gyrosensor',
   COMPONENT_HTS221: 'Luftfeuchtigkeitssensor HTS221',
@@ -316,6 +331,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   COMPONENT_LCD: 'LCD',
   COMPONENT_LCDI2C: 'LCD 1602 I²C',
   COMPONENT_LED: 'LED',
+  COMPONENT_LEDBAR: 'LED-Leiste',
   COMPONENT_LEDMATRIX: 'LED-Matrix',
   COMPONENT_LIGHT: 'Lichtsensor',
   COMPONENT_LINEDETECTOR: 'Linienerkennung',
@@ -342,6 +358,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   COMPONENT_SOUND: 'Geräuschsensor',
   COMPONENT_SPEAKER: 'Lautsprecher',
   COMPONENT_STEPMOTOR: 'Schrittmotor',
+  COMPONENT_TCS3472: 'Farbsensor TCS3472',
   COMPONENT_TEMPERATURE: 'Temperatursensor',
   COMPONENT_TOUCH: 'Berührungssensor',
   COMPONENT_ULTRASONIC: 'Ultraschallsensor',
@@ -437,6 +454,12 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Funktioniert auf dem echten Roboter. Die Simulation hat keinen Infrarotball, daher liefert dieser Sensor 0.',
   VALIDATION_ROBOT_ONLY_PIN_PULSE:
     'Funktioniert auf der echten Hardware. Simulierte Pins haben keine Pulse, daher liefert dieser Block 0.',
+  VALIDATION_ROBOT_ONLY_ADDON:
+    'Funktioniert auf der echten Hardware. Die Simulation hat keine Zusatzmodule, daher bewirkt dieser Block nichts oder misst 0 bzw. schwarz.',
+  VALIDATION_ROBOT_ONLY_ACCELEROMETER:
+    'Funktioniert auf der echten Hardware. Die Simulation misst keine Beschleunigung, daher liefert dieser Block 0.',
+  VALIDATION_ROBOT_ONLY_DISPLAY_SWITCH:
+    'Funktioniert auf der echten Hardware. In der Simulation bleibt die LED-Matrix an.',
   SIM_ROBOT_ONLY_NOTICE:
     'Dieses Programm enthält Blöcke, die sich nicht vollständig simulieren lassen, aber auf der echten Hardware funktionieren.',
   CONFIGURATION_INVALID: 'Die Roboter-Konfiguration enthält Fehler.',
@@ -574,6 +597,20 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   // Matrix display pixels
   DISPLAY_BRIGHTNESS: 'Helligkeit',
   DISPLAY_LED: 'LED',
+  DISPLAY_CLEAR_MODULE: 'Lösche',
+  FOURDIGITDISPLAY: '4-Ziffern-Anzeige',
+  FOURDIGITDISPLAY_FROM_POSITION: 'ab Position',
+  FOURDIGITDISPLAY_COLON: 'Doppelpunkt',
+  FOURDIGITDISPLAY_SHOW_TOOLTIP:
+    'Zeigt eine ganze Zahl von 0 bis 9999 auf der 4-Ziffern-Anzeige, ab Position 0 bis 3, mit oder ohne Doppelpunkt.',
+  FOURDIGITDISPLAY_CLEAR_TOOLTIP: 'Löscht die 4-Ziffern-Anzeige.',
+  LEDBAR: 'LED-Leiste',
+  LEDBAR_SET_TOOLTIP:
+    'Lässt die LED 0 bis 9 der LED-Leiste mit Helligkeit 0 bis 8 leuchten; die anderen LEDs gehen aus.',
+  LED_MATRIX_SWITCH: 'Schalte',
+  LED_MATRIX: 'LED-Matrix',
+  LED_MATRIX_SWITCH_TOOLTIP:
+    'Schaltet die LED-Matrix aus, damit die Pins, die sie mitbenutzt, frei für anderes sind, oder wieder an.',
   DISPLAY_SET_BRIGHTNESS_TOOLTIP:
     'Dimmt den Bildschirm oder macht ihn heller: 0 schaltet ihn aus, 9 ist am hellsten.',
   DISPLAY_GET_BRIGHTNESS_TOOLTIP:
@@ -628,6 +665,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   MODE_TEMPERATURE: 'Temperatur',
   MODE_UNMODULATED: 'unmoduliert',
   MODE_VALUE: 'Wert',
+  MODE_HUMIDITY: 'Luftfeuchtigkeit',
   MOTOR_BACKWARD: 'rückwärts',
   MOTOR_BRAKE: 'bremsen',
   MOTOR_DEGREE: 'Grad',
@@ -642,6 +680,12 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   MOTOR_PAIR_ALL: 'alle Motoren',
   MOTOR_PAIR_ON_TOOLTIP: 'Schaltet beide Motoren ein, jeden mit seinem eigenen Tempo.',
   MOTOR_PAIR_STOP_TOOLTIP: 'Stoppt alle Motoren.',
+  MOTIONKIT: 'Motion Kit',
+  MOTIONKIT_BOTH: 'beide',
+  MOTIONKIT_SINGLE_TOOLTIP:
+    'Dreht den linken, den rechten oder beide Motoren des Motion Kits vorwärts oder rückwärts oder stoppt sie.',
+  MOTIONKIT_DUAL_TOOLTIP:
+    'Dreht jeden Motor des Motion Kits vorwärts oder rückwärts oder stoppt ihn.',
   MOTOR_REGULATION: 'Regulierung',
   MOTOR_RIGHT: 'rechts',
   MOTOR_ROTATION: 'Umdrehungen',
@@ -693,6 +737,13 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   SENSOR_IRSEEKER: 'HT Infrarotsensor',
   SENSOR_RSSI_GETSAMPLE_TOOLTIP:
     'Liefert die Empfangsstärke der zuletzt empfangenen Funknachricht in dBm, eine negative Zahl, die umso näher an 0 liegt, je stärker das Signal ist, oder 0, falls keine ankam.',
+  SENSOR_ACCELEROMETER_GETSAMPLE_TOOLTIP:
+    'Liefert die Beschleunigung entlang der Achse x, y oder z oder ihre gesamte Stärke in Milli-g; in Ruhe ergibt allein die Schwerkraft 1000 Milli-g.',
+  SENSOR_HUMIDITY_GETSAMPLE_TOOLTIP:
+    'Liefert die relative Luftfeuchtigkeit in Prozent oder die Temperatur in °C, die der Sensor SHT31 misst.',
+  SENSOR_MOISTURE_GETSAMPLE_TOOLTIP: 'Liefert die Feuchtigkeit der Erde in Prozent, 100 in Wasser.',
+  SENSOR_COLOURTCS3472_GETSAMPLE_TOOLTIP:
+    'Liefert die Farbe, die Helligkeit in Prozent oder die Rot-, Grün- und Blauwerte, die der Farbsensor TCS3472 misst.',
   SENSOR_IRSEEKER_GETSAMPLE_TOOLTIP: 'Liefert die Richtung einer Infrarot-Signalleuchte in Grad.',
   SENSOR_IS: 'ist',
   SENSOR_IS_PRESSED: 'gedrückt?',
@@ -709,6 +760,11 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   SENSOR_RESET: 'Setze',
   SENSOR_RESET_II: 'zurück',
   SENSOR_RSSI: 'Empfangsstärke',
+  SENSOR_ACCELEROMETER: 'Beschleunigungssensor',
+  SENSOR_ACCELEROMETER_STRENGTH: 'Stärke',
+  SENSOR_HUMIDITY: 'Luftfeuchtigkeitssensor',
+  SENSOR_MOISTURE: 'Feuchtigkeitssensor',
+  SENSOR_COLOURTCS3472: 'Farbsensor TCS3472',
   SENSOR_SOUND: 'Geräuschsensor',
   SENSOR_TEMPERATURE: 'Temperatursensor',
   SENSOR_TIMER: 'Zeitgeber',

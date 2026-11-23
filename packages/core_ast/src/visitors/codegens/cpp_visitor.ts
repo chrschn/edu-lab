@@ -11,6 +11,7 @@ import type {
 import { forEachNode } from '../../ast/children.js';
 import type { CallibotConnector } from './callibot.js';
 import { callibotMotors, callibotPart, componentConnector, usesCallibot } from './callibot.js';
+import { ADDON_SENSOR_TYPES, tcs3472Settings, usedCalliopeAddons } from './calliope_addons.js';
 import { fillTemplate } from './extension_templates.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
@@ -113,6 +114,9 @@ export function cppSupports(
     case 'SensorResetStmt':
       return node.sensorType === 'TIMER';
     case 'SensorExpr':
+      if (ADDON_SENSOR_TYPES.includes(node.sensorType)) {
+        return runtime === 'calliope-mbed' && (features?.includes('calliope-addons') ?? false);
+      }
       return node.sensorType !== 'KEYS' || runtime in CPP_BUTTONS;
     case 'DisplaySetBrightnessActionStmt':
     case 'DisplayGetBrightnessExpr':
@@ -127,6 +131,13 @@ export function cppSupports(
     case 'MotorPairOnActionStmt':
     case 'MotorPairStopActionStmt':
       return runtime === 'calliope-mbed' && (features?.includes('motor-pair') ?? false);
+    case 'MotionKitActionStmt':
+    case 'FourDigitDisplayShowActionStmt':
+    case 'FourDigitDisplayClearActionStmt':
+    case 'LedBarSetActionStmt':
+      return runtime === 'calliope-mbed' && (features?.includes('calliope-addons') ?? false);
+    case 'SwitchLedMatrixActionStmt':
+      return runtime === 'calliope-mbed' && (features?.includes('display-switch') ?? false);
     default:
       return true;
   }
@@ -277,19 +288,42 @@ export function generateCppSource(
   const lines: string[] = [];
   // The Calli:bot is set up at the start and stopped at the end.
   const callibot = isCalliope && usesCallibot(program, config);
+  // The add-on modules are set up at the start too.
+  const addons = isCalliope ? usedCalliopeAddons(program) : new Set<never>();
 
   if (isCalliope) {
     lines.push('#define _GNU_SOURCE');
     lines.push('#include "MicroBit.h"');
     lines.push('#include "NEPODefs.h"');
+    if (addons.has('fourDigitDisplay')) lines.push('#include "FourDigitDisplay.h"');
+    if (addons.has('ledBar')) lines.push('#include "Grove_LED_Bar.h"');
+    if (addons.has('humidity')) lines.push('#include "Sht31.h"');
     lines.push('#include <list>');
     lines.push('#include <array>');
     lines.push('#include <stdlib.h>');
     lines.push('MicroBit _uBit;');
-    if (callibot) {
+    // The Grove modules are on the socket A1, whose pins the LED bar takes the other way round.
+    if (addons.has('fourDigitDisplay')) {
+      lines.push('FourDigitDisplay _fdd(MICROBIT_PIN_P2, MICROBIT_PIN_P8);');
+    }
+    if (addons.has('ledBar'))
+      lines.push('Grove_LED_Bar _ledBar(MICROBIT_PIN_P8, MICROBIT_PIN_P2);');
+    if (addons.has('humidity'))
+      lines.push('Sht31 _sht31 = Sht31(MICROBIT_PIN_P8, MICROBIT_PIN_P2);');
+    // The Calli:bot and the colour sensor share the I2C bus and its buffer.
+    if (callibot || addons.has('colour')) {
       lines.push('MicroBitI2C _i2c(MICROBIT_PIN_P20, MICROBIT_PIN_P19);');
-      lines.push('char _buf[5] = { 0, 0, 0, 0, 0 };');
-      lines.push('uint8_t _cbLedState = 0x00;');
+      lines.push(
+        addons.has('colour')
+          ? 'char _buf[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };'
+          : 'char _buf[5] = { 0, 0, 0, 0, 0 };',
+      );
+    }
+    if (callibot) lines.push('uint8_t _cbLedState = 0x00;');
+    if (addons.has('colour')) {
+      lines.push('std::list<double> _TCS3472_rgb;');
+      lines.push('MicroBitColor _TCS3472_color;');
+      lines.push('char _TCS3472_time = 0xff;');
     }
   } else if (isFesto) {
     lines.push('#define _ARDUINO_STL_NOT_NEEDED');
@@ -480,6 +514,27 @@ export function generateCppSource(
           const lineSensor = callibotPart(config, expr.port, 'infrared');
           if (expr.sensorType === 'INFRARED' && lineSensor) {
             return `_cbGetSampleInfrared(_buf, &_i2c, ${CALLIBOT_IDS[lineSensor]})`;
+          }
+          if (expr.sensorType === 'ACCELEROMETER') {
+            const axis = expr.slot === 'STRENGTH' ? 'Strength' : (expr.slot ?? 'X').toUpperCase();
+            return `_uBit.accelerometer.get${axis}()`;
+          }
+          if (expr.sensorType === 'HUMIDITY') {
+            return expr.mode === 'TEMPERATURE'
+              ? '_sht31.readTemperature()'
+              : '_sht31.readHumidity()';
+          }
+          // The sensor reads at most about 950 in water.
+          if (expr.sensorType === 'MOISTURE') {
+            const pin = componentPort(expr.port) ? calliopePin(expr.port) : 'P2';
+            return `(((float) _uBit.io.${pin}.getAnalogValue() / 950) * 100)`;
+          }
+          if (expr.sensorType === 'TCS3472') {
+            if (expr.mode === 'LIGHT')
+              return '_TCS3472_getLight(_buf, &_i2c, &_uBit, _TCS3472_time)';
+            return expr.mode === 'RGB'
+              ? '_TCS3472_getRGB(_buf, _TCS3472_rgb, &_i2c, &_uBit, _TCS3472_time)'
+              : '_TCS3472_getColor(_buf, _TCS3472_color, &_i2c, &_uBit, _TCS3472_time)';
           }
           if (expr.sensorType === 'GESTURE') {
             if (expr.mode === 'SHAKE') {
@@ -719,6 +774,40 @@ export function generateCppSource(
         }
         break;
       }
+      // The Motion Kit's motors are servos that turn on: forwards is 0° on the right, 180° on the left.
+      case 'MotionKitActionStmt': {
+        if (!cppSupports(stmt, codegen)) break;
+        const turns = [
+          ['C16', stmt.right, 0],
+          ['C17', stmt.left, 180],
+        ] as const;
+        for (const [pin, direction, forwards] of turns) {
+          if (!direction) continue;
+          const angle = direction === 'FOREWARD' ? forwards : 180 - forwards;
+          lines.push(
+            `${indent}_uBit.io.${CALLIOPE_PINS[pin]}.${direction === 'OFF' ? 'setAnalogValue(0)' : `setServoValue(${angle})`};`,
+          );
+        }
+        break;
+      }
+      case 'SwitchLedMatrixActionStmt':
+        if (!cppSupports(stmt, codegen)) break;
+        lines.push(`${indent}_uBit.display.${stmt.on ? 'enable' : 'disable'}();`);
+        break;
+      case 'FourDigitDisplayShowActionStmt':
+        if (!cppSupports(stmt, codegen)) break;
+        lines.push(
+          `${indent}_fdd.show(${emitExpr(stmt.value)}, ${emitExpr(stmt.position)}, ${emitExpr(stmt.colon)});`,
+        );
+        break;
+      case 'FourDigitDisplayClearActionStmt':
+        if (!cppSupports(stmt, codegen)) break;
+        lines.push(`${indent}_fdd.clear();`);
+        break;
+      case 'LedBarSetActionStmt':
+        if (!cppSupports(stmt, codegen)) break;
+        lines.push(`${indent}_ledBar.setLed(${emitExpr(stmt.led)}, ${emitExpr(stmt.brightness)});`);
+        break;
       case 'MotorPairStopActionStmt': {
         const motors = Object.values(config.components).filter((c) => isOfType(c, ['MOTOR']));
         const boardPorts = new Set(motors.map((c) => c.connections.PORT));
@@ -1032,6 +1121,13 @@ export function generateCppSource(
     lines.push('{');
     lines.push('    _uBit.init();');
     if (callibot) lines.push('    _cbInit(_buf, &_i2c, &_uBit);');
+    if (addons.has('colour')) {
+      const [gain, time] = tcs3472Settings(config);
+      lines.push(
+        `    _TCS3472_init(_buf, &_i2c, TCS3472_INTEGRATIONTIME_${time}, TCS3472_GAIN_${gain});`,
+        `    _TCS3472_time = TCS3472_INTEGRATIONTIME_${time};`,
+      );
+    }
     // The display shows brightnesses only in greyscale mode.
     if (usesPixelBrightness(program)) {
       lines.push('    _uBit.display.setDisplayMode(DISPLAY_MODE_GREYSCALE);');

@@ -35,6 +35,7 @@ import {
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { PYTHON_BINARY_OPS } from './operators.js';
 import { callibotPart, usesCallibot } from './callibot.js';
+import { usedCalliopeAddons } from './calliope_addons.js';
 import {
   CALLIBOT_IDS,
   EDISON_TUNES,
@@ -77,7 +78,12 @@ type RobotSpecificStmt = Extract<
       | 'PinWriteActionStmt'
       | 'OmniDriveActionStmt'
       | 'MotorPairOnActionStmt'
-      | 'MotorPairStopActionStmt';
+      | 'MotorPairStopActionStmt'
+      | 'MotionKitActionStmt'
+      | 'SwitchLedMatrixActionStmt'
+      | 'FourDigitDisplayShowActionStmt'
+      | 'FourDigitDisplayClearActionStmt'
+      | 'LedBarSetActionStmt';
   }
 >;
 
@@ -137,6 +143,8 @@ export function generatePythonSource(
   const calliope = mbed && codegen.boardModule === 'calliopemini';
   // The Calli:bot is set up at the start and its motors stopped at the end.
   const callibot = calliope && usesCallibot(program, config);
+  // The add-on modules are set up at the start too.
+  const addons = calliope ? usedCalliopeAddons(program) : new Set<never>();
 
   // Platform-specific imports & hardware initialization preamble
   switch (runtime) {
@@ -154,6 +162,10 @@ export function generatePythonSource(
       lines.push('import machine');
       if (radio) lines.push('import radio');
       if (callibot) lines.push('from callibot2 import Callibot2', '', 'callibot = Callibot2()');
+      if (addons.has('fourDigitDisplay'))
+        lines.push('from tm1637 import TM1637', '_fdd = TM1637()');
+      if (addons.has('humidity')) lines.push('from sht31 import SHT31', '_sht31 = SHT31()');
+      if (addons.has('colour')) lines.push('from tcs3472 import tcs3472', '_tcs3472 = tcs3472()');
       break;
     case 'ev3dev':
       lines.push(...EV3DEV_IMPORTS, '', ...(ev3dev?.configurationLines() ?? []));
@@ -458,6 +470,23 @@ export function generatePythonSource(
             if (expr.sensorType === 'INFRARED') {
               const lineSensor = callibotPart(config, expr.port, 'infrared');
               if (lineSensor) return `callibot.get_line_sensor(${CALLIBOT_IDS[lineSensor]})`;
+            }
+            if (expr.sensorType === 'ACCELEROMETER') {
+              const axis = (name: string) => `accelerometer.get_${name}()`;
+              return expr.slot === 'STRENGTH'
+                ? `math.sqrt(${['x', 'y', 'z'].map((name) => `${axis(name)} ** 2`).join(' + ')})`
+                : axis((expr.slot ?? 'X').toLowerCase());
+            }
+            if (expr.sensorType === 'HUMIDITY') {
+              return `_sht31.get_temp_humi("${expr.mode === 'TEMPERATURE' ? 't' : 'h'}")`;
+            }
+            // The sensor reads at most about 950 in water.
+            if (expr.sensorType === 'MOISTURE') {
+              return `((${mbedPin(componentPort(expr.port) ?? '5')}.read_analog() / 950) * 100)`;
+            }
+            if (expr.sensorType === 'TCS3472') {
+              if (expr.mode === 'LIGHT') return 'int(_tcs3472.light() / 40)';
+              return expr.mode === 'RGB' ? 'list(_tcs3472.rgb())' : '_tcs3472.rgb()';
             }
             break;
         }
@@ -933,6 +962,37 @@ export function generatePythonSource(
         }
         break;
       }
+      // The Motion Kit's motors are servos that turn on: forwards is 0° on the right, 180° on the left.
+      case 'MotionKitActionStmt': {
+        const turns = [
+          ['C16', stmt.right, 0],
+          ['C17', stmt.left, 180],
+        ] as const;
+        for (const [pin, direction, forwards] of turns) {
+          if (!direction) continue;
+          const angle = direction === 'FOREWARD' ? forwards : 180 - forwards;
+          add(
+            direction === 'OFF'
+              ? `${mbedPin(pin)}.write_analog(0)`
+              : `${mbedPin(pin)}.write_analog(${useHelper('_servoAngle')}(${angle}))`,
+          );
+        }
+        break;
+      }
+      case 'SwitchLedMatrixActionStmt':
+        add(stmt.on ? 'display.on()' : 'display.off()');
+        break;
+      case 'FourDigitDisplayShowActionStmt':
+        add(
+          `_fdd.show(str(int(${emitExpr(stmt.value)})), ${emitExpr(stmt.position)}, ${emitExpr(stmt.colon)})`,
+        );
+        break;
+      case 'FourDigitDisplayClearActionStmt':
+        add('_fdd.clear()');
+        break;
+      case 'LedBarSetActionStmt':
+        add(`${useHelper('_setLedBar')}(${emitExpr(stmt.led)}, ${emitExpr(stmt.brightness)})`);
+        break;
       case 'MotorPairStopActionStmt': {
         const motors = Object.values(config.components).filter((c) => isOfType(c, ['MOTOR']));
         for (const port of ['A', 'B']) {
@@ -962,6 +1022,10 @@ export function generatePythonSource(
   }
 
   if (radio) lines.push('radio.on()', '');
+  // The Motion Kit's servos need pulses every 20 ms.
+  if (addons.has('motionKit')) {
+    lines.push(...['C16', 'C17'].map((pin) => `${mbedPin(pin)}.set_analog_period(20)`), '');
+  }
   if (radio && usesRadioRssi(program)) lines.push('_rssi = 0', '');
 
   // Emit global variables

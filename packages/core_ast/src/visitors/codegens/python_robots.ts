@@ -3,6 +3,7 @@ import type { CodegenProfile, CodegenRuntime, ConfigurationModel } from '@edulab
 import { C, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
 import type { CallibotConnector } from './callibot.js';
+import { ADDON_SENSOR_TYPES } from './calliope_addons.js';
 import { EV3_COLOURS, PYBRICKS_COLOURS, SPIKE_COLOURS } from './colour_names.js';
 import { EV3DEV_SENSOR_TYPES } from './ev3dev_python.js';
 import { PYBRICKS_SENSOR_TYPES } from './pybricks_python.js';
@@ -213,6 +214,33 @@ def toSlowCheck(rawSpeed, percentSpeed):
     code: `def _servoAngle(angle):
     return round(0.55 * min(max(angle, 0), 180)) + 25`,
   },
+  // The LED bar's MY9221 driver takes 16 bits per LED, clocked by toggling A1 TX, then a latch.
+  _setLedBar: {
+    code: `def _setLedBar(led, brightness):
+    di = pin_A1_RX
+    dcki = pin_A1_TX
+    def write16(data):
+        state = dcki.read_digital()
+        for i in range(15, -1, -1):
+            di.write_digital((data >> i) & 1)
+            state = not state
+            dcki.write_digital(state)
+    di.write_digital(0)
+    dcki.write_digital(0)
+    if led < 0 or led >= 10:
+        raise ValueError("The LED must be 0 to 9")
+    write16(0)
+    for i in range(10):
+        write16(brightness if i == led else 0)
+    write16(0)
+    write16(0)
+    di.write_digital(0)
+    sleep(1)
+    for i in range(4):
+        di.write_digital(1)
+        di.write_digital(0)
+    sleep(1)`,
+  },
   // An ultrasonic sensor on a Grove socket triggers and echoes on one pin; the result is in cm.
   _ultrasonicDistance: {
     code: `def _ultrasonicDistance(pin):
@@ -381,10 +409,26 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
     case 'MotorPairOnActionStmt':
     case 'MotorPairStopActionStmt':
       return runtime === 'micropython-mbed' && (codegen.features?.includes('motor-pair') ?? false);
+    case 'MotionKitActionStmt':
+    case 'FourDigitDisplayShowActionStmt':
+    case 'FourDigitDisplayClearActionStmt':
+    case 'LedBarSetActionStmt':
+      return (
+        runtime === 'micropython-mbed' && (codegen.features?.includes('calliope-addons') ?? false)
+      );
+    case 'SwitchLedMatrixActionStmt':
+      return (
+        runtime === 'micropython-mbed' && (codegen.features?.includes('display-switch') ?? false)
+      );
     case 'OmniDriveActionStmt':
       return runtime === 'robotino';
     case 'SensorExpr':
       if (node.sensorType === 'KEYS') return runtime in PYTHON_BUTTONS;
+      if (ADDON_SENSOR_TYPES.includes(node.sensorType)) {
+        return (
+          runtime === 'micropython-mbed' && (codegen.features?.includes('calliope-addons') ?? false)
+        );
+      }
       if (runtime === 'pybricks') return PYBRICKS_SENSOR_TYPES.includes(node.sensorType);
       // The LEGO firmware's motion sensor reads angles, not rates.
       if (runtime === 'spike') {

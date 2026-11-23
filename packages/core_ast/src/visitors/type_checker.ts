@@ -85,6 +85,10 @@ const SENSOR_TYPES: Partial<Record<string, NepoDataType | Partial<Record<string,
     SOUND: 'NUMBER',
     ENCODER: 'NUMBER',
     TIMER: 'NUMBER',
+    ACCELEROMETER: 'NUMBER',
+    HUMIDITY: 'NUMBER',
+    MOISTURE: 'NUMBER',
+    TCS3472: { COLOUR: 'COLOUR', LIGHT: 'NUMBER', RGB: 'ARRAY_NUMBER' },
   };
 
 function sensorType(sensor: string, mode: string): NepoDataType {
@@ -409,6 +413,13 @@ class TypeWalker {
         break;
       case 'DisplaySetPixelActionStmt':
         number(stmt.x, stmt.y, stmt.brightness);
+        break;
+      case 'FourDigitDisplayShowActionStmt':
+        number(stmt.value, stmt.position);
+        this.expr(stmt.colon, 'BOOLEAN', scope);
+        break;
+      case 'LedBarSetActionStmt':
+        number(stmt.led, stmt.brightness);
         break;
       case 'DisplayImageActionStmt':
         this.expr(stmt.image, stmt.mode === 'ANIMATION' ? 'ARRAY_IMAGE' : 'IMAGE', scope);

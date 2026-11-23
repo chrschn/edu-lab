@@ -5,6 +5,7 @@ import type {
 } from '@edulab/protocol';
 import { C, INTERNAL_VARIABLE_PREFIX } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../ast/nodes.js';
+import { ADDON_SENSOR_TYPES } from './codegens/calliope_addons.js';
 import type { UnsupportedNode } from './codegens/unsupported.js';
 import { UNKNOWN_KINDS } from './codegens/unsupported.js';
 
@@ -14,7 +15,15 @@ export const STACK_MACHINE_UNSUPPORTED_KINDS = [
 ] as const satisfies readonly NepoNodeKind[];
 
 /** Why the simulation runs a block only as a stand-in for the robot. */
-export type RobotOnlyReason = 'radio' | 'bluetooth' | 'extension' | 'irseeker' | 'pin-pulse';
+export type RobotOnlyReason =
+  | 'radio'
+  | 'bluetooth'
+  | 'extension'
+  | 'irseeker'
+  | 'pin-pulse'
+  | 'addon'
+  | 'accelerometer'
+  | 'display-switch';
 
 /** Why the simulation runs the node only as a stand-in, or `undefined` if it runs it fully. */
 export function stackMachineRobotOnly(node: NepoExpr | NepoStmt): RobotOnlyReason | undefined {
@@ -36,9 +45,21 @@ export function stackMachineRobotOnly(node: NepoExpr | NepoStmt): RobotOnlyReaso
     case 'CustomExtensionExpr':
     case 'CustomExtensionStmt':
       return 'extension';
-    // The scene has no infrared ball for the EV3 HiTechnic IR seeker to sense.
+    // The simulated board has none of the Calliope's add-on modules.
+    case 'MotionKitActionStmt':
+    case 'FourDigitDisplayShowActionStmt':
+    case 'FourDigitDisplayClearActionStmt':
+    case 'LedBarSetActionStmt':
+      return 'addon';
+    // The simulated LED matrix has no pins to free.
+    case 'SwitchLedMatrixActionStmt':
+      return 'display-switch';
     case 'SensorExpr':
-      return node.sensorType === 'IRSEEKER' ? 'irseeker' : undefined;
+      // The scene has no infrared ball for the EV3 HiTechnic IR seeker to sense.
+      if (node.sensorType === 'IRSEEKER') return 'irseeker';
+      if (ADDON_SENSOR_TYPES.includes(node.sensorType)) return 'addon';
+      // The simulated board knows its position, but not its acceleration.
+      return node.sensorType === 'ACCELEROMETER' ? 'accelerometer' : undefined;
     // Simulated pins have a voltage but no pulses to time.
     case 'PinReadExpr':
       return node.mode === 'PULSEHIGH' || node.mode === 'PULSELOW' ? 'pin-pulse' : undefined;
@@ -319,7 +340,20 @@ export function generateStackMachineBytecode(
         break;
       case 'SensorExpr':
         if (stackMachineRobotOnly(expr)) {
-          emitConst(C.NUM_CONST, 0, expr.meta.blockId);
+          // A colour sensor sees black, and no red, green or blue.
+          if (expr.sensorType === 'TCS3472' && expr.mode === 'COLOUR') {
+            emitConst(C.COLOR_CONST, '#000000', expr.meta.blockId);
+          } else if (expr.sensorType === 'TCS3472' && expr.mode === 'RGB') {
+            for (let i = 0; i < 3; i++) emitConst(C.NUM_CONST, 0, expr.meta.blockId);
+            emit({
+              opc: C.EXPR,
+              [C.EXPR]: C.CREATE_LIST,
+              [C.NUMBER]: 3,
+              [C.BLOCK_ID]: expr.meta.blockId,
+            });
+          } else {
+            emitConst(C.NUM_CONST, 0, expr.meta.blockId);
+          }
           break;
         }
         emit({
@@ -957,6 +991,11 @@ export function generateStackMachineBytecode(
       case 'RadioSetChannelStmt':
       case 'BluetoothSendStmt':
       case 'CustomExtensionStmt':
+      case 'MotionKitActionStmt':
+      case 'SwitchLedMatrixActionStmt':
+      case 'FourDigitDisplayShowActionStmt':
+      case 'FourDigitDisplayClearActionStmt':
+      case 'LedBarSetActionStmt':
         break;
       default:
         stmt satisfies UnsupportedNode<NepoStmt, typeof STACK_MACHINE_UNSUPPORTED_KINDS>;

@@ -93,6 +93,7 @@ export const CapabilitySchema = z.enum([
   'encoder',
   'encoder-motor',
   'grove',
+  'i2c',
   'input',
   'joycar-infrared',
   'joycar-motor',
@@ -135,6 +136,7 @@ export const ComponentTypeSchema = z.enum([
   'DROP',
   'ENCODER',
   'ENVIRONMENTAL',
+  'FOURDIGITDISPLAY',
   'GESTURE',
   'GYRO',
   'HTS221',
@@ -150,6 +152,7 @@ export const ComponentTypeSchema = z.enum([
   'LCD',
   'LCDI2C',
   'LED',
+  'LEDBAR',
   'LEDMATRIX',
   'LIGHT',
   'LINEDETECTOR',
@@ -176,6 +179,7 @@ export const ComponentTypeSchema = z.enum([
   'SOUND',
   'SPEAKER',
   'STEPMOTOR',
+  'TCS3472',
   'TEMPERATURE',
   'TOUCH',
   'ULTRASONIC',
@@ -262,6 +266,10 @@ export const CodegenFeatureSchema = z.enum([
   'radio',
   /** Runs two motors at their own speeds with one block, and stops all motors with one. */
   'motor-pair',
+  /** Turns the LED matrix off, so that its pins are free for other uses, and on again. */
+  'display-switch',
+  /** Drives the Calliope mini's add-on modules: Grove modules and the Motion Kit. */
+  'calliope-addons',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 
@@ -648,6 +656,9 @@ export const ComponentPropertyKeySchema = z.enum([
   'MOTOR_REVERSE',
   /** The side of the robot that the motor drives, if any. */
   'MOTOR_DRIVE',
+  /** TCS3472 colour sensors: the gain and the integration time of the measurement. */
+  'GAIN',
+  'I_TIME',
 ]);
 export type ComponentPropertyKey = z.infer<typeof ComponentPropertyKeySchema>;
 

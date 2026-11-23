@@ -1,5 +1,6 @@
 import type {
   CodegenProfile,
+  ComponentPropertyDef,
   ConfigComponentInstance,
   Connector,
   HardwareCatalogue,
@@ -53,6 +54,8 @@ const CALLIOPE_V3_CODEGEN: CodegenProfile = {
     'type-casts',
     'radio',
     'motor-pair',
+    'display-switch',
+    'calliope-addons',
   ],
   pinNames: {
     '0': 'pin0',
@@ -77,11 +80,36 @@ const CALLIOPE_V3_CODEGEN: CodegenProfile = {
   },
 };
 
+/** The gain and integration time of a TCS3472 colour sensor, as the legacy lab offered them. */
+const TCS3472_PROPERTIES: ComponentPropertyDef[] = [
+  {
+    key: 'GAIN',
+    labelI18nKey: 'CONFIGURATION_GAIN',
+    options: ['1X', '4X', '16X', '60X'].map((value) => ({
+      value,
+      labelI18nKey: `CONFIGURATION_GAIN_${value}`,
+    })),
+    default: '1X',
+  },
+  {
+    key: 'I_TIME',
+    labelI18nKey: 'CONFIGURATION_I_TIME',
+    options: ['2_4MS', '24MS', '50MS', '101MS', '154MS', '700MS'].map((value) => ({
+      value,
+      labelI18nKey: `CONFIGURATION_I_TIME_${value}`,
+    })),
+    default: '2_4MS',
+  },
+];
+
 function calliopeHardware(id: CalliopeId): HardwareCatalogue {
   const pins = pinConnectors(CALLIOPE_PINS, CALLIOPE_ANALOG_PINS);
   // A1 is the Grove socket; legacy XML named it 1 for some sensors.
   const a1 = pins.find((pin) => pin.id === '5');
   if (a1) Object.assign(a1, { provides: [...a1.provides, 'grove'], legacyIds: ['1'] });
+  // A0 is the I2C socket, which legacy XML names A0.
+  const a0 = pins.find((pin) => pin.id === '4');
+  if (a0) Object.assign(a0, { provides: [...a0.provides, 'i2c'], legacyIds: ['A0'] });
   const v3 = id === 'calliopev3';
   return {
     connectors: [
@@ -166,6 +194,17 @@ function calliopeHardware(id: CalliopeId): HardwareCatalogue {
         legacyBlockTypes: ['robConf_analogin'],
         legacyKeys: ['PIN1'],
       }),
+      // The Grove modules, which the runtimes drive on the pins of their socket.
+      singleConnectorType('LEDBAR', 'ACTION', ['grove'], {
+        default: '5',
+        legacyBlockTypes: ['robConf_ledbar'],
+        legacyKeys: ['PIN1'],
+      }),
+      singleConnectorType('FOURDIGITDISPLAY', 'ACTION', ['grove'], {
+        default: '5',
+        legacyBlockTypes: ['robConf_fourdigitdisplay'],
+        legacyKeys: ['PIN1'],
+      }),
       {
         type: 'CALLIBOT',
         group: 'ACTION',
@@ -190,6 +229,22 @@ function calliopeHardware(id: CalliopeId): HardwareCatalogue {
       }),
       singleConnectorType('INFRARED', 'SENSORS', ['callibot-infrared'], {
         legacyBlockTypes: ['robConf_infrared'],
+      }),
+      singleConnectorType('HUMIDITY', 'SENSORS', ['grove'], {
+        default: '5',
+        legacyBlockTypes: ['robConf_humidity'],
+        legacyKeys: ['PIN1'],
+      }),
+      singleConnectorType('MOISTURE', 'SENSORS', ['grove'], {
+        default: '5',
+        legacyBlockTypes: ['robConf_moisture'],
+        legacyKeys: ['PIN1'],
+      }),
+      singleConnectorType('TCS3472', 'SENSORS', ['i2c'], {
+        default: '4',
+        legacyBlockTypes: ['robConf_colourtcs3472'],
+        legacyKeys: ['PIN1'],
+        properties: TCS3472_PROPERTIES,
       }),
       singleConnectorType('DIGITALOUT', 'SENSORS', ['digital'], {
         legacyBlockTypes: ['robConf_digitalout'],
@@ -360,6 +415,8 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
         'board-sensors',
         'type-casts',
         'motor-pair',
+        'display-switch',
+        'calliope-addons',
         ...(bluetooth ? [] : ['radio' as const]),
       ],
     },

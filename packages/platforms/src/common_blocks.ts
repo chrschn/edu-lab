@@ -865,6 +865,23 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     },
     defaultInputs: { POWER: num(90) },
   },
+  // The Motion Kit's two servo motors, on the pins C16 (right) and C17 (left).
+  {
+    blockType: 'mbedActions_motionkit_single_set',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'MOVE',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'calliope-addons',
+  },
+  {
+    blockType: 'mbedActions_motionkit_dual_set',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'MOVE',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'calliope-addons',
+  },
 
   // ACTION -> DISPLAY
   {
@@ -963,6 +980,33 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     availabilityRule: { kind: 'requiresLedMatrix' },
     defaultInputs: { X: num(0), Y: num(0) },
   },
+  {
+    blockType: 'mbedActions_fourDigitDisplay_show',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['FOURDIGITDISPLAY'],
+      minCount: 1,
+    },
+    defaultInputs: {
+      VALUE: num(1234),
+      POSITION: num(0),
+      COLON: { shadow: { type: 'logic_boolean', fields: { BOOL: 'TRUE' } } },
+    },
+  },
+  {
+    blockType: 'mbedActions_fourDigitDisplay_clear',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['FOURDIGITDISPLAY'],
+      minCount: 1,
+    },
+  },
 
   // ACTION -> LIGHTS
   {
@@ -1001,6 +1045,14 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     category: 'ACTION',
     subcategory: 'LIGHTS',
     availabilityRule: { kind: 'requiresComponent', componentTypes: ['BRICKLIGHT'], minCount: 1 },
+  },
+  {
+    blockType: 'mbedActions_ledBar_set',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'LIGHTS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['LEDBAR'], minCount: 1 },
+    defaultInputs: { X: num(0), BRIGHTNESS: num(5) },
   },
 
   // ACTION -> SOUND
@@ -1129,6 +1181,14 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       minCount: 1,
     },
     defaultInputs: { VALUE: num(1) },
+  },
+  {
+    blockType: 'mbedActions_switch_led_matrix',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'PIN',
+    availabilityRule: { kind: 'requiresLedMatrix' },
+    codegenFeature: 'display-switch',
   },
   {
     blockType: 'robActions_serial_print',
@@ -1322,6 +1382,38 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     category: 'SENSORS',
     availabilityRule: { kind: 'always' },
     codegenFeature: 'radio',
+  },
+  {
+    blockType: 'robSensors_accelerometer_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['ACCELEROMETER'],
+      minCount: 1,
+    },
+    codegenFeature: 'board-sensors',
+  },
+  {
+    blockType: 'robSensors_humidity_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['HUMIDITY'], minCount: 1 },
+    codegenFeature: 'calliope-addons',
+  },
+  {
+    blockType: 'robSensors_moisture_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['MOISTURE'], minCount: 1 },
+    codegenFeature: 'calliope-addons',
+  },
+  {
+    blockType: 'robSensors_colourtcs3472_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['TCS3472'], minCount: 1 },
+    codegenFeature: 'calliope-addons',
   },
   {
     blockType: 'robSensors_timer_getSample',

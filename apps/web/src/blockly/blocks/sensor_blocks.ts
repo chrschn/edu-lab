@@ -151,6 +151,71 @@ export const SENSOR_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.SENSORS,
     tooltip: '%{BKY_SENSOR_RSSI_GETSAMPLE_TOOLTIP}',
   },
+  // The board's accelerometer, without a port, as in legacy programs.
+  {
+    type: 'robSensors_accelerometer_getSample',
+    message0: '%{BKY_SENSOR_GET} %{BKY_MODE_VALUE} mg %{BKY_SENSOR_ACCELEROMETER} %1',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'SLOT',
+        options: [
+          ['x', 'X'],
+          ['y', 'Y'],
+          ['z', 'Z'],
+          ['%{BKY_SENSOR_ACCELEROMETER_STRENGTH}', 'STRENGTH'],
+        ],
+      },
+    ],
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    tooltip: '%{BKY_SENSOR_ACCELEROMETER_GETSAMPLE_TOOLTIP}',
+  },
+  {
+    type: 'robSensors_humidity_getSample',
+    message0: '%{BKY_SENSOR_GET} %1 %{BKY_SENSOR_HUMIDITY} %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'MODE',
+        options: [
+          ['%{BKY_MODE_HUMIDITY} %', 'HUMIDITY'],
+          ['%{BKY_MODE_TEMPERATURE} °C', 'TEMPERATURE'],
+        ],
+      },
+      { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'HUMIDITY' },
+    ],
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    tooltip: '%{BKY_SENSOR_HUMIDITY_GETSAMPLE_TOOLTIP}',
+  },
+  {
+    type: 'robSensors_moisture_getSample',
+    message0: '%{BKY_SENSOR_GET} %{BKY_MODE_VALUE} % %{BKY_SENSOR_MOISTURE} %1',
+    args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'MOISTURE' }],
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    tooltip: '%{BKY_SENSOR_MOISTURE_GETSAMPLE_TOOLTIP}',
+  },
+  {
+    type: 'robSensors_colourtcs3472_getSample',
+    message0: '%{BKY_SENSOR_GET} %1 %{BKY_SENSOR_COLOURTCS3472} %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'MODE',
+        options: [
+          ['%{BKY_MODE_COLOUR}', 'COLOUR'],
+          ['%{BKY_MODE_LIGHT} %', 'LIGHT'],
+          ['%{BKY_MODE_RGB}', 'RGB'],
+        ],
+      },
+      { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'TCS3472' },
+    ],
+    output: null,
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    tooltip: '%{BKY_SENSOR_COLOURTCS3472_GETSAMPLE_TOOLTIP}',
+  },
   {
     type: 'robSensors_sound_getSample',
     message0: '%{BKY_SENSOR_GET} %{BKY_MODE_SOUND} % %{BKY_SENSOR_SOUND} %1',
