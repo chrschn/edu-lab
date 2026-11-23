@@ -36,8 +36,9 @@ const DEFAULT_START_WORKSPACE: BlocklyWorkspaceState = {
       {
         type: 'robControls_start',
         id: 'start_root',
-        x: 360,
-        y: 60,
+        // Blockly's grid points lie half a spacing (20) off the origin.
+        x: 370,
+        y: 70,
       },
     ],
   },
