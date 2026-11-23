@@ -578,6 +578,20 @@ export type NepoStmt =
       mode?: 'FLOAT' | 'NONFLOAT';
     }
   | {
+      /** Runs two motors, each at its own speed. */
+      kind: 'MotorPairOnActionStmt';
+      meta: NepoSourceMeta;
+      portA: string;
+      portB: string;
+      speedA: NepoExpr;
+      speedB: NepoExpr;
+    }
+  | {
+      /** Stops all configured motors. */
+      kind: 'MotorPairStopActionStmt';
+      meta: NepoSourceMeta;
+    }
+  | {
       kind: 'OmniDriveActionStmt';
       meta: NepoSourceMeta;
       xSpeed: NepoExpr;

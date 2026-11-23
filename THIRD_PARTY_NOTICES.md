@@ -44,6 +44,8 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
     Lab's `PredefinedImage.java` (`RobotSpike`)
   - `packages/core_ast/src/visitors/codegens/pybricks_python.ts`: the Pybricks helper functions,
     from the Open Roberta Lab's `spikePybricks.methods.yml`
+  - `packages/core_ast/src/visitors/codegens/python_robots.ts`: the Calliope mini V3 motor, servo
+    and ultrasonic helper functions, from the Open Roberta Lab's `calliope.methods.yml`
   - Code throughout the repository that ports the Open Roberta Lab's behavior, such as block
     definitions, code generators, the simulation, and robot protocols. For example, the ev3dev
     Python generator (`packages/core_ast/src/visitors/codegens/ev3dev_python.ts`) ports the

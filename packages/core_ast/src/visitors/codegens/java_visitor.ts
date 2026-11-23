@@ -26,6 +26,8 @@ export const JAVA_UNSUPPORTED_KINDS = [
   'PinReadExpr',
   'CustomExtensionExpr',
   'OmniDriveActionStmt',
+  'MotorPairOnActionStmt',
+  'MotorPairStopActionStmt',
   'DisplayImageActionStmt',
   'DisplaySetBrightnessActionStmt',
   'DisplayGetBrightnessExpr',

@@ -136,6 +136,22 @@ export function registerNepoBlocks(): void {
     });
   }
 
+  if (!Blockly.Extensions.isRegistered('edu_motor_pair')) {
+    // A new block runs the first two configured motors, not the first one twice.
+    Blockly.Extensions.register('edu_motor_pair', function (this: Blockly.Block) {
+      const second = this.getField('B');
+      if (!(second instanceof FieldComponentPort)) return;
+      const ports = second.configuredPorts();
+      if (ports.length < 2) return;
+      Blockly.Events.disable();
+      try {
+        second.setValue(ports[1]);
+      } finally {
+        Blockly.Events.enable();
+      }
+    });
+  }
+
   if (!Blockly.Extensions.isRegistered('edu_list_item_shadows')) {
     Blockly.Extensions.register('edu_list_item_shadows', function (this: Blockly.Block) {
       this.setOnChange(syncListItemShadows);

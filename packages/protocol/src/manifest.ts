@@ -80,7 +80,11 @@ export const CapabilitySchema = z.enum([
   'ai',
   'analog',
   'callibot-infrared',
+  'callibot-key',
+  'callibot-led',
   'callibot-motor',
+  'callibot-rgbled',
+  'callibot-servo',
   'callibot-ultrasonic',
   'counter',
   'di',
@@ -256,6 +260,8 @@ export const CodegenFeatureSchema = z.enum([
   'type-casts',
   /** Sends and receives messages over the board's radio, e.g. between Calliope minis. */
   'radio',
+  /** Runs two motors at their own speeds with one block, and stops all motors with one. */
+  'motor-pair',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 
@@ -629,6 +635,8 @@ export const ConnectionSlotSchema = z.object({
   default: z.string().optional(),
   /** Fixed by the hardware, so the UI does not offer a choice. */
   hidden: z.boolean().optional(),
+  /** May stay unconnected, e.g. by a built-in part of the board that has no connector. */
+  optional: z.boolean().optional(),
 });
 export type ConnectionSlot = z.infer<typeof ConnectionSlotSchema>;
 

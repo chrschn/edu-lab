@@ -2,6 +2,7 @@
 import type { CodegenProfile, CodegenRuntime, ConfigurationModel } from '@edulab/protocol';
 import { C, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
+import type { CallibotConnector } from './callibot.js';
 import { EV3_COLOURS, PYBRICKS_COLOURS, SPIKE_COLOURS } from './colour_names.js';
 import { EV3DEV_SENSOR_TYPES } from './ev3dev_python.js';
 import { PYBRICKS_SENSOR_TYPES } from './pybricks_python.js';
@@ -188,6 +189,37 @@ def toSlowCheck(rawSpeed, percentSpeed):
     resultingSpeed = math.sqrt(math.pow(x, 2) + math.pow(y, 2))
     driveToPosition(RV, targetX, targetY, resultingSpeed)`,
   },
+  // The motors A and B of the Calliope mini V3 run at -100 to 100 %.
+  _setMotor: {
+    code: `def _setMotor(port, speed):
+    direction = 1 if speed < 0 else 0
+    speed = int(min(abs(speed), 100) * 10.23)
+    pin_M_MODE.write_digital(1)
+    if port == "A":
+        pin_M0_DIR.write_digital(direction)
+        pin_M0_SPEED.write_analog(speed)
+    else:
+        pin_M1_DIR.write_digital(direction)
+        pin_M1_SPEED.write_analog(speed)`,
+  },
+  _setBothMotors: {
+    code: `def _setBothMotors(speed_a, speed_b):
+    _setMotor("A", speed_a)
+    _setMotor("B", speed_b)`,
+    uses: ['_setMotor'],
+  },
+  // Servos on a pin take 0 to 180 degrees as a pulse of 0.5 to 2.5 ms in each 20 ms.
+  _servoAngle: {
+    code: `def _servoAngle(angle):
+    return round(0.55 * min(max(angle, 0), 180)) + 25`,
+  },
+  // An ultrasonic sensor on a Grove socket triggers and echoes on one pin; the result is in cm.
+  _ultrasonicDistance: {
+    code: `def _ultrasonicDistance(pin):
+    pin.write_digital(1)
+    pin.write_digital(0)
+    return machine.time_pulse_us(pin, 1) / 1000000 / 2 * 34300`,
+  },
 };
 
 /** The runtimes that can reset each kind of sensor. */
@@ -205,8 +237,30 @@ interface PythonButtons {
   any?: string;
 }
 
+/** How the Calli:bot's MicroPython module numbers its parts, by their connectors. */
+export const CALLIBOT_IDS: Record<Exclude<CallibotConnector, 'U'>, number> = {
+  MOTOR_L: 1,
+  MOTOR_R: 2,
+  IR_L: 1,
+  IR_R: 2,
+  RGBLED_LF: 1,
+  RGBLED_RF: 4,
+  RGBLED_LR: 2,
+  RGBLED_RR: 3,
+  LED_L: 1,
+  LED_R: 2,
+  KEY_FL: 1,
+  KEY_FR: 2,
+  SERVO_S1: 1,
+  SERVO_S2: 2,
+};
+
+/** The board's buttons A and B, and the Calli:bot's bumpers. */
 const MBED_BUTTONS: PythonButtons = {
-  read: (_name, pin) => `button_${pin.toLowerCase()}.is_pressed()`,
+  read: (_name, pin) =>
+    pin === 'KEY_FL' || pin === 'KEY_FR'
+      ? `callibot.get_bumper_sensor(${CALLIBOT_IDS[pin]})`
+      : `button_${pin.toLowerCase()}.is_pressed()`,
 };
 
 const EDISON_KEYPAD: Readonly<Record<string, string>> = { PLAY: 'TRIANGLE', REC: 'ROUND' };
@@ -324,6 +378,9 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
       return runtime === 'ev3dev';
     case 'PinWriteActionStmt':
       return runtime === 'micropython-mbed' || runtime === 'robotino';
+    case 'MotorPairOnActionStmt':
+    case 'MotorPairStopActionStmt':
+      return runtime === 'micropython-mbed' && (codegen.features?.includes('motor-pair') ?? false);
     case 'OmniDriveActionStmt':
       return runtime === 'robotino';
     case 'SensorExpr':

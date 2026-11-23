@@ -253,6 +253,7 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
     return { ...blockState, type: 'robActions_display_picture' };
   }
   if (type === 'robSensors_getSample') return specificSensorBlock(blockState);
+  if (type === 'actions_led') return ledOnOrOffBlock(blockState);
   const renamed = LEGACY_BLOCKS[type];
   if (renamed) return renameLegacyBlock(blockState, renamed);
   const variableFieldType = VARIABLE_INPUT_BLOCKS[type];
@@ -275,6 +276,8 @@ const SENSOR_BLOCKS: Partial<Record<string, { type: string; modeless?: boolean }
   HTCOLOUR: { type: 'robSensors_htcolour_getSample' },
   IRSEEKER: { type: 'robSensors_irseeker_getSample' },
   KEY: { type: 'robSensors_key_getSample', modeless: true },
+  // The bumpers of the Calli:bot are keys.
+  KEYC: { type: 'robSensors_key_getSample', modeless: true },
   TIMER: { type: 'robSensors_timer_getSample', modeless: true },
   LIGHT: { type: 'robSensors_light_getSample', modeless: true },
   COMPASS: { type: 'robSensors_compass_getSample', modeless: true },
@@ -299,6 +302,30 @@ function specificSensorBlock(legacy: BlocklyBlockState): BlocklyBlockState {
     fields: {
       ...fields,
       ...(target.modeless ? {} : { MODE: encoderRotation ? 'ROTATIONS' : mode.join('_') }),
+    },
+  };
+}
+
+/**
+ * The block that turns a single-colour LED on or off, as the legacy block's `MODE` says. Turning
+ * it on gets the colour input of the lab's block, which such an LED ignores.
+ */
+function ledOnOrOffBlock(legacy: BlocklyBlockState): BlocklyBlockState {
+  const { MODE: mode, ...fields } = legacy.fields ?? {};
+  if (mode === 'OFF') return { ...legacy, type: 'robActions_led_off', fields };
+  return {
+    ...legacy,
+    type: 'robActions_led_on',
+    fields,
+    inputs: {
+      ...legacy.inputs,
+      COLOR: {
+        shadow: {
+          id: `${legacy.id}_colour`,
+          type: 'robColour_picker',
+          fields: { COLOUR: '#ff0000' },
+        },
+      },
     },
   };
 }
@@ -400,6 +427,15 @@ const LEGACY_BLOCKS: Partial<Record<string, LegacyBlockRename>> = {
   mbedActions_play_tone: { type: 'robActions_play_tone' },
   mbedActions_play_note: { type: 'robActions_play_note' },
   mbedActions_write_to_pin: { type: 'robActions_write_pin' },
+  mbedActions_servo_set: {
+    type: 'robActions_servo_on_for_ardu',
+    fields: { PIN_PORT: 'MOTORPORT' },
+    inputs: { VALUE: 'POWER' },
+  },
+  // The LEDs of the Calli:bot, which are LEDs and RGB LEDs of the configuration.
+  actions_rgbLed_on: { type: 'robActions_led_on', inputs: { COLOUR: 'COLOR' } },
+  actions_rgbLed_off: { type: 'robActions_led_off' },
+  robSensors_keyc_getSample: { type: 'robSensors_key_getSample' },
   mbedColour_picker: { type: 'robColour_picker' },
   mbedColour_rgb: { type: 'robColour_rgb' },
   // Legacy encoders count `ROTATION`s.
@@ -537,6 +573,14 @@ const LEGACY_MOTOR_TYPES: Readonly<Record<string, 'LARGE' | 'MEDIUM' | 'OTHER'>>
   robBrick_motor_middle: 'MEDIUM',
   robBrick_actor: 'OTHER',
 };
+
+/** Connections of legacy configuration blocks that have no field for them, by block type. */
+// Keyed by string, since it is looked up with block types from legacy XML.
+const LEGACY_IMPLIED_CONNECTIONS: Partial<Record<string, ConfigComponentInstance['connections']>> =
+  {
+    // The Calli:bot has a single ultrasonic sensor.
+    robConf_ultrasonicc: { PORT: 'U' },
+  };
 
 /** The component type of a legacy configuration block. */
 function legacyTypeDef(
@@ -707,6 +751,7 @@ function extractRobConfComponent(
     }
   }
 
+  Object.assign(connections, LEGACY_IMPLIED_CONNECTIONS[bType]);
   // Connections fixed by the hardware take their connector, whatever the legacy XML says.
   for (const slot of def?.slots ?? []) {
     if (slot.hidden && slot.default !== undefined) connections[slot.key] = slot.default;

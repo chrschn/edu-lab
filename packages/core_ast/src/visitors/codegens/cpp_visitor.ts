@@ -9,6 +9,8 @@ import type {
   NepoStmt,
 } from '../../ast/nodes.js';
 import { forEachNode } from '../../ast/children.js';
+import type { CallibotConnector } from './callibot.js';
+import { callibotMotors, callibotPart, componentConnector, usesCallibot } from './callibot.js';
 import { fillTemplate } from './extension_templates.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
@@ -43,7 +45,32 @@ interface CppButtons {
   any?: string;
 }
 
-const CALLIOPE_BUTTONS: CppButtons = { read: (_name, pin) => `_uBit.button${pin}.isPressed()` };
+/** How the Calliope's C++ runtime numbers the Calli:bot's parts, by their connectors. */
+const CALLIBOT_IDS: Record<CallibotConnector, string> = {
+  MOTOR_L: '0',
+  MOTOR_R: '2',
+  U: '2',
+  IR_L: '2',
+  IR_R: '1',
+  RGBLED_LF: '1',
+  RGBLED_RF: '4',
+  RGBLED_LR: '2',
+  RGBLED_RR: '3',
+  LED_L: '1',
+  LED_R: '2',
+  KEY_FL: '1',
+  KEY_FR: '2',
+  SERVO_S1: '0x14',
+  SERVO_S2: '0x15',
+};
+
+/** The board's buttons A and B, and the Calli:bot's bumpers. */
+const CALLIOPE_BUTTONS: CppButtons = {
+  read: (_name, pin) =>
+    pin === 'KEY_FL' || pin === 'KEY_FR'
+      ? `_cbGetSampleBumperKey(_buf, &_i2c, ${CALLIBOT_IDS[pin]})`
+      : `_uBit.button${pin}.isPressed()`,
+};
 
 const BOTNROLL_BUTTON: Readonly<Record<string, number>> = { LEFT: 1, ENTER: 2, RIGHT: 3 };
 
@@ -97,6 +124,9 @@ export function cppSupports(
     case 'RadioRssiExpr':
     case 'RadioSetChannelStmt':
       return runtime === 'calliope-mbed' && (features?.includes('radio') ?? false);
+    case 'MotorPairOnActionStmt':
+    case 'MotorPairStopActionStmt':
+      return runtime === 'calliope-mbed' && (features?.includes('motor-pair') ?? false);
     default:
       return true;
   }
@@ -245,6 +275,8 @@ export function generateCppSource(
   const isNibo = runtime === 'nibo';
   const neopixel = codegen.neopixel;
   const lines: string[] = [];
+  // The Calli:bot is set up at the start and stopped at the end.
+  const callibot = isCalliope && usesCallibot(program, config);
 
   if (isCalliope) {
     lines.push('#define _GNU_SOURCE');
@@ -254,6 +286,11 @@ export function generateCppSource(
     lines.push('#include <array>');
     lines.push('#include <stdlib.h>');
     lines.push('MicroBit _uBit;');
+    if (callibot) {
+      lines.push('MicroBitI2C _i2c(MICROBIT_PIN_P20, MICROBIT_PIN_P19);');
+      lines.push('char _buf[5] = { 0, 0, 0, 0, 0 };');
+      lines.push('uint8_t _cbLedState = 0x00;');
+    }
   } else if (isFesto) {
     lines.push('#define _ARDUINO_STL_NOT_NEEDED');
     lines.push('#include <Arduino.h>');
@@ -295,9 +332,21 @@ export function generateCppSource(
   };
 
   /** The port (pin) a configured component is connected to. */
-  const componentPort = (name: string): string | undefined =>
-    (config.components[name] ?? Object.values(config.components).find((c) => c.name === name))
-      ?.connections.PORT;
+  const componentPort = (name: string): string | undefined => componentConnector(config, name);
+
+  /** The Calliope pin of a configured component, e.g. `P1`. */
+  const calliopePin = (name: string): string => {
+    const pin = componentPort(name) ?? name;
+    return CALLIOPE_PINS[pin] ?? pin;
+  };
+
+  /** Runs the Calliope's motor `name`, a board or Calli:bot motor, at `speed`. */
+  const calliopeMotorOn = (name: string, speed: string): string => {
+    const motor = callibotPart(config, name, 'motor');
+    return motor
+      ? `_cbSetMotor(_buf, &_i2c, ${CALLIBOT_IDS[motor]}, ${speed});`
+      : `_uBit.soundmotor.motor${componentPort(name) ?? name}On(${speed});`;
+  };
 
   /** Index argument for a list position. */
   const listIndex = (list: string, position: string, index: NepoExpr | undefined): string => {
@@ -421,6 +470,16 @@ export function generateCppSource(
           if (expr.sensorType === 'SOUND') return '_uBit.io.P21.getMicrophoneValue()';
           if (expr.sensorType === 'PINTOUCH') {
             return `_uBit.io.${CALLIOPE_PINS[expr.port] ?? expr.port}.isTouched()`;
+          }
+          // An ultrasonic sensor that is no Calli:bot's is on a Grove socket, A1 by default.
+          if (expr.sensorType === 'ULTRASONIC') {
+            return callibotPart(config, expr.port, 'ultrasonic')
+              ? '_cbGetSampleUltrasonic(_buf, &_i2c)'
+              : `(_uBit.io.${componentPort(expr.port) ? calliopePin(expr.port) : 'P2'}.readPulseHigh() * 0.017)`;
+          }
+          const lineSensor = callibotPart(config, expr.port, 'infrared');
+          if (expr.sensorType === 'INFRARED' && lineSensor) {
+            return `_cbGetSampleInfrared(_buf, &_i2c, ${CALLIBOT_IDS[lineSensor]})`;
           }
           if (expr.sensorType === 'GESTURE') {
             if (expr.mode === 'SHAKE') {
@@ -619,17 +678,58 @@ export function generateCppSource(
         }
         break;
       case 'MotorOnActionStmt':
-        if (isCalliope) {
-          lines.push(`${indent}_uBit.soundmotor.motor${stmt.port}On(${emitExpr(stmt.speed)});`);
+        if (isCalliope && stmt.isServo) {
+          const servo = callibotPart(config, stmt.port, 'servo');
+          const angle = emitExpr(stmt.speed);
+          lines.push(
+            servo
+              ? `${indent}_cbSetServo(_buf, &_i2c, ${CALLIBOT_IDS[servo]}, ${angle});`
+              : `${indent}_uBit.io.${calliopePin(stmt.port)}.setServoValue(${angle});`,
+          );
+        } else if (isCalliope) {
+          lines.push(`${indent}${calliopeMotorOn(stmt.port, emitExpr(stmt.speed))}`);
         } else if (isFesto) {
           lines.push(`${indent}_servo_${stmt.port}.write(${emitExpr(stmt.speed)});`);
         }
         break;
       case 'MotorStopActionStmt':
         if (isCalliope) {
-          lines.push(`${indent}_uBit.soundmotor.motor${stmt.port}Off();`);
+          const motor = callibotPart(config, stmt.port, 'motor');
+          lines.push(
+            motor
+              ? `${indent}_cbSetMotor(_buf, &_i2c, ${CALLIBOT_IDS[motor]}, 0);`
+              : `${indent}_uBit.soundmotor.motor${componentPort(stmt.port) ?? stmt.port}Off();`,
+          );
         }
         break;
+      // Only the Calliope runs a pair of motors (see `cppSupports`).
+      case 'MotorPairOnActionStmt': {
+        const [motorA, motorB] = [
+          callibotPart(config, stmt.portA, 'motor'),
+          callibotPart(config, stmt.portB, 'motor'),
+        ];
+        const [speedA, speedB] = [emitExpr(stmt.speedA), emitExpr(stmt.speedB)];
+        // Both Calli:bot motors start together.
+        if (motorA && motorB && motorA !== motorB) {
+          const [left, right] = motorA === 'MOTOR_L' ? [speedA, speedB] : [speedB, speedA];
+          lines.push(`${indent}_cbSetMotors(_buf, &_i2c, ${left}, ${right});`);
+        } else {
+          lines.push(`${indent}${calliopeMotorOn(stmt.portA, speedA)}`);
+          lines.push(`${indent}${calliopeMotorOn(stmt.portB, speedB)}`);
+        }
+        break;
+      }
+      case 'MotorPairStopActionStmt': {
+        const motors = Object.values(config.components).filter((c) => isOfType(c, ['MOTOR']));
+        const boardPorts = new Set(motors.map((c) => c.connections.PORT));
+        for (const port of ['A', 'B']) {
+          if (boardPorts.has(port)) lines.push(`${indent}_uBit.soundmotor.motor${port}Off();`);
+        }
+        if (callibotMotors(config).length > 0) {
+          lines.push(`${indent}_cbSetMotors(_buf, &_i2c, 0, 0);`);
+        }
+        break;
+      }
       case 'DisplayTextActionStmt':
         if (isCalliope) {
           const fn = stmt.mode === 'CHARACTER' ? 'print' : 'scroll';
@@ -662,8 +762,15 @@ export function generateCppSource(
           `${indent}_setPixel(${emitExpr(stmt.x)}, ${emitExpr(stmt.y)}, ${emitExpr(stmt.brightness)});`,
         );
         break;
-      case 'LedOnActionStmt':
-        if (isCalliope) {
+      case 'LedOnActionStmt': {
+        const rgbLed = isCalliope ? callibotPart(config, stmt.port, 'rgbled') : undefined;
+        const led = isCalliope ? callibotPart(config, stmt.port, 'led') : undefined;
+        if (rgbLed) {
+          const color = stmt.color ? emitExpr(stmt.color) : 'MicroBitColor(255, 0, 0, 255)';
+          lines.push(`${indent}_cbSetRGBLed(_buf, &_i2c, ${CALLIBOT_IDS[rgbLed]}, ${color});`);
+        } else if (led) {
+          lines.push(`${indent}_cbSetLed(_buf, &_i2c, _cbLedState, ${CALLIBOT_IDS[led]}, 1);`);
+        } else if (isCalliope) {
           lines.push(
             `${indent}_uBit.rgb.setColour(${stmt.color ? emitExpr(stmt.color) : 'MicroBitColor(255, 0, 0, 255)'});`,
           );
@@ -678,8 +785,15 @@ export function generateCppSource(
           lines.push(`${indent}digitalWrite(_led_${stmt.port}, HIGH);`);
         }
         break;
-      case 'LedOffActionStmt':
-        if (isCalliope) {
+      }
+      case 'LedOffActionStmt': {
+        const rgbLed = isCalliope ? callibotPart(config, stmt.port, 'rgbled') : undefined;
+        const led = isCalliope ? callibotPart(config, stmt.port, 'led') : undefined;
+        if (rgbLed) {
+          lines.push(`${indent}_cbSetRGBLed(_buf, &_i2c, ${CALLIBOT_IDS[rgbLed]}, 0);`);
+        } else if (led) {
+          lines.push(`${indent}_cbSetLed(_buf, &_i2c, _cbLedState, ${CALLIBOT_IDS[led]}, 0);`);
+        } else if (isCalliope) {
           lines.push(`${indent}_uBit.rgb.off();`);
         } else if (neopixel) {
           const idx = stmt.ledIndex ? emitExpr(stmt.ledIndex) : '0';
@@ -691,6 +805,7 @@ export function generateCppSource(
           lines.push(`${indent}digitalWrite(_led_${stmt.port}, LOW);`);
         }
         break;
+      }
       case 'ToneActionStmt':
         if (isCalliope) {
           lines.push(
@@ -916,6 +1031,7 @@ export function generateCppSource(
     lines.push('int main()');
     lines.push('{');
     lines.push('    _uBit.init();');
+    if (callibot) lines.push('    _cbInit(_buf, &_i2c, &_uBit);');
     // The display shows brightnesses only in greyscale mode.
     if (usesPixelBrightness(program)) {
       lines.push('    _uBit.display.setDisplayMode(DISPLAY_MODE_GREYSCALE);');
@@ -927,6 +1043,7 @@ export function generateCppSource(
       }
     }
     program.mainStatements.forEach((s) => emitStmt(s, '    '));
+    if (callibot) lines.push('    _cbStop(_buf, &_i2c);');
     lines.push('    release_fiber();');
     lines.push('}');
   } else {

@@ -717,6 +717,31 @@ export function generateStackMachineBytecode(
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
         break;
+      // Each motor of the pair starts as a single motor would.
+      case 'MotorPairOnActionStmt':
+        for (const [port, speed] of [
+          [stmt.portA, stmt.speedA],
+          [stmt.portB, stmt.speedB],
+        ] as const) {
+          visitExpr(speed);
+          emit({
+            opc: C.MOTOR_ON_ACTION,
+            [C.PORT]: portOf(port).toLowerCase(),
+            [C.SPEED_ONLY]: true,
+            [C.BLOCK_ID]: stmt.meta.blockId,
+          });
+        }
+        break;
+      case 'MotorPairStopActionStmt':
+        for (const motor of Object.values(config?.components ?? {})) {
+          if (motor.componentType !== 'MOTOR') continue;
+          emit({
+            opc: C.MOTOR_STOP,
+            [C.PORT]: portOf(motor.name).toLowerCase(),
+            [C.BLOCK_ID]: stmt.meta.blockId,
+          });
+        }
+        break;
       case 'OmniDriveActionStmt':
         visitExpr(stmt.xSpeed);
         visitExpr(stmt.ySpeed);

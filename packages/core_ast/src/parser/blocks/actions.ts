@@ -195,6 +195,21 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
       };
     },
   },
+  {
+    types: ['mbedActions_motors_on'],
+    parse: (block, meta, parse) => ({
+      kind: 'MotorPairOnActionStmt',
+      meta,
+      portA: getFieldString(block, 'A', 'A'),
+      portB: getFieldString(block, 'B', 'B'),
+      speedA: parse.expr(getInputBlock(block, 'POWER_A') ?? defaultNumConst(30)),
+      speedB: parse.expr(getInputBlock(block, 'POWER_B') ?? defaultNumConst(30)),
+    }),
+  },
+  {
+    types: ['mbedActions_motors_stop'],
+    parse: (_block, meta) => ({ kind: 'MotorPairStopActionStmt', meta }),
+  },
   // Display Actions
   {
     types: ['robActions_display_text', 'mbedActions_display_text'],

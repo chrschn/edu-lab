@@ -378,6 +378,9 @@ class TypeWalker {
       case 'MotorOnActionStmt':
         number(stmt.speed, stmt.durationValue);
         break;
+      case 'MotorPairOnActionStmt':
+        number(stmt.speedA, stmt.speedB);
+        break;
       case 'MotorSetPowerActionStmt':
         number(stmt.power);
         break;

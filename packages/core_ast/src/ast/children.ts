@@ -90,6 +90,7 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
     case 'UnknownStmt':
     case 'StopDriveStmt':
     case 'MotorStopActionStmt':
+    case 'MotorPairStopActionStmt':
     case 'ClearDisplayActionStmt':
     case 'SetLanguageActionStmt':
     case 'StatusLightActionStmt':
@@ -123,6 +124,8 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
       return [stmt.speed, stmt.angle];
     case 'MotorOnActionStmt':
       return [stmt.speed, stmt.durationValue];
+    case 'MotorPairOnActionStmt':
+      return [stmt.speedA, stmt.speedB];
     case 'MotorSetPowerActionStmt':
       return [stmt.power];
     case 'BluetoothSendStmt':

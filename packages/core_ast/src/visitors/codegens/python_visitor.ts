@@ -4,6 +4,7 @@ import type {
   ConfigurationModel,
   ConnectionKey,
 } from '@edulab/protocol';
+import { isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import {
   EV3DEV_IMPORTS,
@@ -33,7 +34,9 @@ import {
 } from './spike_python.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { PYTHON_BINARY_OPS } from './operators.js';
+import { callibotPart, usesCallibot } from './callibot.js';
 import {
+  CALLIBOT_IDS,
   EDISON_TUNES,
   MBED_MELODIES,
   pythonButtonPressed,
@@ -72,7 +75,9 @@ type RobotSpecificStmt = Extract<
       | 'MotorSetPowerActionStmt'
       | 'StatusLightActionStmt'
       | 'PinWriteActionStmt'
-      | 'OmniDriveActionStmt';
+      | 'OmniDriveActionStmt'
+      | 'MotorPairOnActionStmt'
+      | 'MotorPairStopActionStmt';
   }
 >;
 
@@ -99,6 +104,12 @@ function pyVar(name: string): string {
   return `___${name}`;
 }
 
+/** A `#rrggbb` colour as a tuple of its red, green and blue, as MicroPython LEDs take it. */
+function rgbTuple(hex: string): string {
+  const channel = (i: number) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) || 0;
+  return `(${channel(0)}, ${channel(1)}, ${channel(2)})`;
+}
+
 /** A user function in Python, prefixed like {@link pyVar} but apart from variables. */
 function pyMethod(name: string): string {
   return `____${name}`;
@@ -121,6 +132,11 @@ export function generatePythonSource(
   const spike = runtime === 'spike' ? new SpikeHardware(program, config) : null;
 
   const radio = runtime === 'micropython-mbed' && usesRadio(program);
+  const mbed = runtime === 'micropython-mbed';
+  // Of the micro:bit-like boards, only the Calliope mini V3 has motor ports and a Calli:bot.
+  const calliope = mbed && codegen.boardModule === 'calliopemini';
+  // The Calli:bot is set up at the start and its motors stopped at the end.
+  const callibot = calliope && usesCallibot(program, config);
 
   // Platform-specific imports & hardware initialization preamble
   switch (runtime) {
@@ -137,6 +153,7 @@ export function generatePythonSource(
       lines.push('import music');
       lines.push('import machine');
       if (radio) lines.push('import radio');
+      if (callibot) lines.push('from callibot2 import Callibot2', '', 'callibot = Callibot2()');
       break;
     case 'ev3dev':
       lines.push(...EV3DEV_IMPORTS, '', ...(ev3dev?.configurationLines() ?? []));
@@ -216,6 +233,27 @@ export function generatePythonSource(
   const mbedPin = (pin: string): string =>
     codegen.pinNames?.[pin] ?? `pin${pin.replace(/\D+/g, '')}`;
 
+  /** The board motor port, `A` or `B`, of the configured motor `name`. */
+  const boardMotorPort = (name: string): string => componentPort(name) ?? name;
+
+  /** Runs a Calliope mini V3 motor or servo, on the board or the Calli:bot, at `value`. */
+  function calliopeMotorOn(name: string, value: string, indent: string, isServo = false): void {
+    const add = (line: string) => lines.push(`${indent}${line}`);
+    const servo = callibotPart(config, name, 'servo');
+    const motor = callibotPart(config, name, 'motor');
+    if (isServo && servo) {
+      add(`callibot.servo(${CALLIBOT_IDS[servo]}, ${value})`);
+    } else if (isServo) {
+      const pin = mbedPin(boardMotorPort(name));
+      add(`${pin}.set_analog_period(20)`);
+      add(`${pin}.write_analog(${useHelper('_servoAngle')}(${value}))`);
+    } else if (motor) {
+      add(`callibot.set_speed_motor(${CALLIBOT_IDS[motor]}, ${value})`);
+    } else {
+      add(`${useHelper('_setMotor')}("${boardMotorPort(name)}", ${value})`);
+    }
+  }
+
   /** A text argument: constants as they are, everything else converted with `str`. */
   function pythonText(expr: NepoExpr): string {
     return expr.kind === 'StringConst' ? emitExpr(expr) : `str(${emitExpr(expr)})`;
@@ -232,6 +270,7 @@ export function generatePythonSource(
       case 'ColorConst':
         if (ev3dev) return ev3devColour(expr.hexValue);
         if (spike) return spikeColour(expr.hexValue);
+        if (mbed) return rgbTuple(expr.hexValue);
         return pybricks ? pybricksColour(expr.hexValue) : JSON.stringify(expr.hexValue);
       case 'RgbColorExpr':
         return `(${emitExpr(expr.r)}, ${emitExpr(expr.g)}, ${emitExpr(expr.b)})`;
@@ -409,6 +448,16 @@ export function generatePythonSource(
             if (expr.sensorType === 'GESTURE') {
               // MicroPython names the gestures in lowercase words, e.g. `face up`.
               return `("${expr.mode.toLowerCase().replace('_', ' ')}" == accelerometer.current_gesture())`;
+            }
+            // An ultrasonic sensor that is no Calli:bot's is on a Grove socket, A1 by default.
+            if (expr.sensorType === 'ULTRASONIC' && calliope) {
+              return callibotPart(config, expr.port, 'ultrasonic')
+                ? 'callibot.get_ultrasonic_sensor()'
+                : `${useHelper('_ultrasonicDistance')}(${mbedPin(componentPort(expr.port) ?? '5')})`;
+            }
+            if (expr.sensorType === 'INFRARED') {
+              const lineSensor = callibotPart(config, expr.port, 'infrared');
+              if (lineSensor) return `callibot.get_line_sensor(${CALLIBOT_IDS[lineSensor]})`;
             }
             break;
         }
@@ -591,11 +640,24 @@ export function generatePythonSource(
         lines.push(`${indent}stop_drive()`);
         break;
       case 'MotorOnActionStmt':
-        lines.push(`${indent}motor_on("${stmt.port}", ${emitExpr(stmt.speed)})`);
+        if (calliope) calliopeMotorOn(stmt.port, emitExpr(stmt.speed), indent, stmt.isServo);
+        else lines.push(`${indent}motor_on("${stmt.port}", ${emitExpr(stmt.speed)})`);
         break;
-      case 'MotorStopActionStmt':
-        lines.push(`${indent}motor_stop("${stmt.port}")`);
+      case 'MotorStopActionStmt': {
+        const motor = calliope ? callibotPart(config, stmt.port, 'motor') : undefined;
+        if (motor) {
+          lines.push(`${indent}callibot.stop_motor(${CALLIBOT_IDS[motor]})`);
+        } else if (calliope) {
+          // Braking leaves the motor driver turning backwards at no speed.
+          const speed = stmt.mode === 'NONFLOAT' ? '-0.01' : '0';
+          lines.push(
+            `${indent}${useHelper('_setMotor')}("${boardMotorPort(stmt.port)}", ${speed})`,
+          );
+        } else {
+          lines.push(`${indent}motor_stop("${stmt.port}")`);
+        }
         break;
+      }
       case 'DisplayTextActionStmt':
         switch (runtime) {
           case 'micropython-mbed': {
@@ -622,12 +684,31 @@ export function generatePythonSource(
           `${indent}${useHelper('_setPixel')}(${emitExpr(stmt.x)}, ${emitExpr(stmt.y)}, ${emitExpr(stmt.brightness)})`,
         );
         break;
-      case 'LedOnActionStmt':
-        lines.push(`${indent}led_on("${stmt.port}", ${stmt.color ? emitExpr(stmt.color) : '255'})`);
+      case 'LedOnActionStmt': {
+        const rgbLed = calliope ? callibotPart(config, stmt.port, 'rgbled') : undefined;
+        const led = calliope ? callibotPart(config, stmt.port, 'led') : undefined;
+        const color = stmt.color ? emitExpr(stmt.color) : '255';
+        if (rgbLed) {
+          lines.push(`${indent}callibot.set_rgb_led(${CALLIBOT_IDS[rgbLed]}, ${color})`);
+        } else if (led) {
+          lines.push(`${indent}callibot.set_red_led_on(${CALLIBOT_IDS[led]})`);
+        } else {
+          lines.push(`${indent}led_on("${stmt.port}", ${color})`);
+        }
         break;
-      case 'LedOffActionStmt':
-        lines.push(`${indent}led_off("${stmt.port}")`);
+      }
+      case 'LedOffActionStmt': {
+        const rgbLed = calliope ? callibotPart(config, stmt.port, 'rgbled') : undefined;
+        const led = calliope ? callibotPart(config, stmt.port, 'led') : undefined;
+        if (rgbLed) {
+          lines.push(`${indent}callibot.set_rgb_led(${CALLIBOT_IDS[rgbLed]}, (0, 0, 0))`);
+        } else if (led) {
+          lines.push(`${indent}callibot.set_red_led_off(${CALLIBOT_IDS[led]})`);
+        } else {
+          lines.push(`${indent}led_off("${stmt.port}")`);
+        }
         break;
+      }
       case 'ToneActionStmt':
         lines.push(
           `${indent}music.pitch(int(${emitExpr(stmt.frequency)}), int(${emitExpr(stmt.duration)}))`,
@@ -833,6 +914,35 @@ export function generatePythonSource(
         }
         break;
       }
+      case 'MotorPairOnActionStmt': {
+        const [motorA, motorB] = [
+          callibotPart(config, stmt.portA, 'motor'),
+          callibotPart(config, stmt.portB, 'motor'),
+        ];
+        const [speedA, speedB] = [emitExpr(stmt.speedA), emitExpr(stmt.speedB)];
+        const [boardA, boardB] = [boardMotorPort(stmt.portA), boardMotorPort(stmt.portB)];
+        if (motorA && motorB && motorA !== motorB) {
+          const [left, right] = motorA === 'MOTOR_L' ? [speedA, speedB] : [speedB, speedA];
+          add(`callibot.set_speed(${left}, ${right})`);
+        } else if (!motorA && !motorB && boardA !== boardB) {
+          const [a, b] = boardA === 'A' ? [speedA, speedB] : [speedB, speedA];
+          add(`${useHelper('_setBothMotors')}(${a}, ${b})`);
+        } else {
+          calliopeMotorOn(stmt.portA, speedA, indent);
+          calliopeMotorOn(stmt.portB, speedB, indent);
+        }
+        break;
+      }
+      case 'MotorPairStopActionStmt': {
+        const motors = Object.values(config.components).filter((c) => isOfType(c, ['MOTOR']));
+        for (const port of ['A', 'B']) {
+          if (motors.some((c) => c.connections.PORT === port)) {
+            add(`${useHelper('_setMotor')}("${port}", 0)`);
+          }
+        }
+        if (motors.some((c) => callibotPart(config, c.name, 'motor'))) add('callibot.stop()');
+        break;
+      }
       case 'OmniDriveActionStmt': {
         const x = emitExpr(stmt.xSpeed);
         const y = emitExpr(stmt.ySpeed);
@@ -882,6 +992,11 @@ export function generatePythonSource(
     if (methodGlobals.length > 0) lines.push(`    global ${methodGlobals.join(', ')}`);
     emitStmts(program.mainStatements, '    ');
     lines.push('', ...(ev3dev ? EV3DEV_MAIN : pybricks ? PYBRICKS_MAIN : SPIKE_MAIN));
+  } else if (callibot) {
+    // The Calli:bot's motors keep running after the program unless they are stopped.
+    lines.push('try:');
+    emitStmts(program.mainStatements, '    ');
+    lines.push('finally:', '    callibot.stop()');
   } else {
     for (const stmt of program.mainStatements) {
       emitStmt(stmt, '');

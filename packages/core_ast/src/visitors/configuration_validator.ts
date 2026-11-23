@@ -54,6 +54,7 @@ function validateComponent(
     const id = comp.connections[slot.key];
     const params = { component, slot: slot.key, connector: id ?? '' };
     if (!id) {
+      if (slot.optional) continue;
       diagnostics.push(
         configError(
           'MISSING_CONNECTION',

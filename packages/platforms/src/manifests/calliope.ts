@@ -22,7 +22,7 @@ import {
   singleConnectorType,
 } from '../hardware.js';
 import { MBED_KEYS, MBED_MATRIX, mbedBoardComponents } from './mbed_boards.js';
-import { MOBILE_DIFF_DRIVE_SVG_IDS, STATIONARY_BOARD_SVG_IDS } from '../svg_ids.js';
+import { CALLIBOT_SVG_IDS, STATIONARY_BOARD_SVG_IDS } from '../svg_ids.js';
 import { TRANSPORTS, builtinComponent, presetComponent } from '../manifest_builders.js';
 
 type CalliopeId = 'calliope2017NoBlue' | 'calliope2017' | 'calliope2016' | 'calliopev3';
@@ -45,7 +45,15 @@ const CALLIOPE_ANALOG_PINS = ['1', '2', '5', 'C04', 'C05', 'C06', 'C16', 'C17'];
 const CALLIOPE_V3_CODEGEN: CodegenProfile = {
   runtime: 'micropython-mbed',
   boardModule: 'calliopemini',
-  features: ['volume', 'sound-expressions', 'board-sensors', 'led-slots', 'type-casts', 'radio'],
+  features: [
+    'volume',
+    'sound-expressions',
+    'board-sensors',
+    'led-slots',
+    'type-casts',
+    'radio',
+    'motor-pair',
+  ],
   pinNames: {
     '0': 'pin0',
     '1': 'pin1',
@@ -106,15 +114,48 @@ function calliopeHardware(id: CalliopeId): HardwareCatalogue {
           legacyIds: [`INFRARED_${side}`],
         }),
       ),
+      ...onboardConnectors(
+        [
+          ['RGBLED_LF', 'Calli:bot front left RGB LED', 'CONNECTOR_CALLIBOT_RGBLED_LF'],
+          ['RGBLED_RF', 'Calli:bot front right RGB LED', 'CONNECTOR_CALLIBOT_RGBLED_RF'],
+          ['RGBLED_LR', 'Calli:bot rear left RGB LED', 'CONNECTOR_CALLIBOT_RGBLED_LR'],
+          ['RGBLED_RR', 'Calli:bot rear right RGB LED', 'CONNECTOR_CALLIBOT_RGBLED_RR'],
+        ],
+        ['callibot-rgbled'],
+      ),
+      ...onboardConnectors(
+        [
+          ['LED_L', 'Calli:bot left LED', 'CONNECTOR_CALLIBOT_LED_L'],
+          ['LED_R', 'Calli:bot right LED', 'CONNECTOR_CALLIBOT_LED_R'],
+        ],
+        ['callibot-led'],
+      ),
+      ...onboardConnectors(
+        [
+          ['KEY_FL', 'Calli:bot left bumper', 'CONNECTOR_CALLIBOT_KEY_FL'],
+          ['KEY_FR', 'Calli:bot right bumper', 'CONNECTOR_CALLIBOT_KEY_FR'],
+        ],
+        ['callibot-key'],
+      ),
+      ...onboardConnectors(
+        [
+          ['SERVO_S1', 'Calli:bot servo S1', 'CONNECTOR_CALLIBOT_SERVO_S1'],
+          ['SERVO_S2', 'Calli:bot servo S2', 'CONNECTOR_CALLIBOT_SERVO_S2'],
+        ],
+        ['callibot-servo'],
+      ),
     ],
     componentTypes: [
       singleConnectorType('MOTOR', 'ACTION', ['motor', 'callibot-motor'], {
         legacyBlockTypes: ['robConf_motor', 'robConf_motorc'],
         legacyKeys: ['PIN1'],
       }),
-      singleConnectorType('SERVO', 'ACTION', ['analog'], {
-        legacyBlockTypes: ['robConf_servo'],
+      singleConnectorType('SERVO', 'ACTION', ['analog', 'callibot-servo'], {
+        legacyBlockTypes: ['robConf_servo', 'robConf_servoc'],
         legacyKeys: ['PIN1'],
+      }),
+      singleConnectorType('LED', 'ACTION', ['callibot-led'], {
+        legacyBlockTypes: ['robConf_led'],
       }),
       // Legacy names: DIGITALIN and ANALOGIN write a pin, DIGITALOUT and ANALOGOUT read one.
       singleConnectorType('DIGITALIN', 'ACTION', ['digital'], {
@@ -131,7 +172,16 @@ function calliopeHardware(id: CalliopeId): HardwareCatalogue {
         legacyBlockTypes: ['robConf_callibot2', 'robConf_callibot'],
         maxCount: 1,
         slots: [],
-        parts: ['DIFFERENTIALDRIVE', 'MOTOR', 'RGBLED', 'LED', 'ULTRASONIC', 'INFRARED'],
+        parts: [
+          'DIFFERENTIALDRIVE',
+          'MOTOR',
+          'RGBLED',
+          'LED',
+          'ULTRASONIC',
+          'INFRARED',
+          'KEYS',
+          'SERVO',
+        ],
       },
       singleConnectorType('ULTRASONIC', 'SENSORS', ['grove', 'callibot-ultrasonic'], {
         default: '5',
@@ -149,13 +199,19 @@ function calliopeHardware(id: CalliopeId): HardwareCatalogue {
         legacyBlockTypes: ['robConf_analogout'],
         legacyKeys: ['PIN1'],
       }),
-      onboardKeysType(['robConf_key']),
+      onboardKeysType(['robConf_key', 'robConf_keyc'], ['key', 'callibot-key']),
       ...(v3 ? [LOGO_TOUCH_TYPE] : []),
       builtinType('DISPLAY'),
       builtinType('LIGHT', ['robConf_light']),
       builtinType('TEMPERATURE', ['robConf_temperature']),
       builtinType('BUZZER', ['robConf_buzzer']),
-      builtinType('RGBLED', ['robConf_rgbledh', 'robConf_rgbled', 'robConf_rgbLedhp']),
+      // The board's own RGB LED has no connector; those of the Calli:bot have one each.
+      {
+        type: 'RGBLED',
+        builtin: true,
+        legacyBlockTypes: ['robConf_rgbledh', 'robConf_rgbled', 'robConf_rgbLedhp'],
+        slots: [{ key: 'PORT', requires: ['callibot-rgbled'], optional: true }],
+      },
       builtinType('GYRO', ['robConf_gyro']),
       builtinType('COMPASS', ['robConf_compass']),
       builtinType('ACCELEROMETER', ['robConf_accelerometer']),
@@ -197,6 +253,16 @@ function createCalliopePresets(
     U: presetComponent('U', 'cb_ultra', 'ULTRASONIC', { PORT: 'U' }),
     IR_L: presetComponent('IR_L', 'cb_ir_l', 'INFRARED', { PORT: 'IR_L' }),
     IR_R: presetComponent('IR_R', 'cb_ir_r', 'INFRARED', { PORT: 'IR_R' }),
+    R_LF: presetComponent('R_LF', 'cb_rgb_lf', 'RGBLED', { PORT: 'RGBLED_LF' }),
+    R_RF: presetComponent('R_RF', 'cb_rgb_rf', 'RGBLED', { PORT: 'RGBLED_RF' }),
+    R_LR: presetComponent('R_LR', 'cb_rgb_lr', 'RGBLED', { PORT: 'RGBLED_LR' }),
+    R_RR: presetComponent('R_RR', 'cb_rgb_rr', 'RGBLED', { PORT: 'RGBLED_RR' }),
+    L_L: presetComponent('L_L', 'cb_led_l', 'LED', { PORT: 'LED_L' }),
+    L_R: presetComponent('L_R', 'cb_led_r', 'LED', { PORT: 'LED_R' }),
+    K_L: presetComponent('K_L', 'cb_key_l', 'KEYS', { PORT: 'KEY_FL' }),
+    K_R: presetComponent('K_R', 'cb_key_r', 'KEYS', { PORT: 'KEY_FR' }),
+    S1: presetComponent('S1', 'cb_servo_1', 'SERVO', { PORT: 'SERVO_S1' }),
+    S2: presetComponent('S2', 'cb_servo_2', 'SERVO', { PORT: 'SERVO_S2' }),
   };
 
   return [
@@ -218,7 +284,7 @@ function createCalliopePresets(
       nameI18nKey: 'PRESET_CALLIBOT2',
       descriptionI18nKey: 'PRESET_CALLIBOT2_DESC',
       isDefault: false,
-      chassis: { file: 'callibot2.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
+      chassis: { file: 'callibot2.svg', ids: CALLIBOT_SVG_IDS },
       configuration: {
         robot: robotId,
         presetId: 'callibot2',
@@ -293,6 +359,7 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
         'display-brightness',
         'board-sensors',
         'type-casts',
+        'motor-pair',
         ...(bluetooth ? [] : ['radio' as const]),
       ],
     },

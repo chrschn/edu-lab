@@ -835,6 +835,24 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       minCount: 1,
     },
   },
+  // Two motors at once, e.g. the Calli:bot's, which start together.
+  {
+    blockType: 'mbedActions_motors_on',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'MOVE',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['MOTOR'], minCount: 2 },
+    codegenFeature: 'motor-pair',
+    defaultInputs: { POWER_A: num(30), POWER_B: num(10) },
+  },
+  {
+    blockType: 'mbedActions_motors_stop',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'MOVE',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['MOTOR'], minCount: 2 },
+    codegenFeature: 'motor-pair',
+  },
   {
     blockType: 'robActions_servo_on_for_ardu',
     tier: 'beginner',

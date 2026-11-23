@@ -499,6 +499,31 @@ export function validateProgramAgainstConfiguration(
       case 'MotorSetPowerActionStmt':
         useMotor(stmt.port, stmt.meta.blockId);
         break;
+      case 'MotorPairOnActionStmt':
+        useMotor(stmt.portA, stmt.meta.blockId);
+        useMotor(stmt.portB, stmt.meta.blockId);
+        // One motor can't run at two speeds.
+        if (stmt.portA === stmt.portB) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'SAME_MOTOR_TWICE',
+            messageI18nKey: 'VALIDATION_SAME_MOTOR_TWICE',
+            messageParams: { port: stmt.portA },
+            blockId: stmt.meta.blockId,
+          });
+        }
+        break;
+      case 'MotorPairStopActionStmt':
+        if (!findComponentForPortOrType(config, undefined, ['MOTOR'], manifest)) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'MISSING_CONFIG_COMPONENT',
+            messageI18nKey: 'VALIDATION_MISSING_COMPONENT',
+            messageParams: { componentType: 'MOTOR', port: '' },
+            blockId: stmt.meta.blockId,
+          });
+        }
+        break;
       case 'OmniDriveActionStmt':
         usedHardware.usesOmniDrive = true;
         break;

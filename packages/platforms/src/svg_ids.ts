@@ -75,6 +75,17 @@ export const EV3_SVG_IDS: SvgAnchorContract = {
   },
 };
 
+/** Calli:bot 2: its four RGB LEDs, by the names the Calli:bot preset gives them. */
+export const CALLIBOT_SVG_IDS: SvgAnchorContract = {
+  ...MOBILE_DIFF_DRIVE_SVG_IDS,
+  leds: {
+    R_LF: 'led-rgb-0',
+    R_RF: 'led-rgb-1',
+    R_LR: 'led-rgb-2',
+    R_RR: 'led-rgb-3',
+  },
+};
+
 /** LEGO SPIKE Prime: a 5×5 light matrix, one hub light and no infrared sensor. */
 const { INFRARED: _infrared, ...SPIKE_SENSOR_MOUNTS } = MOBILE_DIFF_DRIVE_SVG_IDS.sensorMounts;
 export const SPIKE_SVG_IDS: SvgAnchorContract = {

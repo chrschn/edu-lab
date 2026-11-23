@@ -75,13 +75,16 @@ export const AB_BUTTONS: ReadonlyArray<readonly [string, string, string]> = [
 /** The touch-sensitive logo of the micro:bit V2 and Calliope V3, as an onboard connector. */
 export const LOGO_CONNECTOR: readonly [string, string, string] = ['LOGO', 'Logo', 'CONNECTOR_LOGO'];
 
-/** Built-in buttons, each on its onboard element. */
-export function onboardKeysType(legacyBlockTypes?: string[]): ComponentTypeDef {
+/** Built-in buttons, each on its onboard element, or on another one that provides `requires`. */
+export function onboardKeysType(
+  legacyBlockTypes?: string[],
+  requires: Capability[] = ['key'],
+): ComponentTypeDef {
   return {
     type: 'KEYS',
     builtin: true,
     legacyBlockTypes,
-    slots: [{ key: 'PORT', requires: ['key'], hidden: true, legacyKeys: ['PIN1'] }],
+    slots: [{ key: 'PORT', requires, hidden: true, legacyKeys: ['PIN1'] }],
   };
 }
 

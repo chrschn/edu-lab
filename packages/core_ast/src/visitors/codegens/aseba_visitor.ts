@@ -58,6 +58,8 @@ export const ASEBA_UNSUPPORTED_KINDS = [
   'TurnActionStmt',
   'MotorOnActionStmt',
   'MotorStopActionStmt',
+  'MotorPairOnActionStmt',
+  'MotorPairStopActionStmt',
   'MotorSetPowerActionStmt',
   'OmniDriveActionStmt',
   'DisplayTextActionStmt',

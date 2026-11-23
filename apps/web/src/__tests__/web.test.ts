@@ -83,6 +83,13 @@ describe('@edulab/web dynamic toolbox builder & modular store/runner', () => {
     expect(subcategoryNames).toContain('Display');
     expect(subcategoryNames).toContain('Lights');
     expect(subcategoryNames).toContain('Sound');
+
+    // The Calli:bot's motors also run as a pair, and its servos turn.
+    const move = itemsOf(actionCatExpert).find((item) => item.name === 'Move');
+    const moveBlocks = move ? itemsOf(move).map((b) => b.type) : [];
+    expect(moveBlocks).toContain('mbedActions_motors_on');
+    expect(moveBlocks).toContain('mbedActions_motors_stop');
+    expect(moveBlocks).toContain('robActions_servo_on_for_ardu');
   });
 
   it('coordinates UI state (simRunning, showRobotModal, statusToast) and hardwareRunner across split modules', () => {

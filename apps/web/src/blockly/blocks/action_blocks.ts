@@ -211,6 +211,31 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     extensions: ['edu_motor_stop_mode'],
   },
   {
+    type: 'mbedActions_motors_on',
+    message0:
+      '%{BKY_ACTION_MOTOR} %1 %{BKY_ON} %{BKY_MOTOR_SPEED} %2 %3 %{BKY_ON} %{BKY_MOTOR_SPEED} %4',
+    args0: [
+      componentPortArg('A', ['MOTOR']),
+      { type: 'input_value', name: 'POWER_A', check: 'Number' },
+      componentPortArg('B', ['MOTOR']),
+      { type: 'input_value', name: 'POWER_B', check: 'Number' },
+    ],
+    inputsInline: false,
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_MOTOR_PAIR_ON_TOOLTIP}',
+    extensions: ['edu_motor_pair'],
+  },
+  {
+    type: 'mbedActions_motors_stop',
+    message0: '%{BKY_MOTOR_STOP} %{BKY_MOTOR_PAIR_ALL}',
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_MOTOR_PAIR_STOP_TOOLTIP}',
+  },
+  {
     type: 'robActions_servo_on_for_ardu',
     message0: '%{BKY_SET} %{BKY_ACTION_SERVO} %1 %{BKY_TO} ° %2',
     args0: [
