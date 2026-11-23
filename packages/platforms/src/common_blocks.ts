@@ -1382,6 +1382,8 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       componentTypes: ['ENCODER', 'MOTOR'],
       minCount: 1,
     },
+    // The Calliope's motors and the Calli:bot's have no encoders.
+    unlessCodegenFeatures: ['board-sensors'],
   },
   {
     blockType: 'robSensors_rssi_getSample',
@@ -1499,6 +1501,8 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'beginner',
     category: 'SENSORS',
     availabilityRule: { kind: 'always' },
+    // Its touch, ultrasonic, colour and light sensors aren't the board's.
+    unlessCodegenFeatures: ['board-sensors'],
   },
 ];
 

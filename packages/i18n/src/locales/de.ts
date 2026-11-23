@@ -662,6 +662,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   MODE_RGB: 'RGB',
   MODE_ROTATION: 'Umdrehungen',
   MODE_SOUND: 'Lautstärke',
+  MODE_SOUND_CALLIOPE: 'Geräusch',
   MODE_TEMPERATURE: 'Temperatur',
   MODE_UNMODULATED: 'unmoduliert',
   MODE_VALUE: 'Wert',

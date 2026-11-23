@@ -70,6 +70,10 @@ describe('Calliope sensor blocks', () => {
     expect(toolboxTypes('calliope2017NoBlue')).not.toContain('robSensors_logotouch_getSample');
     expect(toolboxTypes('calliope2017NoBlue')).not.toContain('robSensors_keyc_getSample');
     expect(toolboxTypes('calliope2017NoBlue', 'callibot2')).toContain('robSensors_keyc_getSample');
+    expect(toolboxTypes('calliope2017NoBlue', 'callibot2')).not.toContain(
+      'robSensors_encoder_getSample',
+    );
+    expect(toolboxTypes('calliopev3')).not.toContain('robSensors_getSample');
     const manifest = getRequiredPlatformManifest('calliope2017NoBlue');
     expect(
       manifest.programmingBlocks

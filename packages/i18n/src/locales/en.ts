@@ -648,6 +648,7 @@ export const EN_MESSAGES = {
   MODE_RGB: 'RGB',
   MODE_ROTATION: 'rotation',
   MODE_SOUND: 'loudness',
+  MODE_SOUND_CALLIOPE: 'sound',
   MODE_TEMPERATURE: 'temperature',
   MODE_UNMODULATED: 'unmodulated',
   MODE_VALUE: 'value',

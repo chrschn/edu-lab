@@ -88,7 +88,7 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
     feature: 'board-sensors',
     block: {
       type: 'robSensors_sound_getSample',
-      message0: '%{BKY_SENSOR_GET} %{BKY_MODE_SOUND} % %{BKY_SENSOR_SOUND_CALLIOPE}',
+      message0: '%{BKY_SENSOR_GET} %{BKY_MODE_SOUND_CALLIOPE} % %{BKY_SENSOR_SOUND_CALLIOPE}',
       output: 'Number',
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
       tooltip: '%{BKY_MICROPHONE_GETSAMPLE_TOOLTIP}',
