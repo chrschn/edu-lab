@@ -190,6 +190,61 @@ describe('LEDs of a matrix display', () => {
   });
 });
 
+describe('images made from others', () => {
+  const num = (value: number): StackMachineInstruction => ({
+    opc: C.EXPR,
+    [C.EXPR]: C.NUM_CONST,
+    [C.VALUE]: value,
+  });
+  const grid = (rows: string[]) => rows.map((row) => [...row].map(Number));
+  const IMAGE = ['90000', '05000', '00000', '00000', '00001'];
+  /** The rows of the display after showing the image changed by `ops`. */
+  const shown = (image: unknown, ops: StackMachineInstruction[]) => {
+    const matrix = new StackMachineInterpreter({
+      ops: [
+        { opc: C.EXPR, [C.EXPR]: C.IMAGE_CONST, [C.VALUE]: image },
+        ...ops,
+        { opc: C.SHOW_IMAGE_ACTION, [C.MODE]: 'image' },
+      ],
+    });
+    matrix.stepFrame(0);
+    expect(matrix.isTerminated()).toBe(true);
+    return matrixDisplayFrame(matrix.hardwareState.actions.display, 0).map((r) => r.join(''));
+  };
+  const shift = (direction: string, count: number) =>
+    shown(grid(IMAGE), [num(count), { opc: C.IMAGE_SHIFT_ACTION, [C.DIRECTION]: direction }]);
+
+  it('have bright and dark swapped, and leave the original as it was', () => {
+    const image = grid(IMAGE);
+    expect(shown(image, [{ opc: C.IMAGE_INVERT_ACTION }])).toEqual([
+      '09999',
+      '94999',
+      '99999',
+      '99999',
+      '99998',
+    ]);
+    expect(image).toEqual(grid(IMAGE));
+  });
+
+  it('are shifted in each direction, dark where nothing moves in', () => {
+    expect(shift('up', 1)).toEqual(['05000', '00000', '00000', '00001', '00000']);
+    expect(shift('down', 1)).toEqual(['00000', '90000', '05000', '00000', '00000']);
+    expect(shift('left', 1)).toEqual(['00000', '50000', '00000', '00000', '00010']);
+    expect(shift('right', 2)).toEqual(['00900', '00050', '00000', '00000', '00000']);
+  });
+
+  it('are shifted by rounded, negative and large numbers', () => {
+    expect(shift('up', 0)).toEqual(IMAGE);
+    expect(shift('up', 0.5)).toEqual(shift('up', 1));
+    expect(shift('left', -2)).toEqual(shift('right', 2));
+    expect(shift('down', 100)).toEqual(new Array(5).fill('00000'));
+  });
+
+  it('are blank if there is no image', () => {
+    expect(shown(0, [{ opc: C.IMAGE_INVERT_ACTION }])).toEqual(new Array(5).fill('00000'));
+  });
+});
+
 describe('EV3 pictures', () => {
   it('show a predefined picture at x, y instead of text', () => {
     const num = (value: number): StackMachineInstruction => ({

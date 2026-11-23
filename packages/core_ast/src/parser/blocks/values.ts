@@ -78,6 +78,27 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
     },
   },
   {
+    types: ['mbedImage_invert'],
+    parse: (block, meta, parse) => {
+      return { kind: 'ImageInvertExpr', meta, image: parse.expr(getInputBlock(block, 'VAR')) };
+    },
+  },
+  {
+    types: ['mbedImage_shift'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'ImageShiftExpr',
+        meta,
+        direction: getFieldString(block, 'OP', 'UP').toUpperCase() as ExprField<
+          'ImageShiftExpr',
+          'direction'
+        >,
+        image: parse.expr(getInputBlock(block, 'A')),
+        count: parse.expr(getInputBlock(block, 'B') ?? defaultNumConst(1)),
+      };
+    },
+  },
+  {
     types: ['logic_null'],
     parse: (_block, meta) => {
       return { kind: 'NullConst', meta };

@@ -14,6 +14,8 @@ export const ASEBA_UNSUPPORTED_KINDS = [
   'ColorConst',
   'RgbColorExpr',
   'ImageConst',
+  'ImageInvertExpr',
+  'ImageShiftExpr',
   'NullConst',
   'MathConst',
   'UnaryExpr',

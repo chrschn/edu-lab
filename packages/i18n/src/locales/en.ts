@@ -517,6 +517,12 @@ export const EN_MESSAGES = {
   IMAGE_TOOLTIP:
     'Creates an image for the display. Click a pixel to light it up, and click it again to switch it off.',
   IMAGE_GET_TOOLTIP: 'Returns the chosen image.',
+  IMAGE_INVERTED: 'invert',
+  IMAGE_INVERTED_TOOLTIP:
+    'Returns the image with bright and dark swapped: pixels that are off light up, and lit pixels switch off.',
+  IMAGE_SHIFTED: 'shift',
+  IMAGE_SHIFTED_TOOLTIP:
+    'Returns the image shifted in the given direction by the number of pixels.',
   IMAGE_BRUSH_TOOLTIP: 'Brightness of the pixels you click. Click to change it.',
   IMAGE_CLEAR: 'Clear image',
   IMAGE_FILL: 'Light all pixels',

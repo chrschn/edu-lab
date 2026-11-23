@@ -32,6 +32,7 @@ import {
   spikeSensor,
   spikeStatement,
 } from './spike_python.js';
+import { isImageShiftCount } from './images.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { PYTHON_BINARY_OPS } from './operators.js';
 import { callibotPart, usesCallibot } from './callibot.js';
@@ -293,6 +294,22 @@ export function generatePythonSource(
           return `Image.${expr.predefinedName}`;
         }
         return `Image("${expr.grid.map((row) => row.join('')).join(':')}")`;
+      case 'ImageInvertExpr': {
+        const image = emitExpr(expr.image);
+        const hub = pybricks ?? spike;
+        return hub ? `${hub.use('invert_image')}(${image})` : `${image}.invert()`;
+      }
+      case 'ImageShiftExpr': {
+        const image = emitExpr(expr.image);
+        const count = emitExpr(expr.count);
+        const direction = expr.direction.toLowerCase();
+        const hub = pybricks ?? spike;
+        if (hub) return `${hub.use('shift_image')}(${image}, '${direction}', ${count})`;
+        const steps = isImageShiftCount(expr.count)
+          ? count
+          : `${useHelper('_shiftCount')}(${count})`;
+        return `${image}.shift_${direction}(${steps})`;
+      }
       case 'DisplayGetPixelExpr': {
         const getPixel = pybricks
           ? pybricks.use('get_pixel')

@@ -35,6 +35,10 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
       return [];
     case 'DisplayGetPixelExpr':
       return [expr.x, expr.y];
+    case 'ImageInvertExpr':
+      return [expr.image];
+    case 'ImageShiftExpr':
+      return [expr.image, expr.count];
     case 'RgbColorExpr':
       return [expr.r, expr.g, expr.b, expr.a];
     case 'BinaryExpr':

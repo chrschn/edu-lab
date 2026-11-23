@@ -33,6 +33,9 @@ export type NepoDataType =
 /** The types of radio messages. */
 export type RadioDataType = Extract<NepoDataType, 'NUMBER' | 'BOOLEAN' | 'STRING'>;
 
+/** Where an image is shifted to. */
+export type ImageShiftDirection = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
+
 /** The directions of a Motion Kit motor; it stops when off. */
 export type MotionKitDirection = 'FOREWARD' | 'BACKWARD' | 'OFF';
 
@@ -141,6 +144,20 @@ export type NepoExpr =
       meta: NepoSourceMeta;
       grid: number[][];
       predefinedName?: string;
+    }
+  | {
+      /** The image with each brightness b replaced by 9 - b. */
+      kind: 'ImageInvertExpr';
+      meta: NepoSourceMeta;
+      image: NepoExpr;
+    }
+  | {
+      /** The image moved by `count` pixels, rounded; negative ones move it the other way. */
+      kind: 'ImageShiftExpr';
+      meta: NepoSourceMeta;
+      direction: ImageShiftDirection;
+      image: NepoExpr;
+      count: NepoExpr;
     }
   | {
       kind: 'NullConst';

@@ -65,6 +65,8 @@ export class SpikeHubHardware<H extends string> {
           this.usesSpeaker = true;
           break;
         case 'ImageConst':
+        case 'ImageInvertExpr':
+        case 'ImageShiftExpr':
         case 'DisplayImageActionStmt':
           this.usesMatrix = true;
           break;

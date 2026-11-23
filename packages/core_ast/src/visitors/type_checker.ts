@@ -136,6 +136,8 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
     case 'RgbColorExpr':
       return 'COLOUR';
     case 'ImageConst':
+    case 'ImageInvertExpr':
+    case 'ImageShiftExpr':
       return 'IMAGE';
     case 'VarRef':
       return scope.variables.get(expr.name) ?? 'ANY';
@@ -288,6 +290,13 @@ class TypeWalker {
         break;
       case 'CustomExtensionExpr':
         this.extensionArgs(expr.args, scope);
+        break;
+      case 'ImageInvertExpr':
+        this.expr(expr.image, 'IMAGE', scope);
+        break;
+      case 'ImageShiftExpr':
+        this.expr(expr.image, 'IMAGE', scope);
+        this.expr(expr.count, 'NUMBER', scope);
         break;
       case 'DisplayGetPixelExpr':
         this.expr(expr.x, 'NUMBER', scope);

@@ -113,6 +113,11 @@ export const PYTHON_HELPERS: Record<string, { code: string; uses?: string[] }> =
     x, y = int(x), int(y)
     return display.get_pixel(x, y) if 0 <= x < 5 and 0 <= y < 5 else 0`,
   },
+  // Images are 5 pixels wide and high; halves round up, as in the simulation.
+  _shiftCount: {
+    code: `def _shiftCount(count):
+    return math.floor(min(max(count, -5), 5) + 0.5)`,
+  },
   // Robotino View helpers
   setSpeedOmnidrivePercent: {
     code: `def setSpeedOmnidrivePercent(x, y, z):
@@ -461,6 +466,8 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
       return (runtime !== 'pybricks' && runtime !== 'spike') || node.durationMode !== 'DISTANCE';
     case 'DisplaySetPixelActionStmt':
     case 'DisplayGetPixelExpr':
+    case 'ImageInvertExpr':
+    case 'ImageShiftExpr':
       return MATRIX_RUNTIMES.includes(runtime);
     // The EV3 has no LEDs besides the brick light, and shows its own pictures instead of images.
     case 'DisplayImageActionStmt':

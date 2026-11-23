@@ -1,6 +1,7 @@
 import type { CodegenProfile, CodegenRuntime, ConfigurationModel } from '@edulab/protocol';
 import { C, isOfType } from '@edulab/protocol';
 import type {
+  ImageShiftDirection,
   NepoDataType,
   NepoExpr,
   NepoMethodDecl,
@@ -13,6 +14,7 @@ import type { CallibotConnector } from './callibot.js';
 import { callibotMotors, callibotPart, componentConnector, usesCallibot } from './callibot.js';
 import { ADDON_SENSOR_TYPES, tcs3472Settings, usedCalliopeAddons } from './calliope_addons.js';
 import { fillTemplate } from './extension_templates.js';
+import { isImageShiftCount } from './images.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
 import { usesRadio } from './radio.js';
@@ -122,6 +124,8 @@ export function cppSupports(
     case 'DisplayGetBrightnessExpr':
     case 'DisplaySetPixelActionStmt':
     case 'DisplayGetPixelExpr':
+    case 'ImageInvertExpr':
+    case 'ImageShiftExpr':
       return runtime === 'calliope-mbed';
     case 'RadioSendStmt':
     case 'RadioReceiveExpr':
@@ -227,6 +231,33 @@ const GET_PIXEL_HELPER = `inline double _getPixel(double x, double y) {
     return 0;
 }`;
 
+/** The runtime's method that shifts an image in each direction. */
+const SHIFT_METHODS: Readonly<Record<ImageShiftDirection, string>> = {
+  UP: 'shiftImageUp',
+  DOWN: 'shiftImageDown',
+  LEFT: 'shiftImageLeft',
+  RIGHT: 'shiftImageRight',
+};
+
+const OPPOSITE_DIRECTIONS: Readonly<Record<ImageShiftDirection, ImageShiftDirection>> = {
+  UP: 'DOWN',
+  DOWN: 'UP',
+  LEFT: 'RIGHT',
+  RIGHT: 'LEFT',
+};
+
+/** A helper that shifts an image by any number; the runtime ignores negative ones. */
+function shiftImageHelper(direction: ImageShiftDirection): string {
+  const method = SHIFT_METHODS[direction];
+  const opposite = SHIFT_METHODS[OPPOSITE_DIRECTIONS[direction]];
+  return `inline MicroBitImage _${method}(MicroBitImage image, double count) {
+    if (count < -5) count = -5;
+    if (count > 5) count = 5;
+    int n = (int)floor(count + 0.5);
+    return n < 0 ? image.${opposite}(-n) : image.${method}(n);
+}`;
+}
+
 const LIST_FUNCTIONS: Record<string, string> = {
   SUM: '_getListSum',
   MIN: '_getListMin',
@@ -265,11 +296,11 @@ function mapCppType(dt: NepoDataType): string {
   }
 }
 
-/** Whether the program sets the brightness of single LEDs of the matrix display. */
+/** Whether the program shows images or sets the brightness of single LEDs of the matrix display. */
 function usesPixelBrightness(program: NepoProgram): boolean {
   let uses = false;
   forEachNode(program, (node) => {
-    if (node.kind === 'DisplaySetPixelActionStmt') uses = true;
+    if (node.kind === 'DisplaySetPixelActionStmt' || node.kind === 'ImageConst') uses = true;
   });
   return uses;
 }
@@ -437,10 +468,23 @@ export function generateCppSource(
         }
         return `_rgbled_R.Color(${emitExpr(expr.r)}, ${emitExpr(expr.g)}, ${emitExpr(expr.b)})`;
       case 'ImageConst': {
-        const flat = expr.grid
-          .map((row) => row.map((v) => (v > 0 ? 255 : 0)).join(', '))
-          .join(', ');
-        return `MicroBitImage("5,5:${flat}\\n")`;
+        // The runtime takes the size from the rows, each ended by a line break.
+        const rows = expr.grid.map(
+          (row) => `${row.map((v) => Math.floor((v * 255) / 9)).join(',')}\\n`,
+        );
+        return `MicroBitImage("${rows.join('')}")`;
+      }
+      // Only the Calliope has images (see `cppSupports`).
+      case 'ImageInvertExpr':
+        return `${emitExpr(expr.image)}.invert()`;
+      case 'ImageShiftExpr': {
+        const image = emitExpr(expr.image);
+        const count = emitExpr(expr.count);
+        if (isImageShiftCount(expr.count)) {
+          return `${image}.${SHIFT_METHODS[expr.direction]}(${count})`;
+        }
+        declarations.add(shiftImageHelper(expr.direction));
+        return `_${SHIFT_METHODS[expr.direction]}(${image}, ${count})`;
       }
       case 'NullConst':
         return '0';

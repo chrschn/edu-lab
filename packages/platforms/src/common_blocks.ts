@@ -556,12 +556,25 @@ const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     codegenFeature: 'type-casts',
   },
 
-  // IMAGE: an image drawn pixel by pixel, then some of the predefined images
+  // IMAGE: an image drawn pixel by pixel, images made from others, then some predefined ones
   {
     blockType: 'mbedImage_image',
     tier: 'beginner',
     category: 'IMAGE',
     availabilityRule: { kind: 'requiresLedMatrix' },
+  },
+  {
+    blockType: 'mbedImage_invert',
+    tier: 'expert',
+    category: 'IMAGE',
+    availabilityRule: { kind: 'requiresLedMatrix' },
+  },
+  {
+    blockType: 'mbedImage_shift',
+    tier: 'expert',
+    category: 'IMAGE',
+    availabilityRule: { kind: 'requiresLedMatrix' },
+    defaultInputs: { B: num(1) },
   },
   ...TOOLBOX_IMAGES.map(
     (image): BlockPlacement => ({

@@ -173,6 +173,19 @@ export function generateStackMachineBytecode(
           [C.BLOCK_ID]: expr.meta.blockId,
         });
         break;
+      case 'ImageInvertExpr':
+        visitExpr(expr.image);
+        emit({ opc: C.IMAGE_INVERT_ACTION, [C.BLOCK_ID]: expr.meta.blockId });
+        break;
+      case 'ImageShiftExpr':
+        visitExpr(expr.image);
+        visitExpr(expr.count);
+        emit({
+          opc: C.IMAGE_SHIFT_ACTION,
+          [C.DIRECTION]: expr.direction.toLowerCase(),
+          [C.BLOCK_ID]: expr.meta.blockId,
+        });
+        break;
       case 'NullConst':
         emit({ opc: C.EXPR, [C.EXPR]: C.NULL_CONST, [C.BLOCK_ID]: expr.meta.blockId });
         break;

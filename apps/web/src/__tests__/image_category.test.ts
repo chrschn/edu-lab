@@ -6,15 +6,15 @@ import {
   validateProgramAgainstConfiguration,
 } from '@edulab/core-ast';
 import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
-import type { RobotPluginManifest } from '@edulab/protocol';
+import type { RobotPluginManifest, Tier } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 
 const defaultConfiguration = (manifest: RobotPluginManifest) =>
   manifest.presetConfigurations[0].configuration;
 
-/** The blocks of the image category for beginners, with their preset image. */
-const imageCategory = (manifest: RobotPluginManifest) =>
-  filterToolboxPlacements(manifest, defaultConfiguration(manifest), 'beginner')
+/** The blocks of the image category, with their preset image. */
+const imageCategory = (manifest: RobotPluginManifest, tier: Tier = 'beginner') =>
+  filterToolboxPlacements(manifest, defaultConfiguration(manifest), tier)
     .filter((p) => p.category === 'IMAGE')
     .map((p) =>
       p.defaultFields ? `${p.blockType} ${String(p.defaultFields['IMAGE'])}` : p.blockType,
@@ -53,6 +53,21 @@ describe('image category', () => {
         'mbedImage_get_image STICKFIGURE',
         'mbedImage_get_image GIRAFFE',
         'mbedImage_get_image UMBRELLA',
+      ]);
+    }
+  });
+
+  it('offers experts to invert and shift images by 1 pixel', () => {
+    for (const manifest of withLedMatrix) {
+      const blocks = imageCategory(manifest, 'expert');
+      expect(blocks.slice(0, 3), manifest.id).toEqual([
+        'mbedImage_image',
+        'mbedImage_invert',
+        'mbedImage_shift',
+      ]);
+      expect(blocks.filter((b) => !imageCategory(manifest).includes(b))).toEqual([
+        'mbedImage_invert',
+        'mbedImage_shift',
       ]);
     }
   });

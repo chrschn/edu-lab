@@ -530,6 +530,12 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   IMAGE_TOOLTIP:
     'Erstellt ein Bild für das Display. Ein Klick auf ein Pixel lässt es leuchten, ein weiterer Klick schaltet es aus.',
   IMAGE_GET_TOOLTIP: 'Gibt das ausgewählte Bild zurück.',
+  IMAGE_INVERTED: 'invertiere',
+  IMAGE_INVERTED_TOOLTIP:
+    'Gibt das Bild mit vertauschtem Hell und Dunkel zurück: Pixel, die aus sind, leuchten, und leuchtende Pixel gehen aus.',
+  IMAGE_SHIFTED: 'verschiebe',
+  IMAGE_SHIFTED_TOOLTIP:
+    'Gibt das Bild um die Anzahl von Pixeln in die angegebene Richtung verschoben zurück.',
   IMAGE_BRUSH_TOOLTIP: 'Helligkeit der Pixel, die du anklickst. Klicke, um sie zu ändern.',
   IMAGE_CLEAR: 'Bild löschen',
   IMAGE_FILL: 'Alle Pixel einschalten',

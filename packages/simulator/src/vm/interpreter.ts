@@ -1,10 +1,13 @@
 import type { StackMachineInstruction, StackMachineProgram } from '@edulab/protocol';
 import { C } from '@edulab/protocol';
+import type { ImageShift } from '../engine/matrix_display.js';
 import {
   brightnessLevel,
+  invertedImage,
   MATRIX_MAX_BRIGHTNESS,
   matrixDisplayDurationMs,
   matrixDisplayFrame,
+  shiftedImage,
   withPixel,
 } from '../engine/matrix_display.js';
 
@@ -645,6 +648,20 @@ export class StackMachineInterpreter {
         const y = Math.trunc(Number(this.stack.pop() ?? 0));
         const x = Math.trunc(Number(this.stack.pop() ?? 0));
         this.stack.push(this.displayFrame(nowMs)[y]?.[x] ?? 0);
+        return false;
+      }
+
+      case C.IMAGE_INVERT_ACTION: {
+        const image = this.stack.pop();
+        this.stack.push(isImage(image) ? invertedImage(image) : []);
+        return false;
+      }
+
+      case C.IMAGE_SHIFT_ACTION: {
+        const count = Number(this.stack.pop() ?? 0) || 0;
+        const image = this.stack.pop();
+        const direction = op[C.DIRECTION] as ImageShift;
+        this.stack.push(isImage(image) ? shiftedImage(image, direction, count) : []);
         return false;
       }
 

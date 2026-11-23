@@ -37,7 +37,9 @@ export type SpikeHelper =
   | 'set_status_light'
   | 'get_midi_from'
   | 'set_pixel'
-  | 'get_pixel';
+  | 'get_pixel'
+  | 'invert_image'
+  | 'shift_image';
 
 const SPIKE_HELPERS: Record<SpikeHelper, HelperCode<SpikeHelper>> = {
   get_sample_ultrasonic: {
@@ -68,6 +70,20 @@ const SPIKE_HELPERS: Record<SpikeHelper, HelperCode<SpikeHelper>> = {
     code: `def get_pixel(x, y):
     x, y = int(x), int(y)
     return int(hub.light_matrix.get_pixel(x, y) * 9 / 100 + 0.5) if 0 <= x < 5 and 0 <= y < 5 else 0`,
+  },
+  // The firmware's `Image` can't invert; its pixels are brightnesses from 0 to 9.
+  invert_image: {
+    code: `def invert_image(image):
+    return Image(':'.join(''.join(str(9 - image.get_pixel(x, y)) for x in range(5)) for y in range(5)))`,
+  },
+  // Halves round up and negative counts shift the other way, as in the simulation.
+  shift_image: {
+    code: `def shift_image(image, direction, count):
+    count = math.floor(min(max(count, -5), 5) + 0.5)
+    dx, dy = {'up': (0, -count), 'down': (0, count), 'left': (-count, 0), 'right': (count, 0)}[direction]
+    def level(x, y):
+        return str(image.get_pixel(x, y)) if 0 <= x < 5 and 0 <= y < 5 else '0'
+    return Image(':'.join(''.join(level(x - dx, y - dy) for x in range(5)) for y in range(5)))`,
   },
 };
 

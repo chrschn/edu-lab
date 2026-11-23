@@ -415,6 +415,12 @@ export const RobotViewPinSchema = z.object({
 });
 export type RobotViewPin = z.infer<typeof RobotViewPinSchema>;
 
+/** Rows and columns of the LED matrices that code can be generated for. */
+const CODEGEN_MATRIX_SIZE = 5;
+
+/** The languages whose generated code handles LED matrices. */
+const MATRIX_LANGUAGES: readonly TargetLanguage[] = ['python', 'cpp'];
+
 /** Group with one element child per LED (the part that lights up), in any order. */
 export const RobotViewMatrixSchema = z.object({
   elementId: z.string().min(1),
@@ -710,8 +716,8 @@ export const HardwareCatalogueSchema = z.object({
 });
 export type HardwareCatalogue = z.infer<typeof HardwareCatalogueSchema>;
 
-/** Everything the lab knows about a robot platform. */
-export const RobotPluginManifestSchema = z.object({
+/** The fields of a manifest, without the checks across them. */
+const RobotPluginManifestFieldsSchema = z.object({
   id: z.enum(ROBOT_IDS),
   group: z.string().min(1),
   displayName: z.string().min(1),
@@ -741,4 +747,21 @@ export const RobotPluginManifestSchema = z.object({
   dataTypes: z.array(DataTypeSchema).min(1),
   presetConfigurations: z.array(PresetConfigurationSchema).min(1),
 });
+
+/** Everything the lab knows about a robot platform. */
+export const RobotPluginManifestSchema = RobotPluginManifestFieldsSchema.superRefine(
+  (manifest, ctx) => {
+    const matrix = manifest.robotView?.matrix;
+    if (!matrix || !MATRIX_LANGUAGES.includes(manifest.targetLanguage)) return;
+    // The generated helpers and the images they get have a fixed size.
+    for (const key of ['rows', 'columns'] as const) {
+      if (matrix[key] === CODEGEN_MATRIX_SIZE) continue;
+      ctx.addIssue({
+        code: 'custom',
+        path: ['robotView', 'matrix', key],
+        message: `The LED matrix of a Python or C++ robot must have ${CODEGEN_MATRIX_SIZE} ${key}`,
+      });
+    }
+  },
+);
 export type RobotPluginManifest = z.infer<typeof RobotPluginManifestSchema>;

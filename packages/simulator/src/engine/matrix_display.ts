@@ -221,6 +221,35 @@ export function withPixel(frame: MatrixFrame, x: number, y: number, level: numbe
   return frame.map((row, r) => row.map((value, c) => (r === y && c === x ? level : value)));
 }
 
+/** The directions an image is shifted in. */
+export type ImageShift = 'up' | 'down' | 'left' | 'right';
+
+/** Columns and rows an image moves per pixel it is shifted by. */
+const SHIFT_STEPS: Readonly<Record<ImageShift, readonly [columns: number, rows: number]>> = {
+  up: [0, -1],
+  down: [0, 1],
+  left: [-1, 0],
+  right: [1, 0],
+};
+
+/** `image` with bright and dark swapped. */
+export function invertedImage(image: MatrixFrame): MatrixFrame {
+  return image.map((row) => row.map((level) => MATRIX_MAX_BRIGHTNESS - level));
+}
+
+/** `image` shifted by `count` pixels, rounded; negative ones shift it the other way. */
+export function shiftedImage(
+  image: MatrixFrame,
+  direction: ImageShift,
+  count: number,
+): MatrixFrame {
+  const pixels = Math.round(count);
+  const [columns, rows] = SHIFT_STEPS[direction];
+  return image.map((row, r) =>
+    row.map((_, c) => image[r - rows * pixels]?.[c - columns * pixels] ?? 0),
+  );
+}
+
 /** What a matrix display shows of `display` at `nowMs`, dimmed by its `brightness` (0 to 9). */
 export function litMatrixFrame(
   display: SimDisplay | null,

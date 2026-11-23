@@ -498,6 +498,36 @@ export const FEATURE_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.SENSORS,
   },
   {
+    type: 'mbedImage_invert',
+    message0: '%{BKY_IMAGE_INVERTED} %1',
+    args0: [{ type: 'input_value', name: 'VAR', check: 'Image' }],
+    output: 'Image',
+    colour: STANDARD_CATEGORY_COLORS.IMAGE,
+    tooltip: '%{BKY_IMAGE_INVERTED_TOOLTIP}',
+  },
+  {
+    type: 'mbedImage_shift',
+    message0: '%{BKY_IMAGE_SHIFTED} %1 %2 %3',
+    args0: [
+      { type: 'input_value', name: 'A', check: 'Image' },
+      {
+        type: 'field_dropdown',
+        name: 'OP',
+        options: [
+          ['↑', 'UP'],
+          ['↓', 'DOWN'],
+          ['→', 'RIGHT'],
+          ['←', 'LEFT'],
+        ],
+      },
+      { type: 'input_value', name: 'B', check: 'Number' },
+    ],
+    inputsInline: true,
+    output: 'Image',
+    colour: STANDARD_CATEGORY_COLORS.IMAGE,
+    tooltip: '%{BKY_IMAGE_SHIFTED_TOOLTIP}',
+  },
+  {
     type: 'mbedImage_get_image',
     message0: '%1',
     args0: [{ type: 'field_predefined_image', name: 'IMAGE' }],

@@ -41,6 +41,8 @@ export type PybricksHelper =
   | 'set_pixel'
   | 'screen'
   | 'get_pixel'
+  | 'invert_image'
+  | 'shift_image'
   | 'get_color'
   | 'hub_light_on'
   | 'display_text'
@@ -222,6 +224,20 @@ screen = Screen(hub.display)`,
     x, y = int(x), int(y)
     return screen.levels[y][x] if 0 <= x < 5 and 0 <= y < 5 else 0`,
     uses: ['screen'],
+  },
+  // Images are matrices of percent, by row and column.
+  invert_image: {
+    code: `def invert_image(image):
+    return Matrix([[100 - image[y, x] for x in range(5)] for y in range(5)])`,
+  },
+  // Halves round up and negative counts shift the other way, as in the simulation.
+  shift_image: {
+    code: `def shift_image(image, direction, count):
+    count = math.floor(min(max(count, -5), 5) + 0.5)
+    dx, dy = {'up': (0, -count), 'down': (0, count), 'left': (-count, 0), 'right': (count, 0)}[direction]
+    def level(x, y):
+        return image[y, x] if 0 <= x < 5 and 0 <= y < 5 else 0
+    return Matrix([[level(x - dx, y - dy) for x in range(5)] for y in range(5)])`,
   },
   get_color: {
     // Colours whose hue is far from the measured one are none, dim greys are black.
