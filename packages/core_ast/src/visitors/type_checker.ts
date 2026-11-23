@@ -43,6 +43,13 @@ const listOf = (element: NepoDataType): NepoDataType =>
 const elementOf = (list: NepoDataType): NepoDataType =>
   LIST_TYPES.find(([, l]) => l === list)?.[0] ?? 'ANY';
 
+/** Whether `expr` fills an empty input; such placeholders have no block. */
+const isPlaceholder = (expr: NepoExpr) => expr.meta.blockId.startsWith('synthetic-');
+
+/** The type of a ternary branch; an empty one takes the type of the other branch. */
+const branchType = (expr: NepoExpr, scope: TypeScope): NepoDataType =>
+  isPlaceholder(expr) ? 'ANY' : expressionType(expr, scope);
+
 /** Whether a value of type `actual` fits where `expected` is accepted. */
 function fitsType(actual: NepoDataType, expected: ExpectedType): boolean {
   if (actual === 'ANY' || expected === 'ANY' || expected === 'VOID') return true;
@@ -134,6 +141,10 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
       return ARITHMETIC_OPS.has(expr.op) ? 'NUMBER' : 'BOOLEAN';
     case 'UnaryExpr':
       return expr.op === 'NEG' ? 'NUMBER' : 'BOOLEAN';
+    case 'TernaryExpr': {
+      const thenType = branchType(expr.thenExpr, scope);
+      return thenType === 'ANY' ? branchType(expr.elseExpr, scope) : thenType;
+    }
     case 'ListCreateExpr':
     case 'ListRepeatExpr':
       return listOf(expr.itemType);
@@ -172,8 +183,7 @@ class TypeWalker {
 
   /** Checks that `expr` fits `expected`, then checks its own inputs. */
   expr(expr: NepoExpr | undefined, expected: ExpectedType, scope: TypeScope): void {
-    // Empty inputs are filled with synthetic placeholders, which have no block.
-    if (!expr || expr.meta.disabled || expr.meta.blockId.startsWith('synthetic-')) return;
+    if (!expr || expr.meta.disabled || isPlaceholder(expr)) return;
     const actual = expressionType(expr, scope);
     if (!fitsType(actual, expected)) {
       this.mismatches.push({ blockId: expr.meta.blockId, expected, actual });
@@ -199,6 +209,15 @@ class TypeWalker {
       case 'UnaryExpr':
         this.expr(expr.expr, expr.op === 'NEG' ? 'NUMBER' : 'BOOLEAN', scope);
         break;
+      case 'TernaryExpr': {
+        this.expr(expr.condition, 'BOOLEAN', scope);
+        // Each branch expects the other's type, but differing branches are only reported on ELSE.
+        const thenType = branchType(expr.thenExpr, scope);
+        const elseType = branchType(expr.elseExpr, scope);
+        this.expr(expr.thenExpr, fitsType(elseType, thenType) ? elseType : 'ANY', scope);
+        this.expr(expr.elseExpr, thenType, scope);
+        break;
+      }
       case 'MathSingleExpr':
         this.expr(expr.arg, 'NUMBER', scope);
         break;

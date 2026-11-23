@@ -152,6 +152,18 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
     },
   },
   {
+    types: ['logic_ternary'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'TernaryExpr',
+        meta,
+        condition: parse.expr(getInputBlock(block, 'IF') ?? defaultBoolConst(true)),
+        thenExpr: parse.expr(getInputBlock(block, 'THEN')),
+        elseExpr: parse.expr(getInputBlock(block, 'ELSE')),
+      };
+    },
+  },
+  {
     types: ['math_single', 'math_trig', 'math_round'],
     parse: (block, meta, parse) => {
       const rawOp = getFieldString(block, 'OP', 'ABS').toUpperCase();

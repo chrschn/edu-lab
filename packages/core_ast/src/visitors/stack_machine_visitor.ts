@@ -179,6 +179,21 @@ export function generateStackMachineBytecode(
         visitExpr(expr.expr);
         emit({ opc: C.EXPR, [C.EXPR]: C.UNARY, [C.OP]: expr.op, [C.BLOCK_ID]: expr.meta.blockId });
         break;
+      case 'TernaryExpr': {
+        visitExpr(expr.condition);
+        const jumpIfFalseIdx = emit({
+          opc: C.JUMP,
+          [C.CONDITIONAL]: false,
+          [C.TARGET]: -1,
+          [C.BLOCK_ID]: expr.meta.blockId,
+        });
+        visitExpr(expr.thenExpr);
+        const jumpEndIdx = emit({ opc: C.JUMP, [C.CONDITIONAL]: C.ALWAYS, [C.TARGET]: -1 });
+        ops[jumpIfFalseIdx][C.TARGET] = ops.length;
+        visitExpr(expr.elseExpr);
+        ops[jumpEndIdx][C.TARGET] = ops.length;
+        break;
+      }
       case 'MathSingleExpr':
         visitExpr(expr.arg);
         emit({

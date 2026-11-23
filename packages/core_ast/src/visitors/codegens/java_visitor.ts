@@ -239,6 +239,8 @@ export function generateJavaSource(
       }
       case 'UnaryExpr':
         return expr.op === 'NOT' ? `(!${emitExpr(expr.expr)})` : `(-${emitExpr(expr.expr)})`;
+      case 'TernaryExpr':
+        return `(${emitExpr(expr.condition)} ? ${emitExpr(expr.thenExpr)} : ${emitExpr(expr.elseExpr)})`;
       case 'SensorExpr':
         if (expr.sensorType === 'KEYS') {
           return `hal.isPressed(BrickKey.${expr.port === C.ANY ? 'ANY' : expr.port})`;

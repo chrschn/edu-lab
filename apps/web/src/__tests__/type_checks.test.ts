@@ -59,6 +59,17 @@ describe('type checks', () => {
     expect(fitsInput(drive, 'POWER', { type: 'text', id: 't', fields: { TEXT: 'x' } })).toBe(false);
   });
 
+  it('lets only blocks of the outer input type into the branches of a ternary', () => {
+    const { ws, drive } = createProgram();
+    const ternary = Blockly.serialization.blocks.append({ type: 'logic_ternary' }, ws);
+    const output = ternary.outputConnection;
+    if (output) drive.getInput('POWER')?.connection?.connect(output);
+    for (const branch of ['THEN', 'ELSE']) {
+      expect(fitsInput(ternary, branch, getter('n'))).toBe(true);
+      expect(fitsInput(ternary, branch, getter('s'))).toBe(false);
+    }
+  });
+
   it('keeps a connection whose type no longer fits, and reports it', async () => {
     const { ws, n, drive } = createProgram();
     const get = plugGetter(drive, 'n');

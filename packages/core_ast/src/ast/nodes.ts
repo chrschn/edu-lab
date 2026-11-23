@@ -170,6 +170,14 @@ export type NepoExpr =
       expr: NepoExpr;
     }
   | {
+      /** `thenExpr` if `condition` holds, else `elseExpr`. */
+      kind: 'TernaryExpr';
+      meta: NepoSourceMeta;
+      condition: NepoExpr;
+      thenExpr: NepoExpr;
+      elseExpr: NepoExpr;
+    }
+  | {
       kind: 'MathSingleExpr';
       meta: NepoSourceMeta;
       func:

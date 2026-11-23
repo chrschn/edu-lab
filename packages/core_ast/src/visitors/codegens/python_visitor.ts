@@ -273,6 +273,8 @@ export function generatePythonSource(
         return `(${emitExpr(expr.left)} ${PYTHON_BINARY_OPS[expr.op]} ${emitExpr(expr.right)})`;
       case 'UnaryExpr':
         return expr.op === 'NOT' ? `(not ${emitExpr(expr.expr)})` : `(-${emitExpr(expr.expr)})`;
+      case 'TernaryExpr':
+        return `(${emitExpr(expr.thenExpr)} if ${emitExpr(expr.condition)} else ${emitExpr(expr.elseExpr)})`;
       case 'MathSingleExpr': {
         const a = emitExpr(expr.arg);
         switch (expr.func) {

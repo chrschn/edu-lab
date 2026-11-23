@@ -384,6 +384,8 @@ export function generateCppSource(
       }
       case 'UnaryExpr':
         return expr.op === 'NOT' ? `(!${emitExpr(expr.expr)})` : `(-${emitExpr(expr.expr)})`;
+      case 'TernaryExpr':
+        return `(${emitExpr(expr.condition)} ? ${emitExpr(expr.thenExpr)} : ${emitExpr(expr.elseExpr)})`;
       case 'MathSingleExpr': {
         const a = emitExpr(expr.arg);
         switch (expr.func) {

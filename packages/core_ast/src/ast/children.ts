@@ -37,6 +37,8 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
       return [expr.left, expr.right];
     case 'UnaryExpr':
       return [expr.expr];
+    case 'TernaryExpr':
+      return [expr.condition, expr.thenExpr, expr.elseExpr];
     case 'MathSingleExpr':
       return [expr.arg];
     case 'MathPropExpr':

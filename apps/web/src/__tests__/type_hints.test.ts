@@ -45,6 +45,43 @@ describe('type hints', () => {
     expect(operand && hintsOf(operand)).toEqual({ output: undefined, inputs: {} });
   });
 
+  it('types an empty ternary only by its condition, then by the filled branch', () => {
+    const ws = new Blockly.Workspace();
+    const empty = append(ws, { type: 'logic_ternary' });
+    expect(hintsOf(empty)).toEqual({ output: undefined, inputs: { IF: 'boolean' } });
+    const withThen = append(ws, {
+      type: 'logic_ternary',
+      inputs: { THEN: { block: { type: 'math_number', fields: { NUM: 1 } } } },
+    });
+    expect(hintsOf(withThen)).toEqual({
+      output: 'number',
+      inputs: { IF: 'boolean', ELSE: 'number' },
+    });
+    const withElse = append(ws, {
+      type: 'logic_ternary',
+      inputs: { ELSE: { block: { type: 'text', fields: { TEXT: 'a' } } } },
+    });
+    expect(hintsOf(withElse)).toEqual({
+      output: 'string',
+      inputs: { IF: 'boolean', THEN: 'string' },
+    });
+  });
+
+  it('gives the empty branches of a ternary the type of the input it is in', () => {
+    const ws = new Blockly.Workspace();
+    const arithmetic = append(ws, {
+      type: 'math_arithmetic',
+      fields: { OP: 'ADD' },
+      inputs: { A: { block: { type: 'logic_ternary' } } },
+    });
+    const ternary = arithmetic.getInputTargetBlock('A');
+    expect(ternary && hintsOf(ternary).inputs).toEqual({
+      IF: 'boolean',
+      THEN: 'number',
+      ELSE: 'number',
+    });
+  });
+
   it('follows the declared type of a variable', () => {
     const ws = new Blockly.Workspace();
     const start = append(ws, { type: 'robControls_start' });

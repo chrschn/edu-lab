@@ -140,12 +140,32 @@ function blockIds(state: BlocklyBlockState, ids = new Set<string>()): Set<string
 const sameMismatch = (a: TypeMismatch, b: TypeMismatch) =>
   a.blockId === b.blockId && a.expected === b.expected && a.actual === b.actual;
 
+/** The input that a ternary's branch `inputName` passes its value on to, if it is connected. */
+function ternaryOuterInput(
+  block: Blockly.Block,
+  inputName: string,
+): { parent: Blockly.Block; inputName: string } | undefined {
+  if (block.type !== 'logic_ternary' || (inputName !== 'THEN' && inputName !== 'ELSE')) {
+    return undefined;
+  }
+  const target = block.outputConnection?.targetConnection;
+  const outerName = target?.getParentInput()?.name;
+  return target && outerName
+    ? { parent: target.getSourceBlock(), inputName: outerName }
+    : undefined;
+}
+
 /** Whether `child` fits the input `inputName` of `parent` without adding a type mismatch. */
 export function fitsInput(
   parent: Blockly.Block,
   inputName: string,
   child: BlocklyBlockState,
 ): boolean {
+  // A ternary's branch is its value, so it must also fit where the ternary is.
+  const outer = ternaryOuterInput(parent, inputName);
+  if (outer && !fitsInput(outer.parent, outer.inputName, fragment(parent, inputName, child))) {
+    return false;
+  }
   const before = mismatchesOf(fragment(parent, inputName, undefined), parent);
   const after = mismatchesOf(fragment(parent, inputName, child), parent);
   // Mismatches inside the child are already there, wherever it goes.
@@ -172,7 +192,10 @@ export function expectedInputType(parent: Blockly.Block, inputName: string): Exp
   const mismatch = mismatchesOf(state, parent, { ...scope, variables }).find(
     (m) => m.blockId === PROBE_VARIABLE,
   );
-  return mismatch?.expected ?? staticCheck(parent.getInput(inputName)?.connection);
+  const expected = mismatch?.expected ?? staticCheck(parent.getInput(inputName)?.connection);
+  // Without a filled branch, a ternary's branches take the type of the input it is in.
+  const outer = expected === 'ANY' ? ternaryOuterInput(parent, inputName) : undefined;
+  return outer ? expectedInputType(outer.parent, outer.inputName) : expected;
 }
 
 /** The type of the value of an expression block. */

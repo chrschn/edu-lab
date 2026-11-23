@@ -17,6 +17,8 @@ export const ASEBA_UNSUPPORTED_KINDS = [
   'NullConst',
   'MathConst',
   'UnaryExpr',
+  // Aseba has no conditional expression.
+  'TernaryExpr',
   'MathSingleExpr',
   'MathPropExpr',
   'MathConstrainExpr',

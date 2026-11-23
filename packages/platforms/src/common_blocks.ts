@@ -411,6 +411,12 @@ const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     category: 'LOGIC',
     availabilityRule: { kind: 'always' },
   },
+  {
+    blockType: 'logic_ternary',
+    tier: 'expert',
+    category: 'LOGIC',
+    availabilityRule: { kind: 'always' },
+  },
 
   // MATH
   {
