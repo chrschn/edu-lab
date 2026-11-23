@@ -415,6 +415,10 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'Dieser Block wird auf {{robot}} noch nicht unterstützt.',
   VALIDATION_UNSUPPORTED_IN_SIMULATION:
     'Dieser Block wird in der Simulation noch nicht unterstützt.',
+  VALIDATION_ROBOT_ONLY_RADIO:
+    'Funktioniert auf der echten Hardware. In der Simulation werden Nachrichten nirgendwohin gesendet und keine empfangen, daher liefert das Empfangen 0, falsch oder einen leeren Text.',
+  SIM_ROBOT_ONLY_NOTICE:
+    'Dieses Programm enthält Blöcke, die sich nicht vollständig simulieren lassen, aber auf der echten Hardware funktionieren.',
   CONFIGURATION_INVALID: 'Die Roboter-Konfiguration enthält Fehler.',
   CONFIGURATION_INVALID_CANNOT_LEAVE:
     'Korrigiere die Roboter-Konfiguration, bevor du sie verlässt. {{errors}}',
@@ -443,10 +447,18 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CONNECTION_CHECK_TOOLTIP: 'Prüft, ob die Verbindung zu dem Roboter aktiv ist.',
   CONNECTION_CONNECT: 'Verbinde mit Robotername',
   CONNECTION_FROM_CONNECTION: 'von Verbindung',
+  CONNECTION_MBED_RECEIVE_TOOLTIP:
+    'Gibt die zuletzt über den Funkkanal empfangene Nachricht zurück, oder 0, falsch oder einen leeren Text, falls keine ankam.',
+  CONNECTION_MBED_SEND_TOOLTIP:
+    'Sendet eine Nachricht über den Funkkanal an andere Boards, mit einer Signalstärke von 0 (am schwächsten) bis 7 (am stärksten).',
+  CONNECTION_POWER: 'mit Stärke',
   CONNECTION_RECEIVED_DATA: 'Empfange Nachricht',
   CONNECTION_RECEIVE_TOOLTIP: 'Wartet auf eine Nachricht vom Roboter der Verbindung.',
   CONNECTION_SEND_DATA: 'Sende Nachricht',
   CONNECTION_SEND_TOOLTIP: 'Sendet eine Nachricht zu einem anderen Roboter.',
+  CONNECTION_SET_CHANNEL: 'setze Kanal auf %1',
+  CONNECTION_SET_CHANNEL_TOOLTIP:
+    'Bestimmt den Funkkanal (0 bis 255) für ein- und ausgehende Nachrichten. Der voreingestellte Kanal ist 0.',
   CONNECTION_START_TOOLTIP: 'Baut eine Verbindung per Bluetooth zu einem anderen Roboter auf.',
   CONNECTION_TO_CONNECTION: 'zu Verbindung',
   CONNECTION_WAIT_FOR_CONNECTION: 'Warte auf Verbindung',

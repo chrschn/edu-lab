@@ -27,6 +27,7 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
     case 'NnGetWeightExpr':
     case 'NnGetBiasExpr':
     case 'DisplayGetBrightnessExpr':
+    case 'RadioReceiveExpr':
       return [];
     case 'DisplayGetPixelExpr':
       return [expr.x, expr.y];
@@ -118,6 +119,10 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
       return [stmt.power];
     case 'BluetoothSendStmt':
       return [stmt.message, stmt.connection];
+    case 'RadioSendStmt':
+      return [stmt.message];
+    case 'RadioSetChannelStmt':
+      return [stmt.channel];
     case 'OmniDriveActionStmt':
       return [stmt.xSpeed, stmt.ySpeed, stmt.thetaSpeed, stmt.distance];
     case 'DisplayTextActionStmt':

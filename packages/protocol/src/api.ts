@@ -12,6 +12,8 @@ export const ValidationCodeSchema = z.enum([
   'UNKNOWN_BLOCK',
   'UNSUPPORTED_ON_ROBOT',
   'UNSUPPORTED_IN_SIMULATION',
+  /** Runs in the simulation only as a stand-in, but works on the robot; informs, never blocks. */
+  'ROBOT_ONLY',
   'VARIABLE_OUT_OF_SCOPE',
   'VARIABLE_MISSING',
   'VARIABLE_UNDECLARED',

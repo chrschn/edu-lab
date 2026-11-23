@@ -254,6 +254,8 @@ export const CodegenFeatureSchema = z.enum([
   'led-slots',
   /** Casts numbers to texts or characters and texts or characters to numbers. */
   'type-casts',
+  /** Sends and receives messages over the board's radio, e.g. between Calliope minis. */
+  'radio',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 

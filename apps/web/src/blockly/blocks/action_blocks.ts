@@ -15,6 +15,13 @@ const NOTE_OPTIONS: Array<[string, string]> = Array.from({ length: 36 }, (_, i) 
   return [`${name} (${Math.round(frequency)} Hz)`, String(frequency)];
 });
 
+/** The message types of the radio blocks. */
+const RADIO_DATA_TYPES: Array<[string, string]> = [
+  ['%{BKY_VARIABLES_TYPE_NUMBER}', 'Number'],
+  ['%{BKY_VARIABLES_TYPE_BOOLEAN}', 'Boolean'],
+  ['%{BKY_VARIABLES_TYPE_STRING}', 'String'],
+];
+
 /** Blockly JSON definitions of the blocks for robot actions: driving, motors, display, lights, sound and pins. */
 export const ACTION_BLOCKS: NepoBlockJson[] = [
   // ACTION > DRIVE blocks
@@ -565,6 +572,43 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     output: 'Boolean',
     colour: STANDARD_CATEGORY_COLORS.MESSAGES,
     tooltip: '%{BKY_CONNECTION_CHECK_TOOLTIP}',
+  },
+  // MESSAGES blocks: radio messages between boards; the type checks follow the TYPE dropdowns.
+  {
+    type: 'mbedCommunication_sendBlock',
+    message0: '%{BKY_CONNECTION_SEND_DATA} %1 %2 %{BKY_CONNECTION_POWER} %3 %4',
+    args0: [
+      { type: 'field_dropdown', name: 'TYPE', options: RADIO_DATA_TYPES },
+      { type: 'input_value', name: 'sendData', align: 'RIGHT' },
+      {
+        type: 'field_dropdown',
+        name: 'POWER',
+        options: Array.from({ length: 8 }, (_, i): [string, string] => [String(i), String(i)]),
+      },
+      { type: 'input_dummy', align: 'RIGHT' },
+    ],
+    inputsInline: false,
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.MESSAGES,
+    tooltip: '%{BKY_CONNECTION_MBED_SEND_TOOLTIP}',
+  },
+  {
+    type: 'mbedCommunication_receiveBlock',
+    message0: '%{BKY_CONNECTION_RECEIVED_DATA} %1',
+    args0: [{ type: 'field_dropdown', name: 'TYPE', options: RADIO_DATA_TYPES }],
+    output: null,
+    colour: STANDARD_CATEGORY_COLORS.MESSAGES,
+    tooltip: '%{BKY_CONNECTION_MBED_RECEIVE_TOOLTIP}',
+  },
+  {
+    type: 'mbedCommunication_setChannel',
+    message0: '%{BKY_CONNECTION_SET_CHANNEL}',
+    args0: [{ type: 'input_value', name: 'CONNECTION', check: 'Number' }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.MESSAGES,
+    tooltip: '%{BKY_CONNECTION_SET_CHANNEL_TOOLTIP}',
   },
   // ACTION > PIN blocks
   {

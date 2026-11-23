@@ -22,6 +22,16 @@ export const STACK_MACHINE_UNSUPPORTED_KINDS = [
   'BluetoothSendStmt',
 ] as const satisfies readonly NepoNodeKind[];
 
+/**
+ * Node kinds the simulation runs, but only as a stand-in for the robot: the simulated board has
+ * no other boards, so radio messages reach no one and none arrive.
+ */
+export const STACK_MACHINE_ROBOT_ONLY_KINDS = [
+  'RadioSendStmt',
+  'RadioSetChannelStmt',
+  'RadioReceiveExpr',
+] as const satisfies readonly NepoNodeKind[];
+
 /** Whether the simulation can run the node, for nodes of kinds it supports in general. */
 export function stackMachineSupports(node: NepoExpr | NepoStmt): boolean {
   switch (node.kind) {
@@ -344,6 +354,17 @@ export function generateStackMachineBytecode(
       case 'MethodCallExpr':
         emitCall(expr.name, expr.args, expr.meta.blockId);
         break;
+      // No message arrives, so the block returns what it returns on a board that received none.
+      case 'RadioReceiveExpr': {
+        const [type, value] =
+          expr.dataType === 'STRING'
+            ? [C.STRING_CONST, '']
+            : expr.dataType === 'BOOLEAN'
+              ? [C.BOOL_CONST, false]
+              : [C.NUM_CONST, 0];
+        emit({ opc: C.EXPR, [C.EXPR]: type, [C.VALUE]: value, [C.BLOCK_ID]: expr.meta.blockId });
+        break;
+      }
       default:
         expr satisfies UnsupportedNode<NepoExpr, typeof STACK_MACHINE_UNSUPPORTED_KINDS>;
         emit({ opc: C.EXPR, [C.EXPR]: C.NUM_CONST, [C.VALUE]: 0 });
@@ -853,6 +874,10 @@ export function generateStackMachineBytecode(
         if (skipIdx !== undefined) ops[skipIdx][C.TARGET] = ops.length;
         break;
       }
+      // Messages sent in the simulation reach no one (see `STACK_MACHINE_ROBOT_ONLY_KINDS`).
+      case 'RadioSendStmt':
+      case 'RadioSetChannelStmt':
+        break;
       default:
         stmt satisfies UnsupportedNode<NepoStmt, typeof STACK_MACHINE_UNSUPPORTED_KINDS>;
         break;

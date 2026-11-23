@@ -45,7 +45,7 @@ const CALLIOPE_ANALOG_PINS = ['1', '2', '5', 'C04', 'C05', 'C06', 'C16', 'C17'];
 const CALLIOPE_V3_CODEGEN: CodegenProfile = {
   runtime: 'micropython-mbed',
   boardModule: 'calliopemini',
-  features: ['volume', 'sound-expressions', 'board-sensors', 'led-slots', 'type-casts'],
+  features: ['volume', 'sound-expressions', 'board-sensors', 'led-slots', 'type-casts', 'radio'],
   pinNames: {
     '0': 'pin0',
     '1': 'pin1',
@@ -271,6 +271,7 @@ const CALLIOPE_V3: Partial<RobotPluginManifest> = {
 
 function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPluginManifest {
   const v3 = id === 'calliopev3';
+  const bluetooth = id === 'calliope2017';
   const base = createCalliopeBaseComponents();
   const components: Record<string, ConfigComponentInstance> = v3
     ? {
@@ -287,7 +288,13 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
     targetLanguage: 'cpp',
     codegen: {
       runtime: 'calliope-mbed',
-      features: ['display-brightness', 'board-sensors', 'type-casts'],
+      // The Bluetooth firmware of the Calliope mini 1.3 leaves no room for the radio.
+      features: [
+        'display-brightness',
+        'board-sensors',
+        'type-casts',
+        ...(bluetooth ? [] : ['radio' as const]),
+      ],
     },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',

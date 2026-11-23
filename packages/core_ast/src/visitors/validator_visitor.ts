@@ -7,14 +7,32 @@ import type {
   Tier,
   ValidationDiagnostic,
 } from '@edulab/protocol';
+import type { MessageKey } from '@edulab/i18n';
 import { C, componentParts, isComponentType, isOfType } from '@edulab/protocol';
-import type { NepoExpr, NepoMethodDecl, NepoProgram, NepoStmt } from '../ast/nodes.js';
+import type {
+  NepoExpr,
+  NepoMethodDecl,
+  NepoNodeKind,
+  NepoProgram,
+  NepoStmt,
+} from '../ast/nodes.js';
 import { exprChildren, forEachNode, stmtBodies, stmtExprs } from '../ast/children.js';
 import { supportsNode } from './codegens/index.js';
 import { validateConfiguration } from './configuration_validator.js';
 import type { KeyedDiagnostic } from './keyed_diagnostic.js';
 import { checkProgramTypes } from './type_checker.js';
 import type { ExpectedType, TypeMismatch } from './type_checker.js';
+import type { STACK_MACHINE_ROBOT_ONLY_KINDS } from './stack_machine_visitor.js';
+
+/** Why each block that the simulation only stands in for works on the robot alone. */
+const ROBOT_ONLY_MESSAGES: Record<(typeof STACK_MACHINE_ROBOT_ONLY_KINDS)[number], MessageKey> = {
+  RadioSendStmt: 'VALIDATION_ROBOT_ONLY_RADIO',
+  RadioSetChannelStmt: 'VALIDATION_ROBOT_ONLY_RADIO',
+  RadioReceiveExpr: 'VALIDATION_ROBOT_ONLY_RADIO',
+};
+
+const isRobotOnly = (kind: NepoNodeKind): kind is keyof typeof ROBOT_ONLY_MESSAGES =>
+  kind in ROBOT_ONLY_MESSAGES;
 
 /** A type name as a message reference, which messages show translated. */
 const typeLabel = (type: ExpectedType) => `%{BKY_VARIABLES_TYPE_${type}}`;
@@ -211,7 +229,8 @@ export function validateProgramAgainstConfiguration(
     const checkSimulation = manifest.hasSimulation && manifest.targetLanguage !== 'json';
     forEachNode(program, (node) => {
       if (isUnknown(node)) return;
-      if (!supportsNode(manifest.targetLanguage, node, manifest.codegen)) {
+      const onRobot = supportsNode(manifest.targetLanguage, node, manifest.codegen);
+      if (!onRobot) {
         diagnostics.push({
           severity: 'error',
           code: 'UNSUPPORTED_ON_ROBOT',
@@ -225,6 +244,14 @@ export function validateProgramAgainstConfiguration(
           severity: 'error',
           code: 'UNSUPPORTED_IN_SIMULATION',
           messageI18nKey: 'VALIDATION_UNSUPPORTED_IN_SIMULATION',
+          messageParams: {},
+          blockId: node.meta.blockId,
+        });
+      } else if (checkSimulation && onRobot && isRobotOnly(node.kind)) {
+        diagnostics.push({
+          severity: 'info',
+          code: 'ROBOT_ONLY',
+          messageI18nKey: ROBOT_ONLY_MESSAGES[node.kind],
           messageParams: {},
           blockId: node.meta.blockId,
         });

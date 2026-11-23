@@ -32,6 +32,7 @@ import { searchToolbox } from './toolbox_search.js';
 import { TYPE_HINT_RENDERER } from './type_hint_renderer.js';
 import { watchTypeHints } from './type_hints.js';
 import { watchWarningReveals } from './warning_reveal.js';
+import { setRobotOnlyText } from './robot_only_icon.js';
 import type { WarningReveals } from './warning_reveal.js';
 
 /** Width of the Blockly area in CSS px below which the toolbox shows only icons. */
@@ -124,6 +125,7 @@ export function BlocklyWorkspacePane(): ReactElement {
   const configuration = useLabStore((s) => s.configuration);
   const diagnostics = useLabStore((s) => s.diagnostics);
   const diagnosticsReveal = useLabStore((s) => s.diagnosticsReveal);
+  const simDrawerOpen = useLabStore((s) => s.activeDrawer === 'sim');
   const workspaceRevision = useLabStore((s) => s.workspaceRevision);
   const updateWorkspaceState = useLabStore((s) => s.updateWorkspaceState);
   const setTier = useLabStore((s) => s.setTier);
@@ -329,18 +331,25 @@ export function BlocklyWorkspacePane(): ReactElement {
   };
 
   // Attach validation warnings to the offending blocks. Their bubbles open only by a click on the
-  // warning icon, or briefly when a run is refused.
+  // warning icon, or briefly when a run is refused. Blocks that work on the robot only get an "i"
+  // instead, while the simulation is open, since that is where they behave differently.
   useEffect(() => {
     const ws = workspaceRef.current;
     if (!ws) return;
+    const message = (blockId: string, robotOnly: boolean) => {
+      const diag = diagnostics.find(
+        (d) => d.blockId === blockId && (d.code === 'ROBOT_ONLY') === robotOnly,
+      );
+      return diag ? t(diag.messageI18nKey, diag.messageParams, locale) : null;
+    };
     for (const block of ws.getAllBlocks(false)) {
-      const diag = diagnostics.find((d) => d.blockId === block.id);
-      const text = diag ? t(diag.messageI18nKey, diag.messageParams, locale) : null;
-      if ((block.getIcon(Blockly.icons.IconType.WARNING)?.getText() ?? null) !== text) {
-        block.setWarningText(text);
+      const warning = message(block.id, false);
+      if ((block.getIcon(Blockly.icons.IconType.WARNING)?.getText() ?? null) !== warning) {
+        block.setWarningText(warning);
       }
+      setRobotOnlyText(block, simDrawerOpen ? message(block.id, true) : null);
     }
-  }, [diagnostics, locale, workspaceRevision]);
+  }, [diagnostics, locale, workspaceRevision, simDrawerOpen]);
 
   useEffect(() => {
     if (!diagnosticsReveal || diagnosticsReveal.id === revealIdRef.current) return;

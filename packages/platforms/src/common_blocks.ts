@@ -1061,6 +1061,30 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       codegenFeature: 'bluetooth',
     }),
   ),
+  {
+    blockType: 'mbedCommunication_sendBlock',
+    tier: 'expert',
+    category: 'MESSAGES',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'radio',
+    defaultFields: { POWER: '7' },
+    defaultInputs: { sendData: num(1) },
+  },
+  {
+    blockType: 'mbedCommunication_receiveBlock',
+    tier: 'expert',
+    category: 'MESSAGES',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'radio',
+  },
+  {
+    blockType: 'mbedCommunication_setChannel',
+    tier: 'expert',
+    category: 'MESSAGES',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'radio',
+    defaultInputs: { CONNECTION: num(0) },
+  },
 
   // ACTION -> PIN
   {

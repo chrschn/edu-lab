@@ -326,3 +326,8 @@
   gap: 16px;
   z-index: 19;
 }
+
+/* The "i" on blocks that work on the robot only, in the brand colour rather than as a warning. */
+.edu-blockly-div .edu-robot-only-icon .blocklyIconShape {
+  fill: var(--edu-on-color);
+}

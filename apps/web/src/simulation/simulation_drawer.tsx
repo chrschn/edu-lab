@@ -117,6 +117,7 @@ export function SimulationDrawer(): ReactElement {
   const board = useLabStore((s) => showsBoard(s.manifest, s.configuration)) && !!robotView;
   const simRobotViewOpen = useLabStore((s) => s.simRobotViewOpen);
   const setSimRobotViewOpen = useLabStore((s) => s.setSimRobotViewOpen);
+  const hasRobotOnlyBlocks = useLabStore((s) => s.diagnostics.some((d) => d.code === 'ROBOT_ONLY'));
 
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const controlsRef = useRef<HTMLDivElement | null>(null);
@@ -175,6 +176,8 @@ export function SimulationDrawer(): ReactElement {
     measure();
     const resizeObserver = new ResizeObserver(measure);
     resizeObserver.observe(controls);
+    // The canvas area also moves when the notice below the controls appears or disappears.
+    resizeObserver.observe(area);
     return () => resizeObserver.disconnect();
   }, []);
 
@@ -328,6 +331,13 @@ export function SimulationDrawer(): ReactElement {
           <Icon name={simMaximized ? 'restore' : 'maximize'} />
         </button>
       </div>
+
+      {hasRobotOnlyBlocks && (
+        <div className="edu-sim-notice" role="note">
+          <Icon name="statusInfo" className="edu-sim-notice-icon" />
+          <span>{t('SIM_ROBOT_ONLY_NOTICE', undefined, locale)}</span>
+        </div>
+      )}
 
       <div ref={canvasAreaRef} className="edu-sim-canvas-area">
         {board && robotView ? (

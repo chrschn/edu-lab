@@ -153,6 +153,8 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
       return 'STRING';
     case 'BluetoothCheckConnectExpr':
       return 'BOOLEAN';
+    case 'RadioReceiveExpr':
+      return expr.dataType;
     case 'MethodCallExpr':
       return scope.methods.get(expr.name)?.returnType ?? expr.returnType;
     case 'NullConst':
@@ -356,6 +358,12 @@ class TypeWalker {
       case 'BluetoothSendStmt':
         this.expr(stmt.message, 'PRIM', scope);
         this.expr(stmt.connection, 'CONNECTION', scope);
+        break;
+      case 'RadioSendStmt':
+        this.expr(stmt.message, stmt.dataType, scope);
+        break;
+      case 'RadioSetChannelStmt':
+        number(stmt.channel);
         break;
       case 'OmniDriveActionStmt':
         number(stmt.xSpeed, stmt.ySpeed, stmt.thetaSpeed, stmt.distance);

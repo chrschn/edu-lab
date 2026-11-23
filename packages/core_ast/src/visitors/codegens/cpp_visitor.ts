@@ -12,6 +12,7 @@ import { forEachNode } from '../../ast/children.js';
 import { fillTemplate } from './extension_templates.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
+import { usesRadio } from './radio.js';
 import type { UnsupportedNode } from './unsupported.js';
 import { UNKNOWN_KINDS } from './unsupported.js';
 
@@ -72,7 +73,10 @@ function cppButtonPressed(
 }
 
 /** Whether the C++ generator can translate the node for the robot. */
-export function cppSupports(node: NepoExpr | NepoStmt, { runtime }: CodegenProfile): boolean {
+export function cppSupports(
+  node: NepoExpr | NepoStmt,
+  { runtime, features }: CodegenProfile,
+): boolean {
   switch (node.kind) {
     case 'DriveActionStmt':
     case 'CurveActionStmt':
@@ -88,6 +92,10 @@ export function cppSupports(node: NepoExpr | NepoStmt, { runtime }: CodegenProfi
     case 'DisplaySetPixelActionStmt':
     case 'DisplayGetPixelExpr':
       return runtime === 'calliope-mbed';
+    case 'RadioSendStmt':
+    case 'RadioReceiveExpr':
+    case 'RadioSetChannelStmt':
+      return runtime === 'calliope-mbed' && (features?.includes('radio') ?? false);
     default:
       return true;
   }
@@ -528,6 +536,11 @@ export function generateCppSource(
       case 'DisplayGetPixelExpr':
         declarations.add(GET_PIXEL_HELPER);
         return `_getPixel(${emitExpr(expr.x)}, ${emitExpr(expr.y)})`;
+      // Only the Calliope has a radio (see `cppSupports`); booleans arrive as 0 or 1.
+      case 'RadioReceiveExpr':
+        return expr.dataType === 'STRING'
+          ? 'ManagedString(_uBit.radio.datagram.recv())'
+          : 'atoi((char*)_uBit.radio.datagram.recv().getBytes())';
       default:
         expr satisfies UnsupportedNode<NepoExpr, typeof CPP_UNSUPPORTED_KINDS>;
         return '0';
@@ -827,6 +840,18 @@ export function generateCppSource(
       case 'NnSetBiasStmt':
         lines.push(`${indent}____b_${stmt.neuronName} = ${emitExpr(stmt.value)};`);
         break;
+      case 'RadioSendStmt': {
+        // Numbers are sent as integers and booleans as 0 or 1.
+        const message = emitExpr(stmt.message);
+        lines.push(`${indent}_uBit.radio.setTransmitPower(${stmt.power});`);
+        lines.push(
+          `${indent}_uBit.radio.datagram.send(ManagedString(${stmt.dataType === 'STRING' ? `(${message})` : `(int)(${message})`}));`,
+        );
+        break;
+      }
+      case 'RadioSetChannelStmt':
+        lines.push(`${indent}_uBit.radio.setGroup(${emitExpr(stmt.channel)});`);
+        break;
       case 'CustomExtensionStmt':
         lines.push(
           `${indent}${stmt.codeTemplate?.cpp ? fillTemplate(stmt.codeTemplate.cpp, stmt.args, emitExpr) : `${stmt.symbol}()`};`,
@@ -886,6 +911,7 @@ export function generateCppSource(
     if (usesPixelBrightness(program)) {
       lines.push('    _uBit.display.setDisplayMode(DISPLAY_MODE_GREYSCALE);');
     }
+    if (usesRadio(program)) lines.push('    _uBit.radio.enable();');
     for (const gv of program.globalVariables) {
       if (gv.value) {
         lines.push(`    ___${gv.name} = ${emitExpr(gv.value)};`);

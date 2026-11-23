@@ -30,6 +30,9 @@ export type NepoDataType =
   | 'VOID'
   | 'ANY';
 
+/** The types of radio messages. */
+export type RadioDataType = Extract<NepoDataType, 'NUMBER' | 'BOOLEAN' | 'STRING'>;
+
 export interface NepoVarDecl {
   meta: NepoSourceMeta;
   name: string;
@@ -330,6 +333,12 @@ export type NepoExpr =
       connection: NepoExpr;
     }
   | {
+      /** The last radio message as `dataType`, or 0, false or '' if none arrived. */
+      kind: 'RadioReceiveExpr';
+      meta: NepoSourceMeta;
+      dataType: RadioDataType;
+    }
+  | {
       kind: 'GetVolumeExpr';
       meta: NepoSourceMeta;
       port?: string;
@@ -514,6 +523,21 @@ export type NepoStmt =
       meta: NepoSourceMeta;
       connection: NepoExpr;
       message: NepoExpr;
+    }
+  | {
+      /** Sends a message as `dataType` over the board's radio. */
+      kind: 'RadioSendStmt';
+      meta: NepoSourceMeta;
+      dataType: RadioDataType;
+      /** Transmit power, 0 (weakest) to 7. */
+      power: number;
+      message: NepoExpr;
+    }
+  | {
+      /** Sets the radio group (0 to 255) on which messages are sent and received. */
+      kind: 'RadioSetChannelStmt';
+      meta: NepoSourceMeta;
+      channel: NepoExpr;
     }
   | {
       /** Changes the power of a running motor, or starts it. */

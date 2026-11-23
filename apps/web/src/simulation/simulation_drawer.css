@@ -4,6 +4,28 @@
   margin-bottom: var(--edu-space-3);
 }
 
+/* Says that some blocks of the program only work on the robot; stays while they are there. */
+.edu-sim-notice {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--edu-space-2);
+  margin-bottom: var(--edu-space-3);
+  padding: var(--edu-space-2) var(--edu-space-3);
+  border: 1px solid var(--edu-teal);
+  border-radius: var(--edu-radius-md);
+  background: var(--edu-surface);
+  color: var(--edu-text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.edu-sim-notice-icon {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: var(--edu-teal-dark);
+}
+
 /* All of the drawer below the controls. */
 .edu-sim-canvas-area {
   flex: 1 1 0;

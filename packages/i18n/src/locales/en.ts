@@ -402,6 +402,10 @@ export const EN_MESSAGES = {
   VALIDATION_UNKNOWN_BLOCK: 'This block is unknown, so the program runs without it.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'This block is not supported on {{robot}} yet.',
   VALIDATION_UNSUPPORTED_IN_SIMULATION: 'This block is not supported in the simulation yet.',
+  VALIDATION_ROBOT_ONLY_RADIO:
+    'Works on the real hardware. In the simulation, messages are not sent anywhere and none arrive, so receiving returns 0, false or an empty text.',
+  SIM_ROBOT_ONLY_NOTICE:
+    'This program contains blocks that cannot be fully simulated, but work on the real hardware.',
   CONFIGURATION_INVALID: 'The robot configuration has errors.',
   CONFIGURATION_INVALID_CANNOT_LEAVE: 'Fix the robot configuration before leaving it. {{errors}}',
   CONFIGURATION_INVALID_CANNOT_RUN:
@@ -429,10 +433,18 @@ export const EN_MESSAGES = {
   CONNECTION_CHECK_TOOLTIP: 'Checks whether the connection to the robot is active.',
   CONNECTION_CONNECT: 'connect to robot name',
   CONNECTION_FROM_CONNECTION: 'from connection',
+  CONNECTION_MBED_RECEIVE_TOOLTIP:
+    'Returns the last message received over the radio channel, or 0, false or an empty text if none arrived.',
+  CONNECTION_MBED_SEND_TOOLTIP:
+    'Sends a message over the radio channel to other boards, with a signal strength from 0 (weakest) to 7 (strongest).',
+  CONNECTION_POWER: 'with strength',
   CONNECTION_RECEIVED_DATA: 'receive message',
   CONNECTION_RECEIVE_TOOLTIP: 'Waits for a message from the robot of the connection.',
   CONNECTION_SEND_DATA: 'send message',
   CONNECTION_SEND_TOOLTIP: 'Sends a message to another robot.',
+  CONNECTION_SET_CHANNEL: 'set channel to %1',
+  CONNECTION_SET_CHANNEL_TOOLTIP:
+    'Sets the radio channel (0 to 255) for sending and receiving messages. The default channel is 0.',
   CONNECTION_START_TOOLTIP: 'Connects to another robot over Bluetooth.',
   CONNECTION_TO_CONNECTION: 'to connection',
   CONNECTION_WAIT_FOR_CONNECTION: 'wait for connection',

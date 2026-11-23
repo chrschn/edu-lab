@@ -79,6 +79,21 @@ export const PYTHON_HELPERS: Record<string, { code: string; uses?: string[] }> =
     return (connection is not None and 0 <= connection < len(hal.bt_connections)
             and hal.bt_connections[connection] is not None)`,
   },
+  // The last radio message as `type`, or 0, False or '' if none arrived. MicroPython's `send`
+  // puts 3 header bytes in front of the text, which `receive_full` keeps.
+  _receiveMessage: {
+    code: `def _receiveMessage(type):
+    details = radio.receive_full()
+    msg = details[0].decode('utf-8')[3:] if details else None
+    if type == "NUMBER":
+        try:
+            return float(msg)
+        except (TypeError, ValueError):
+            return 0
+    if type == "BOOLEAN":
+        return msg == 'True' or msg == '1'
+    return msg or ''`,
+  },
   // Matrix display of the micro:bit and Calliope, brightness 0 to 9: LEDs outside the display are
   // ignored and read as off, halves round up (Python's `round` rounds to even), as in the simulation.
   _setPixel: {
@@ -293,6 +308,10 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
     case 'BluetoothCheckConnectExpr':
     case 'BluetoothSendStmt':
       return codegen.features?.includes('bluetooth') ?? false;
+    case 'RadioSendStmt':
+    case 'RadioReceiveExpr':
+    case 'RadioSetChannelStmt':
+      return runtime === 'micropython-mbed' && (codegen.features?.includes('radio') ?? false);
     case 'SayTextActionStmt':
     case 'SetLanguageActionStmt':
     case 'ShowPictureActionStmt':

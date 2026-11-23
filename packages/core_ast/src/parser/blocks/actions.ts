@@ -1,5 +1,5 @@
 import { isEv3Picture } from '@edulab/platforms';
-import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
+import type { NepoExpr, NepoStmt, RadioDataType } from '../../ast/nodes.js';
 import { isSpeechLanguage } from '../../ast/speech_language.js';
 import type { BlockParser, BlocklyBlockState, StmtField } from '../block_state.js';
 import {
@@ -7,6 +7,7 @@ import {
   defaultStringConst,
   getFieldString,
   getInputBlock,
+  normalizeDataType,
 } from '../block_state.js';
 
 /** Name of the EV3's built-in brick light in its configuration. */
@@ -16,6 +17,12 @@ const EV3_BRICK_LIGHT_PORT = '_L';
 function regulation(block: BlocklyBlockState): boolean | undefined {
   const value = getFieldString(block, 'REGULATION');
   return value ? value.toUpperCase() === 'TRUE' : undefined;
+}
+
+/** The message type of a radio block's `TYPE` dropdown; unknown types are numbers. */
+function radioDataType(block: BlocklyBlockState): RadioDataType {
+  const type = normalizeDataType(getFieldString(block, 'TYPE', 'Number'));
+  return type === 'BOOLEAN' || type === 'STRING' ? type : 'NUMBER';
 }
 
 /** The value of an empty connection input. */
@@ -141,6 +148,29 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
         meta,
         message: parse.expr(getInputBlock(block, 'sendData') ?? defaultStringConst('')),
         connection: parse.expr(getInputBlock(block, 'CONNECTION') ?? NO_CONNECTION),
+      };
+    },
+  },
+  {
+    types: ['mbedCommunication_sendBlock'],
+    parse: (block, meta, parse) => {
+      const power = Number(getFieldString(block, 'POWER', '7'));
+      return {
+        kind: 'RadioSendStmt',
+        meta,
+        dataType: radioDataType(block),
+        power: Number.isInteger(power) ? Math.min(Math.max(power, 0), 7) : 7,
+        message: parse.expr(getInputBlock(block, 'sendData') ?? defaultNumConst(0)),
+      };
+    },
+  },
+  {
+    types: ['mbedCommunication_setChannel'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'RadioSetChannelStmt',
+        meta,
+        channel: parse.expr(getInputBlock(block, 'CONNECTION') ?? defaultNumConst(0)),
       };
     },
   },
@@ -522,6 +552,12 @@ export const ACTIONS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
         meta,
         connection: parse.expr(getInputBlock(block, 'CONNECTION') ?? NO_CONNECTION),
       };
+    },
+  },
+  {
+    types: ['mbedCommunication_receiveBlock'],
+    parse: (block, meta) => {
+      return { kind: 'RadioReceiveExpr', meta, dataType: radioDataType(block) };
     },
   },
   {

@@ -43,6 +43,7 @@ import {
 import type { UnsupportedNode } from './unsupported.js';
 import { UNKNOWN_KINDS } from './unsupported.js';
 import type { CodegenOptions } from './codegen_options.js';
+import { usesRadio } from './radio.js';
 import { usesSpeech } from './speech.js';
 import { SPEECH_VOICES, speechVoiceOfLocale } from '../../ast/speech_language.js';
 
@@ -66,6 +67,8 @@ type RobotSpecificStmt = Extract<
       | 'SetLanguageActionStmt'
       | 'ShowPictureActionStmt'
       | 'BluetoothSendStmt'
+      | 'RadioSendStmt'
+      | 'RadioSetChannelStmt'
       | 'MotorSetPowerActionStmt'
       | 'StatusLightActionStmt'
       | 'PinWriteActionStmt'
@@ -117,6 +120,8 @@ export function generatePythonSource(
   const pybricks = runtime === 'pybricks' ? new PybricksHardware(program, config) : null;
   const spike = runtime === 'spike' ? new SpikeHardware(program, config) : null;
 
+  const radio = runtime === 'micropython-mbed' && usesRadio(program);
+
   // Platform-specific imports & hardware initialization preamble
   switch (runtime) {
     case 'pybricks':
@@ -131,6 +136,7 @@ export function generatePythonSource(
       lines.push('import random');
       lines.push('import music');
       lines.push('import machine');
+      if (radio) lines.push('import radio');
       break;
     case 'ev3dev':
       lines.push(...EV3DEV_IMPORTS, '', ...(ev3dev?.configurationLines() ?? []));
@@ -423,6 +429,8 @@ export function generatePythonSource(
         return `hal.readMessage(${emitExpr(expr.connection)})`;
       case 'BluetoothCheckConnectExpr':
         return `${useHelper('_isConnected')}(${emitExpr(expr.connection)})`;
+      case 'RadioReceiveExpr':
+        return `${useHelper('_receiveMessage')}("${expr.dataType}")`;
       case 'CustomExtensionExpr':
         return expr.codeTemplate?.python
           ? fillTemplate(expr.codeTemplate.python, expr.args, emitExpr)
@@ -772,6 +780,13 @@ export function generatePythonSource(
       case 'BluetoothSendStmt':
         add(`hal.sendMessage(${emitExpr(stmt.connection)}, ${pythonText(stmt.message)})`);
         break;
+      case 'RadioSendStmt':
+        add(`radio.config(power=${stmt.power})`);
+        add(`radio.send(str(${emitExpr(stmt.message)}))`);
+        break;
+      case 'RadioSetChannelStmt':
+        add(`radio.config(group=${emitExpr(stmt.channel)})`);
+        break;
       case 'ShowPictureActionStmt':
         add(
           `hal.drawPicture(predefinedImages['${stmt.picture}'], ${emitExpr(stmt.x)}, ${emitExpr(stmt.y)})`,
@@ -820,6 +835,8 @@ export function generatePythonSource(
         break;
     }
   }
+
+  if (radio) lines.push('radio.on()', '');
 
   // Emit global variables
   for (const gv of program.globalVariables) {
