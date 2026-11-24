@@ -48,13 +48,18 @@ export type DriverEvent =
 
 export type DriverEventListener = (event: DriverEvent) => void;
 
+export interface ConnectOptions {
+  /** Asks the user even if the driver could use a device they granted access to before. */
+  askUser?: boolean;
+}
+
 /** A driver that connects to a robot from the browser and transfers programs to it. */
 export interface HardwareTransportDriver {
   readonly kind: TransportKind;
   /** Whether the driver emits `running` events, so that the lab knows when a program ended. */
   readonly reportsProgramEnd: boolean;
   /** Asks the user for the device, so it must be called from a user gesture. */
-  connect(descriptor: TransportDescriptor): Promise<void>;
+  connect(descriptor: TransportDescriptor, options?: ConnectOptions): Promise<void>;
   isConnected(): boolean;
   /** The device's name, once connected. */
   deviceName(): string | undefined;

@@ -25,6 +25,7 @@ export { buildStk500v1FlashPackets } from './stk500.js';
 export type {
   ConnectionState,
   BatteryLevel,
+  ConnectOptions,
   DriverEvent,
   DriverEventListener,
   FlashPayload,

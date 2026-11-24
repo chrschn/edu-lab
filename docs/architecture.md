@@ -173,6 +173,9 @@ edu-lab/
     - The "done" status of a write has another number since DAPLink 0254, and only a write reports
       HEX errors. A transfer that was cut off leaves the board's stream open, so a refused open is
       repeated after a close.
+    - A board that the user granted access to before is used without asking, if it is the only one.
+      After Disconnect or a change of the platform, the next connection asks, so that another board
+      can be selected.
 - The other transport kinds have no driver yet: `webserial-stk500`,
   `webserial-progbob`, `webserial-bossa`, `webserial-esptool`, `webble-wedo`, `webble-uart`,
   `webaudio-edison`, `websocket-thymio`. `token-daemon` goes through the lab server

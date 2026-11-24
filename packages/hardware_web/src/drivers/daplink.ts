@@ -3,7 +3,12 @@ import type { TransportDescriptor, TransportKind } from '@edulab/protocol';
 import { flashHex } from '../daplink_protocol.js';
 import type { PacketChannel } from '../daplink_protocol.js';
 import { DriverEvents, HardwareError, payloadBytes } from '../transport.js';
-import type { DriverEventListener, FlashPayload, HardwareTransportDriver } from '../transport.js';
+import type {
+  ConnectOptions,
+  DriverEventListener,
+  FlashPayload,
+  HardwareTransportDriver,
+} from '../transport.js';
 
 /** How long a board may be gone, in ms: flashing can make it reconnect. */
 const RECONNECT_TIME_MS = 5000;
@@ -67,10 +72,14 @@ export abstract class DapLinkDriver<B extends Board, A extends BoardApi<B>>
     signal: AbortSignal,
   ): Promise<void>;
 
-  async connect(descriptor: TransportDescriptor): Promise<void> {
+  async connect(descriptor: TransportDescriptor, options: ConnectOptions = {}): Promise<void> {
     const api = this.browserApi();
     if (!api) throw new HardwareError('NOT_SUPPORTED');
-    const device = await this.selectDevice(api, descriptor.usbFilters ?? []);
+    const device = await this.selectDevice(
+      api,
+      descriptor.usbFilters ?? [],
+      options.askUser ?? false,
+    );
     this.checkFirmware(device);
     this.device = device;
     this.api = api;
@@ -121,11 +130,13 @@ export abstract class DapLinkDriver<B extends Board, A extends BoardApi<B>>
     );
   }
 
-  /** The board the user granted access to before, else the one they select now. */
-  private async selectDevice(api: A, filters: BoardFilter[]): Promise<B> {
+  /** The board the user granted access to before, unless they are asked, else one they select. */
+  private async selectDevice(api: A, filters: BoardFilter[], askUser: boolean): Promise<B> {
     let selected: B | undefined;
     try {
-      const granted = (await api.getDevices()).filter((device) => this.matches(device, filters));
+      const granted = askUser
+        ? []
+        : (await api.getDevices()).filter((device) => this.matches(device, filters));
       // With several boards only the user knows which one is meant.
       selected = granted.length === 1 ? granted[0] : await this.requestDevice(api, filters);
     } catch (error) {

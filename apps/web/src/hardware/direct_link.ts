@@ -15,6 +15,8 @@ const OUTPUT_LIMIT = 4000;
 
 let driver: HardwareTransportDriver | null = null;
 let unsubscribe: (() => void) | null = null;
+/** Whether the next connection asks for the device, as the last link was ended on purpose. */
+let askForDevice = false;
 /** Whether a program is being sent, so that a second one waits for it. */
 let sending = false;
 /** What the running program printed. */
@@ -72,10 +74,11 @@ export async function stopDirectRobot(): Promise<void> {
   }
 }
 
-/** Disconnects the robot and ends the link. */
+/** Disconnects the robot and ends the link; the next program can go to another robot. */
 export async function disconnectDirectRobot(): Promise<void> {
   const current = driver;
   dropDriver();
+  askForDevice = true;
   useLabStore.getState().clearRobotLink();
   try {
     await current?.disconnect();
@@ -93,11 +96,13 @@ async function connectedDriver(transport: TransportDescriptor): Promise<Hardware
   const { setRobotLink, clearRobotLink, locale, showToast } = useLabStore.getState();
   setRobotLink({ state: 'waiting', via: 'direct', token: null });
   try {
-    await created.connect(transport);
+    await created.connect(transport, { askUser: askForDevice });
   } catch (error) {
     clearRobotLink();
     throw error;
   }
+  // Not before, so that a canceled selection asks again.
+  askForDevice = false;
   driver = created;
   unsubscribe = created.onEvent(onDriverEvent);
   // The hub may have reported its battery while connecting, before the subscription.

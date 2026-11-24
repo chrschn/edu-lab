@@ -296,6 +296,16 @@ describe('DapLinkUsbDriver', () => {
     }
   });
 
+  it('asks for the board despite a granted one if told to', async () => {
+    const other = new FakeBoard();
+    const usb = new FakeUsb([new FakeBoard()], other);
+    const driver = new DapLinkUsbDriver(() => usb);
+    await driver.connect(transport, { askUser: true });
+    expect(usb.requested).toBe(1);
+    await driver.flashAndRun(payload);
+    expect(other.written).toBe(HEX);
+  });
+
   it('ignores granted devices of other kinds', async () => {
     const usb = new FakeUsb(
       [Object.assign(new FakeBoard(), { productId: 0x9999 })],
@@ -505,6 +515,14 @@ describe('DapLinkHidDriver', () => {
       await driver.flashAndRun(payload);
     }
     expect(board.written).toBe(HEX.repeat(3));
+  });
+
+  it('asks for the board despite a granted one if told to', async () => {
+    const other = new FakeHidBoard();
+    const driver = new DapLinkHidDriver(() => new FakeHid([new FakeHidBoard()], [other]));
+    await driver.connect(hidTransport, { askUser: true });
+    await driver.flashAndRun(payload);
+    expect(other.written).toBe(HEX);
   });
 
   it('reports why it could not connect', async () => {

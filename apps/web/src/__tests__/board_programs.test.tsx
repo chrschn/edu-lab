@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { DriverEvents, HardwareError, registerDriver } from '@edulab/hardware-web';
-import type { FlashPayload, HardwareTransportDriver } from '@edulab/hardware-web';
+import type { ConnectOptions, FlashPayload, HardwareTransportDriver } from '@edulab/hardware-web';
 import { t } from '@edulab/i18n';
 import type { MessageKey } from '@edulab/i18n';
-import type { CompileError, RobotId, TransportKind } from '@edulab/protocol';
+import type { CompileError, RobotId, TransportDescriptor, TransportKind } from '@edulab/protocol';
 import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { createRoot } from 'react-dom/client';
@@ -24,6 +24,8 @@ class FakeBoard implements HardwareTransportDriver {
   readonly reportsProgramEnd = false;
   readonly events = new DriverEvents();
   readonly flashed: FlashPayload[] = [];
+  /** Whether each connection had to ask the user for the board. */
+  readonly askedUser: boolean[] = [];
   connectError: HardwareError | null = null;
   flashError: HardwareError | null = null;
   connected = false;
@@ -33,7 +35,8 @@ class FakeBoard implements HardwareTransportDriver {
 
   constructor(readonly kind: TransportKind = 'webusb-daplink') {}
 
-  connect(): Promise<void> {
+  connect(_descriptor: TransportDescriptor, options?: ConnectOptions): Promise<void> {
+    this.askedUser.push(options?.askUser ?? false);
     if (this.connectError) return Promise.reject(this.connectError);
     this.connected = true;
     return Promise.resolve();
@@ -182,6 +185,30 @@ describe('running on a board with DAPLink', () => {
       await run();
       expect(state().transportProblem).toBe('INTERFACE_OUTDATED');
     });
+  });
+
+  it('asks for the board after the user disconnected one, until they select one', async () => {
+    await run();
+    board.finish?.();
+    await settle();
+    board.askedUser.length = 0;
+    const button = () => container.querySelector<HTMLButtonElement>('.edu-robot-link-disconnect');
+    act(() => container.querySelector<HTMLButtonElement>('.edu-robot-link-btn')?.click());
+    act(() => button()?.click());
+    await settle();
+    expect(state().robotLink.state).toBe('none');
+
+    board.connectError = new HardwareError('NO_DEVICE_SELECTED');
+    await run();
+    board.connectError = null;
+    await run();
+    // A lost board isn't asked for.
+    board.finish?.();
+    board.connected = false;
+    act(() => board.events.emit({ kind: 'disconnected' }));
+    await settle();
+    await run();
+    expect(board.askedUser).toEqual([true, true, false]);
   });
 
   it('shows the progress, and can send the next program when the board has this one', async () => {
