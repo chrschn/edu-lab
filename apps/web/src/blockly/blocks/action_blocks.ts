@@ -12,7 +12,7 @@ const NOTE_OPTIONS: Array<[string, string]> = Array.from({ length: 36 }, (_, i) 
   // The 28th key of a piano is C3, the 49th A4 at 440 Hz.
   const frequency = Math.round(440000 * 2 ** ((i + 28 - 49) / 12)) / 1000;
   const name = `${NOTE_NAMES[i % 12]}${3 + Math.floor(i / 12)}`;
-  return [`${name} (${Math.round(frequency)} Hz)`, String(frequency)];
+  return [name, String(frequency)];
 });
 
 /** The message types of the radio blocks. */
