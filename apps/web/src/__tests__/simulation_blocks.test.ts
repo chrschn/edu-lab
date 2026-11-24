@@ -179,11 +179,10 @@ describe('simulation of', () => {
     expect(sim.getVariable('s')).toBe('ab');
   });
 
-  it('sound, speech, pins, and the brick light', () => {
+  it('sound, pins, and the brick light', () => {
     const sim = simulate([
       { type: 'robActions_play_file', fields: { FILE: '2' } },
       { type: 'robActions_play_setVolume', inputs: inputs({ VOLUME: num(120) }) },
-      { type: 'robActions_sayText', inputs: inputs({ OUT: text('hi') }) },
       {
         type: 'robActions_write_pin',
         fields: { VALUETYPE: 'ANALOG', PIN: '5' },
@@ -194,7 +193,6 @@ describe('simulation of', () => {
     const actions = sim.hardwareState.actions;
     expect(actions.sound).toBeNull();
     expect(actions.volume).toBe(100);
-    expect(actions.sayText).toEqual({ text: 'hi', speed: 30, pitch: 50 });
     expect(actions.pins['5']).toBe(7);
     expect(actions.leds['_L']).toEqual({ mode: 'on', color: 'orange' });
   });

@@ -3,6 +3,8 @@ import { C } from '@edulab/protocol';
 import type { ImageShift } from '../engine/matrix_display.js';
 import type { SimSound } from '../engine/sounds.js';
 import { soundDurationMs } from '../engine/sounds.js';
+import type { SimSpeech } from '../engine/speech.js';
+import { DEFAULT_SPEECH_PITCH, DEFAULT_SPEECH_SPEED, speechDurationMs } from '../engine/speech.js';
 import {
   brightnessLevel,
   invertedImage,
@@ -93,7 +95,7 @@ export interface SimHardwareState {
     sound: SimSound | null;
     speakerOn: boolean;
     volume: number;
-    sayText: { text: string; speed: number; pitch: number } | null;
+    speech: SimSpeech | null;
     pins: Record<string, number>;
     serialOutput: string[];
   };
@@ -153,7 +155,7 @@ function createInitialHardwareState(): SimHardwareState {
       sound: null,
       speakerOn: true,
       volume: 50,
-      sayText: null,
+      speech: null,
       pins: {},
       serialOutput: [],
     },
@@ -258,6 +260,12 @@ function toText(value: unknown, fallback: string): string {
   return value == null ? fallback : String(value);
 }
 
+/** Converts a VM value to a number, using `fallback` for what isn't a finite one. */
+function finiteNumber(value: unknown, fallback: number): number {
+  const number = Number(value ?? fallback);
+  return Number.isFinite(number) ? number : fallback;
+}
+
 function listFunction(func: string, xs: number[]): number {
   switch (func.toLowerCase()) {
     case C.SUM:
@@ -326,6 +334,8 @@ export class StackMachineInterpreter {
   private readonly callStack: Array<{ returnPc: number; saved: Map<string, unknown> }> = [];
   private terminated = false;
   private waitUntilTimestamp = 0;
+  private awaitedSpeech: SimSpeech | null = null;
+  private speechLanguage: string | null = null;
   private activeBlockId: string | null = null;
   private lastFrameMs: number | undefined;
   readonly hardwareState: SimHardwareState;
@@ -352,6 +362,7 @@ export class StackMachineInterpreter {
   /** Ends the program where it is, as the Stop button does. Its hardware state stays readable. */
   stop(): void {
     this.terminated = true;
+    this.awaitedSpeech = null;
   }
 
   /** Whether the program waits for motors to reach the targets of a motion block. */
@@ -391,7 +402,14 @@ export class StackMachineInterpreter {
     }
     this.terminated = false;
     this.waitUntilTimestamp = 0;
+    this.awaitedSpeech = null;
+    this.speechLanguage = null;
     for (const motor of Object.values(this.hardwareState.motors)) delete motor.target;
+  }
+
+  /** Lets the program wait until `endMs` for the end of `speech`, if it still waits for it. */
+  setSpeechEnd(speech: SimSpeech, endMs: number): void {
+    if (speech === this.awaitedSpeech) this.waitUntilTimestamp = endMs;
   }
 
   /** Executes up to `maxOperations` instructions in one frame, until the program waits or ends. */
@@ -401,6 +419,7 @@ export class StackMachineInterpreter {
     if (this.isBlockedByMotion()) return;
     if (this.waitUntilTimestamp > nowMs) return;
     this.waitUntilTimestamp = 0;
+    this.awaitedSpeech = null;
 
     for (let i = 0; i < maxOperations && !this.isTerminated(); i++) {
       const yielded = this.executeSingleOp(nowMs);
@@ -732,12 +751,15 @@ export class StackMachineInterpreter {
         );
         return false;
 
-      case C.SAY_TEXT_ACTION: {
-        const pitch = Number(this.stack.pop() ?? 50);
-        const speed = Number(this.stack.pop() ?? 30);
-        const text = toText(this.stack.pop(), '');
-        this.hardwareState.actions.sayText = { text, speed, pitch };
+      case C.SET_LANGUAGE_ACTION:
+        this.speechLanguage = toText(op[C.LANGUAGE], '') || null;
         return false;
+
+      case C.SAY_TEXT_ACTION: {
+        const pitch = finiteNumber(this.stack.pop(), DEFAULT_SPEECH_PITCH);
+        const speed = finiteNumber(this.stack.pop(), DEFAULT_SPEECH_SPEED);
+        const text = toText(this.stack.pop(), '');
+        return this.say({ text, language: this.speechLanguage, speed, pitch }, nowMs);
       }
 
       case C.ENCODER_SENSOR_RESET:
@@ -873,6 +895,17 @@ export class StackMachineInterpreter {
     this.hardwareState.actions.sound = sound;
     // Silent tones take their time too, which makes them rests.
     this.waitUntilTimestamp = nowMs + soundDurationMs(sound);
+    return true;
+  }
+
+  /** Says `speech` and lets the program wait for its end; returns whether execution yields. */
+  private say(speech: SimSpeech, nowMs: number): boolean {
+    const durationMs = speechDurationMs(speech);
+    if (durationMs <= 0) return false;
+    this.hardwareState.actions.speech = speech;
+    this.awaitedSpeech = speech;
+    // An estimate, unless `setSpeechEnd` tells otherwise.
+    this.waitUntilTimestamp = nowMs + durationMs;
     return true;
   }
 

@@ -1,5 +1,6 @@
 import { getPresetConfiguration, getRequiredPlatformManifest } from '@edulab/platforms';
 import type { ConfigurationModel } from '@edulab/protocol';
+import { C } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../index.js';
 import {
@@ -292,6 +293,17 @@ describe('ev3dev Python generator', () => {
 
     // Without speech, the language isn't set.
     expect(python([])).not.toContain('setLanguage');
+  });
+
+  it('tells the simulation the voice of the language', () => {
+    const { ops } = generateStackMachineBytecode({
+      robot: 'ev3dev',
+      startMeta: meta('start'),
+      globalVariables: [],
+      methods: [],
+      mainStatements: [{ kind: 'SetLanguageActionStmt', meta: meta('l'), language: 'PORTUGUESE' }],
+    });
+    expect(ops[0]).toMatchObject({ opc: C.SET_LANGUAGE_ACTION, [C.LANGUAGE]: 'pt-pt' });
   });
 
   it('reads the language of legacy setLanguage blocks', () => {

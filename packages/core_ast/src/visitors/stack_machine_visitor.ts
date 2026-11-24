@@ -5,6 +5,7 @@ import type {
 } from '@edulab/protocol';
 import { C, INTERNAL_VARIABLE_PREFIX, Txt4SoundSchema } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../ast/nodes.js';
+import { SPEECH_VOICES } from '../ast/speech_language.js';
 import { ADDON_SENSOR_TYPES } from './codegens/calliope_addons.js';
 import type { UnsupportedNode } from './codegens/unsupported.js';
 import { UNKNOWN_KINDS } from './codegens/unsupported.js';
@@ -982,7 +983,7 @@ export function generateStackMachineBytecode(
       case 'SetLanguageActionStmt':
         emit({
           opc: C.SET_LANGUAGE_ACTION,
-          [C.LANGUAGE]: stmt.language.toLowerCase(),
+          [C.LANGUAGE]: SPEECH_VOICES[stmt.language],
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
         break;

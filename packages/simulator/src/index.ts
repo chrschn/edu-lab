@@ -7,3 +7,4 @@ export * from './engine/matrix_display.js';
 export * from './engine/gestures.js';
 export * from './engine/board_inputs.js';
 export * from './engine/sounds.js';
+export * from './engine/speech.js';

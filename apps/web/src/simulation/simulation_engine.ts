@@ -1,14 +1,22 @@
 /** Simulation engine: owns the {@link SimulationScene} and advances it in time. */
+import { speechVoiceOfLocale } from '@edulab/core-ast';
+import { t } from '@edulab/i18n';
 import { simBackgroundsFor } from '@edulab/platforms';
 import { C } from '@edulab/protocol';
 import type { SharedSimRect } from '@edulab/protocol';
-import type { SimObstacle, SimSound } from '@edulab/simulator';
-import { copyBoardInputs, DEFAULT_OBSTACLE_COLOR, SimulationScene } from '@edulab/simulator';
+import type { SimObstacle, SimSound, SimSpeech, StackMachineInterpreter } from '@edulab/simulator';
+import {
+  copyBoardInputs,
+  DEFAULT_OBSTACLE_COLOR,
+  SimulationScene,
+  speechDurationMs,
+} from '@edulab/simulator';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { useLabStore } from '../store/use_lab_store.js';
 import { attachBackgroundSampler } from './background_images.js';
 import { SoundPlayer } from './sound_player.js';
+import { SpeechPlayer } from './speech_player.js';
 
 /** UI-facing snapshot of the simulated robot. */
 export interface SimTelemetry {
@@ -27,6 +35,7 @@ export const useSimTelemetry = create<SimTelemetry>(() => ({
 let currentScene = new SimulationScene();
 
 const soundPlayer = new SoundPlayer();
+const speechPlayer = new SpeechPlayer();
 
 /** Instructions that play a sound. */
 const SOUND_OPCODES: readonly string[] = [C.TONE_ACTION, C.PLAY_FILE_ACTION];
@@ -114,6 +123,43 @@ export function restartSimulationProgram(): void {
   publishSimulationTelemetry();
 }
 
+/** The name of the language in the language of the user interface. */
+function languageName(language: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'language' }).of(language) ?? language;
+  } catch {
+    return language;
+  }
+}
+
+/**
+ * Says `speech`, for which the program of `interpreter` waits.
+ * @param onSilent Called with the reason if nothing is to be heard.
+ */
+async function say(
+  interpreter: StackMachineInterpreter,
+  speech: SimSpeech,
+  onSilent: (message: string) => void,
+): Promise<void> {
+  const { actions } = interpreter.hardwareState;
+  const { locale } = useLabStore.getState();
+  const startMs = Date.now();
+  // A silent text takes its estimated time, as do those that cannot be spoken.
+  if (!actions.speakerOn || actions.volume <= 0) return;
+  interpreter.setSpeechEnd(speech, Infinity);
+  const language = speech.language ?? speechVoiceOfLocale(locale);
+  const result = await speechPlayer.speak(speech, language, actions.volume);
+  if (result === 'stopped') return;
+  const spoken = result === 'spoken';
+  interpreter.setSpeechEnd(speech, spoken ? Date.now() : startMs + speechDurationMs(speech));
+  if (result === 'no-voice') {
+    const params = { language: languageName(language, locale) };
+    onSilent(t('SIM_SPEECH_NO_VOICE', params, locale));
+  } else if (result === 'failed') {
+    onSilent(t('SIM_SPEECH_FAILED', undefined, locale));
+  }
+}
+
 /** Runs the simulation; mount it exactly once, in `App`. */
 export function useSimulationEngine(): void {
   const manifest = useLabStore((s) => s.manifest);
@@ -145,19 +191,31 @@ export function useSimulationEngine(): void {
     // Every start runs the program from the beginning, at about 60 fps until it ends.
     restartSimulationProgram();
     // Still within the click that starts the program, as browsers require.
-    if (useLabStore.getState().simBytecode.ops.some((op) => SOUND_OPCODES.includes(op.opc))) {
-      soundPlayer.unlock();
-    }
+    const { ops } = useLabStore.getState().simBytecode;
+    if (ops.some((op) => SOUND_OPCODES.includes(op.opc))) soundPlayer.unlock();
+    if (ops.some((op) => op.opc === C.SAY_TEXT_ACTION)) speechPlayer.prepare();
     let lastSound: SimSound | null = null;
+    let lastSpeech: SimSpeech | null = null;
+    let silenceExplained = false;
+    const explainSilence = (message: string) => {
+      if (silenceExplained) return;
+      silenceExplained = true;
+      useLabStore.getState().showToast('warning', message);
+    };
     let finished = false;
     let animId = 0;
     const stepFrame = () => {
       currentScene.step(1 / 60, Date.now());
       publishSimulationTelemetry();
-      const actions = currentScene.robots[0]?.interpreter.hardwareState.actions;
+      const interpreter = currentScene.robots[0]?.interpreter;
+      const actions = interpreter?.hardwareState.actions;
       if (actions?.sound && actions.sound !== lastSound) {
         lastSound = actions.sound;
         soundPlayer.play(lastSound, actions.speakerOn ? actions.volume : 0);
+      }
+      if (actions?.speech && actions.speech !== lastSpeech) {
+        lastSpeech = actions.speech;
+        void say(interpreter, lastSpeech, explainSilence);
       }
       if (currentScene.isProgramFinished()) {
         finished = true;
@@ -170,6 +228,7 @@ export function useSimulationEngine(): void {
     return () => {
       cancelAnimationFrame(animId);
       currentScene.stopProgram();
+      speechPlayer.stop();
       // The last sound of a finished program may still play, as the audio output lags behind.
       if (!finished) soundPlayer.stop();
     };

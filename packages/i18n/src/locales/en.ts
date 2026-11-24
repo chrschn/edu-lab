@@ -473,6 +473,10 @@ export const EN_MESSAGES = {
     'Works on the real robot. The simulation has no recording of this sound, so this block does nothing.',
   SIM_ROBOT_ONLY_NOTICE:
     'This program contains blocks that cannot be fully simulated, but work on the real hardware.',
+  SIM_SPEECH_NO_VOICE:
+    'Nothing is heard because this browser has no voice on this device for this language: {{language}}. The program waits about as long as the robot would speak.',
+  SIM_SPEECH_FAILED:
+    'Nothing is heard because the voice of this device does not respond. The program waits about as long as the robot would speak.',
   CONFIGURATION_INVALID: 'The robot configuration has errors.',
   CONFIGURATION_INVALID_CANNOT_LEAVE: 'Fix the robot configuration before leaving it. {{errors}}',
   CONFIGURATION_INVALID_CANNOT_RUN:

@@ -490,6 +490,10 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Funktioniert auf dem echten Roboter. Die Simulation hat keine Aufnahme dieses Geräuschs, daher bewirkt dieser Block nichts.',
   SIM_ROBOT_ONLY_NOTICE:
     'Dieses Programm enthält Blöcke, die sich nicht vollständig simulieren lassen, aber auf der echten Hardware funktionieren.',
+  SIM_SPEECH_NO_VOICE:
+    'Es ist nichts zu hören, weil dieser Browser auf diesem Gerät keine Stimme für diese Sprache hat: {{language}}. Das Programm wartet etwa so lange, wie der Roboter sprechen würde.',
+  SIM_SPEECH_FAILED:
+    'Es ist nichts zu hören, weil die Stimme dieses Geräts nicht reagiert. Das Programm wartet etwa so lange, wie der Roboter sprechen würde.',
   CONFIGURATION_INVALID: 'Die Roboter-Konfiguration enthält Fehler.',
   CONFIGURATION_INVALID_CANNOT_LEAVE:
     'Korrigiere die Roboter-Konfiguration, bevor du sie verlässt. {{errors}}',
