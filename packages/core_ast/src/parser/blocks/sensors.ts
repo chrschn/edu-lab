@@ -101,34 +101,28 @@ const SENSOR_TYPES: Readonly<Record<string, string>> = {
 };
 
 /** The modes of sensor blocks that have no `MODE` field, where it isn't `VALUE`. */
-const DEFAULT_MODES: Readonly<Record<string, string>> = { KEYS: 'PRESSED', GYRO: 'ANGLE' };
+const DEFAULT_MODES: Readonly<Record<string, string>> = {
+  TOUCH: 'PRESSED',
+  PINTOUCH: 'PRESSED',
+  KEYS: 'PRESSED',
+  GYRO: 'ANGLE',
+  COMPASS: 'ANGLE',
+};
 
 /** Generic sensor blocks: `robSensors_getSample` and `robSensors_<sensor>_getSample`. */
 export const GENERIC_SENSOR_EXPRESSION: BlockParser<NepoExpr> = {
   matches: (type) => /^robSensors_(\w+_)?getSample$/.test(type),
-  parse: (block, meta) => {
+  parse: (block, meta, parse) => {
     if (block.type === 'robSensors_getSample') {
-      const sensorTypeAndMode = getFieldString(block, 'SENSORTYPE', 'ULTRASONIC_DISTANCE');
-      const [sensorType, ...modeParts] = sensorTypeAndMode.split('_');
-      const mode = modeParts.join('_') || getFieldString(block, 'MODE', 'DISTANCE');
-      const port = getFieldString(block, 'SENSORPORT', '1');
-      const slot = getFieldString(block, 'SLOT', '');
-      if (sensorType === 'PIN') {
-        return {
-          kind: 'PinReadExpr',
-          meta,
-          pin: port || 'NO_PORT',
-          mode: mode as ExprField<'PinReadExpr', 'mode'>,
-        };
-      }
-      return {
-        kind: 'SensorExpr',
-        meta,
-        sensorType: SENSOR_TYPES[sensorType.toUpperCase()] ?? sensorType.toUpperCase(),
-        mode: mode.toUpperCase(),
-        port: port || 'NO_PORT',
-        slot: slot || undefined,
-      };
+      // The block reads the sensor `<sensor>_<mode>` as the sensor's own block does.
+      const [sensor, ...mode] = getFieldString(block, 'SENSORTYPE', 'ULTRASONIC_DISTANCE').split(
+        '_',
+      );
+      return parse.expr({
+        ...block,
+        type: `robSensors_${sensor.toLowerCase()}_getSample`,
+        fields: { ...block.fields, ...(mode.length > 0 && { MODE: mode.join('_') }) },
+      });
     }
     // Legacy programs name the logo by its configuration's name; `LOGO` is the lab's.
     if (block.type === 'robSensors_logotouch_getSample') {

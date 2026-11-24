@@ -1,8 +1,9 @@
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import type { ConfigurationModel } from '@edulab/protocol';
 import * as Blockly from 'blockly';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
+import { setBlocklyRobotSource } from '../blockly/robot_features.js';
 import { setBlocklyConfigurationSource } from '../blockly/sensor_ports.js';
 
 const presetOf = (robotId: string): ConfigurationModel =>
@@ -16,7 +17,11 @@ const flushEvents = async () => {
 
 describe('robSensors_getSample in a logic_compare', () => {
   beforeAll(() => registerNepoBlocks());
-  beforeEach(() => setBlocklyConfigurationSource(() => presetOf('ev3lejosv1')));
+  beforeEach(() => {
+    setBlocklyRobotSource(() => getRequiredPlatformManifest('ev3lejosv1'));
+    setBlocklyConfigurationSource(() => presetOf('ev3lejosv1'));
+  });
+  afterEach(() => setBlocklyRobotSource(() => undefined));
 
   function createWaitFor(right: Blockly.serialization.blocks.State['inputs']) {
     const ws = new Blockly.Workspace();
@@ -49,7 +54,7 @@ describe('robSensors_getSample in a logic_compare', () => {
     expect(compare.getInputTargetBlock('B')?.type).toBe('math_number');
     expect(compare.getInputTargetBlock('B')?.getFieldValue('NUM')).toBe(30);
 
-    sensor.setFieldValue('COLOR_COLOUR', 'SENSORTYPE');
+    sensor.setFieldValue('COLOUR_COLOUR', 'SENSORTYPE');
     await flushEvents();
     expect(sensor.getFieldValue('SENSORPORT')).toBe('3');
     expect(compare.getFieldValue('OP')).toBe('EQ');

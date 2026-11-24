@@ -14,6 +14,11 @@ export function setBlocklyRobotSource(source: () => RobotPluginManifest | undefi
   robotSource = source;
 }
 
+/** The manifest of the current robot. */
+export function currentRobot(): RobotPluginManifest | undefined {
+  return robotSource();
+}
+
 /** Whether the current robot's code generation has the feature. */
 export function hasCodegenFeature(feature: CodegenFeature): boolean {
   return robotSource()?.codegen.features?.includes(feature) ?? false;

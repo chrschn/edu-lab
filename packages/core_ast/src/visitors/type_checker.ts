@@ -64,6 +64,7 @@ const SENSOR_TYPES: Partial<Record<string, NepoDataType | Partial<Record<string,
     // Touch sensors without a mode are pressed or not; SPIKE's also measure the force.
     TOUCH: { VALUE: 'BOOLEAN', PRESSED: 'BOOLEAN', FORCE: 'NUMBER' },
     KEYS: 'BOOLEAN',
+    PINTOUCH: 'BOOLEAN',
     COLOR: {
       COLOUR: 'COLOUR',
       LIGHT: 'NUMBER',

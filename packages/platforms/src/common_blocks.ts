@@ -361,23 +361,12 @@ const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
     availabilityRule: { kind: 'always' },
   },
   {
+    // The toolbox adds a condition on one of the configured sensors.
     blockType: 'robControls_wait_for',
     tier: 'beginner',
     category: 'CONTROL',
     subcategory: 'WAIT',
     availabilityRule: { kind: 'always' },
-    defaultInputs: {
-      WAIT0: {
-        block: {
-          type: 'logic_compare',
-          fields: { OP: 'EQ' },
-          inputs: {
-            A: { block: { type: 'robSensors_getSample', fields: { SENSORTYPE: 'TOUCH_PRESSED' } } },
-            B: { shadow: { type: 'logic_boolean', fields: { BOOL: 'TRUE' } } },
-          },
-        },
-      },
-    },
   },
 
   // LOGIC
@@ -1514,7 +1503,7 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'beginner',
     category: 'SENSORS',
     availabilityRule: { kind: 'always' },
-    // Its touch, ultrasonic, colour and light sensors aren't the board's.
+    // These robots' sensors all have a block of their own.
     unlessCodegenFeatures: ['board-sensors'],
   },
 ];

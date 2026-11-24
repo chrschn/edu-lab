@@ -16,6 +16,7 @@ import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import { FUNCTIONS_CATEGORY, setFunctionToolboxBlocks } from './procedure_blocks.js';
 import { VARIABLES_CATEGORY } from './variable_blocks.js';
 import { toolboxCategoryId } from './toolbox_category.js';
+import { sensorCondition } from './sensor_choices.js';
 import { categoryIcon, subcategoryIcon } from './toolbox_icons.js';
 import { toolboxCategory } from './blockly_typing.js';
 
@@ -51,6 +52,17 @@ function toolboxBlock(p: BlockPlacement, locale: string): Blockly.utils.toolbox.
   };
 }
 
+/** The placement of the wait block with a condition on a sensor, or any other placement as it is. */
+function withSensorCondition(
+  p: BlockPlacement,
+  manifest: RobotPluginManifest,
+  config: ConfigurationModel,
+): BlockPlacement {
+  if (p.blockType !== 'robControls_wait_for') return p;
+  const condition = sensorCondition(manifest, config);
+  return condition ? { ...p, defaultInputs: { WAIT0: { block: condition } } } : p;
+}
+
 /** The toolbox for the robot, its configuration, the tier, and the active extensions. */
 export function buildDynamicBlocklyToolbox(
   manifest: RobotPluginManifest,
@@ -62,7 +74,9 @@ export function buildDynamicBlocklyToolbox(
 ): Blockly.utils.toolbox.ToolboxInfo {
   const pxtExtensions = loadedPxtExtensions.filter((ext) => isPxtExtensionAvailable(ext, manifest));
   const filteredPlacements: BlockPlacement[] = [
-    ...filterToolboxPlacements(manifest, config, tier, activeExtensions),
+    ...filterToolboxPlacements(manifest, config, tier, activeExtensions).map((p) =>
+      withSensorCondition(p, manifest, config),
+    ),
     ...pxtExtensions.flatMap((ext) => ext.blocks.map((b) => b.placement)),
   ];
 

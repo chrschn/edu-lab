@@ -291,19 +291,11 @@ export const SENSOR_BLOCKS: NepoBlockJson[] = [
   },
   {
     type: 'robSensors_getSample',
-    message0: '%{BKY_SENSOR_GET} %1 %2',
+    message0: '%{BKY_SENSOR_GET} %1 %2 %3',
     args0: [
-      {
-        type: 'field_dropdown',
-        name: 'SENSORTYPE',
-        options: [
-          ['%{BKY_SENSOR_TOUCH} %{BKY_MODE_PRESSED}', 'TOUCH_PRESSED'],
-          ['%{BKY_SENSOR_ULTRASONIC} %{BKY_MODE_DISTANCE}', 'ULTRASONIC_DISTANCE'],
-          ['%{BKY_SENSOR_COLOUR} %{BKY_MODE_COLOUR}', 'COLOR_COLOUR'],
-          ['%{BKY_SENSOR_LIGHT} %{BKY_MODE_LIGHT}', 'LIGHT_LIGHT'],
-        ],
-      },
-      { type: 'field_component_port', name: 'SENSORPORT' },
+      { type: 'field_sensor_type', name: 'SENSORTYPE' },
+      { type: 'field_sensor_arg', name: 'SENSORPORT' },
+      { type: 'field_sensor_arg', name: 'SLOT' },
     ],
     output: null,
     colour: STANDARD_CATEGORY_COLORS.SENSORS,

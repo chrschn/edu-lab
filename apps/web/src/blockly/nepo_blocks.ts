@@ -33,7 +33,8 @@ import { registerListIndexInputs } from './list_index_inputs.js';
 import { FieldPredefinedImage } from './predefined_image_field.js';
 import { FieldImageAction, FieldImageBrush, FieldImageToolbarGap } from './image_toolbar.js';
 import type { NepoBlockJson } from './blocks/nepo_block_json.js';
-import { FieldComponentPort, syncSensorCompare } from './sensor_ports.js';
+import { registerGenericSensorBlock } from './generic_sensor_block.js';
+import { FieldComponentPort } from './sensor_ports.js';
 import { hasCodegenFeature, robotColours, robotMatrix } from './robot_features.js';
 
 let blocksRegistered = false;
@@ -91,6 +92,7 @@ export function registerNepoBlocks(): void {
       Blockly.fieldRegistry.register(name, field);
     }
   }
+  registerGenericSensorBlock();
   registerImageEditing();
   registerConditionBranches();
   registerListGetMode();
@@ -116,12 +118,6 @@ export function registerNepoBlocks(): void {
     ...NN_BLOCKS,
     ...FEATURE_BLOCKS,
   ];
-
-  if (!Blockly.Extensions.isRegistered('edu_sensor_compare_sync')) {
-    Blockly.Extensions.register('edu_sensor_compare_sync', function (this: Blockly.Block) {
-      this.setOnChange(syncSensorCompare);
-    });
-  }
 
   if (!Blockly.Extensions.isRegistered('edu_motor_stop_mode')) {
     // Only robots that can let a motor float offer the choice between floating and braking.

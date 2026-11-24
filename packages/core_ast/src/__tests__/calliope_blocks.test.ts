@@ -9,6 +9,7 @@ import {
   generateStackMachineBytecode,
   migrateLegacyXml,
   parseBlocklyWorkspaceToAst,
+  parseExprBlock,
   stackMachineRobotOnly,
   validateProgramAgainstConfiguration,
 } from '../index.js';
@@ -127,6 +128,16 @@ describe('Calliope blocks', () => {
     );
   });
 
+  it('reads sensors without a mode field in the mode the simulation provides', () => {
+    const mode = (type: string) => {
+      const expr = parseExprBlock({ type, id: 'sensor', fields: { SENSORPORT: '1' } });
+      return expr.kind === 'SensorExpr' ? expr.mode : undefined;
+    };
+    expect(mode('robSensors_touch_getSample')).toBe('PRESSED');
+    expect(mode('robSensors_compass_getSample')).toBe('ANGLE');
+    expect(mode('robSensors_light_getSample')).toBe('VALUE');
+  });
+
   it('reads touched pins and the position in the simulation', () => {
     const ops = bytecode('calliope2017NoBlue', [
       showing({
@@ -140,7 +151,7 @@ describe('Calliope blocks', () => {
       expect.objectContaining({
         opc: C.GET_SAMPLE,
         [C.SENSOR_TYPE]: 'pintouch',
-        [C.SENSOR_MODE]: 'value',
+        [C.SENSOR_MODE]: 'pressed',
         [C.PORT]: '2',
       }),
     );
