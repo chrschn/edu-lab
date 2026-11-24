@@ -17,7 +17,7 @@ Plain global CSS with an `edu-` class-name prefix (no CSS Modules, no CSS-in-JS)
 
 ## Code Style (Google TypeScript Style Guide)
 
-All TypeScript follows the [Google TypeScript Style Guide](https://google.github.io/styleguide/tsguide.html), enforced by `eslint.config.mjs` (ESLint 9 + type-aware typescript-eslint) and laid out by Prettier (`.prettierrc.json`: single quotes, trailing commas, 100 columns). There are no git hooks: run `pnpm run format` and `pnpm run lint` before committing. Formatting-only commits are listed in `.git-blame-ignore-revs` (`git config blame.ignoreRevsFile .git-blame-ignore-revs`).
+All TypeScript follows the [Google TypeScript Style Guide](https://google.github.io/styleguide/tsguide.html), enforced by `eslint.config.mjs` (ESLint 9 + type-aware typescript-eslint) and laid out by Prettier (`.prettierrc.json`: single quotes, trailing commas, 100 columns). There are no git hooks: run `pnpm run format` and `pnpm run lint` before committing.
 
 - **Key rules**: named exports only; `import type` for type-only imports; no `any` (narrow `unknown` instead), including tests; interfaces over object type aliases, without `I` prefix; no `public` modifier; annotate object literals (`const x: T = {…}`) instead of asserting them; `parseInt` only with a non-decimal radix on validated input, `Number()` otherwise; Node built-ins as namespace imports (`import * as fs from 'node:fs'`).
 - **Project exceptions**:

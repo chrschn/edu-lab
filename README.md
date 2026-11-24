@@ -1,38 +1,71 @@
 # EDU Lab (`edu-lab`)
 
-**EDU Lab** is a cloud-native, isomorphic TypeScript reimplementation of the [Open Roberta Lab](https://github.com/OpenRoberta/openroberta-lab), built with:
+**EDU Lab** is a browser-based programming environment for educational robots. Students put programs together from blocks, try them out in a 2D simulation, and run them on a real robot. It is an independent TypeScript reimplementation of the [Open Roberta Lab](https://github.com/OpenRoberta/openroberta-lab) and is not affiliated with the Open Roberta project.
 
-- **Frontend (`apps/web`)**: React 19, TypeScript, Official Blockly v11+ (`https://github.com/raspberrypifoundation/blockly`), Zustand, and its own visual design, structured into modular feature directories (`blockly/`, `configuration/`, `simulation/`, `hardware/`, `extensions/`, `code/`, `components/`, `store/`).
-- **Backend (`apps/api`)**: Fastify, Drizzle ORM, Zod, PostgreSQL 16 (production: AWS RDS / GCP Cloud SQL) & embedded PGlite (`@electric-sql/pglite` for zero-Docker local development and testing).
-- **Isomorphic Core (`packages/core_ast`, `packages/protocol`, `packages/i18n`, `packages/platforms`, `packages/extensions_pxt`, `packages/simulator`, `packages/hardware_web`)**: Shared AST, non-destructive configuration validator, code generators (`Python`, `C++`, `Java`, `Aseba`, `StackMachine`), legacy `<export>` / `<block_set>` XML migrator, 31 robot platform manifests (including **Festo Bionics Kit V2** `festobionicv2`), 100% client-side MakeCode (`pxt`) extension loader, SVG-driven 2D `<canvas>` simulator, and direct browser `WebUSB` / `WebHID` / `WebSerial` / `WebBluetooth` / `WebAudio` hardware drivers.
+## Features
 
-## Workspace Layout
+- **Block editor**: [Blockly](https://github.com/raspberrypifoundation/blockly) v11 with a beginner and an expert level, block search, and a toolbox that follows the robot's configuration. Type checks refuse blocks that don't fit. Configuration changes never delete blocks: those that no longer work are marked instead. Programs can be shared as links.
+- **31 robot platforms**, each described by a manifest: Calliope mini, micro:bit, Arduino, mBot, LEGO EV3 and SPIKE, Edison, Thymio, and [more](docs/robot_platforms.md).
+- **Code generation** in the browser, from one typed AST: Python, C++, Java, Aseba, and bytecode for the simulation.
+- **2D simulation** for 20 platforms, on a canvas with sensors, obstacles, and sound, plus an interactive view of the robot with its display, LEDs, and buttons.
+- **Programs on real robots**, straight from the browser:
+  - Calliope mini 1.x and V3, micro:bit, and Joy-Car over WebUSB or WebHID
+  - SPIKE Prime with Pybricks firmware over Web Bluetooth, and with LEGO's SPIKE 2 firmware over Web Serial
+  - EV3 (ev3dev) and others through the lab server, which the robot's connector program contacts
+  - as a file download for robots with none of these connections
+- **Self-hosted**: the web app loads nothing from other origins. The interface is available in English and German.
+
+## Status
+
+EDU Lab is an early prototype. Notable gaps:
+
+- The server builds programs for the Calliope mini, micro:bit, and Joy-Car, and the browser those for Pybricks. The compilers for the Arduino-based and Festo robots and leJOS EV3, and the packaging for the TXT 4.0, are still missing.
+- Several transports in the manifests, such as the serial bootloaders of the Arduino boards, have no browser driver yet (see the [architecture](docs/architecture.md#direct-browser-hardware-connectivity-packageshardware_web)).
+- The API has user accounts, stored programs and configurations, and the import of legacy XML programs, but the web app doesn't use them yet, so a program can only be kept as a share link.
+- The neural network (xNN) tab is a placeholder, and the MakeCode extensions drawer only loads a built-in sample.
+
+## Architecture
+
+EDU Lab is a pnpm + Turborepo monorepo in TypeScript:
+
+- **Web app** (`apps/web`): React 19, Blockly, Zustand, and Vite.
+- **API** (`apps/api`): Fastify 5, Drizzle ORM, and Zod on PostgreSQL, or on embedded PGlite for development and tests without a database server.
+- **Compiler** (`apps/compiler_workers`): builds programs in the API's process or, on public servers, in a separate [compiler worker](docs/architecture.md#compiler-worker) container.
+- **Shared packages** (`packages/*`): `protocol`, `i18n`, `core_ast`, `platforms`, and `extensions_pxt` run unchanged in the browser, the API, and command-line tools. `simulator` and `hardware_web` serve the web app.
+
+### Workspace Layout
 
 ```text
 edu-lab/
+├── apps/
+│   ├── api/                # REST API, database schema & migrations, robot connections, legacy database migration CLI
+│   ├── compiler_workers/   # C++ and MicroPython builds, with their libraries and runtimes, & the worker's Dockerfile
+│   └── web/                # Web IDE
 ├── config/
 │   └── platforms.json      # Which robot platforms a deployment shows, hides, or disables
-├── apps/
-│   ├── api/                # Fastify REST API, Drizzle ORM (PostgreSQL / PGlite), RobotCommunicator, & Legacy HSQLDB Migration CLI
-│   ├── compiler_workers/   # Stateless CompilerSandboxRunner (local + compiler worker) & the worker's Dockerfile
-│   └── web/                # React 19 + Official Blockly v11+ Web IDE
+├── docs/                   # Architecture, robot platforms, playbooks & conventions
 └── packages/
-    ├── protocol/           # Shared Zod schemas, opcodes (C.ts), & manifest contracts
-    ├── i18n/               # Unified JSON translation tables & Blockly.Msg bridge
-    ├── core_ast/           # Discriminated-union AST, non-destructive validator, codegens, & legacy XML migrator
-    ├── platforms/          # All 31 active robot plugins (one manifest file per robot family), preset configurations, SVG assets, & validate:svg
-    ├── extensions_pxt/     # 100% client-side MakeCode (pxt.json + edulab.json + //% TS) loader
-    ├── simulator/          # Stack-Machine VM & SVG-driven 2D <canvas> physics/sensor engine
-    └── hardware_web/       # Browser drivers: Pybricks over Web Bluetooth, MicroPython raw REPL over Web Serial, DAPLink over WebHID and WebUSB
+    ├── protocol/           # Zod schemas (manifests, presets, API, shared programs), robot IDs & opcodes
+    ├── i18n/               # Translations (English, German) & Blockly message bridge
+    ├── core_ast/           # AST, Blockly JSON parser, legacy XML migrator, validator, type checker & code generators
+    ├── platforms/          # Robot manifests (one file per family), presets, SVG assets & their ID contracts
+    ├── extensions_pxt/     # Client-side MakeCode (pxt) extension loader
+    ├── simulator/          # Stack machine VM & 2D simulation engine (scene, drive train, sensors, sound)
+    └── hardware_web/       # Browser drivers: DAPLink (WebUSB, WebHID), Pybricks (Web Bluetooth), MicroPython REPL (Web Serial)
 ```
 
 Directories and source/asset files (`.ts`, `.tsx`, `.css`, `.svg`) are named in snake_case, e.g. `packages/core_ast/src/parser/blockly_json_to_ast.ts`; npm package names stay kebab-case (`@edulab/core-ast`).
 
-More documentation is in [`docs/`](docs/): the [architecture](docs/architecture.md), the [supported robot platforms](docs/robot_platforms.md), [playbooks](docs/playbooks.md) for common tasks, and the [conventions](docs/conventions.md) for styling, code style, and third-party assets.
+### Documentation
+
+- [Architecture](docs/architecture.md): how the parts work, in detail
+- [Supported robot platforms](docs/robot_platforms.md): languages, compilers, simulation, and transports of each robot
+- [Playbooks](docs/playbooks.md): adding a robot platform, simulation support, a block, or a browser driver
+- [Conventions](docs/conventions.md): styling, code style, and third-party assets
 
 ## Getting Started
 
-Building and running a dev instance requires **Node.js ≥ 22** and **pnpm 9**. Install the system packages for your distribution:
+Building and running a dev instance requires **pnpm 12** and a current release of **Node.js 22, 24, or 26** (at least 22.23.5, 24.22.3, or 26.13.1). Install the system packages for your distribution:
 
 ```bash
 # Arch Linux / Manjaro / CachyOS
@@ -50,26 +83,26 @@ curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt install nodejs
 ```
 
-Then provide pnpm, unless your distribution's package already did (a newer pnpm switches to the pinned version on its own):
+Then provide pnpm, unless your distribution's package already did (pnpm 10 and later switch to the pinned version on their own):
 
 ```bash
 # Node.js 22 and 24 ship Corepack, which installs the pnpm version pinned in package.json
 sudo corepack enable
 
-# Without Corepack (Node.js 25+)
-sudo npm install -g pnpm@9.15.4
+# Without Corepack (Node.js 26)
+sudo npm install -g pnpm@12.21.0
 ```
 
 Check the versions, then install the dependencies and start the dev servers:
 
 ```bash
-node --version   # v22 or newer
-pnpm --version   # 9.15.4
+node --version   # see above
+pnpm --version   # 12.21.0
 pnpm install
 pnpm run dev     # Web UI on http://localhost:1999, API on http://localhost:3000
 ```
 
-To run programs on real robots from the browser, use a Chromium-based browser (Chromium, Google Chrome, Microsoft Edge): Firefox doesn't support WebUSB, WebHID, WebSerial, or WebBluetooth. On Linux, your user also needs access to the USB and serial devices, usually by membership in the `dialout` group (`uucp` on Arch): `sudo usermod -aG dialout $USER`, then log in again. Flashing the Calliope mini, micro:bit, and Joy-Car over WebUSB and WebHID needs udev rules; reconnect the board afterwards:
+To run programs on real robots from the browser, use a Chromium-based browser (Chromium, Google Chrome, Microsoft Edge): Firefox doesn't support WebUSB, WebHID, WebSerial, or WebBluetooth. On Linux, your user also needs access to the USB and serial devices, usually by membership in the `dialout` group (`uucp` on Arch): `sudo usermod -aG dialout $USER`, then log in again. Flashing the Calliope mini 1.x and V3, micro:bit, and Joy-Car over WebUSB and WebHID needs udev rules; reconnect the board afterwards:
 
 ```bash
 sudo tee /etc/udev/rules.d/70-edu-lab-daplink.rules <<'EOF'
@@ -96,8 +129,11 @@ Without it, these programs can't be compiled. `pnpm --filter @edulab/compiler-wo
 # Install dependencies
 pnpm install
 
-# Validate SVG anchor IDs across all robot chassis & preset SVG assets
+# Validate the SVG element IDs of all robot chassis, presets & robot views
 pnpm run validate:svg
+
+# Regenerate the chassis geometry after editing a chassis SVG or adding one to a manifest
+pnpm run generate:svg
 
 # Regenerate Drizzle SQL migrations after editing apps/api/src/db/schema.ts
 pnpm run db:generate
@@ -129,7 +165,7 @@ pnpm run migrate:legacy /path/to/openroberta-db.script
 
 ## Deployment Configuration
 
-`config/platforms.json` sets each robot platform to `visible` (shown in the robot selector), `hidden` (loadable only with `?loadSystem=<robotId>`), or `disabled` (neither shown nor loadable). The API reads it at startup. The web build copies it to `dist/platforms.json`, which the app fetches on every load, so a deployment can replace that file without rebuilding. Set `EDU_LAB_PLATFORMS_CONFIG` to use a different file for both the API and the web build or dev server. See the [architecture](docs/architecture.md#per-deployment-platform-availability) for details.
+`config/platforms.json` sets each robot platform to `visible` (shown in the robot selector), `hidden` (loadable only with `?loadSystem=<robotId>`), or `disabled` (neither shown nor loadable). The file in this repository shows only some of the platforms. The API reads it at startup. The web build copies it to `dist/platforms.json`, which the app fetches on every load, so a deployment can replace that file without rebuilding. Set `EDU_LAB_PLATFORMS_CONFIG` to use a different file for both the API and the web build or dev server. See the [architecture](docs/architecture.md#per-deployment-platform-availability) for details.
 
 ## Code Style
 
@@ -143,3 +179,7 @@ pnpm run lint     # report style-guide violations (pnpm run lint:fix applies the
 ```
 
 To format a single file, run `pnpm exec prettier --write path/to/file.ts`. Editors with the Prettier and ESLint extensions pick up the same configuration, so format-on-save produces the same result as `pnpm run format`.
+
+## License
+
+EDU Lab is licensed under the [Apache License 2.0](LICENSE). [NOTICE](NOTICE) has the copyright notices, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists the origin and licenses of material from the Open Roberta Lab and other sources.

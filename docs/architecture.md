@@ -17,7 +17,7 @@ edu-lab/
 ├── NOTICE                        # Copyright, reimplementation note & the legacy Open Roberta Lab's NOTICE
 ├── THIRD_PARTY_NOTICES.md        # Origin & license of every third-party asset copied into the repo ([conventions](conventions.md#third-party-assets-self-hosted-with-origin-and-license))
 ├── apps/
-│   ├── api/                      # Fastify 5 REST server, Drizzle ORM (PostgreSQL 16 + PGlite), RobotCommunicator
+│   ├── api/                      # Fastify 5 REST server, Drizzle ORM (PostgreSQL + PGlite), RobotCommunicator
 │   │   ├── drizzle/              # Committed Drizzle Kit SQL migrations & schema snapshots
 │   │   ├── drizzle.config.ts     # Drizzle Kit configuration pointing at src/db/schema.ts
 │   │   └── src/
@@ -50,7 +50,7 @@ edu-lab/
 │                                 # (component-specific rules live in a co-located <component>.css next to each .tsx)
 └── packages/
     ├── protocol/                 # Zero-dep Zod schemas: RobotPluginManifest, BlockPlacement, PresetConfiguration, C opcodes; connections.ts (hardware catalogue helpers)
-    ├── i18n/                     # Flat JSON translation dictionaries (en, de, etc.), t(), applyToBlocklyMsg()
+    ├── i18n/                     # Flat TypeScript translation dictionaries (en, de), t(), applyToBlocklyMsg()
     ├── core_ast/                 # Isomorphic compiler core:
     │   └── src/
     │       ├── ast/nodes.ts      # Discriminated-union AST (NepoProgram, NepoStmt, NepoExpr, NepoSourceMeta)

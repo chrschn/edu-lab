@@ -7,7 +7,7 @@ AST/codegen core, a 2D simulator, browser drivers for robots, and a Fastify/Driz
 ## Layout
 
 - `apps/web`: React 19 + Blockly + Zustand frontend (Vite)
-- `apps/api`: Fastify 5 server, Drizzle ORM (PostgreSQL 16 / PGlite), legacy database migrator
+- `apps/api`: Fastify 5 server, Drizzle ORM (PostgreSQL / PGlite), legacy database migrator
 - `apps/compiler_workers`: cross-compiler orchestrator
 - `packages/protocol`: Zod schemas (manifests, block placements, presets, opcodes); no internal deps
 - `packages/core_ast`: Blockly JSON / legacy XML → AST → validation, codegen (Python, C++, Java, Aseba), bytecode
