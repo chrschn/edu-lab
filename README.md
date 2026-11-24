@@ -4,7 +4,7 @@
 
 - **Frontend (`apps/web`)**: React 19, TypeScript, Official Blockly v11+ (`https://github.com/raspberrypifoundation/blockly`), Zustand, and its own visual design, structured into modular feature directories (`blockly/`, `configuration/`, `simulation/`, `hardware/`, `extensions/`, `code/`, `components/`, `store/`).
 - **Backend (`apps/api`)**: Fastify, Drizzle ORM, Zod, PostgreSQL 16 (production: AWS RDS / GCP Cloud SQL) & embedded PGlite (`@electric-sql/pglite` for zero-Docker local development and testing).
-- **Isomorphic Core (`packages/core_ast`, `packages/protocol`, `packages/i18n`, `packages/platforms`, `packages/extensions_pxt`, `packages/simulator`, `packages/hardware_web`)**: Shared AST, non-destructive configuration validator, code generators (`Python`, `C++`, `Java`, `Aseba`, `StackMachine`), legacy `<export>` / `<block_set>` XML migrator, 31 robot platform manifests (including **Festo Bionics Kit V2** `festobionicv2`), 100% client-side MakeCode (`pxt`) extension loader, SVG-driven 2D `<canvas>` simulator, and direct browser `WebUSB` / `WebSerial` / `WebBluetooth` / `WebAudio` hardware drivers.
+- **Isomorphic Core (`packages/core_ast`, `packages/protocol`, `packages/i18n`, `packages/platforms`, `packages/extensions_pxt`, `packages/simulator`, `packages/hardware_web`)**: Shared AST, non-destructive configuration validator, code generators (`Python`, `C++`, `Java`, `Aseba`, `StackMachine`), legacy `<export>` / `<block_set>` XML migrator, 31 robot platform manifests (including **Festo Bionics Kit V2** `festobionicv2`), 100% client-side MakeCode (`pxt`) extension loader, SVG-driven 2D `<canvas>` simulator, and direct browser `WebUSB` / `WebHID` / `WebSerial` / `WebBluetooth` / `WebAudio` hardware drivers.
 
 ## Workspace Layout
 
@@ -23,7 +23,7 @@ edu-lab/
     ├── platforms/          # All 31 active robot plugins (one manifest file per robot family), preset configurations, SVG assets, & validate:svg
     ├── extensions_pxt/     # 100% client-side MakeCode (pxt.json + edulab.json + //% TS) loader
     ├── simulator/          # Stack-Machine VM & SVG-driven 2D <canvas> physics/sensor engine
-    └── hardware_web/       # Browser drivers: Pybricks over Web Bluetooth, MicroPython raw REPL over Web Serial, DAPLink over WebUSB
+    └── hardware_web/       # Browser drivers: Pybricks over Web Bluetooth, MicroPython raw REPL over Web Serial, DAPLink over WebHID and WebUSB
 ```
 
 Directories and source/asset files (`.ts`, `.tsx`, `.css`, `.svg`) are named in snake_case, e.g. `packages/core_ast/src/parser/blockly_json_to_ast.ts`; npm package names stay kebab-case (`@edulab/core-ast`).
@@ -69,11 +69,13 @@ pnpm install
 pnpm run dev     # Web UI on http://localhost:1999, API on http://localhost:3000
 ```
 
-To run programs on real robots from the browser, use a Chromium-based browser (Chromium, Google Chrome, Microsoft Edge): Firefox doesn't support WebUSB, WebSerial, or WebBluetooth. On Linux, your user also needs access to the USB and serial devices, usually by membership in the `dialout` group (`uucp` on Arch): `sudo usermod -aG dialout $USER`, then log in again. Flashing the Calliope mini, micro:bit, and Joy-Car over WebUSB needs a udev rule; reconnect the board afterwards:
+To run programs on real robots from the browser, use a Chromium-based browser (Chromium, Google Chrome, Microsoft Edge): Firefox doesn't support WebUSB, WebHID, WebSerial, or WebBluetooth. On Linux, your user also needs access to the USB and serial devices, usually by membership in the `dialout` group (`uucp` on Arch): `sudo usermod -aG dialout $USER`, then log in again. Flashing the Calliope mini, micro:bit, and Joy-Car over WebUSB and WebHID needs udev rules; reconnect the board afterwards:
 
 ```bash
-echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="0d28", ATTR{idProduct}=="0204", TAG+="uaccess"' |
-  sudo tee /etc/udev/rules.d/70-edu-lab-daplink.rules
+sudo tee /etc/udev/rules.d/70-edu-lab-daplink.rules <<'EOF'
+SUBSYSTEM=="usb", ATTR{idVendor}=="0d28", ATTR{idProduct}=="0204", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0d28", ATTRS{idProduct}=="0204", TAG+="uaccess"
+EOF
 sudo udevadm control --reload
 ```
 

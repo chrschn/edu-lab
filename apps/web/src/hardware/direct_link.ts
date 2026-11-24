@@ -188,7 +188,7 @@ function transportProblem(
   error: unknown,
 ): TransportProblem | undefined {
   // Only boards with a drive can run a download.
-  if (transport.kind !== 'webusb-daplink') return undefined;
+  if (transport.kind !== 'webhid-daplink' && transport.kind !== 'webusb-daplink') return undefined;
   if (selectedNone(error)) return 'NO_BOARD_SELECTED';
   const outdated = error instanceof HardwareError && error.code === 'INTERFACE_OUTDATED';
   return outdated ? 'INTERFACE_OUTDATED' : undefined;

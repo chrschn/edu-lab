@@ -19,6 +19,14 @@ describe('Intel HEX', () => {
     ]);
   });
 
+  it('merges into records of 32 bytes, which DAPLink has room for', () => {
+    const data = Array.from({ length: 70 }, (_, i) => i);
+    const merged = mergeHexFiles([file(0x100, data)]);
+    const records = merged.split('\n').filter((l) => l.slice(7, 9) === '00');
+    expect(records.map((l) => l.slice(1, 3))).toEqual(['20', '20', '06']);
+    expect(parseHexSegments(merged)).toEqual([{ address: 0x100, data: Buffer.from(data) }]);
+  });
+
   it('rejects overlapping files', () => {
     expect(() => mergeHexFiles([file(0x100, [1, 2, 3]), file(0x102, [4])])).toThrow(
       HexOverlapError,

@@ -124,6 +124,7 @@ describe('the WebSerial REPL transport', () => {
   it('has a driver only for devices with a raw REPL', () => {
     const manager = new WebHardwareConnectionManager(() => ({
       webusb: false,
+      webhid: false,
       webserial: true,
       webbluetooth: false,
       webaudio: false,

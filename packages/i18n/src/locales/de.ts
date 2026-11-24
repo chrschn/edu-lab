@@ -254,6 +254,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
 
   // Hardware Transports
   TRANSPORT_WEBUSB_DAPLINK: 'USB (DAPLink)',
+  TRANSPORT_WEBHID_DAPLINK: 'USB-HID (DAPLink)',
   TRANSPORT_WEBSERIAL_STK500: 'WebSerial (Direktes USB-UART AVR-Flashen)',
   TRANSPORT_WEBSERIAL_PROGBOB: 'WebSerial (ProgBob ISP-Adapter)',
   TRANSPORT_WEBSERIAL_BOSSA: 'WebSerial (SAM-BA / BOSSA-Flashen)',

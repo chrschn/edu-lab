@@ -49,11 +49,20 @@ export function standardPreset(
 }
 
 /** Transports that several robots share. */
-export const TRANSPORTS: Record<'daplink' | 'tokenDaemon' | 'fileDownload', TransportDescriptor> = {
+export const TRANSPORTS: Record<
+  'daplink' | 'daplinkHid' | 'tokenDaemon' | 'fileDownload',
+  TransportDescriptor
+> = {
   /** Flashing over WebUSB to the DAPLink interface of a micro:bit or Calliope mini. */
   daplink: {
     kind: 'webusb-daplink',
     labelI18nKey: 'TRANSPORT_WEBUSB_DAPLINK',
+    usbFilters: [{ vendorId: 0x0d28, productId: 0x0204 }],
+  },
+  /** The same over WebHID, faster with firmware whose WebUSB interface has no endpoints. */
+  daplinkHid: {
+    kind: 'webhid-daplink',
+    labelI18nKey: 'TRANSPORT_WEBHID_DAPLINK',
     usbFilters: [{ vendorId: 0x0d28, productId: 0x0204 }],
   },
   /** A token connection over Wi-Fi or the connector daemon. */

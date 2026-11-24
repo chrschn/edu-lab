@@ -48,6 +48,9 @@ export function parseHexSegments(hex: string): HexSegment[] {
   return segments.map(({ address, chunks }) => ({ address, data: Buffer.concat(chunks) }));
 }
 
+/** The data bytes of a merged file's records: the most that DAPLink takes, for a short file. */
+const MERGED_RECORD_SIZE = 32;
+
 /** The HEX files as one, ordered by address; throws a `HexOverlapError` if they overlap. */
 export function mergeHexFiles(files: readonly string[]): string {
   const segments = files.flatMap(parseHexSegments).sort((a, b) => a.address - b.address);
@@ -55,12 +58,19 @@ export function mergeHexFiles(files: readonly string[]): string {
     const next = segments.at(i + 1);
     if (next && next.address < address + data.length) throw new HexOverlapError(next.address);
   }
-  const records = segments.map(({ address, data }) => bytesToIntelHex(address, data, 0x00));
+  const records = segments.map(({ address, data }) =>
+    bytesToIntelHex(address, data, 0x00, MERGED_RECORD_SIZE),
+  );
   return `${records.join('\n')}\n:00000001FF\n`;
 }
 
 /** Intel HEX records of the data, starting with an Extended Linear Address record. */
-export function bytesToIntelHex(address: number, data: Buffer, recordType: number): string {
+export function bytesToIntelHex(
+  address: number,
+  data: Buffer,
+  recordType: number,
+  recordSize = 16,
+): string {
   const elaRecord = (addr: number): string =>
     hexRecord([0x02, 0x00, 0x00, 0x04, (addr >>> 24) & 0xff, (addr >>> 16) & 0xff]);
   let ela = address >>> 16;
@@ -71,7 +81,7 @@ export function bytesToIntelHex(address: number, data: Buffer, recordType: numbe
       records.push(elaRecord(address));
     }
     // A record must not cross the 64 KB boundary of its address record.
-    const size = Math.min(16, 0x10000 - (address & 0xffff));
+    const size = Math.min(recordSize, 0x10000 - (address & 0xffff));
     const chunk = data.subarray(offset, offset + size);
     records.push(
       hexRecord([chunk.length, (address >> 8) & 0xff, address & 0xff, recordType, ...chunk]),

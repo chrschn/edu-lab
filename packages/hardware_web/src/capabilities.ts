@@ -3,17 +3,19 @@ import type { TransportKind } from '@edulab/protocol';
 
 export interface BrowserCapabilities {
   webusb: boolean;
+  webhid: boolean;
   webserial: boolean;
   webbluetooth: boolean;
   webaudio: boolean;
 }
 
 export function detectBrowserHardwareCapabilities(): BrowserCapabilities {
-  // WebUSB, WebSerial, and WebBluetooth are not part of TypeScript's DOM typings.
+  // WebUSB, WebHID, WebSerial, and WebBluetooth are not part of TypeScript's DOM typings.
   const nav: object = typeof navigator !== 'undefined' ? navigator : {};
   const win: object = typeof window !== 'undefined' ? window : {};
   return {
     webusb: 'usb' in nav && Boolean(nav.usb),
+    webhid: 'hid' in nav && Boolean(nav.hid),
     webserial: 'serial' in nav && Boolean(nav.serial),
     webbluetooth: 'bluetooth' in nav && Boolean(nav.bluetooth),
     webaudio:
@@ -30,6 +32,8 @@ export function requiredBrowserApi(kind: TransportKind): BrowserApi | undefined 
   switch (kind) {
     case 'webusb-daplink':
       return 'webusb';
+    case 'webhid-daplink':
+      return 'webhid';
     case 'webserial-stk500':
     case 'webserial-progbob':
     case 'webserial-bossa':

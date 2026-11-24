@@ -63,7 +63,7 @@ edu-lab/
     │   └── src/manifests/        # One file per robot family (calliope.ts, ev3.ts, …); index.ts orders ALL_ROBOT_PLATFORMS
     ├── extensions_pxt/           # 100% client-side MakeCode loader (pxt.json + edulab.json + //% TS parser)
     ├── simulator/                # StackMachineInterpreter VM & SVG-driven 2D <canvas> SimulationScene
-    └── hardware_web/             # Browser drivers (Pybricks over Web Bluetooth, MicroPython raw REPL over Web Serial, DAPLink over WebUSB) and transport helpers
+    └── hardware_web/             # Browser drivers (Pybricks over Web Bluetooth, MicroPython raw REPL over Web Serial, DAPLink over WebHID and WebUSB) and transport helpers
 ```
 
 - **Dependency Graph**: `@edulab/protocol` has no internal dependencies. `@edulab/i18n`, `@edulab/core-ast`, `@edulab/platforms`, and `@edulab/extensions-pxt` are 100% isomorphic (run identically in browser, Fastify API, and CLI).
@@ -142,7 +142,7 @@ edu-lab/
   without `reportsProgramEnd` leaves the robot ready for the next program at once. Its
   failures are `HardwareError`s with a closed `HardwareErrorCode`, which the lab shows as
   `HARDWARE_ERROR_<code>`. The browser APIs are typed in `web_bluetooth.ts`,
-  `web_serial.ts` and `web_usb.ts`, as the DOM typings lack them.
+  `web_serial.ts`, `web_usb.ts` and `web_hid.ts`, as the DOM typings lack them.
 - Drivers so far:
   - **`webble-pybricks`** (`drivers/pybricks_ble.ts`, `spikePybricks`): the Pybricks protocol over
     GATT, ported from the legacy lab, for Pybricks firmware 3.2 or later. It writes the `.mpy`
@@ -151,15 +151,25 @@ edu-lab/
   - **`webserial-repl`** (`drivers/micropython_repl_serial.ts`, `spike`): runs the source in the
     MicroPython raw REPL and reads its output; Ctrl-C stops it. Only transports with `rawRepl: true`
     use it, as the `mbot2` speaks another protocol on its serial port.
-  - **`webusb-daplink`** (`drivers/daplink.ts`; Calliope mini, micro:bit, Joy-Car): streams the HEX
+  - **`webusb-daplink`** (`drivers/daplink_usb.ts`; Calliope mini, micro:bit, Joy-Car) and
+    **`webhid-daplink`** (`drivers/daplink_hid.ts`; Calliope mini 1.x, preferred): stream the HEX
     file with DAPLink's vendor commands (`daplink_protocol.ts`) to the interface chip, which flashes
-    it and restarts the program. The packets go over the bulk endpoints of the vendor interface or,
-    in older firmware, over control transfers (`daplink_usb_transport.ts`). The board is open only
-    while flashing. Only transports with the vendor ID 0x0d28 use it, as the Edison V3 is no DAPLink.
-    - Interface firmware before 0247 has no flash commands, over WebHID either
-      (`INTERFACE_OUTDATED`), and the Calliope mini 2.x has a J-Link instead of DAPLink. For those
-      boards, a dialog (`transport_unsupported_dialog.tsx`) offers the HEX file to copy to the
-      board's drive.
+    it and restarts the program. The board is open only while flashing. Only transports with the
+    vendor ID 0x0d28 use them, as the Edison V3 is no DAPLink.
+    - Over WebUSB (`daplink_usb_transport.ts`), the packets go over the bulk endpoints of the vendor
+      interface or, in older firmware, over control transfers. The Calliope mini 1.x only has the
+      latter, which take 6 ms per packet. Over WebHID (`daplink_hid_transport.ts`), the same packets
+      take 1 ms if the next one is sent before the answer to the last one arrives. Browsers without
+      WebHID, such as Chrome on Android, use WebUSB. The user grants each of them access separately.
+    - Packets that follow a refused one are refused as well; their answers are read before the
+      stream is closed, and the first error is reported. WebHID tells no serial numbers, so a board
+      that reconnects is recognized by its kind.
+    - Interface firmware before 0247 has no flash commands (`INTERFACE_OUTDATED`): it lacks the
+      WebUSB interface, and over WebHID it refuses to open the stream. The Calliope mini 2.x has a
+      J-Link instead of DAPLink. For those boards, a dialog (`transport_unsupported_dialog.tsx`)
+      offers the HEX file to copy to the board's drive.
+    - The server merges the HEX files of C++ programs into records of 32 bytes, the most that
+      DAPLink takes, to have fewer packets to send.
     - The "done" status of a write has another number since DAPLink 0254, and only a write reports
       HEX errors. A transfer that was cut off leaves the board's stream open, so a refused open is
       repeated after a close.

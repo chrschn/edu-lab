@@ -468,6 +468,7 @@ export type PresetConfiguration = z.infer<typeof PresetConfigurationSchema>;
 /** Ways of transferring a program to a robot. */
 export const TransportKindSchema = z.enum([
   'webusb-daplink',
+  'webhid-daplink',
   'webserial-stk500',
   'webserial-progbob',
   'webserial-bossa',

@@ -5,7 +5,8 @@ import {
   detectBrowserHardwareCapabilities,
   isTransportSupportedInBrowser,
 } from './capabilities.js';
-import { DapLinkDriver } from './drivers/daplink.js';
+import { DapLinkHidDriver } from './drivers/daplink_hid.js';
+import { DapLinkUsbDriver } from './drivers/daplink_usb.js';
 import { MicroPythonReplSerialDriver } from './drivers/micropython_repl_serial.js';
 import { PybricksBleDriver } from './drivers/pybricks_ble.js';
 import type { FlashPayload, HardwareTransportDriver } from './transport.js';
@@ -23,14 +24,18 @@ interface DriverEntry {
 /** The USB vendor of boards with DAPLink. */
 const DAPLINK_VENDOR = 0x0d28;
 
+function isDapLink(transport: TransportDescriptor): boolean {
+  return transport.usbFilters?.some((filter) => filter.vendorId === DAPLINK_VENDOR) ?? false;
+}
+
 /** The transport kinds that have a browser driver. */
 const DRIVERS: Partial<Record<TransportKind, DriverEntry>> = {
   'webusb-daplink': {
-    create: () => new DapLinkDriver(),
+    create: () => new DapLinkUsbDriver(),
     // The Edison V3 has another protocol.
-    accepts: (transport) =>
-      transport.usbFilters?.some((filter) => filter.vendorId === DAPLINK_VENDOR) ?? false,
+    accepts: isDapLink,
   },
+  'webhid-daplink': { create: () => new DapLinkHidDriver(), accepts: isDapLink },
   'webble-pybricks': { create: () => new PybricksBleDriver() },
   // Only for devices with a raw REPL; the mBot 2 speaks another protocol on its serial port.
   'webserial-repl': {

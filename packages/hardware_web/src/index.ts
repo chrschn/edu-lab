@@ -6,7 +6,8 @@ export {
 } from './capabilities.js';
 export type { DriverFactory } from './connection_manager.js';
 export { WebHardwareConnectionManager, hasDriver, registerDriver } from './connection_manager.js';
-export { DapLinkDriver } from './drivers/daplink.js';
+export { DapLinkHidDriver } from './drivers/daplink_hid.js';
+export { DapLinkUsbDriver } from './drivers/daplink_usb.js';
 export { MicroPythonReplSerialDriver } from './drivers/micropython_repl_serial.js';
 export type { HubCapabilities } from './drivers/pybricks_ble.js';
 export {
@@ -40,6 +41,17 @@ export type {
   BleService,
 } from './web_bluetooth.js';
 export { browserBluetooth } from './web_bluetooth.js';
+export type {
+  HidApi,
+  HidCollection,
+  HidConnectionEvent,
+  HidConnectionListener,
+  HidDevice,
+  HidDeviceFilter,
+  HidInputReportEvent,
+  HidInputReportListener,
+} from './web_hid.js';
+export { browserHid } from './web_hid.js';
 export type { SerialApi, SerialPortLike, SerialRequestOptions } from './web_serial.js';
 export { browserSerial } from './web_serial.js';
 export type {

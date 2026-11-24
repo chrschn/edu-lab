@@ -13,7 +13,7 @@ AST/codegen core, a 2D simulator, browser drivers for robots, and a Fastify/Driz
 - `packages/core_ast`: Blockly JSON / legacy XML → AST → validation, codegen (Python, C++, Java, Aseba), bytecode
 - `packages/platforms`: robot manifests (`src/manifests/<family>.ts`), presets, SVG assets and their ID contracts
 - `packages/simulator`: stack machine VM and 2D simulation scene
-- `packages/hardware_web`: WebUSB, WebSerial, WebBluetooth and WebAudio drivers
+- `packages/hardware_web`: WebUSB, WebHID, WebSerial, WebBluetooth and WebAudio drivers
 - `packages/i18n`: translations; `packages/extensions_pxt`: MakeCode extension loader
 - `config/platforms.json`: per-deployment platform visibility (`visible`, `hidden`, `disabled`),
   read by the API and served to the web app; see docs/architecture.md

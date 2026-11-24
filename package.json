@@ -2,7 +2,7 @@
   "name": "edu-lab",
   "version": "1.0.0",
   "private": true,
-  "description": "Cloud-native reimplementation of the Open Roberta Lab (React 19, Official Blockly v11+, Fastify, Drizzle ORM, WebUSB/WebSerial/WebBluetooth)",
+  "description": "Cloud-native reimplementation of the Open Roberta Lab (React 19, Official Blockly v11+, Fastify, Drizzle ORM, WebUSB/WebHID/WebSerial/WebBluetooth)",
   "license": "Apache-2.0",
   "packageManager": "pnpm@12.21.0",
   "engines": {

@@ -12,6 +12,7 @@ import './transport_unsupported_dialog.css';
 /** Names of the browser APIs, which aren't translated. */
 const BROWSER_API_NAMES: Record<BrowserApi, string> = {
   webusb: 'WebUSB',
+  webhid: 'WebHID',
   webserial: 'Web Serial',
   webbluetooth: 'Web Bluetooth',
   webaudio: 'Web Audio',

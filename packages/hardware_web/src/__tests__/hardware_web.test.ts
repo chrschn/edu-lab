@@ -1,4 +1,4 @@
-import type { TransportDescriptor } from '@edulab/protocol';
+import type { TransportDescriptor, TransportKind } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import type { HardwareTransportDriver } from '../index.js';
 import {
@@ -34,7 +34,13 @@ describe('@edulab/hardware-web', () => {
 });
 
 describe('WebHardwareConnectionManager', () => {
-  const noApis = { webusb: false, webserial: false, webbluetooth: false, webaudio: false };
+  const noApis = {
+    webusb: false,
+    webhid: false,
+    webserial: false,
+    webbluetooth: false,
+    webaudio: false,
+  };
   const ble: TransportDescriptor = { kind: 'webble-uart', labelI18nKey: 'TRANSPORT_WEBBLE_UART' };
   const daemon: TransportDescriptor = {
     kind: 'token-daemon',
@@ -44,6 +50,11 @@ describe('WebHardwareConnectionManager', () => {
     kind: 'file-download',
     labelI18nKey: 'TRANSPORT_FILE_DOWNLOAD',
   };
+  const dapLink = (kind: TransportKind, vendorId: number): TransportDescriptor => ({
+    kind,
+    labelI18nKey: 'TRANSPORT_DAPLINK',
+    usbFilters: [{ vendorId }],
+  });
 
   it('picks the first transport with a driver that the browser supports, else the daemon', () => {
     const fake: HardwareTransportDriver = {
@@ -74,13 +85,24 @@ describe('WebHardwareConnectionManager', () => {
   });
 
   it('uses DAPLink only for boards of its USB vendor', () => {
-    const manager = new WebHardwareConnectionManager(() => ({ ...noApis, webusb: true }));
-    const dapLink = (vendorId: number): TransportDescriptor => ({
-      kind: 'webusb-daplink',
-      labelI18nKey: 'TRANSPORT_WEBUSB_DAPLINK',
-      usbFilters: [{ vendorId }],
-    });
-    expect(manager.pickTransport([dapLink(0x0d28)])).toBeDefined();
-    expect(manager.pickTransport([dapLink(0x16d0)])).toBeUndefined();
+    const manager = new WebHardwareConnectionManager(() => ({
+      ...noApis,
+      webusb: true,
+      webhid: true,
+    }));
+    for (const kind of ['webusb-daplink', 'webhid-daplink'] as const) {
+      expect(manager.pickTransport([dapLink(kind, 0x0d28)])).toBeDefined();
+      expect(manager.pickTransport([dapLink(kind, 0x16d0)])).toBeUndefined();
+    }
+  });
+
+  it('flashes over WebUSB in browsers without WebHID', () => {
+    const hid = dapLink('webhid-daplink', 0x0d28);
+    const usb = dapLink('webusb-daplink', 0x0d28);
+    const pick = (apis: Partial<typeof noApis>) =>
+      new WebHardwareConnectionManager(() => ({ ...noApis, ...apis })).pickTransport([hid, usb]);
+    expect(pick({ webusb: true, webhid: true })).toBe(hid);
+    expect(pick({ webusb: true })).toBe(usb);
+    expect(pick({})).toBeUndefined();
   });
 });

@@ -1,46 +1,81 @@
-/**
- * Flashes programs onto boards with DAPLink firmware over WebUSB, e.g. the Calliope mini 1.x and
- * 3 and the micro:bits.
- */
-import type { TransportDescriptor } from '@edulab/protocol';
+/** What the drivers share that flash programs onto boards with DAPLink firmware. */
+import type { TransportDescriptor, TransportKind } from '@edulab/protocol';
 import { flashHex } from '../daplink_protocol.js';
-import { findDapLinkInterface, withDapLink } from '../daplink_usb_transport.js';
-import type { DapLinkInterface } from '../daplink_usb_transport.js';
+import type { PacketChannel } from '../daplink_protocol.js';
 import { DriverEvents, HardwareError, payloadBytes } from '../transport.js';
 import type { DriverEventListener, FlashPayload, HardwareTransportDriver } from '../transport.js';
-import { browserUsb } from '../web_usb.js';
-import type { UsbApi, UsbConnectionEvent, UsbDevice, UsbDeviceFilter } from '../web_usb.js';
 
 /** How long a board may be gone, in ms: flashing can make it reconnect. */
 const RECONNECT_TIME_MS = 5000;
 
-function matches(device: UsbDevice, filters: readonly UsbDeviceFilter[]): boolean {
-  return filters.some(
-    ({ vendorId, productId }) =>
-      device.vendorId === vendorId && (productId === undefined || device.productId === productId),
-  );
+/** The USB IDs of boards that a transport is for. */
+export interface BoardFilter {
+  vendorId: number;
+  productId?: number;
 }
 
-export class DapLinkDriver implements HardwareTransportDriver {
-  readonly kind = 'webusb-daplink';
+/** A board as a browser API represents it. */
+interface Board {
+  readonly vendorId: number;
+  readonly productId: number;
+  readonly opened: boolean;
+  close(): Promise<void>;
+}
+
+interface BoardEvent<B> {
+  readonly device: B;
+}
+
+/** What WebUSB and WebHID have in common. */
+interface BoardApi<B> {
+  getDevices(): Promise<B[]>;
+  addEventListener(type: 'connect' | 'disconnect', listener: (event: BoardEvent<B>) => void): void;
+  removeEventListener(
+    type: 'connect' | 'disconnect',
+    listener: (event: BoardEvent<B>) => void,
+  ): void;
+}
+
+export abstract class DapLinkDriver<B extends Board, A extends BoardApi<B>>
+  implements HardwareTransportDriver
+{
+  abstract readonly kind: TransportKind;
   readonly reportsProgramEnd = false;
   private readonly events = new DriverEvents();
-  private api: UsbApi | null = null;
-  private device: UsbDevice | null = null;
-  private flashing = false;
+  private api: A | null = null;
+  private device: B | null = null;
+  /** Set while flashing. */
+  private transfer: AbortController | null = null;
+  /** Set while the board is gone. */
   private lostTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly usb: () => UsbApi | undefined = browserUsb) {}
+  constructor(private readonly browserApi: () => A | undefined) {}
+
+  /** The board that the user selects, if they select one. */
+  protected abstract requestDevice(api: A, filters: BoardFilter[]): Promise<B | undefined>;
+
+  /** Throws if the board's firmware is known to be unable to flash. */
+  protected abstract checkFirmware(device: B): void;
+
+  /** Whether the plugged in device is the board that was gone. */
+  protected abstract isSameBoard(lost: B, plugged: B): boolean;
+
+  /** Opens the board while `use` exchanges packets with it; the signal ends that early. */
+  protected abstract withBoard(
+    device: B,
+    use: (channel: PacketChannel) => Promise<void>,
+    signal: AbortSignal,
+  ): Promise<void>;
 
   async connect(descriptor: TransportDescriptor): Promise<void> {
-    const usb = this.usb();
-    if (!usb) throw new HardwareError('NOT_SUPPORTED');
-    const device = await this.selectDevice(usb, descriptor.usbFilters ?? []);
-    dapLinkOf(device);
+    const api = this.browserApi();
+    if (!api) throw new HardwareError('NOT_SUPPORTED');
+    const device = await this.selectDevice(api, descriptor.usbFilters ?? []);
+    this.checkFirmware(device);
     this.device = device;
-    this.api = usb;
-    usb.addEventListener('disconnect', this.onUnplugged);
-    usb.addEventListener('connect', this.onPlugged);
+    this.api = api;
+    api.addEventListener('disconnect', this.onUnplugged);
+    api.addEventListener('connect', this.onPlugged);
   }
 
   isConnected(): boolean {
@@ -54,15 +89,16 @@ export class DapLinkDriver implements HardwareTransportDriver {
 
   async flashAndRun(payload: FlashPayload, onProgress?: (fraction: number) => void): Promise<void> {
     if (!this.device) throw new HardwareError('NOT_CONNECTED');
-    if (this.flashing) throw new HardwareError('BUSY');
-    this.flashing = true;
+    if (this.transfer) throw new HardwareError('BUSY');
+    this.transfer = new AbortController();
     try {
-      const { device } = this;
-      await withDapLink(device, dapLinkOf(device), (exchange) =>
-        flashHex(exchange, payloadBytes(payload), onProgress),
+      await this.withBoard(
+        this.device,
+        (channel) => flashHex(channel, payloadBytes(payload), onProgress),
+        this.transfer.signal,
       );
     } finally {
-      this.flashing = false;
+      this.transfer = null;
     }
   }
 
@@ -77,24 +113,31 @@ export class DapLinkDriver implements HardwareTransportDriver {
     return this.events.subscribe(listener);
   }
 
-  /** The board the user granted access to before, else the one they select now. */
-  private async selectDevice(usb: UsbApi, filters: UsbDeviceFilter[]): Promise<UsbDevice> {
-    try {
-      const granted = (await usb.getDevices()).filter((device) => matches(device, filters));
-      // With several boards only the user knows which one is meant.
-      if (granted.length === 1) return granted[0];
-      return await usb.requestDevice({ filters });
-    } catch (error) {
-      // The user closed the browser's device chooser.
-      if (error instanceof Error && error.name === 'NotFoundError') {
-        throw new HardwareError('NO_DEVICE_SELECTED');
-      }
-      throw new HardwareError('COMMUNICATION', String(error));
-    }
+  /** Whether the device is one of the boards that the transport is for. */
+  protected matches(device: B, filters: readonly BoardFilter[]): boolean {
+    return filters.some(
+      ({ vendorId, productId }) =>
+        device.vendorId === vendorId && (productId === undefined || device.productId === productId),
+    );
   }
 
-  private readonly onUnplugged = ({ device }: UsbConnectionEvent): void => {
+  /** The board the user granted access to before, else the one they select now. */
+  private async selectDevice(api: A, filters: BoardFilter[]): Promise<B> {
+    let selected: B | undefined;
+    try {
+      const granted = (await api.getDevices()).filter((device) => this.matches(device, filters));
+      // With several boards only the user knows which one is meant.
+      selected = granted.length === 1 ? granted[0] : await this.requestDevice(api, filters);
+    } catch (error) {
+      throw new HardwareError('COMMUNICATION', String(error));
+    }
+    if (!selected) throw new HardwareError('NO_DEVICE_SELECTED');
+    return selected;
+  }
+
+  private readonly onUnplugged = ({ device }: BoardEvent<B>): void => {
     if (device !== this.device) return;
+    this.transfer?.abort();
     clearTimeout(this.lostTimer);
     this.lostTimer = setTimeout(() => {
       this.forget();
@@ -102,25 +145,24 @@ export class DapLinkDriver implements HardwareTransportDriver {
     }, RECONNECT_TIME_MS);
   };
 
-  private readonly onPlugged = ({ device }: UsbConnectionEvent): void => {
-    if (!this.device || !device.serialNumber) return;
-    if (device.serialNumber !== this.device.serialNumber) return;
-    clearTimeout(this.lostTimer);
+  private readonly onPlugged = ({ device }: BoardEvent<B>): void => {
+    if (!this.device || this.lostTimer === undefined) return;
+    if (!this.isSameBoard(this.device, device)) return;
+    this.clearLostTimer();
     this.device = device;
   };
 
-  private forget(): void {
+  private clearLostTimer(): void {
     clearTimeout(this.lostTimer);
+    this.lostTimer = undefined;
+  }
+
+  private forget(): void {
+    this.clearLostTimer();
+    this.transfer?.abort();
     this.api?.removeEventListener('disconnect', this.onUnplugged);
     this.api?.removeEventListener('connect', this.onPlugged);
     this.api = null;
     this.device = null;
   }
-}
-
-/** The board's DAPLink interface, which firmware before 0247 lacks. */
-function dapLinkOf(device: UsbDevice): DapLinkInterface {
-  const dapLink = findDapLinkInterface(device);
-  if (!dapLink) throw new HardwareError('INTERFACE_OUTDATED');
-  return dapLink;
 }

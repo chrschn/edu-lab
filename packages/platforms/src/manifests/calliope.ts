@@ -387,6 +387,7 @@ const CALLIOPE_V3: Partial<RobotPluginManifest> = {
   codegen: CALLIOPE_V3_CODEGEN,
   sourceExtension: 'py',
   compilerFamily: 'mbed-hex-merge',
+  transports: [TRANSPORTS.daplink, TRANSPORTS.fileDownload],
   robotView: CALLIOPE_V3_VIEW,
 };
 
@@ -428,7 +429,7 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
     supportsMultiSim: false,
     kinematics: 'stationary',
     supportedExtensions: ['nn', 'pxt'],
-    transports: [TRANSPORTS.daplink, TRANSPORTS.fileDownload],
+    transports: [TRANSPORTS.daplinkHid, TRANSPORTS.daplink, TRANSPORTS.fileDownload],
     chassis: { file: 'stationary_board.svg', ids: STATIONARY_BOARD_SVG_IDS },
     robotView: CALLIOPE_VIEW,
     boardSimulation: true,

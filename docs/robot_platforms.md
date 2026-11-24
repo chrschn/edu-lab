@@ -4,7 +4,7 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
 
 | Family      | Plugin ID(s)                                                   | Group          | Lang / Bin      | Compiler Family  | Config Style  | 2D Sim                  | Primary Transport(s)                        |
 | :---------- | :------------------------------------------------------------- | :------------- | :-------------- | :--------------- | :------------ | :---------------------- | :------------------------------------------ |
-| **Mbed**    | `calliope2017NoBlue` (default), `calliope2017`, `calliope2016` | `calliope`     | `cpp` / `hex`   | `mbed-calliope`  | `new-visual`  | Yes (+ `callibot2.svg`) | `webusb-daplink`, `file-download`           |
+| **Mbed**    | `calliope2017NoBlue` (default), `calliope2017`, `calliope2016` | `calliope`     | `cpp` / `hex`   | `mbed-calliope`  | `new-visual`  | Yes (+ `callibot2.svg`) | `webhid-daplink` (or `webusb-daplink`)      |
 | **Mbed**    | `calliopev3`                                                   | `calliope`     | `py` / `hex`    | `mbed-hex-merge` | `new-visual`  | Yes (+ `callibot2.svg`) | `webusb-daplink`, `file-download`           |
 | **Mbed**    | `microbit`, `microbitv2`                                       | `microbit*`    | `py` / `hex`    | `mbed-hex-merge` | `new-visual`  | Yes                     | `webusb-daplink`, `file-download`           |
 | **Mbed**    | `joycar`                                                       | `joycar`       | `py` / `hex`    | `mbed-hex-merge` | `new-visual`  | Yes (multisim)          | `webusb-daplink`, `file-download`           |
@@ -31,10 +31,11 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
 ## Calliope mini, micro:bit and Joy-Car
 
 - The server builds the HEX file: C++ for the Calliope mini 1.x and 2.x, MicroPython for the others.
-  It reaches the board over WebUSB (Chrome or Edge), or as a download that the user copies to the
+  It reaches the board over USB (Chrome or Edge), or as a download that the user copies to the
   board's drive.
-- **Calliope mini 1.x**: WebUSB needs DAPLink interface firmware 0247 or later, which many boards
-  don't have.
+- **Calliope mini 1.x**: flashed over WebHID, or WebUSB where the browser lacks it. Both need
+  DAPLink interface firmware 0247 or later, which many boards don't have.
+- **Calliope mini V3, micro:bit and Joy-Car**: flashed over WebUSB.
 - **Calliope mini 2.x**: download only, as its interface chip is a J-Link.
 
 ## SPIKE Prime

@@ -3,7 +3,7 @@ import { DriverEvents, HardwareError, registerDriver } from '@edulab/hardware-we
 import type { FlashPayload, HardwareTransportDriver } from '@edulab/hardware-web';
 import { t } from '@edulab/i18n';
 import type { MessageKey } from '@edulab/i18n';
-import type { CompileError, RobotId } from '@edulab/protocol';
+import type { CompileError, RobotId, TransportKind } from '@edulab/protocol';
 import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { createRoot } from 'react-dom/client';
@@ -21,7 +21,6 @@ Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
 /** A USB board that records what the lab sent to it. */
 class FakeBoard implements HardwareTransportDriver {
-  readonly kind = 'webusb-daplink';
   readonly reportsProgramEnd = false;
   readonly events = new DriverEvents();
   readonly flashed: FlashPayload[] = [];
@@ -31,6 +30,8 @@ class FakeBoard implements HardwareTransportDriver {
   onProgress: ((fraction: number) => void) | undefined;
   /** Ends the transfer; undefined before it started. */
   finish: (() => void) | undefined;
+
+  constructor(readonly kind: TransportKind = 'webusb-daplink') {}
 
   connect(): Promise<void> {
     if (this.connectError) return Promise.reject(this.connectError);
@@ -127,6 +128,7 @@ afterEach(async () => {
   });
   container.remove();
   Reflect.deleteProperty(navigator, 'usb');
+  Reflect.deleteProperty(navigator, 'hid');
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -146,6 +148,41 @@ describe('running on a board with DAPLink', () => {
       ]);
     },
   );
+
+  describe('in a browser with WebHID', () => {
+    let hidBoard: FakeBoard;
+
+    beforeEach(() => {
+      hidBoard = new FakeBoard('webhid-daplink');
+      registerDriver('webhid-daplink', () => hidBoard);
+      Object.defineProperty(navigator, 'hid', { value: {}, configurable: true });
+    });
+
+    it.each<[RobotId, 'hid' | 'usb']>([
+      ['calliope2016', 'hid'],
+      ['calliope2017', 'hid'],
+      ['calliope2017NoBlue', 'hid'],
+      ['calliopev3', 'usb'],
+      ['microbit', 'usb'],
+      ['microbitv2', 'usb'],
+    ])('flashes %s over %s', async (robot, via) => {
+      state().setRobotPlatform(robot);
+      await run();
+      expect(hidBoard.flashed).toHaveLength(via === 'hid' ? 1 : 0);
+      expect(board.flashed).toHaveLength(via === 'usb' ? 1 : 0);
+      hidBoard.finish?.();
+    });
+
+    it('offers the download if there is no board or its firmware is old', async () => {
+      hidBoard.connectError = new HardwareError('NO_DEVICE_SELECTED');
+      await run();
+      expect(state().transportProblem).toBe('NO_BOARD_SELECTED');
+      hidBoard.connectError = null;
+      hidBoard.flashError = new HardwareError('INTERFACE_OUTDATED');
+      await run();
+      expect(state().transportProblem).toBe('INTERFACE_OUTDATED');
+    });
+  });
 
   it('shows the progress, and can send the next program when the board has this one', async () => {
     await run();

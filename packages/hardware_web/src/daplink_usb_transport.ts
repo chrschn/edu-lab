@@ -1,6 +1,6 @@
 /** Exchanges DAPLink packets with a board over WebUSB. */
 import { DAPLINK_PACKET_SIZE } from './daplink_protocol.js';
-import type { PacketExchange } from './daplink_protocol.js';
+import type { PacketChannel } from './daplink_protocol.js';
 import { HardwareError } from './transport.js';
 import type { UsbControlSetup, UsbDevice } from './web_usb.js';
 
@@ -9,9 +9,6 @@ const VENDOR_CLASS = 0xff;
 /** HID's requests, which DAPLink also answers on its WebUSB interface. */
 const GET_REPORT = { request: 0x01, value: 0x0100 };
 const SET_REPORT = { request: 0x09, value: 0x0200 };
-
-/** How long the board may take to answer, in ms; erasing the flash memory takes the longest. */
-const ANSWER_TIMEOUT_MS = 10_000;
 
 /** The interface of a board that takes DAPLink packets. */
 export interface DapLinkInterface {
@@ -41,16 +38,17 @@ export function findDapLinkInterface(device: UsbDevice): DapLinkInterface | unde
 }
 
 /** Opens the board while `use` exchanges packets with it, so that other pages can use it too. */
-export async function withDapLink(
+export async function withDapLinkUsb(
   device: UsbDevice,
   dapLink: DapLinkInterface,
-  use: (exchange: PacketExchange) => Promise<void>,
+  use: (channel: PacketChannel) => Promise<void>,
 ): Promise<void> {
   try {
     await device.open();
     await device.selectConfiguration(dapLink.configurationValue);
     await device.claimInterface(dapLink.interfaceNumber);
-    await use((packet) => withTimeout(exchangePacket(device, dapLink, packet)));
+    // Sending more packets ahead doesn't make control transfers any faster.
+    await use({ maxInFlight: 1, exchange: (packet) => exchangePacket(device, dapLink, packet) });
   } catch (error) {
     if (error instanceof HardwareError) throw error;
     throw new HardwareError('COMMUNICATION', String(error));
@@ -81,20 +79,4 @@ async function exchangePacket(
 
 function bytes({ data }: { data?: DataView }): Uint8Array {
   return data ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array();
-}
-
-/** Rejects if the board doesn't answer in time, since USB transfers wait without limit. */
-async function withTimeout<T>(answer: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(
-      () => reject(new HardwareError('COMMUNICATION', 'The board did not answer.')),
-      ANSWER_TIMEOUT_MS,
-    );
-  });
-  try {
-    return await Promise.race([answer, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
 }
