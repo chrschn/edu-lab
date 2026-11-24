@@ -79,6 +79,12 @@ export type SimDisplay =
   // The picture name comes from the bytecode, which the simulator takes as it is.
   | { kind: 'picture'; picture: string; x: number; y: number; sinceMs: number };
 
+/** A tone of the robot's speaker; frequencies that aren't positive are silent. */
+export interface SimTone {
+  frequencyHz: number;
+  durationMs: number;
+}
+
 export interface SimHardwareState {
   sensors: Record<string, Record<string, Sensor>>;
   motors: Record<string, Motor>;
@@ -88,7 +94,7 @@ export interface SimHardwareState {
     display: SimDisplay | null;
     displayBrightness: number;
     leds: Record<string, { mode: string; color: string }>;
-    tone: { frequency: number; duration: number } | null;
+    tone: SimTone | null;
     playFile: string | null;
     volume: number;
     sayText: { text: string; speed: number; pitch: number } | null;
@@ -683,10 +689,13 @@ export class StackMachineInterpreter {
       }
 
       case C.TONE_ACTION: {
-        const duration = Number(this.stack.pop() ?? 100);
-        const frequency = Number(this.stack.pop() ?? 440);
-        this.hardwareState.actions.tone = { frequency, duration };
-        return false;
+        const durationMs = Number(this.stack.pop() ?? 100);
+        const frequencyHz = Number(this.stack.pop() ?? 440);
+        if (!Number.isFinite(durationMs) || durationMs <= 0) return false;
+        this.hardwareState.actions.tone = { frequencyHz, durationMs };
+        // The program waits for the tone, even for a silent one, which makes a rest.
+        this.waitUntilTimestamp = nowMs + durationMs;
+        return true;
       }
 
       case C.SERIAL_WRITE_ACTION: {
