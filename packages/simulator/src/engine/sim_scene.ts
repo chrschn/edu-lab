@@ -23,6 +23,7 @@ import {
 import type { GroundRgbSampler, Rgb } from './ground_color.js';
 import { lightPercent, paletteColor, senseColor, sensedColorValue } from './ground_color.js';
 import { setSensorValues, StackMachineInterpreter } from '../vm/interpreter.js';
+import { robotSound } from './sounds.js';
 import type { SimGestureEvent, SimGestures, SimHubOrientation } from './gestures.js';
 import { GESTURE_EVENT_MS, gestureValues, hubTilt } from './gestures.js';
 import type { SimBoardInputs, SimPinInput } from './board_inputs.js';
@@ -151,6 +152,7 @@ function interpreterOptions(manifest: RobotPluginManifest): InterpreterOptions {
     matrixDisplay: !!manifest.robotView?.matrix,
     // Hubs with a motion sensor report the heading from -180 to 180 degrees.
     signedGyroAngle: manifest.codegen.features?.includes('imu-gestures') ?? false,
+    sound: (file) => robotSound(manifest.codegen.runtime, file),
   };
 }
 

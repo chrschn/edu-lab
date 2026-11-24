@@ -48,7 +48,9 @@ const CALLIOPE_V3_CODEGEN: CodegenProfile = {
   boardModule: 'calliopemini',
   features: [
     'volume',
+    'sound-files',
     'sound-expressions',
+    'speaker-switch',
     'board-sensors',
     'led-slots',
     'type-casts',

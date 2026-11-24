@@ -3,7 +3,7 @@ import type {
   RobotPluginManifest,
   TransportDescriptor,
 } from '@edulab/protocol';
-import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
+import { ALL_STANDARD_BLOCKS, atBeginnerTier, DATA_TYPES } from '../common_blocks.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
 import { builtinComponent, standardPreset } from '../manifest_builders.js';
 
@@ -32,7 +32,7 @@ function buildEdisonManifest(
     displayName,
     announcement: 'none',
     targetLanguage: 'python',
-    codegen: { runtime: 'edison' },
+    codegen: { runtime: 'edison', features: ['sound-files'] },
     sourceExtension: 'py',
     binaryExtension: 'wav',
     compilerFamily: 'none',
@@ -74,7 +74,7 @@ function buildEdisonManifest(
       ],
     },
     customCategories: [],
-    programmingBlocks: ALL_STANDARD_BLOCKS,
+    programmingBlocks: atBeginnerTier(ALL_STANDARD_BLOCKS, ['robActions_play_file']),
     dataTypes: DATA_TYPES.edison,
     presetConfigurations: [
       standardPreset(id, components, { wheelDiameterCm: 3.5, trackWidthCm: 8.0 }),

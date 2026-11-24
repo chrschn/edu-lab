@@ -312,6 +312,7 @@ export const C = {
   SLOT: 'slot',
   SOUND: 'sound',
   SOUND_LED_ACTION: 'soundLedAction',
+  SPEAKER_SWITCH_ACTION: 'SpeakerSwitchAction',
   SPEED: 'speed',
   SPEED_L: 'speedL',
   SPEED_ONLY: 'speedOnly',

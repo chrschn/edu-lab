@@ -1,6 +1,7 @@
 import type { ConnectionKey, HardwareCatalogue, RobotPluginManifest } from '@edulab/protocol';
 import {
   ALL_STANDARD_BLOCKS,
+  atBeginnerTier,
   COLOUR_PALETTES,
   DATA_TYPES,
   withColourPalette,
@@ -138,7 +139,7 @@ export const TXT4_PLATFORMS: RobotPluginManifest[] = [
     displayName: 'Fischertechnik TXT 4.0',
     announcement: 'none',
     targetLanguage: 'python',
-    codegen: { runtime: 'txt4', features: ['type-casts'] },
+    codegen: { runtime: 'txt4', features: ['controller-sounds', 'type-casts'] },
     sourceExtension: 'py',
     binaryExtension: 'ft',
     compilerFamily: 'python-zip',
@@ -151,7 +152,10 @@ export const TXT4_PLATFORMS: RobotPluginManifest[] = [
     chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
     customCategories: [],
     hardware: TXT4_HARDWARE,
-    programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.bright),
+    programmingBlocks: withColourPalette(
+      atBeginnerTier(ALL_STANDARD_BLOCKS, ['robActions_play_file']),
+      COLOUR_PALETTES.bright,
+    ),
     dataTypes: DATA_TYPES.standard,
     presetConfigurations: [
       standardPreset(

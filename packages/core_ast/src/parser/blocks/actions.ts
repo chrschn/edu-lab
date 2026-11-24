@@ -472,6 +472,22 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
     },
   },
   {
+    types: ['robActions_play_expression'],
+    parse: (block, meta) => ({
+      kind: 'PlayFileActionStmt',
+      meta,
+      fileName: getFieldString(block, 'FILE', 'GIGGLE'),
+    }),
+  },
+  {
+    types: ['robActions_sound_toggle'],
+    parse: (block, meta) => ({
+      kind: 'SpeakerSwitchActionStmt',
+      meta,
+      on: getFieldString(block, 'MODE', 'ON') !== 'OFF',
+    }),
+  },
+  {
     types: ['robActions_play_setVolume'],
     parse: (block, meta, parse) => {
       return {

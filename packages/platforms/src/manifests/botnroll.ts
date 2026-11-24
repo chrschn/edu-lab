@@ -45,6 +45,7 @@ const BOTNROLL_HARDWARE: HardwareCatalogue = {
     singleConnectorType('COLOR', 'SENSORS', ['sensor'], { legacyBlockTypes: ['robBrick_colour'] }),
     builtinType('KEYS'),
     builtinType('DISPLAY'),
+    builtinType('BUZZER'),
   ],
 };
 
@@ -87,6 +88,7 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
           A: builtinComponent('A', 'm_a', 'MOTOR', { PORT: 'A' }, { MOTOR_DRIVE: 'LEFT' }),
           B: builtinComponent('B', 'm_b', 'MOTOR', { PORT: 'B' }, { MOTOR_DRIVE: 'RIGHT' }),
           LCD: builtinComponent('LCD', 'lcd', 'DISPLAY'),
+          _B: builtinComponent('_B', 'bnr_buz', 'BUZZER'),
         },
         { wheelDiameterCm: 6.5, trackWidthCm: 15.0 },
       ),

@@ -3,7 +3,7 @@ import type {
   StackMachineInstruction,
   StackMachineProgram,
 } from '@edulab/protocol';
-import { C, INTERNAL_VARIABLE_PREFIX } from '@edulab/protocol';
+import { C, INTERNAL_VARIABLE_PREFIX, Txt4SoundSchema } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../ast/nodes.js';
 import { ADDON_SENSOR_TYPES } from './codegens/calliope_addons.js';
 import type { UnsupportedNode } from './codegens/unsupported.js';
@@ -23,7 +23,8 @@ export type RobotOnlyReason =
   | 'pin-pulse'
   | 'addon'
   | 'accelerometer'
-  | 'display-switch';
+  | 'display-switch'
+  | 'sound-file';
 
 /** Why the simulation runs the node only as a stand-in, or `undefined` if it runs it fully. */
 export function stackMachineRobotOnly(node: NepoExpr | NepoStmt): RobotOnlyReason | undefined {
@@ -54,6 +55,9 @@ export function stackMachineRobotOnly(node: NepoExpr | NepoStmt): RobotOnlyReaso
     // The simulated LED matrix has no pins to free.
     case 'SwitchLedMatrixActionStmt':
       return 'display-switch';
+    // The simulation has no recordings of the TXT's sounds.
+    case 'PlayFileActionStmt':
+      return Txt4SoundSchema.safeParse(node.fileName).success ? 'sound-file' : undefined;
     case 'SensorExpr':
       // The scene has no infrared ball for the EV3 HiTechnic IR seeker to sense.
       if (node.sensorType === 'IRSEEKER') return 'irseeker';
@@ -967,6 +971,13 @@ export function generateStackMachineBytecode(
       case 'SetVolumeActionStmt':
         visitExpr(stmt.volume);
         emit({ opc: C.SET_VOLUME_ACTION, [C.BLOCK_ID]: stmt.meta.blockId });
+        break;
+      case 'SpeakerSwitchActionStmt':
+        emit({
+          opc: C.SPEAKER_SWITCH_ACTION,
+          [C.VALUE]: stmt.on,
+          [C.BLOCK_ID]: stmt.meta.blockId,
+        });
         break;
       case 'SetLanguageActionStmt':
         emit({

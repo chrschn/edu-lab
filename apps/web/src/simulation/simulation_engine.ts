@@ -2,13 +2,13 @@
 import { simBackgroundsFor } from '@edulab/platforms';
 import { C } from '@edulab/protocol';
 import type { SharedSimRect } from '@edulab/protocol';
-import type { SimObstacle, SimTone } from '@edulab/simulator';
+import type { SimObstacle, SimSound } from '@edulab/simulator';
 import { copyBoardInputs, DEFAULT_OBSTACLE_COLOR, SimulationScene } from '@edulab/simulator';
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { useLabStore } from '../store/use_lab_store.js';
 import { attachBackgroundSampler } from './background_images.js';
-import { TonePlayer } from './tone_player.js';
+import { SoundPlayer } from './sound_player.js';
 
 /** UI-facing snapshot of the simulated robot. */
 export interface SimTelemetry {
@@ -26,7 +26,10 @@ export const useSimTelemetry = create<SimTelemetry>(() => ({
 
 let currentScene = new SimulationScene();
 
-const tonePlayer = new TonePlayer();
+const soundPlayer = new SoundPlayer();
+
+/** Instructions that play a sound. */
+const SOUND_OPCODES: readonly string[] = [C.TONE_ACTION, C.PLAY_FILE_ACTION];
 
 /** The current scene, replaced whenever it is rebuilt or reset. */
 export function getSimulationScene(): SimulationScene {
@@ -142,19 +145,19 @@ export function useSimulationEngine(): void {
     // Every start runs the program from the beginning, at about 60 fps until it ends.
     restartSimulationProgram();
     // Still within the click that starts the program, as browsers require.
-    if (useLabStore.getState().simBytecode.ops.some((op) => op.opc === C.TONE_ACTION)) {
-      tonePlayer.unlock();
+    if (useLabStore.getState().simBytecode.ops.some((op) => SOUND_OPCODES.includes(op.opc))) {
+      soundPlayer.unlock();
     }
-    let lastTone: SimTone | null = null;
+    let lastSound: SimSound | null = null;
     let finished = false;
     let animId = 0;
     const stepFrame = () => {
       currentScene.step(1 / 60, Date.now());
       publishSimulationTelemetry();
       const actions = currentScene.robots[0]?.interpreter.hardwareState.actions;
-      if (actions?.tone && actions.tone !== lastTone) {
-        lastTone = actions.tone;
-        tonePlayer.play(lastTone, actions.volume);
+      if (actions?.sound && actions.sound !== lastSound) {
+        lastSound = actions.sound;
+        soundPlayer.play(lastSound, actions.speakerOn ? actions.volume : 0);
       }
       if (currentScene.isProgramFinished()) {
         finished = true;
@@ -167,8 +170,8 @@ export function useSimulationEngine(): void {
     return () => {
       cancelAnimationFrame(animId);
       currentScene.stopProgram();
-      // The last tone of a finished program may still play, as the audio output lags behind.
-      if (!finished) tonePlayer.stop();
+      // The last sound of a finished program may still play, as the audio output lags behind.
+      if (!finished) soundPlayer.stop();
     };
   }, [simRunning]);
 }

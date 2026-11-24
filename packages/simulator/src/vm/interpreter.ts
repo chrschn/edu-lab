@@ -1,6 +1,8 @@
 import type { StackMachineInstruction, StackMachineProgram } from '@edulab/protocol';
 import { C } from '@edulab/protocol';
 import type { ImageShift } from '../engine/matrix_display.js';
+import type { SimSound } from '../engine/sounds.js';
+import { soundDurationMs } from '../engine/sounds.js';
 import {
   brightnessLevel,
   invertedImage,
@@ -79,12 +81,6 @@ export type SimDisplay =
   // The picture name comes from the bytecode, which the simulator takes as it is.
   | { kind: 'picture'; picture: string; x: number; y: number; sinceMs: number };
 
-/** A tone of the robot's speaker; frequencies that aren't positive are silent. */
-export interface SimTone {
-  frequencyHz: number;
-  durationMs: number;
-}
-
 export interface SimHardwareState {
   sensors: Record<string, Record<string, Sensor>>;
   motors: Record<string, Motor>;
@@ -94,8 +90,8 @@ export interface SimHardwareState {
     display: SimDisplay | null;
     displayBrightness: number;
     leds: Record<string, { mode: string; color: string }>;
-    tone: SimTone | null;
-    playFile: string | null;
+    sound: SimSound | null;
+    speakerOn: boolean;
     volume: number;
     sayText: { text: string; speed: number; pitch: number } | null;
     pins: Record<string, number>;
@@ -154,8 +150,8 @@ function createInitialHardwareState(): SimHardwareState {
       display: null,
       displayBrightness: MATRIX_MAX_BRIGHTNESS,
       leds: {},
-      tone: null,
-      playFile: null,
+      sound: null,
+      speakerOn: true,
       volume: 50,
       sayText: null,
       pins: {},
@@ -311,6 +307,9 @@ export interface InterpreterOptions {
   matrixDisplay?: boolean;
   /** The gyro's heading goes from -180 to 180 degrees, as on the SPIKE hub. */
   signedGyroAngle?: boolean;
+  /** The robot's sound of the name, if it can be simulated; others are skipped. */
+  // The name comes from the bytecode, which the simulator takes as it is.
+  sound?: (file: string) => SimSound | undefined;
 }
 
 /** Whether a motor instruction runs its motors regulated, which is the default. */
@@ -692,10 +691,7 @@ export class StackMachineInterpreter {
         const durationMs = Number(this.stack.pop() ?? 100);
         const frequencyHz = Number(this.stack.pop() ?? 440);
         if (!Number.isFinite(durationMs) || durationMs <= 0) return false;
-        this.hardwareState.actions.tone = { frequencyHz, durationMs };
-        // The program waits for the tone, even for a silent one, which makes a rest.
-        this.waitUntilTimestamp = nowMs + durationMs;
-        return true;
+        return this.playSound({ tones: [{ frequencyHz, durationMs }] }, nowMs);
       }
 
       case C.SERIAL_WRITE_ACTION: {
@@ -716,8 +712,13 @@ export class StackMachineInterpreter {
         return false;
       }
 
-      case C.PLAY_FILE_ACTION:
-        this.hardwareState.actions.playFile = toText(op[C.FILE], '');
+      case C.PLAY_FILE_ACTION: {
+        const sound = this.options.sound?.(toText(op[C.FILE], ''));
+        return sound ? this.playSound(sound, nowMs) : false;
+      }
+
+      case C.SPEAKER_SWITCH_ACTION:
+        this.hardwareState.actions.speakerOn = op[C.VALUE] !== false;
         return false;
 
       case C.GET_VOLUME:
@@ -864,6 +865,14 @@ export class StackMachineInterpreter {
     const durationMs = this.options.matrixDisplay ? matrixDisplayDurationMs(display) : 0;
     if (durationMs <= 0) return false;
     this.waitUntilTimestamp = nowMs + durationMs;
+    return true;
+  }
+
+  /** Plays `sound` and lets the program wait for its end; returns that execution yields. */
+  private playSound(sound: SimSound, nowMs: number): boolean {
+    this.hardwareState.actions.sound = sound;
+    // Silent tones take their time too, which makes them rests.
+    this.waitUntilTimestamp = nowMs + soundDurationMs(sound);
     return true;
   }
 

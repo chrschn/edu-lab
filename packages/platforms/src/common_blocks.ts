@@ -1,5 +1,5 @@
 import type { MessageKey } from '@edulab/i18n';
-import type { BlockPlacement, DataType } from '@edulab/protocol';
+import type { BlockAvailabilityRule, BlockPlacement, DataType } from '@edulab/protocol';
 import type { PredefinedImageName } from './predefined_images.js';
 
 // Shadow blocks for `BlockPlacement.defaultInputs`.
@@ -8,6 +8,11 @@ const num = (value: number) => ({ shadow: { type: 'math_number', fields: { NUM: 
 const text = (key: MessageKey) => ({
   shadow: { type: 'text', fields: { TEXT: `%{BKY_${key}}` } },
 });
+const SOUND_OUTPUT: BlockAvailabilityRule = {
+  kind: 'requiresComponent',
+  componentTypes: ['BUZZER', 'SPEAKER'],
+  minCount: 1,
+};
 const colour = (hex: string) => ({ shadow: { type: 'robColour_picker', fields: { COLOUR: hex } } });
 
 /**
@@ -244,6 +249,14 @@ function paletteShadows(value: unknown, palette: readonly string[]): unknown {
     }
   }
   return result;
+}
+
+/** `blocks` with the block types at the beginner tier, where the robot offers few others. */
+export function atBeginnerTier(
+  blocks: BlockPlacement[],
+  blockTypes: readonly string[],
+): BlockPlacement[] {
+  return blocks.map((p) => (blockTypes.includes(p.blockType) ? { ...p, tier: 'beginner' } : p));
 }
 
 /**
@@ -1063,11 +1076,7 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'beginner',
     category: 'ACTION',
     subcategory: 'SOUND',
-    availabilityRule: {
-      kind: 'requiresComponent',
-      componentTypes: ['BUZZER', 'SOUND', 'SPEAKER'],
-      minCount: 1,
-    },
+    availabilityRule: SOUND_OUTPUT,
     defaultInputs: { FREQUENCE: num(300), DURATION: num(100) },
   },
   {
@@ -1075,11 +1084,7 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'beginner',
     category: 'ACTION',
     subcategory: 'SOUND',
-    availabilityRule: {
-      kind: 'requiresComponent',
-      componentTypes: ['BUZZER', 'SOUND', 'SPEAKER'],
-      minCount: 1,
-    },
+    availabilityRule: SOUND_OUTPUT,
     // A quarter C4, as in the legacy lab.
     defaultFields: { DURATION: '500', FREQUENCE: '261.626' },
   },
@@ -1089,14 +1094,32 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'expert',
     category: 'ACTION',
     subcategory: 'SOUND',
-    availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
+    availabilityRule: SOUND_OUTPUT,
+    codegenFeature: 'sound-files',
+  },
+  {
+    blockType: 'robActions_play_file',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'SOUND',
+    availabilityRule: { kind: 'always' },
+    codegenFeature: 'controller-sounds',
+  },
+  {
+    blockType: 'robActions_play_expression',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'SOUND',
+    availabilityRule: SOUND_OUTPUT,
+    codegenFeature: 'sound-expressions',
   },
   {
     blockType: 'robActions_play_setVolume',
     tier: 'beginner',
     category: 'ACTION',
     subcategory: 'SOUND',
-    availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
+    availabilityRule: SOUND_OUTPUT,
+    codegenFeature: 'volume',
     defaultInputs: { VOLUME: num(50) },
   },
   {
@@ -1104,7 +1127,16 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'expert',
     category: 'ACTION',
     subcategory: 'SOUND',
-    availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
+    availabilityRule: SOUND_OUTPUT,
+    codegenFeature: 'volume-reading',
+  },
+  {
+    blockType: 'robActions_sound_toggle',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'SOUND',
+    availabilityRule: SOUND_OUTPUT,
+    codegenFeature: 'speaker-switch',
   },
   {
     blockType: 'robActions_setLanguage',

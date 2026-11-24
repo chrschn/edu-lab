@@ -101,6 +101,39 @@ server compiles for the Calliope mini 1.x and 2.x. The license texts are in the 
 - **Sht31**: written by Limor Fried/Ladyada for Adafruit Industries; BSD license
 - **Changes:** debug information and the files of other boards are removed.
 
+## Melodies and sound expressions
+
+The simulation plays the melodies and sound expressions of the mbed boards. They are in
+`packages/simulator/src/engine/sound_data.ts`; `sounds.ts` next to it ports how CODAL's
+synthesizer plays the expressions.
+
+- **Melodies:** `modmusictunes.c` of MicroPython for the micro:bit,
+  https://github.com/microbit-foundation/micropython-microbit-v2, Copyright (c) 2015 Damien P.
+  George and Nicholas H. Tollervey, MIT License. According to that file, the music is "either in
+  the public domain, composed by Nicholas H. Tollervey or the composer is untraceable and covered
+  by fair (educational) use". The MicroPython runtime images above contain the same melodies.
+- **Sound expressions:** `SoundExpressions.cpp`, `SoundEmojiSynthesizer.cpp` and
+  `SoundSynthesizerEffects.cpp` of https://github.com/lancaster-university/codal-microbit-v2,
+  Copyright (c) 2016 British Broadcasting Corporation and Copyright (c) 2017 Lancaster University,
+  MIT License
+
+The MIT License of both:
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+> associated documentation files (the "Software"), to deal in the Software without restriction,
+> including without limitation the rights to use, copy, modify, merge, publish, distribute,
+> sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or
+> substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+> NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+> NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+> DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+> OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 ## MicroPython sensor and display libraries
 
 Copied from `ora-cc-rsc`'s `RobotMbed/runtimeHex/pythonLibraries/` into

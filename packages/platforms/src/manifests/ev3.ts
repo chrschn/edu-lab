@@ -150,6 +150,8 @@ const EV3_VARIANTS: Record<'ev3lejosv1' | 'ev3dev' | 'xNN', Partial<RobotPluginM
       runtime: 'ev3dev',
       features: [
         'volume',
+        'volume-reading',
+        'sound-files',
         'motor-stop-mode',
         'motor-power',
         'ev3-pictures',
@@ -178,7 +180,17 @@ function buildEv3Manifest(
     displayName,
     announcement: 'none',
     targetLanguage: 'java',
-    codegen: { runtime: 'lejos', features: ['motor-stop-mode', 'motor-power', 'type-casts'] },
+    codegen: {
+      runtime: 'lejos',
+      features: [
+        'volume',
+        'volume-reading',
+        'sound-files',
+        'motor-stop-mode',
+        'motor-power',
+        'type-casts',
+      ],
+    },
     sourceExtension: 'java',
     binaryExtension: 'jar',
     compilerFamily: 'ev3-lejos',

@@ -1,5 +1,5 @@
 import type { CodegenProfile, ConfigurationModel } from '@edulab/protocol';
-import { C, isOfType } from '@edulab/protocol';
+import { C, isOfType, soundFiles } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import { ASEBA_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
@@ -87,9 +87,8 @@ export const ASEBA_UNSUPPORTED_KINDS = [
   'DisplaySetPixelActionStmt',
   'DisplayGetPixelExpr',
   'StatusLightActionStmt',
-  'PlayNoteActionStmt',
-  'PlayFileActionStmt',
   'SetVolumeActionStmt',
+  'SpeakerSwitchActionStmt',
   'SayTextActionStmt',
   'SetLanguageActionStmt',
   'PinWriteActionStmt',
@@ -111,6 +110,8 @@ export function asebaSupports(node: NepoExpr | NepoStmt, _codegen: CodegenProfil
       return ASEBA_BINARY_OPS[node.op] !== null;
     case 'SensorExpr':
       return node.sensorType === 'KEYS';
+    case 'PlayFileActionStmt':
+      return soundFiles('aseba').some((file) => file === node.fileName);
     default:
       return true;
   }
@@ -176,6 +177,12 @@ export function generateAsebaSource(program: NepoProgram, config: ConfigurationM
         break;
       case 'ToneActionStmt':
         lines.push(`call sound.freq(${emitExpr(stmt.frequency)}, ${emitExpr(stmt.duration)} / 16)`);
+        break;
+      case 'PlayNoteActionStmt':
+        lines.push(`call sound.freq(${Math.trunc(stmt.frequency)}, ${stmt.duration} / 16)`);
+        break;
+      case 'PlayFileActionStmt':
+        lines.push(`call sound.system(${stmt.fileName})`);
         break;
       default:
         stmt satisfies UnsupportedNode<NepoStmt, typeof ASEBA_UNSUPPORTED_KINDS>;

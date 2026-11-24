@@ -228,8 +228,16 @@ export type ExtensionId = z.infer<typeof ExtensionIdSchema>;
 export const CodegenFeatureSchema = z.enum([
   /** Sets the speaker volume. */
   'volume',
+  /** Reads the speaker volume. */
+  'volume-reading',
+  /** Plays the sounds that `soundFiles` lists for the runtime on its buzzer or speaker. */
+  'sound-files',
+  /** Plays them on the controller's own loudspeaker, which is not a component. */
+  'controller-sounds',
   /** Plays the sound expressions of micro:bit V2 and Calliope mini V3, besides melodies. */
   'sound-expressions',
+  /** Turns the speaker on and off. */
+  'speaker-switch',
   /** Stops a motor either floating or braking. */
   'motor-stop-mode',
   /** Reads and changes the power of a single motor. */

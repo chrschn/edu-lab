@@ -30,6 +30,7 @@ export const CPP_UNSUPPORTED_KINDS = [
   'StatusLightActionStmt',
   'PlayFileActionStmt',
   'SetVolumeActionStmt',
+  'SpeakerSwitchActionStmt',
   'SayTextActionStmt',
   'SetLanguageActionStmt',
   'ShowPictureActionStmt',
@@ -104,6 +105,9 @@ function cppButtonPressed(
   return buttons.any ?? `(${keys.map((c) => read(c.name)).join(' || ')})`;
 }
 
+/** The runtimes of robots that play tones. */
+const TONE_RUNTIMES: readonly CodegenRuntime[] = ['calliope-mbed', 'arduino', 'mbot', 'botnroll'];
+
 /** Whether the C++ generator can translate the node for the robot. */
 export function cppSupports(
   node: NepoExpr | NepoStmt,
@@ -115,6 +119,9 @@ export function cppSupports(
     case 'TurnActionStmt':
     case 'StopDriveStmt':
       return runtime === 'mbot' || runtime === 'botnroll';
+    case 'ToneActionStmt':
+    case 'PlayNoteActionStmt':
+      return TONE_RUNTIMES.includes(runtime);
     case 'SensorResetStmt':
       return node.sensorType === 'TIMER';
     case 'SensorExpr':
@@ -532,6 +539,27 @@ export function generateCppSource(
 
   /** The port (pin) a configured component is connected to. */
   const componentPort = (name: string): string | undefined => componentConnector(config, name);
+
+  /** Plays a tone and waits until it has ended. */
+  const emitTone = (frequency: string, duration: string, port: string | undefined): string => {
+    switch (runtime) {
+      case 'calliope-mbed':
+        return `_uBit.soundmotor.soundOn(${frequency}); _uBit.sleep(${duration}); _uBit.soundmotor.soundOff();`;
+      // The buzzer of the mBot is on pin 8; its library waits.
+      case 'mbot':
+        declarations.add('MeBuzzer _meBuzzer;');
+        return `_meBuzzer.tone(8, ${frequency}, ${duration});`;
+      case 'botnroll':
+        return `tone(9, ${frequency}, ${duration}); delay(${duration});`;
+      default: {
+        const buzzers = Object.values(config.components).filter((c) => isOfType(c, ['BUZZER']));
+        const buzzer = buzzers.find((c) => c.name === port) ?? buzzers[0];
+        const name = buzzer?.name ?? port ?? 'B';
+        if (buzzer) declarations.add(`int _buzzer_${name} = ${buzzer.connections.PORT ?? ''};`);
+        return `tone(_buzzer_${name}, ${frequency}, ${duration}); delay(${duration});`;
+      }
+    }
+  };
 
   /** The Calliope pin of a configured component, e.g. `P1`. */
   const calliopePin = (name: string): string => {
@@ -1092,22 +1120,10 @@ export function generateCppSource(
         break;
       }
       case 'ToneActionStmt':
-        if (isCalliope) {
-          lines.push(
-            `${indent}_uBit.soundmotor.soundOn(${emitExpr(stmt.frequency)}); _uBit.sleep(${emitExpr(stmt.duration)}); _uBit.soundmotor.soundOff();`,
-          );
-        } else {
-          lines.push(
-            `${indent}tone(_buzzer_${stmt.port || 'B'}, ${emitExpr(stmt.frequency)}, ${emitExpr(stmt.duration)});`,
-          );
-        }
+        lines.push(indent + emitTone(emitExpr(stmt.frequency), emitExpr(stmt.duration), stmt.port));
         break;
       case 'PlayNoteActionStmt':
-        if (isCalliope) {
-          lines.push(
-            `${indent}_uBit.soundmotor.soundOn(${stmt.frequency}); _uBit.sleep(${stmt.duration}); _uBit.soundmotor.soundOff();`,
-          );
-        }
+        lines.push(indent + emitTone(String(stmt.frequency), String(stmt.duration), stmt.port));
         break;
       case 'PinWriteActionStmt':
         if (isCalliope) {

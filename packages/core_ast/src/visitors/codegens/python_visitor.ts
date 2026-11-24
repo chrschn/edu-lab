@@ -4,7 +4,7 @@ import type {
   ConfigurationModel,
   ConnectionKey,
 } from '@edulab/protocol';
-import { isOfType } from '@edulab/protocol';
+import { isOfType, MelodySchema, NumberedSoundSchema } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import {
   EV3DEV_IMPORTS,
@@ -40,7 +40,7 @@ import { usedCalliopeAddons } from './calliope_addons.js';
 import {
   CALLIBOT_IDS,
   EDISON_TUNES,
-  MBED_MELODIES,
+  mbedSound,
   pythonButtonPressed,
   pythonSupports,
   PYTHON_HELPERS,
@@ -68,6 +68,7 @@ type RobotSpecificStmt = Extract<
       | 'SensorResetStmt'
       | 'PlayFileActionStmt'
       | 'SetVolumeActionStmt'
+      | 'SpeakerSwitchActionStmt'
       | 'SayTextActionStmt'
       | 'SetLanguageActionStmt'
       | 'ShowPictureActionStmt'
@@ -175,7 +176,7 @@ export function generatePythonSource(
       lines.push('import Ed');
       lines.push('Ed.EdisonVersion = Ed.V2');
       lines.push('Ed.DistanceUnits = Ed.CM');
-      lines.push('Ed.Tempo = Ed.TEMPO_MEDIUM');
+      lines.push('Ed.Tempo = Ed.TEMPO_SLOW');
       break;
     case 'mbot2':
       lines.push('import cyberpi');
@@ -248,6 +249,34 @@ export function generatePythonSource(
 
   /** The board motor port, `A` or `B`, of the configured motor `name`. */
   const boardMotorPort = (name: string): string => componentPort(name) ?? name;
+
+  /** The argument for the pin that the speaker is connected to, if it isn't the default one. */
+  const musicPin = codegen.musicPin ? `, ${codegen.musicPin}` : '';
+
+  /** Plays a tone of the period on the Edison and waits until it has ended. */
+  function emitEdisonTone(period: string, duration: string, indent: string): void {
+    lines.push(`${indent}Ed.PlayTone(${period}, ${duration})`);
+    lines.push(`${indent}Ed.TimeWait(${duration}, Ed.TIME_MILLISECONDS)`);
+    // The clap sensor hears the tone, so its reading is dropped.
+    lines.push(`${indent}Ed.ReadClapSensor()`);
+  }
+
+  /** Plays a tone and waits until it has ended; `pythonSupports` reports the other runtimes. */
+  function emitTone(frequency: string, duration: string, indent: string): void {
+    switch (runtime) {
+      case 'micropython-mbed':
+        lines.push(`${indent}music.pitch(int(${frequency}), int(${duration})${musicPin})`);
+        break;
+      case 'edison':
+        emitEdisonTone(`8000000/${frequency}`, duration, indent);
+        break;
+      case 'mbot2':
+        lines.push(`${indent}cyberpi.audio.play_tone(int(${frequency}), ${duration} * 0.001)`);
+        break;
+      default:
+        break;
+    }
+  }
 
   /** Runs a Calliope mini V3 motor or servo, on the board or the Calli:bot, at `value`. */
   function calliopeMotorOn(name: string, value: string, indent: string, isServo = false): void {
@@ -759,12 +788,19 @@ export function generatePythonSource(
         break;
       }
       case 'ToneActionStmt':
-        lines.push(
-          `${indent}music.pitch(int(${emitExpr(stmt.frequency)}), int(${emitExpr(stmt.duration)}))`,
-        );
+        emitTone(emitExpr(stmt.frequency), emitExpr(stmt.duration), indent);
         break;
       case 'PlayNoteActionStmt':
-        lines.push(`${indent}music.pitch(${Math.round(stmt.frequency)}, ${stmt.duration})`);
+        if (runtime === 'edison') {
+          // Half the dividend, since the one of low notes is too large for the Edison.
+          emitEdisonTone(`4000000/${Math.trunc(stmt.frequency)}`, String(stmt.duration), indent);
+        } else if (mbed) {
+          lines.push(
+            `${indent}music.pitch(${Math.round(stmt.frequency)}, ${stmt.duration}${musicPin})`,
+          );
+        } else {
+          emitTone(String(Math.round(stmt.frequency)), String(stmt.duration), indent);
+        }
         break;
       case 'SerialWriteActionStmt':
         lines.push(`${indent}print(${emitExpr(stmt.value)})`);
@@ -882,10 +918,9 @@ export function generatePythonSource(
         const file = stmt.fileName;
         switch (runtime) {
           case 'micropython-mbed': {
-            const name = file.toUpperCase();
-            const pin = codegen.musicPin ? `, ${codegen.musicPin}` : '';
-            if (!MBED_MELODIES.includes(name)) add(`audio.play(Sound.${name})`);
-            else add(`music.play(music.${name}${pin})`);
+            const name = mbedSound(file) ?? file;
+            if (MelodySchema.safeParse(name).success) add(`music.play(music.${name}${musicPin})`);
+            else add(`audio.play(Sound.${name})`);
             break;
           }
           case 'ev3dev':
@@ -897,7 +932,9 @@ export function generatePythonSource(
             add('    pass');
             break;
           default: {
-            const [length, tune] = EDISON_TUNES[file];
+            const tuneName = NumberedSoundSchema.safeParse(file).data;
+            if (!tuneName) break;
+            const [length, tune] = EDISON_TUNES[tuneName];
             const variable = `___soundfile${Number(file) + 1}`;
             add(`${variable} = Ed.TuneString(${length}, "${tune}")`);
             add(`Ed.PlayTune(${variable})`);
@@ -916,6 +953,9 @@ export function generatePythonSource(
         else add(`set_volume(int(2.55 * ${volume}))`);
         break;
       }
+      case 'SpeakerSwitchActionStmt':
+        add(stmt.on ? 'speaker.on()' : 'speaker.off()');
+        break;
       // Generated by `ev3devStatement`, the only runtime that supports it.
       case 'MotorSetPowerActionStmt':
         break;

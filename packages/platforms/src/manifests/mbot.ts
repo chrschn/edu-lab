@@ -42,6 +42,7 @@ const MBOT_HARDWARE: HardwareCatalogue = {
     }),
     singleConnectorType('LIGHT', 'SENSORS', ['rj25'], { legacyBlockTypes: ['robBrick_light'] }),
     builtinType('KEYS'),
+    builtinType('BUZZER'),
   ],
 };
 
@@ -80,6 +81,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
         'mbot',
         {
           BUTTON: builtinComponent('BUTTON', 'mbot_key', 'KEYS'),
+          _B: builtinComponent('_B', 'mbot_buz', 'BUZZER'),
           M1: builtinComponent('M1', 'm1', 'MOTOR', { PORT: 'M1' }, { MOTOR_DRIVE: 'LEFT' }),
           M2: builtinComponent('M2', 'm2', 'MOTOR', { PORT: 'M2' }, { MOTOR_DRIVE: 'RIGHT' }),
           '3': presetComponent('3', 'u3', 'ULTRASONIC', { PORT: '3' }),

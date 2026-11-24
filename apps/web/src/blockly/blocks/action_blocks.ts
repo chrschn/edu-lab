@@ -455,27 +455,6 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.ACTION,
   },
   {
-    type: 'robActions_play_file',
-    message0: '%{BKY_PLAY} %{BKY_PLAY_FILE} %1',
-    args0: [
-      {
-        type: 'field_dropdown',
-        name: 'FILE',
-        options: [
-          ['1', '0'],
-          ['2', '1'],
-          ['3', '2'],
-          ['4', '3'],
-          ['5', '4'],
-        ],
-      },
-    ],
-    previousStatement: null,
-    nextStatement: null,
-    colour: STANDARD_CATEGORY_COLORS.ACTION,
-    tooltip: '%{BKY_PLAY_FILE_TOOLTIP}',
-  },
-  {
     type: 'robActions_play_setVolume',
     message0: '%{BKY_SET} %{BKY_PLAY_VOLUME} %{BKY_SENSOR_UNIT_PERCENT} %1',
     args0: [{ type: 'input_value', name: 'VOLUME', check: 'Number' }],
@@ -483,6 +462,24 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     nextStatement: null,
     colour: STANDARD_CATEGORY_COLORS.ACTION,
     tooltip: '%{BKY_PLAY_SETVOLUME_TOOLTIP}',
+  },
+  {
+    type: 'robActions_sound_toggle',
+    message0: '%{BKY_SPEAKER} %1',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'MODE',
+        options: [
+          ['%{BKY_ON}', 'ON'],
+          ['%{BKY_OFF}', 'OFF'],
+        ],
+      },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_SOUND_TOGGLE_TOOLTIP}',
   },
   {
     type: 'robActions_play_getVolume',

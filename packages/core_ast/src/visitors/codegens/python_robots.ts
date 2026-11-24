@@ -1,6 +1,13 @@
 /** Robot-specific parts of the Python generator: block support, constants, and helpers. */
-import type { CodegenProfile, CodegenRuntime, ConfigurationModel } from '@edulab/protocol';
-import { C, isOfType } from '@edulab/protocol';
+import type {
+  CodegenProfile,
+  CodegenRuntime,
+  ConfigurationModel,
+  Melody,
+  NumberedSound,
+  SoundExpression,
+} from '@edulab/protocol';
+import { C, isOfType, MelodySchema, soundFiles, SoundExpressionSchema } from '@edulab/protocol';
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
 import type { CallibotConnector } from './callibot.js';
 import { ADDON_SENSOR_TYPES } from './calliope_addons.js';
@@ -9,47 +16,8 @@ import { EV3DEV_SENSOR_TYPES } from './ev3dev_python.js';
 import { PYBRICKS_SENSOR_TYPES } from './pybricks_python.js';
 import { SPIKE_SENSOR_TYPES } from './spike_python.js';
 
-/** Melodies of the MicroPython `music` module. */
-export const MBED_MELODIES = [
-  'DADADADUM',
-  'ENTERTAINER',
-  'PRELUDE',
-  'ODE',
-  'NYAN',
-  'RINGTONE',
-  'FUNK',
-  'BLUES',
-  'BIRTHDAY',
-  'WEDDING',
-  'FUNERAL',
-  'PUNCHLINE',
-  'PYTHON',
-  'BADDY',
-  'CHASE',
-  'BA_DING',
-  'WAWAWAWAA',
-  'JUMP_UP',
-  'JUMP_DOWN',
-  'POWER_UP',
-  'POWER_DOWN',
-];
-
-/** Sound expressions of micro:bit V2 and Calliope mini V3. */
-const MBED_V2_SOUNDS = [
-  'GIGGLE',
-  'HAPPY',
-  'HELLO',
-  'MYSTERIOUS',
-  'SAD',
-  'SLIDE',
-  'SOARING',
-  'SPRING',
-  'TWINKLE',
-  'YAWN',
-];
-
 /** Edison sound files: note count and tune string per file. */
-export const EDISON_TUNES: Record<string, [number, string]> = {
+export const EDISON_TUNES: Readonly<Record<NumberedSound, readonly [number, string]>> = {
   '0': [7, 'c8e8g8z'],
   '1': [7, 'g8e8c8z'],
   '2': [13, 'g4c4g4c4g4c4z'],
@@ -352,22 +320,30 @@ export function pythonButtonPressed(
   return buttons.any ?? `(${keys.map((c) => read(c.name)).join(' or ')})`;
 }
 
-/** Sound file names a robot can play, or `undefined` if it plays any file name. */
-function playableFiles({ runtime, features }: CodegenProfile): string[] | undefined {
-  if (runtime === 'micropython-mbed') {
-    return features?.includes('sound-expressions')
-      ? [...MBED_MELODIES, ...MBED_V2_SOUNDS]
-      : MBED_MELODIES;
-  }
-  if (runtime === 'edison') return Object.keys(EDISON_TUNES);
-  return undefined;
+/** The melody or sound expression of the mbed boards that `name` is. */
+export function mbedSound(name: string): Melody | SoundExpression | undefined {
+  const upper = name.toUpperCase();
+  return MelodySchema.safeParse(upper).data ?? SoundExpressionSchema.safeParse(upper).data;
 }
 
-const PLAY_FILE_RUNTIMES: readonly CodegenRuntime[] = [
+/** Whether the robot plays the sound file, melody or sound expression `name`. */
+function playsSound(name: string, { runtime, features }: CodegenProfile): boolean {
+  if (runtime !== 'micropython-mbed') return soundFiles(runtime).some((file) => file === name);
+  const sound = mbedSound(name);
+  if (!sound) return false;
+  return (
+    MelodySchema.safeParse(sound).success || (features?.includes('sound-expressions') ?? false)
+  );
+}
+
+/** The runtimes of robots that play tones. */
+const TONE_RUNTIMES: readonly CodegenRuntime[] = [
   'micropython-mbed',
-  'edison',
+  'pybricks',
+  'spike',
   'ev3dev',
-  'txt4',
+  'edison',
+  'mbot2',
 ];
 
 /** The colours, by upper-case hex, that the robot's Python code can name, or `undefined` for any. */
@@ -395,15 +371,17 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
   switch (node.kind) {
     case 'SensorResetStmt':
       return SENSOR_RESET_RUNTIMES[node.sensorType]?.includes(runtime) ?? false;
+    case 'ToneActionStmt':
+    case 'PlayNoteActionStmt':
+      return TONE_RUNTIMES.includes(runtime);
     case 'PlayFileActionStmt':
-      return (
-        PLAY_FILE_RUNTIMES.includes(runtime) &&
-        (playableFiles(codegen)?.includes(node.fileName.toUpperCase()) ?? true)
-      );
+      return playsSound(node.fileName, codegen);
     case 'SetVolumeActionStmt':
       return codegen.features?.includes('volume') ?? false;
     case 'GetVolumeExpr':
-      return runtime === 'ev3dev' || runtime === 'mbot2';
+      return codegen.features?.includes('volume-reading') ?? false;
+    case 'SpeakerSwitchActionStmt':
+      return codegen.features?.includes('speaker-switch') ?? false;
     case 'MotorSetPowerActionStmt':
     case 'MotorGetPowerExpr':
       return runtime === 'ev3dev';

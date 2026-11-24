@@ -103,6 +103,7 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
     case 'StatusLightActionStmt':
     case 'PlayNoteActionStmt':
     case 'PlayFileActionStmt':
+    case 'SpeakerSwitchActionStmt':
     case 'SensorResetStmt':
     case 'NnStepStmt':
       return [];

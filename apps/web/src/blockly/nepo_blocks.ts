@@ -13,6 +13,7 @@ import { registerTypeChecks } from './type_checks.js';
 import { registerTypeHintRenderer } from './type_hint_renderer.js';
 import { getBlockDefinition, keepFlowStatementsEnabled } from './blockly_typing.js';
 import { ACTION_BLOCKS } from './blocks/action_blocks.js';
+import { playFileBlock, SOUND_BLOCKS } from './blocks/sound_blocks.js';
 import { SENSOR_BLOCKS } from './blocks/sensor_blocks.js';
 import { CONTROL_BLOCKS } from './blocks/control_blocks.js';
 import { VALUE_BLOCKS, colourPickerBlock } from './blocks/value_blocks.js';
@@ -35,7 +36,7 @@ import { FieldImageAction, FieldImageBrush, FieldImageToolbarGap } from './image
 import type { NepoBlockJson } from './blocks/nepo_block_json.js';
 import { registerGenericSensorBlock } from './generic_sensor_block.js';
 import { FieldComponentPort } from './sensor_ports.js';
-import { hasCodegenFeature, robotColours, robotMatrix } from './robot_features.js';
+import { currentRobot, hasCodegenFeature, robotColours, robotMatrix } from './robot_features.js';
 
 let blocksRegistered = false;
 
@@ -111,6 +112,7 @@ export function registerNepoBlocks(): void {
    */
   const defs: NepoBlockJson[] = [
     ...ACTION_BLOCKS,
+    ...SOUND_BLOCKS,
     ...SENSOR_BLOCKS,
     ...CONTROL_BLOCKS,
     ...VALUE_BLOCKS,
@@ -182,6 +184,13 @@ export function registerNepoBlocks(): void {
   Blockly.Blocks['robColour_picker'] ??= {
     init: function (this: Blockly.Block) {
       this.jsonInit(colourPickerBlock(robotColours()));
+    },
+  };
+
+  // The sounds to choose from are those of the current robot.
+  Blockly.Blocks['robActions_play_file'] ??= {
+    init: function (this: Blockly.Block) {
+      this.jsonInit(playFileBlock(currentRobot()?.codegen.runtime));
     },
   };
 

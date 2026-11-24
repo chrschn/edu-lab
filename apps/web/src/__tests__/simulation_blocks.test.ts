@@ -192,7 +192,7 @@ describe('simulation of', () => {
       { type: 'robActions_brickLight_on', fields: { COLOUR: 'ORANGE', MODE: 'ON' } },
     ]);
     const actions = sim.hardwareState.actions;
-    expect(actions.playFile).toBe('2');
+    expect(actions.sound).toBeNull();
     expect(actions.volume).toBe(100);
     expect(actions.sayText).toEqual({ text: 'hi', speed: 30, pitch: 50 });
     expect(actions.pins['5']).toBe(7);

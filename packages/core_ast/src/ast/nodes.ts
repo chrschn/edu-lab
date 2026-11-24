@@ -737,8 +737,10 @@ export type NepoStmt =
       port?: string;
     }
   | {
+      /** Plays a sound file, melody or sound expression. */
       kind: 'PlayFileActionStmt';
       meta: NepoSourceMeta;
+      /** One of `soundFiles` or a `SoundExpression`, unless an imported program names another. */
       fileName: string;
       port?: string;
     }
@@ -747,6 +749,12 @@ export type NepoStmt =
       meta: NepoSourceMeta;
       volume: NepoExpr;
       port?: string;
+    }
+  | {
+      /** Turns the speaker on or off; sounds take as long while it is off. */
+      kind: 'SpeakerSwitchActionStmt';
+      meta: NepoSourceMeta;
+      on: boolean;
     }
   | {
       kind: 'SetLanguageActionStmt';

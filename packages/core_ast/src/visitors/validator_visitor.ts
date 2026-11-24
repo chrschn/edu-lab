@@ -30,6 +30,7 @@ const ROBOT_ONLY_MESSAGES: Record<RobotOnlyReason, MessageKey> = {
   addon: 'VALIDATION_ROBOT_ONLY_ADDON',
   accelerometer: 'VALIDATION_ROBOT_ONLY_ACCELEROMETER',
   'display-switch': 'VALIDATION_ROBOT_ONLY_DISPLAY_SWITCH',
+  'sound-file': 'VALIDATION_ROBOT_ONLY_SOUND_FILE',
 };
 
 /** A type name as a message reference, which messages show translated. */

@@ -32,6 +32,7 @@ export const JAVA_UNSUPPORTED_KINDS = [
   'MotorPairStopActionStmt',
   'MotionKitActionStmt',
   'SwitchLedMatrixActionStmt',
+  'SpeakerSwitchActionStmt',
   'FourDigitDisplayShowActionStmt',
   'FourDigitDisplayClearActionStmt',
   'LedBarSetActionStmt',

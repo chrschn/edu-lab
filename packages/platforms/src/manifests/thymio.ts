@@ -1,6 +1,7 @@
 import type { RobotPluginManifest } from '@edulab/protocol';
 import {
   ALL_STANDARD_BLOCKS,
+  atBeginnerTier,
   COLOUR_PALETTES,
   DATA_TYPES,
   withColourPalette,
@@ -15,7 +16,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
     displayName: 'Mobsya Thymio II',
     announcement: 'none',
     targetLanguage: 'aseba',
-    codegen: { runtime: 'aseba' },
+    codegen: { runtime: 'aseba', features: ['sound-files'] },
     sourceExtension: 'aesl',
     binaryExtension: 'aesl',
     compilerFamily: 'none',
@@ -48,7 +49,10 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
       ],
     },
     customCategories: [],
-    programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.bright),
+    programmingBlocks: withColourPalette(
+      atBeginnerTier(ALL_STANDARD_BLOCKS, ['robActions_play_file']),
+      COLOUR_PALETTES.bright,
+    ),
     dataTypes: DATA_TYPES.thymio,
     presetConfigurations: [
       standardPreset(
