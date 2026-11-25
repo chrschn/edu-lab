@@ -153,10 +153,11 @@ edu-lab/
     MicroPython raw REPL and reads its output; Ctrl-C stops it. Only transports with `rawRepl: true`
     use it, as the `mbot2` speaks another protocol on its serial port.
   - **`webusb-daplink`** (`drivers/daplink_usb.ts`; Calliope mini, micro:bit, Joy-Car) and
-    **`webhid-daplink`** (`drivers/daplink_hid.ts`; Calliope mini 1.x, preferred): stream the HEX
-    file with DAPLink's vendor commands (`daplink_protocol.ts`) to the interface chip, which flashes
-    it and restarts the program. The board is open only while flashing. Only transports with the
-    vendor ID 0x0d28 use them, as the Edison V3 is no DAPLink.
+    **`webhid-daplink`** (`drivers/daplink_hid.ts`; Calliope mini 1.x, preferred): write the HEX
+    file to the board and restart it. The board is open only while flashing. Only transports with
+    the vendor ID 0x0d28 use them, as the Edison V3 is no DAPLink.
+    - DAPLink's vendor commands (`daplink_protocol.ts`) stream the file to the interface chip, which
+      flashes it. They work with every chip, and are what WebUSB uses.
     - Over WebUSB (`daplink_usb_transport.ts`), the packets go over the bulk endpoints of the vendor
       interface or, in older firmware, over control transfers. The Calliope mini 1.x only has the
       latter, which take 6 ms per packet. Over WebHID (`daplink_hid_transport.ts`), the same packets
@@ -165,10 +166,16 @@ edu-lab/
     - Packets that follow a refused one are refused as well; their answers are read before the
       stream is closed, and the first error is reported. WebHID tells no serial numbers, so a board
       that reconnects is recognized by its kind.
-    - Interface firmware before 0247 has no flash commands (`INTERFACE_OUTDATED`): it lacks the
-      WebUSB interface, and over WebHID it refuses to open the stream. The Calliope mini 2.x has a
-      J-Link instead of DAPLink. For those boards, a dialog (`transport_unsupported_dialog.tsx`)
-      offers the HEX file to copy to the board's drive.
+    - Over WebHID, the driver writes the flash memory of an nRF51 itself (`nrf51_flash.ts`) with
+      CMSIS-DAP's commands (`swd_link.ts`): it erases the chip, writes the pages that aren't empty
+      and the UICR, reads them back and resets the chip with its reset pin, which ends the debug
+      mode. That takes about half the time of the flash commands, as the HEX text is longer than its
+      data, and works with firmware before 0247, which has no flash commands. If an answer gets lost
+      or a transfer fails, the driver opens the board again and starts over once, and
+      then uses the flash commands, as for other chips.
+    - Over WebUSB, firmware before 0247 can't be used (`INTERFACE_OUTDATED`), as it lacks the
+      interface. The Calliope mini 2.x has a J-Link instead of DAPLink. For those boards, a dialog
+      (`transport_unsupported_dialog.tsx`) offers the HEX file to copy to the board's drive.
     - The server merges the HEX files of C++ programs into records of 32 bytes, the most that
       DAPLink takes, to have fewer packets to send.
     - The "done" status of a write has another number since DAPLink 0254, and only a write reports

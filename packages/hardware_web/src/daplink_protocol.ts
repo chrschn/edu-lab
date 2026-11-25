@@ -114,25 +114,35 @@ async function writeHex(
 async function command(
   channel: PacketChannel,
   id: number,
-  data: readonly number[] = [],
+  data?: readonly number[],
 ): Promise<number> {
+  return (await sendCommand(channel, id, data))[1];
+}
+
+/** Sends a command and returns the answer, which starts with the command. */
+export async function sendCommand(
+  channel: PacketChannel,
+  id: number,
+  data: readonly number[] = [],
+  timeoutMs = ANSWER_TIMEOUT_MS,
+): Promise<Uint8Array> {
   const packet = new Uint8Array(DAPLINK_PACKET_SIZE);
   packet.set([id, ...data]);
-  const answer = await withTimeout(channel.exchange(packet));
+  const answer = await withTimeout(channel.exchange(packet), timeoutMs);
   if (answer[0] === UNKNOWN_COMMAND) throw new HardwareError('INTERFACE_OUTDATED');
   if (answer[0] !== id) {
     throw new HardwareError('COMMUNICATION', `Answer ${answer[0]} to command ${id}.`);
   }
-  return answer[1];
+  return answer;
 }
 
 /** Rejects if the board doesn't answer in time, since the browser waits without limit. */
-async function withTimeout<T>(answer: Promise<T>): Promise<T> {
+async function withTimeout<T>(answer: Promise<T>, timeoutMs: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(
       () => reject(new HardwareError('COMMUNICATION', 'The board did not answer.')),
-      ANSWER_TIMEOUT_MS,
+      timeoutMs,
     );
   });
   try {

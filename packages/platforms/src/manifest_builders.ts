@@ -59,7 +59,7 @@ export const TRANSPORTS: Record<
     labelI18nKey: 'TRANSPORT_WEBUSB_DAPLINK',
     usbFilters: [{ vendorId: 0x0d28, productId: 0x0204 }],
   },
-  /** The same over WebHID, faster with firmware whose WebUSB interface has no endpoints. */
+  /** The same over WebHID: faster, and with firmware that has no WebUSB interface. */
   daplinkHid: {
     kind: 'webhid-daplink',
     labelI18nKey: 'TRANSPORT_WEBHID_DAPLINK',

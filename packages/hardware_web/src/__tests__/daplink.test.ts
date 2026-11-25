@@ -28,13 +28,16 @@ const hidTransport: TransportDescriptor = {
   labelI18nKey: 'TRANSPORT_WEBHID_DAPLINK',
 };
 
-const HEX = Array.from({ length: 20 }, (_, i) => `:line ${i} of the program\n`).join('');
+/** Records that all hold the same data, and the one that ends the file. */
+const HEX = `${':0400000001020304F2\n'.repeat(20)}:00000001FF\n`;
 const payload = { programName: 'p', compiledBase64: btoa(HEX), binaryExtension: 'hex' };
 
 const OPEN = 0x8a;
 const CLOSE = 0x8b;
 const WRITE = 0x8c;
 const RESET = 0x89;
+/** The SWD commands that the fake boards refuse, before their flash commands are used. */
+const NO_SWD = [0x02, 0x03];
 
 const CONTROL_ONLY: UsbAlternateInterface = { interfaceClass: 0xff, endpoints: [] };
 const BULK: UsbAlternateInterface = {
@@ -487,7 +490,13 @@ describe('DapLinkHidDriver', () => {
     await driver.flashAndRun(payload, (fraction) => progress.push(fraction));
 
     expect(board.written).toBe(HEX);
-    expect(board.commands).toEqual([OPEN, ...Array<number>(writes).fill(WRITE), CLOSE, RESET]);
+    expect(board.commands).toEqual([
+      ...NO_SWD,
+      OPEN,
+      ...Array<number>(writes).fill(WRITE),
+      CLOSE,
+      RESET,
+    ]);
     expect(new Set(board.reports)).toEqual(new Set([0]));
     expect(board.mostInFlight).toBe(2);
     expect(progress.at(-1)).toBe(1);
@@ -534,12 +543,12 @@ describe('DapLinkHidDriver', () => {
     ).rejects.toMatchObject({ code: 'NO_DEVICE_SELECTED' });
   });
 
-  it('reports firmware without the flash commands when flashing', async () => {
+  it('reports firmware with neither the flash commands nor SWD when flashing', async () => {
     const board = new FakeHidBoard();
     board.answer = () => [0xff];
     const { driver } = await connectHid(board);
     await expect(driver.flashAndRun(payload)).rejects.toMatchObject({ code: 'INTERFACE_OUTDATED' });
-    expect(board.commands).toEqual([OPEN]);
+    expect(board.commands).toEqual([...NO_SWD, OPEN]);
     expect(board.opened).toBe(false);
   });
 
@@ -553,7 +562,7 @@ describe('DapLinkHidDriver', () => {
       message: `Write at ${2 * 62}: status 15.`,
     });
     // The fourth write was on its way already.
-    expect(board.commands).toEqual([OPEN, WRITE, WRITE, WRITE, WRITE, CLOSE]);
+    expect(board.commands).toEqual([...NO_SWD, OPEN, WRITE, WRITE, WRITE, WRITE, CLOSE]);
     expect(board.inFlight).toBe(0);
 
     board.answer = () => undefined;
@@ -569,7 +578,13 @@ describe('DapLinkHidDriver', () => {
     const { driver } = await connectHid(board);
     const progress: number[] = [];
     await driver.flashAndRun(payload, (fraction) => progress.push(fraction));
-    expect(board.commands).toEqual([OPEN, ...Array<number>(writes).fill(WRITE), CLOSE, RESET]);
+    expect(board.commands).toEqual([
+      ...NO_SWD,
+      OPEN,
+      ...Array<number>(writes).fill(WRITE),
+      CLOSE,
+      RESET,
+    ]);
     expect(progress.at(-1)).toBe(1);
   });
 
@@ -579,7 +594,7 @@ describe('DapLinkHidDriver', () => {
     board.leftOver = [WRITE, 0];
     const { driver } = await connectHid(board);
     await driver.flashAndRun(payload);
-    expect(board.commands.slice(0, 3)).toEqual([OPEN, CLOSE, OPEN]);
+    expect(board.commands.slice(0, 5)).toEqual([...NO_SWD, OPEN, CLOSE, OPEN]);
     expect(board.written).toBe(HEX);
   });
 
@@ -588,7 +603,7 @@ describe('DapLinkHidDriver', () => {
     const { driver } = await connectHid(board);
     const sendReport = vi
       .spyOn(board, 'sendReport')
-      .mockRejectedValueOnce(new Error('Failed to write the report.'));
+      .mockRejectedValue(new Error('Failed to write the report.'));
     await expect(driver.flashAndRun(payload)).rejects.toMatchObject({ code: 'COMMUNICATION' });
     sendReport.mockRestore();
     board.open = () => Promise.reject(new Error('Access denied.'));

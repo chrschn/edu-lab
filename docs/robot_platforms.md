@@ -33,8 +33,9 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
 - The server builds the HEX file: C++ for the Calliope mini 1.x and 2.x, MicroPython for the others.
   It reaches the board over USB (Chrome or Edge), or as a download that the user copies to the
   board's drive.
-- **Calliope mini 1.x**: flashed over WebHID, or WebUSB where the browser lacks it. Both need
-  DAPLink interface firmware 0247 or later, which many boards don't have.
+- **Calliope mini 1.x**: flashed over WebHID, or WebUSB where the browser lacks it. WebUSB needs
+  DAPLink interface firmware 0247 or later, which many boards don't have; WebHID was tested with
+  0242 and 0253.
 - **Calliope mini V3, micro:bit and Joy-Car**: flashed over WebUSB.
 - **Calliope mini 2.x**: download only, as its interface chip is a J-Link.
 

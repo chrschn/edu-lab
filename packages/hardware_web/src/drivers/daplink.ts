@@ -65,6 +65,16 @@ export abstract class DapLinkDriver<B extends Board, A extends BoardApi<B>>
   /** Whether the plugged in device is the board that was gone. */
   protected abstract isSameBoard(lost: B, plugged: B): boolean;
 
+  /** Writes the Intel HEX file to the board and restarts it; the signal ends that early. */
+  protected flash(
+    device: B,
+    hex: Uint8Array,
+    signal: AbortSignal,
+    onProgress?: (fraction: number) => void,
+  ): Promise<void> {
+    return this.withBoard(device, (channel) => flashHex(channel, hex, onProgress), signal);
+  }
+
   /** Opens the board while `use` exchanges packets with it; the signal ends that early. */
   protected abstract withBoard(
     device: B,
@@ -101,11 +111,7 @@ export abstract class DapLinkDriver<B extends Board, A extends BoardApi<B>>
     if (this.transfer) throw new HardwareError('BUSY');
     this.transfer = new AbortController();
     try {
-      await this.withBoard(
-        this.device,
-        (channel) => flashHex(channel, payloadBytes(payload), onProgress),
-        this.transfer.signal,
-      );
+      await this.flash(this.device, payloadBytes(payload), this.transfer.signal, onProgress);
     } finally {
       this.transfer = null;
     }
