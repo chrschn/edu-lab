@@ -1,5 +1,5 @@
 import type { TransportDescriptor } from '@edulab/protocol';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DriverEvent, SerialApi, SerialPortLike } from '../index.js';
 import { MicroPythonReplSerialDriver, WebHardwareConnectionManager } from '../index.js';
 
@@ -19,6 +19,10 @@ class FakeDevice implements SerialPortLike, SerialApi {
   baudRate = 0;
   /** Whether the program ends by itself after printing. */
   programEnds = false;
+  /** Modules the firmware lacks. */
+  missingModules: string[] = [];
+  /** What the device prints as its battery voltage in mV, or `null` if it can't read it. */
+  millivolts: string | null = '7381';
   /** Why the browser can't open the port. */
   openError: Error | null = null;
   closed = false;
@@ -70,8 +74,17 @@ class FakeDevice implements SerialPortLike, SerialApi {
     } else if (text === '\x01') {
       this.source = '';
       this.send('raw REPL; CTRL-B to exit\r\n>');
+    } else if (text === '\x04' && this.source === 'print(battery())') {
+      this.sent.push('battery');
+      this.send(this.millivolts ? `OK${this.millivolts}\r\n\x04\x04>` : 'OK\x04NameError\x04>');
+      this.source = '';
+    } else if (text === '\x04' && this.source.startsWith('import ')) {
+      const missing = this.missingModules.includes(this.source.slice('import '.length));
+      this.send(`OK\x04${missing ? 'Traceback\r\nImportError: no module\r\n' : ''}\x04>`);
+      this.source = '';
     } else if (text === '\x04') {
       this.sent.push(this.source);
+      this.source = '';
       this.running = true;
       this.send('OKhello\r\n');
       if (this.programEnds) {
@@ -111,6 +124,78 @@ describe('MicroPythonReplSerialDriver', () => {
       { kind: 'running', running: true },
       { kind: 'output', text: 'hello\r\n' },
     ]);
+  });
+
+  it('refuses a firmware that lacks the module of the supported one', async () => {
+    const payload = { programName: 'p', sourceCode: 'pass', binaryExtension: 'py' };
+    const connect = async (missingModules: string[]) => {
+      const hub = new FakeDevice();
+      hub.missingModules = missingModules;
+      const hubDriver = new MicroPythonReplSerialDriver(() => hub);
+      await hubDriver.connect({ ...TRANSPORT, firmwareModule: 'runloop' });
+      return { hub, run: () => hubDriver.flashAndRun(payload) };
+    };
+    const old = await connect(['runloop']);
+    await expect(old.run()).rejects.toMatchObject({ code: 'CAPABILITIES' });
+    // Updated or not, the next program asks again.
+    await expect(old.run()).rejects.toMatchObject({ code: 'CAPABILITIES' });
+    expect(old.hub.sent).toEqual(['stop', 'stop']);
+
+    const supported = await connect([]);
+    await supported.run();
+    expect(supported.hub.sent).toEqual(['stop', 'pass']);
+  });
+
+  describe('with a battery', () => {
+    const payload = { programName: 'p', sourceCode: 'pass', binaryExtension: 'py' };
+    const battery = { type: 'li-ion', millivolts: 'battery()' } as const;
+    const voltage = { kind: 'batteryVoltage', volts: 7.381, type: 'li-ion' };
+
+    beforeEach(async () => {
+      device = new FakeDevice();
+      device.programEnds = true;
+      driver = new MicroPythonReplSerialDriver(() => device);
+      events = [];
+      driver.onEvent((event) => events.push(event));
+      await driver.connect({ ...TRANSPORT, battery });
+    });
+
+    afterEach(() => driver.disconnect());
+
+    it('reads its voltage before a program and some time after it', async () => {
+      await driver.flashAndRun(payload);
+      await settle();
+      expect(device.sent).toEqual(['stop', 'battery', 'pass']);
+      expect(events[0]).toEqual(voltage);
+      expect(events.at(-1)).toEqual({ kind: 'running', running: false });
+
+      await vi.waitFor(() => expect(events.at(-1)).toEqual(voltage), { timeout: 3000 });
+      expect(device.sent).toEqual(['stop', 'battery', 'pass', 'battery']);
+    });
+
+    it('leaves the reading to the next program if that is sent before', async () => {
+      await driver.flashAndRun(payload);
+      await driver.flashAndRun(payload);
+      await settle();
+      expect(device.sent).toEqual(['stop', 'battery', 'pass', 'stop', 'battery', 'pass']);
+    });
+
+    it('is not read while a program runs that ended the last one', async () => {
+      device.programEnds = false;
+      await driver.flashAndRun(payload);
+      await driver.flashAndRun(payload);
+      await new Promise((resolve) => setTimeout(resolve, 1700));
+      expect(device.sent).toEqual(['stop', 'battery', 'pass', 'stop', 'battery', 'pass']);
+    });
+
+    it('is not read again if the device cannot', async () => {
+      device.millivolts = null;
+      await driver.flashAndRun(payload);
+      await driver.flashAndRun(payload);
+      await settle();
+      expect(device.sent).toEqual(['stop', 'battery', 'pass', 'stop', 'pass']);
+      expect(events.some((e) => e.kind === 'batteryVoltage')).toBe(false);
+    });
   });
 
   it('reports a port that cannot be opened', async () => {

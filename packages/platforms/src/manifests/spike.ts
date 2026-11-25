@@ -13,12 +13,7 @@ import {
 } from '../common_blocks.js';
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS, SPIKE_SVG_IDS } from '../svg_ids.js';
-import {
-  TRANSPORTS,
-  builtinComponent,
-  presetComponent,
-  standardPreset,
-} from '../manifest_builders.js';
+import { builtinComponent, presetComponent, standardPreset } from '../manifest_builders.js';
 
 /** Motor, sensor and hub component types of SPIKE-like robots, on ports that take every component. */
 function lpf2ComponentTypes(): ComponentTypeDef[] {
@@ -163,11 +158,16 @@ function buildSpikeManifest(
         baudRate: 115200,
         usbFilters: [{ vendorId: 0x0694 }],
         rawRepl: true,
+        // New in SPIKE 3.
+        firmwareModule: 'runloop',
+        // Not documented by LEGO.
+        battery: { type: 'li-ion', millivolts: "__import__('hub').battery_voltage()" },
         linuxAccessUrl: 'https://github.com/pybricks/pbrick-rules#readme',
         supportsInterrupt: true,
       },
-      TRANSPORTS.tokenDaemon,
     ],
+    // From the critical to the full voltage, as in the Pybricks firmware.
+    batteryVoltages: { 'li-ion': { empty: 6, full: 8.19 } },
     chassis: { file: 'spike.svg', ids: SPIKE_SVG_IDS },
     robotView: {
       file: 'spike.svg',

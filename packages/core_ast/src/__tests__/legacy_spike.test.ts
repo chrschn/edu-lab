@@ -5,7 +5,14 @@ import type { ConfigurationModel } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import { forEachNode } from '../ast/children.js';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../index.js';
-import { generatePythonSource, migrateLegacyXml, parseBlocklyWorkspaceToAst } from '../index.js';
+import {
+  generatePythonSource,
+  migrateLegacyXml,
+  parseBlocklyWorkspaceToAst,
+  supportsNode,
+} from '../index.js';
+
+const META = { blockId: 'b', blockType: 'test' };
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures/legacy_programs/spike_pybricks');
 
@@ -116,33 +123,115 @@ describe('legacy SPIKE programs for the LEGO firmware', () => {
 
   it('drive with the motor pair of the drive', () => {
     const code = lego('action_drive');
-    expect(code).toContain("diff_drive = spike.MotorPair('A', 'B')");
-    expect(code).toContain("diff_drive.set_motor_rotation(5.6 * math.pi, 'cm')");
-    expect(code).toContain("    diff_drive.move(10, 'cm', 0, int(30))");
-    expect(code).toContain('    diff_drive.start(0, int(30))');
+    expect(code).toContain('LEFT_MOTOR = port.A\nRIGHT_MOTOR = port.B');
+    expect(code).toContain('motor_pair.pair(motor_pair.PAIR_1, LEFT_MOTOR, RIGHT_MOTOR)');
+    expect(code).toContain('    await drive_straight(10, 30)');
+    expect(code).toContain('    motor_pair.move(motor_pair.PAIR_1, 0, velocity=velocity(30))');
+    expect(code).toContain('    await turn(20, 30)');
+    expect(code).toContain('    motor_pair.stop(motor_pair.PAIR_1, stop=motor.BRAKE)');
     expect(code).toContain(
-      "    diff_drive.move(20 * math.pi / 360 * TRACKWIDTH, 'cm', 100, int(30))",
+      '    motor_pair.move_tank(motor_pair.PAIR_1, velocity(10), velocity(30))',
     );
-    expect(code).toContain("    diff_drive.set_stop_action('brake')\n    diff_drive.stop()");
-    expect(code).toContain('    diff_drive.start_tank(int(10), int(30))');
+  });
+
+  it('stop their motors at the end, but only those they use', () => {
+    expect(lego('action_drive')).toMatch(
+      /try:\n {4}runloop\.run\(main\(\)\)\nfinally:\n {4}stop_motors\(port\.A, port\.B\)\n$/,
+    );
+    expect(lego('action_display')).toMatch(/\nrunloop\.run\(main\(\)\)\n$/);
+  });
+
+  it('import only the modules they use', () => {
+    expect(lego('action_display')).toMatch(
+      /^import math\nimport random\nimport runloop\nfrom hub import light_matrix\n\n/,
+    );
+    expect(lego('action_sounds')).toContain('from hub import light_matrix, sound\n');
   });
 
   it('read the sensors and gestures as the LEGO firmware names them', () => {
     const code = lego('sensor');
-    expect(code).toContain("color_sensor_C = spike.ColorSensor('C')");
-    expect(code).toContain('(color_sensor_C.get_red() / 10.24)');
-    expect(code).toContain('touch_sensor_F.get_force_percentage()');
+    expect(code).toContain('(color_sensor.rgbi(port.C)[0] / 10.24)');
+    expect(code).toContain('force_sensor.force(port.F)');
     const gestures = lego('sensor_gesture');
-    expect(gestures).toContain("(hub.motion_sensor.get_orientation() == 'rightside')");
-    expect(gestures).toContain("(hub.motion_sensor.get_gesture() == 'shaken')");
-    expect(lego('sensor_gyro')).toContain('hub.motion_sensor.get_pitch_angle()');
+    expect(gestures).toContain('(motion_sensor.up_face() == motion_sensor.RIGHT)');
+    expect(gestures).toContain('(motion_sensor.gesture() == motion_sensor.SHAKEN)');
+    expect(lego('sensor_gyro')).toContain('(-motion_sensor.tilt_angles()[1] / 10)');
   });
 
   it('show images and turn on the status light', () => {
-    const display = lego('action_display');
-    expect(display).toContain('import hub as _hub');
-    expect(display).toContain("display.show([Image('90009:00000:00900:00000:90009')])");
-    expect(lego('action_light')).toContain("set_status_light('pink')");
-    expect(lego('action_sounds')).toMatch(/hub\.speaker\.beep\(\d+, [\d.]+\)/);
+    expect(lego('action_display')).toContain('light_matrix.show([100, 0, 0, 0, 100, ');
+    expect(lego('action_light')).toContain('set_status_light(color.MAGENTA)');
+    expect(lego('action_sounds')).toMatch(/await sound\.beep\(\d+, \d+\)/);
+  });
+
+  it('await the functions of the user', () => {
+    const call: NepoExpr = {
+      kind: 'MethodCallExpr',
+      meta: META,
+      name: 'f',
+      args: [],
+      returnType: 'NUMBER',
+    };
+    const program: NepoProgram = {
+      robot: 'spike',
+      startMeta: META,
+      globalVariables: [],
+      methods: [{ name: 'f', meta: META, parameters: [], statements: [], returnType: 'NUMBER' }],
+      mainStatements: [
+        { kind: 'MethodCallVoidStmt', meta: META, name: 'f', args: [] },
+        { kind: 'ToneActionStmt', meta: META, frequency: call, duration: call },
+      ],
+    };
+    const { codegen, presetConfigurations } = getRequiredPlatformManifest('spike');
+    const code = generatePythonSource(program, presetConfigurations[0].configuration, codegen);
+    expect(code).toContain('async def ____f():');
+    expect(code).toContain('    (await ____f())\n');
+    expect(code).toContain('await beep((await ____f()), (await ____f()))');
+  });
+
+  it('avoid waits that the firmware never ends', () => {
+    const num = (value: number): NepoExpr => ({ kind: 'NumConst', meta: META, value });
+    const { codegen, presetConfigurations } = getRequiredPlatformManifest('spike');
+    const code = generatePythonSource(
+      {
+        robot: 'spike',
+        startMeta: META,
+        globalVariables: [],
+        methods: [],
+        mainStatements: [
+          { kind: 'WaitTimeStmt', meta: META, durationMs: num(500) },
+          { kind: 'WaitTimeStmt', meta: META, durationMs: num(0) },
+          { kind: 'ToneActionStmt', meta: META, frequency: num(440), duration: num(5) },
+          {
+            kind: 'DisplayTextActionStmt',
+            meta: META,
+            mode: 'TEXT',
+            text: { kind: 'StringConst', meta: META, value: '' },
+          },
+        ],
+      },
+      presetConfigurations[0].configuration,
+      codegen,
+    );
+    expect(code).toContain(
+      [
+        '    await runloop.sleep_ms(500)',
+        '    await wait(0)',
+        '    await beep(440, 5)',
+        '    await show_text(str(""))',
+      ].join('\n'),
+    );
+  });
+
+  it('cannot read the ambient light', () => {
+    const { targetLanguage, codegen } = getRequiredPlatformManifest('spike');
+    const supports = (mode: string) =>
+      supportsNode(
+        targetLanguage,
+        { kind: 'SensorExpr', meta: META, sensorType: 'COLOR', mode, port: 'C' },
+        codegen,
+      );
+    expect(supports('LIGHT')).toBe(true);
+    expect(supports('AMBIENTLIGHT')).toBe(false);
   });
 });

@@ -100,7 +100,7 @@ describe('Python generator', () => {
     expect(python('microbit', [timerReset('TIMER')])).toContain('timer1 = running_time()');
     expect(python('spikePybricks', [timerReset('GYRO')])).toContain('hub.imu.reset_heading(0)');
     expect(python('spike', [timerReset('ENCODER', 'M')], { M: { PORT: 'A' } })).toContain(
-      'motor_A.set_degrees_counted(0)',
+      'reset_encoder(port.A)',
     );
     expect(python('ev3dev', [timerReset('ENCODER', 'B')])).toContain("hal.resetMotorTacho('B')");
     expect(python('microbitv2', [playFile('HAPPY')])).toContain('audio.play(Sound.HAPPY)');

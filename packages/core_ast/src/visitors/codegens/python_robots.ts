@@ -14,7 +14,7 @@ import { ADDON_SENSOR_TYPES } from './calliope_addons.js';
 import { EV3_COLOURS, PYBRICKS_COLOURS, SPIKE_COLOURS } from './colour_names.js';
 import { EV3DEV_SENSOR_TYPES } from './ev3dev_python.js';
 import { PYBRICKS_SENSOR_TYPES } from './pybricks_python.js';
-import { SPIKE_SENSOR_TYPES } from './spike_python.js';
+import { spikeSupportsSensor } from './spike_python.js';
 
 /** Edison sound files: note count and tune string per file. */
 export const EDISON_TUNES: Readonly<Record<NumberedSound, readonly [number, string]>> = {
@@ -294,7 +294,8 @@ const PYTHON_BUTTONS: Partial<Record<CodegenRuntime, PythonButtons>> = {
     any: "hal.isKeyPressed('any')",
   },
   pybricks: { read: (_name, pin) => `(Button.${pin} in hub.buttons.pressed())` },
-  spike: { read: (_name, pin) => `hub.${pin.toLowerCase()}_button.is_pressed()` },
+  // For how many milliseconds the button has been pressed.
+  spike: { read: (_name, pin) => `(button.pressed(button.${pin}) > 0)` },
   mbot2: {
     read: (name) =>
       `cyberpi.controller.is_press("${name === 'CENTER' ? 'middle' : name.toLowerCase()}")`,
@@ -427,13 +428,7 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
         );
       }
       if (runtime === 'pybricks') return PYBRICKS_SENSOR_TYPES.includes(node.sensorType);
-      // The LEGO firmware's motion sensor reads angles, not rates.
-      if (runtime === 'spike') {
-        return (
-          SPIKE_SENSOR_TYPES.includes(node.sensorType) &&
-          !(node.sensorType === 'GYRO' && node.mode === 'RATE')
-        );
-      }
+      if (runtime === 'spike') return spikeSupportsSensor(node);
       return runtime !== 'ev3dev' || EV3DEV_SENSOR_TYPES.includes(node.sensorType);
     case 'ColorConst': {
       const colours = pythonColours(codegen);

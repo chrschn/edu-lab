@@ -18,6 +18,8 @@ const RAW_REPL_BANNER = 'raw REPL; CTRL-B to exit';
 /** The raw REPL takes the source in chunks of this many bytes, with a pause in between. */
 const CHUNK_SIZE = 256;
 const CHUNK_PAUSE_MS = 10;
+/** How long after a program the battery is read, as its voltage drops while motors turn, in ms. */
+const BATTERY_DELAY_MS = 1500;
 /** How long the device may take to answer, in ms. */
 const ANSWER_TIMEOUT_MS = 3000;
 
@@ -42,6 +44,13 @@ export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
   /** Set while the user stops the program, whose `KeyboardInterrupt` is no error to report. */
   private stopping = false;
   private bufferChanged: (() => void) | null = null;
+  /** The module that only a supported firmware has, until the device was found to have it. */
+  private firmwareModule: string | undefined;
+  /** How to read the battery, unless the device couldn't. */
+  private battery: TransportDescriptor['battery'];
+  private batteryTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The reading of the battery after a program, which the next program waits for. */
+  private batteryReading: Promise<void> = Promise.resolve();
 
   constructor(private readonly serial: () => SerialApi | undefined = browserSerial) {}
 
@@ -76,6 +85,8 @@ export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
     }
     this.api = serial;
     this.port = port;
+    this.firmwareModule = descriptor.firmwareModule;
+    this.battery = descriptor.battery;
     this.writer = writable.getWriter();
     this.reader = readable.getReader();
     void this.readLoop(this.reader);
@@ -94,13 +105,17 @@ export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
     if (!this.writer) throw new HardwareError('NOT_CONNECTED');
     if (this.sending) throw new HardwareError('BUSY');
     this.sending = true;
+    clearTimeout(this.batteryTimer);
     try {
+      await this.batteryReading;
       // Stop a running program and enter the raw REPL.
       await this.stop();
       this.buffer = '';
       await this.write(new Uint8Array([CTRL_A]));
       await this.waitFor(RAW_REPL_BANNER);
       await this.waitFor('>');
+      await this.checkFirmware();
+      await this.readBattery();
       const source = payloadBytes(payload);
       for (let offset = 0; offset < source.length; offset += CHUNK_SIZE) {
         await this.write(source.subarray(offset, offset + CHUNK_SIZE));
@@ -143,6 +158,47 @@ export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
 
   onEvent(listener: DriverEventListener): () => void {
     return this.events.subscribe(listener);
+  }
+
+  /** Fails with `CAPABILITIES` if the firmware lacks the module that programs need. */
+  private async checkFirmware(): Promise<void> {
+    if (!this.firmwareModule) return;
+    const { errors } = await this.evaluate(`import ${this.firmwareModule}`);
+    if (errors) throw new HardwareError('CAPABILITIES', errors);
+    this.firmwareModule = undefined;
+  }
+
+  /** Reports the battery's voltage, if the device can read it. */
+  private async readBattery(): Promise<void> {
+    if (!this.battery) return;
+    const { type, millivolts } = this.battery;
+    const { output } = await this.evaluate(`print(${millivolts})`);
+    const volts = Number(output) / 1000;
+    if (volts > 0) this.events.emit({ kind: 'batteryVoltage', volts, type });
+    else this.battery = undefined;
+  }
+
+  /** Reads the battery some time after a program, unless the next one is sent before. */
+  private scheduleBatteryReading(): void {
+    clearTimeout(this.batteryTimer);
+    if (!this.battery) return;
+    this.batteryTimer = setTimeout(() => {
+      // The next program may have ended the last one.
+      if (this.sending || this.phase !== 'idle') return;
+      // Without an answer, the battery stays as it was.
+      this.batteryReading = this.readBattery().catch(() => undefined);
+    }, BATTERY_DELAY_MS);
+  }
+
+  /** Runs a short source in the raw REPL; returns its output and its errors. */
+  private async evaluate(source: string): Promise<{ output: string; errors: string }> {
+    this.buffer = '';
+    await this.write(new TextEncoder().encode(source));
+    await this.write(new Uint8Array([CTRL_D]));
+    // The answer is `OK`, the output and the errors, each ending with Ctrl-D, then the prompt.
+    await this.waitFor(`${END_OF_SECTION}>`);
+    const [output, errors] = this.buffer.split(END_OF_SECTION);
+    return { output: output.slice(output.indexOf('OK') + 2).trim(), errors };
   }
 
   /** Interrupts a running program, twice, as some programs catch the first. */
@@ -206,6 +262,7 @@ export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
         this.stopping = false;
         this.buffer = text.slice(start);
         this.events.emit({ kind: 'running', running: false });
+        this.scheduleBatteryReading();
         return;
       }
     }
@@ -239,6 +296,7 @@ export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
   }
 
   private forget(): void {
+    clearTimeout(this.batteryTimer);
     this.api?.removeEventListener('disconnect', this.onDisconnected);
     this.api = null;
     this.port = null;

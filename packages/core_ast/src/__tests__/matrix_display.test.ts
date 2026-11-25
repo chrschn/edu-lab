@@ -119,12 +119,12 @@ describe('matrix display blocks', () => {
   it('generate Python for the SPIKE firmware, whose LEDs take percent', () => {
     const code = python('spike', [setPixel, showText(getPixel)]);
     expect(code).toContain(
-      ['    set_pixel(1, 2, 9)', '    hub.light_matrix.write(str(get_pixel(3, 4)))'].join('\n'),
+      ['    set_pixel(1, 2, 9)', '    await show_text(str(get_pixel(3, 4)))'].join('\n'),
     );
     expect(code).toContain(
-      'hub.light_matrix.set_pixel(x, y, int(min(max(brightness, 0), 9) + 0.5) * 100 // 9)',
+      'light_matrix.set_pixel(x, y, int(min(max(brightness, 0), 9) + 0.5) * 100 // 9)',
     );
-    expect(code).toContain('int(hub.light_matrix.get_pixel(x, y) * 9 / 100 + 0.5)');
+    expect(code).toContain('int(light_matrix.get_pixel(x, y) * 9 / 100 + 0.5)');
   });
 
   it('generate Pybricks code that takes the row first', () => {

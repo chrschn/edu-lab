@@ -163,9 +163,9 @@ describe('image blocks', () => {
 
   it('generate helpers for the firmwares of the SPIKE hub', () => {
     const spike = python('spike', [invert(image), shift('RIGHT', num(2))]);
-    const literal = "Image('00000:09000:00500:00090:00000')";
-    expect(spike).toContain(`display.show([invert_image(${literal})])`);
-    expect(spike).toContain(`display.show([shift_image(${literal}, 'right', 2)])`);
+    const literal = `[${[0, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 56, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0].join(', ')}]`;
+    expect(spike).toContain(`light_matrix.show(invert_image(${literal}))`);
+    expect(spike).toContain(`light_matrix.show(shift_image(${literal}, 'right', 2))`);
     expect(spike).toContain('def invert_image(image):');
     expect(spike).toContain('def shift_image(image, direction, count):');
 

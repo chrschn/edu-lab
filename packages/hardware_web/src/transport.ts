@@ -1,5 +1,5 @@
 /** What drivers that transfer programs to robots have in common. */
-import type { TransportDescriptor, TransportKind } from '@edulab/protocol';
+import type { BatteryType, TransportDescriptor, TransportKind } from '@edulab/protocol';
 
 export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'running';
 
@@ -45,7 +45,8 @@ export type DriverEvent =
   | { kind: 'disconnected' }
   | { kind: 'running'; running: boolean }
   | { kind: 'output'; text: string }
-  | { kind: 'battery'; level: BatteryLevel };
+  | { kind: 'battery'; level: BatteryLevel }
+  | { kind: 'batteryVoltage'; volts: number; type: BatteryType };
 
 export type DriverEventListener = (event: DriverEvent) => void;
 

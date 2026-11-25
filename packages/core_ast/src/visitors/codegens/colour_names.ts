@@ -11,18 +11,21 @@ function coloursByHex<Name extends string>(
   );
 }
 
-/** LEGO firmware name of a SPIKE colour, as a Python expression. */
-function spikeFirmwareColour(name: SpikeColourName): string {
-  if (name === 'NONE') return 'None';
-  // The firmware calls magenta pink.
-  return `'${name === 'MAGENTA' ? 'pink' : name.toLowerCase()}'`;
-}
+/** The firmware's names of the SPIKE colours it names differently. */
+const SPIKE_FIRMWARE_NAMES: Readonly<Partial<Record<SpikeColourName, string>>> = {
+  NONE: 'UNKNOWN',
+  VIOLET: 'PURPLE',
+  CYAN: 'TURQUOISE',
+};
 
 /** The colours of the EV3 colour sensor, by the upper-case hex value of their colour constant. */
 export const EV3_COLOURS = coloursByHex(EV3_COLOUR_NAMES, (name) => name);
 
-/** The colours of the SPIKE palette as LEGO firmware colour names, by upper-case hex value. */
-export const SPIKE_COLOURS = coloursByHex(SPIKE_COLOUR_NAMES, spikeFirmwareColour);
+/** The colours of the SPIKE palette in the LEGO firmware's `color` module, by upper-case hex value. */
+export const SPIKE_COLOURS = coloursByHex(
+  SPIKE_COLOUR_NAMES,
+  (name) => `color.${SPIKE_FIRMWARE_NAMES[name] ?? name}`,
+);
 
 /** The colours of the SPIKE palette as Pybricks colours, by upper-case hex value. */
 export const PYBRICKS_COLOURS = coloursByHex(SPIKE_COLOUR_NAMES, (name) => `Color.${name}`);

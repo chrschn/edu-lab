@@ -136,6 +136,16 @@ function onDriverEvent(event: DriverEvent): void {
       const { robotLink, setRobotLink } = useLabStore.getState();
       if (robotLink.via === 'direct' && robotLink.state !== 'none')
         setRobotLink({ ...robotLink, batteryLevel: event.level });
+      return;
+    }
+    case 'batteryVoltage': {
+      const { robotLink, setRobotLink } = useLabStore.getState();
+      if (robotLink.via === 'direct' && robotLink.state !== 'none')
+        setRobotLink({
+          ...robotLink,
+          batteryVoltage: String(event.volts),
+          batteryType: event.type,
+        });
     }
   }
 }

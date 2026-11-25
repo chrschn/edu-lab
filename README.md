@@ -10,7 +10,7 @@
 - **2D simulation** for 20 platforms, on a canvas with sensors, obstacles, and sound, plus an interactive view of the robot with its display, LEDs, and buttons.
 - **Programs on real robots**, straight from the browser:
   - Calliope mini 1.x and V3, micro:bit, and Joy-Car over WebUSB or WebHID
-  - SPIKE Prime with Pybricks firmware over Web Bluetooth, and with LEGO's SPIKE 2 firmware over Web Serial
+  - SPIKE Prime with Pybricks firmware over Web Bluetooth, and with LEGO's SPIKE 3 firmware over Web Serial
   - EV3 (ev3dev) and others through the lab server, which the robot's connector program contacts
   - as a file download for robots with none of these connections
 - **Self-hosted**: the web app loads nothing from other origins. The interface is available in English and German.

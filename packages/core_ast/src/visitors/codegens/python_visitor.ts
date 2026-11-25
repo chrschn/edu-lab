@@ -25,7 +25,6 @@ import {
   pybricksStatement,
 } from './pybricks_python.js';
 import {
-  SPIKE_MAIN,
   SpikeHardware,
   spikeColour,
   spikeImage,
@@ -153,8 +152,9 @@ export function generatePythonSource(
     case 'pybricks':
       lines.push(...(pybricks?.importLines() ?? []), '', ...(pybricks?.setupLines() ?? []));
       break;
+    // Its imports follow at the end, once the modules it uses are known.
     case 'spike':
-      lines.push(...(spike?.importLines() ?? []), '', ...(spike?.setupLines() ?? []));
+      lines.push(...(spike?.setupLines() ?? []));
       break;
     case 'micropython-mbed':
       lines.push(`from ${codegen.boardModule ?? 'microbit'} import *`);
@@ -301,6 +301,14 @@ export function generatePythonSource(
     return expr.kind === 'StringConst' ? emitExpr(expr) : `str(${emitExpr(expr)})`;
   }
 
+  // On the SPIKE firmware, the program and its functions are coroutines.
+  const def = spike ? 'async def' : 'def';
+
+  function methodCall(name: string, args: NepoExpr[]): string {
+    const call = `${pyMethod(name)}(${args.map(emitExpr).join(', ')})`;
+    return spike ? `(await ${call})` : call;
+  }
+
   function emitExpr(expr: NepoExpr): string {
     switch (expr.kind) {
       case 'NumConst':
@@ -311,7 +319,7 @@ export function generatePythonSource(
         return JSON.stringify(expr.value);
       case 'ColorConst':
         if (ev3dev) return ev3devColour(expr.hexValue);
-        if (spike) return spikeColour(expr.hexValue);
+        if (spike) return spikeColour(expr.hexValue, spike);
         if (mbed) return rgbTuple(expr.hexValue);
         return pybricks ? pybricksColour(expr.hexValue) : JSON.stringify(expr.hexValue);
       case 'RgbColorExpr':
@@ -480,7 +488,7 @@ export function generatePythonSource(
       case 'ListIndexOfExpr':
         return `${emitExpr(expr.list)}.index(${emitExpr(expr.item)})`;
       case 'MethodCallExpr':
-        return `${pyMethod(expr.name)}(${expr.args.map(emitExpr).join(', ')})`;
+        return methodCall(expr.name, expr.args);
       case 'SensorExpr': {
         if (expr.sensorType === 'KEYS') {
           return pythonButtonPressed(runtime, expr.port, config) ?? 'False';
@@ -663,7 +671,7 @@ export function generatePythonSource(
         });
         const pause: Partial<Record<CodegenRuntime, string>> = {
           pybricks: 'wait(10)',
-          spike: 'wait_for_seconds(0.01)',
+          spike: 'await runloop.sleep_ms(10)',
           ev3dev: 'hal.waitFor(15)',
         };
         lines.push(`${indent}    ${pause[runtime] ?? 'sleep(10)'}`);
@@ -806,7 +814,7 @@ export function generatePythonSource(
         lines.push(`${indent}print(${emitExpr(stmt.value)})`);
         break;
       case 'MethodCallVoidStmt':
-        lines.push(`${indent}${pyMethod(stmt.name)}(${stmt.args.map(emitExpr).join(', ')})`);
+        lines.push(`${indent}${methodCall(stmt.name, stmt.args)}`);
         break;
       case 'MethodReturnStmt':
         if (stmt.condition) {
@@ -1099,7 +1107,7 @@ export function generatePythonSource(
   // Emit user methods
   const methodGlobals = [...program.globalVariables.map((v) => pyVar(v.name)), ...nnGlobals];
   for (const m of program.methods) {
-    lines.push(`def ${pyMethod(m.name)}(${m.parameters.map((p) => pyVar(p.name)).join(', ')}):`);
+    lines.push(`${def} ${pyMethod(m.name)}(${m.parameters.map((p) => pyVar(p.name)).join(', ')}):`);
     if (methodGlobals.length > 0) {
       lines.push(`    global ${methodGlobals.join(', ')}`);
     }
@@ -1112,10 +1120,13 @@ export function generatePythonSource(
 
   // Emit main statements; on the EV3 and Pybricks hubs in a function that `main` calls and guards.
   if (ev3dev || pybricks || spike) {
-    lines.push(ev3dev ? 'def _run():' : 'def run():');
+    lines.push(ev3dev ? 'def _run():' : `${def} run():`);
     if (methodGlobals.length > 0) lines.push(`    global ${methodGlobals.join(', ')}`);
     emitStmts(program.mainStatements, '    ');
-    lines.push('', ...(ev3dev ? EV3DEV_MAIN : pybricks ? PYBRICKS_MAIN : SPIKE_MAIN));
+    lines.push(
+      '',
+      ...(ev3dev ? EV3DEV_MAIN : pybricks ? PYBRICKS_MAIN : (spike?.mainLines() ?? [])),
+    );
   } else if (callibot) {
     // The Calli:bot's motors keep running after the program unless they are stopped.
     lines.push('try:');
@@ -1132,9 +1143,17 @@ export function generatePythonSource(
     helperInsertAt,
     0,
     ...(pybricks?.helperCode() ?? []),
-    ...(spike?.helperCode() ?? []),
+    ...(spike ? spikeHelpers(spike) : []),
     ...helpers.flatMap((name) => [PYTHON_HELPERS[name].code, '']),
   );
 
+  if (spike) lines.unshift(...spike.importLines(), ...(lines[0] === '' ? [] : ['']));
+
   return lines.join('\n') + '\n';
+}
+
+/** The helpers of a SPIKE program, and its timers, whose class is one of them. */
+function spikeHelpers(spike: SpikeHardware): string[] {
+  const timers = spike.timerLines();
+  return [...spike.helperCode(), ...timers, ...(timers.length > 0 ? [''] : [])];
 }

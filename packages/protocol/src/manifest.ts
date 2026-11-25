@@ -493,6 +493,10 @@ export const TransportKindSchema = z.enum([
 ]);
 export type TransportKind = z.infer<typeof TransportKindSchema>;
 
+/** The batteries a robot reports: a rechargeable Li-Ion pack, or anything else. */
+export const BatteryTypeSchema = z.enum(['li-ion', 'unknown']);
+export type BatteryType = z.infer<typeof BatteryTypeSchema>;
+
 export const TransportDescriptorSchema = z.object({
   kind: TransportKindSchema,
   labelI18nKey: z.string(),
@@ -510,14 +514,14 @@ export const TransportDescriptorSchema = z.object({
   supportsInterrupt: z.boolean().optional(),
   /** The device runs programs sent to its MicroPython raw REPL, as SPIKE hubs with LEGO firmware. */
   rawRepl: z.boolean().optional(),
+  /** A Python module that only a supported firmware of the device has. */
+  firmwareModule: z.string().optional(),
+  /** The device's battery, and a Python expression that reads its voltage in mV. */
+  battery: z.object({ type: BatteryTypeSchema, millivolts: z.string() }).optional(),
   /** A page that explains how to give the user access to the device on Linux. */
   linuxAccessUrl: z.url().optional(),
 });
 export type TransportDescriptor = z.infer<typeof TransportDescriptorSchema>;
-
-/** The batteries a robot reports: a rechargeable Li-Ion pack, or anything else. */
-export const BatteryTypeSchema = z.enum(['li-ion', 'unknown']);
-export type BatteryType = z.infer<typeof BatteryTypeSchema>;
 
 /** Voltages of an empty and a full battery, in volts. */
 export const VoltageRangeSchema = z

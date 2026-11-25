@@ -234,6 +234,31 @@ describe('running on a robot the browser connects to', () => {
     container.remove();
   });
 
+  it('shows the battery voltage with a gauge for the battery of the platform', async () => {
+    const serialFake = new FakeDriver('webserial-repl');
+    registerDriver('webserial-repl', () => serialFake);
+    Object.defineProperty(navigator, 'serial', { value: {}, configurable: true });
+    useLabStore.getState().setRobotPlatform('spike');
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    act(() => root.render(<RobotLinkIndicator />));
+    await act(async () => {
+      runProgramOnRobot();
+      await settle();
+    });
+    act(() => container.querySelector<HTMLButtonElement>('.edu-robot-link-btn')?.click());
+    act(() => serialFake.events.emit({ kind: 'batteryVoltage', volts: 7.381, type: 'li-ion' }));
+    act(() => serialFake.events.emit({ kind: 'running', running: false }));
+    expect(container.querySelector('.edu-battery-gauge')?.getAttribute('aria-label')).toBe(
+      t('ROBOT_LINK_BATTERY_CHARGE', { percent: 63, volts: '7.4' }),
+    );
+
+    act(() => root.unmount());
+    container.remove();
+    Reflect.deleteProperty(navigator, 'serial');
+  });
+
   it('sends nothing and shows the compiler error if the program does not compile', async () => {
     useLabStore.getState().setNativeCodeOverride('syntax error');
     runProgramOnRobot();
