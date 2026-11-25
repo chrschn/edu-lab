@@ -14,6 +14,7 @@ export interface SerialRequestOptions {
 export interface SerialApi {
   requestPort(options?: SerialRequestOptions): Promise<SerialPortLike>;
   addEventListener(type: 'disconnect', listener: (event: Event) => void): void;
+  removeEventListener(type: 'disconnect', listener: (event: Event) => void): void;
 }
 
 function isSerialApi(value: unknown): value is SerialApi {

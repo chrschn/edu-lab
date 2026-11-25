@@ -179,6 +179,7 @@ const HARDWARE_ERROR_KEYS: Record<HardwareError['code'], MessageKey> = {
   FLASH_FAILED: 'HARDWARE_ERROR_FLASH_FAILED',
   INTERFACE_OUTDATED: 'HARDWARE_ERROR_INTERFACE_OUTDATED',
   BUSY: 'HARDWARE_ERROR_BUSY',
+  PORT_OPEN_FAILED: 'HARDWARE_ERROR_PORT_OPEN_FAILED',
   COMMUNICATION: 'HARDWARE_ERROR_COMMUNICATION',
   STOP_FAILED: 'HARDWARE_ERROR_STOP_FAILED',
 };
@@ -187,11 +188,12 @@ function selectedNone(error: unknown): boolean {
   return error instanceof HardwareError && error.code === 'NO_DEVICE_SELECTED';
 }
 
-/** What a dialog that offers the download explains about the error, if it has one. */
+/** What a dialog explains about the error, if it has one. */
 function transportProblem(
   transport: TransportDescriptor,
   error: unknown,
 ): TransportProblem | undefined {
+  if (error instanceof HardwareError && error.code === 'PORT_OPEN_FAILED') return error.code;
   // Only boards with a drive can run a download.
   if (transport.kind !== 'webhid-daplink' && transport.kind !== 'webusb-daplink') return undefined;
   if (selectedNone(error)) return 'NO_BOARD_SELECTED';

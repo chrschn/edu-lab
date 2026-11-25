@@ -150,7 +150,9 @@ edu-lab/
     program in chunks of the hub's write size, starts it again without writing when it is
     unchanged, and follows the hub's status and stdout events.
   - **`webserial-repl`** (`drivers/micropython_repl_serial.ts`, `spike`): runs the source in the
-    MicroPython raw REPL and reads its output; Ctrl-C stops it. Only transports with `rawRepl: true`
+    MicroPython raw REPL and reads its output; Ctrl-C stops it. Browsers don't tell why a port can't
+    be opened (in use, or no access on Linux), so `PORT_OPEN_FAILED` covers both, and on Linux a
+    dialog links to the transport's `linuxAccessUrl`. Only transports with `rawRepl: true`
     use it, as the `mbot2` speaks another protocol on its serial port.
   - **`webusb-daplink`** (`drivers/daplink_usb.ts`; Calliope mini, micro:bit, Joy-Car) and
     **`webhid-daplink`** (`drivers/daplink_hid.ts`; Calliope mini 1.x, preferred): write the HEX

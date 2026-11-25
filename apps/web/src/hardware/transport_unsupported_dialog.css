@@ -17,3 +17,7 @@
   line-height: 1.5;
   color: var(--edu-text);
 }
+
+.edu-transport-unsupported a {
+  color: var(--edu-teal-dark);
+}

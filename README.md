@@ -102,12 +102,15 @@ pnpm install
 pnpm run dev     # Web UI on http://localhost:1999, API on http://localhost:3000
 ```
 
-To run programs on real robots from the browser, use a Chromium-based browser (Chromium, Google Chrome, Microsoft Edge): Firefox doesn't support WebUSB, WebHID, WebSerial, or WebBluetooth. On Linux, your user also needs access to the USB and serial devices, usually by membership in the `dialout` group (`uucp` on Arch): `sudo usermod -aG dialout $USER`, then log in again. Flashing the Calliope mini 1.x and V3, micro:bit, and Joy-Car over WebUSB and WebHID needs udev rules; reconnect the board afterwards:
+To run programs on real robots from the browser, use a Chromium-based browser (Chromium, Google Chrome, Microsoft Edge): Firefox doesn't support WebUSB, WebHID, WebSerial, or WebBluetooth. On Linux, your user also needs access to the USB and serial devices, usually by membership in the `dialout` group (`uucp` on Arch): `sudo usermod -aG dialout $USER`, then log in again. Flashing the Calliope mini 1.x and V3, micro:bit, and Joy-Car over WebUSB and WebHID needs udev rules. For the SPIKE hub with the LEGO firmware, a rule can replace the group membership. Reconnect the device afterwards:
 
 ```bash
 sudo tee /etc/udev/rules.d/70-edu-lab-daplink.rules <<'EOF'
 SUBSYSTEM=="usb", ATTR{idVendor}=="0d28", ATTR{idProduct}=="0204", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0d28", ATTRS{idProduct}=="0204", TAG+="uaccess"
+EOF
+sudo tee /etc/udev/rules.d/70-edu-lab-lego.rules <<'EOF'
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0694", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
 EOF
 sudo udevadm control --reload
 ```

@@ -22,6 +22,7 @@ export type HardwareErrorCode =
   | 'FLASH_FAILED'
   | 'INTERFACE_OUTDATED'
   | 'BUSY'
+  | 'PORT_OPEN_FAILED'
   | 'COMMUNICATION'
   | 'STOP_FAILED';
 

@@ -510,6 +510,8 @@ export const TransportDescriptorSchema = z.object({
   supportsInterrupt: z.boolean().optional(),
   /** The device runs programs sent to its MicroPython raw REPL, as SPIKE hubs with LEGO firmware. */
   rawRepl: z.boolean().optional(),
+  /** A page that explains how to give the user access to the device on Linux. */
+  linuxAccessUrl: z.url().optional(),
 });
 export type TransportDescriptor = z.infer<typeof TransportDescriptorSchema>;
 

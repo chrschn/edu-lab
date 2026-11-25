@@ -12,8 +12,12 @@ export type RobotLinkVia = 'daemon' | 'direct';
 /** What the lab does with the program before the robot runs it. */
 export type RobotLinkProgress = { phase: 'compiling' } | { phase: 'sending'; percent: number };
 
-/** Why the program can't be transferred to the robot, so that a dialog offers the download. */
-export type TransportProblem = 'NO_BROWSER_API' | 'NO_BOARD_SELECTED' | 'INTERFACE_OUTDATED';
+/** Why the program can't be transferred to the robot, which a dialog explains. */
+export type TransportProblem =
+  | 'NO_BROWSER_API'
+  | 'NO_BOARD_SELECTED'
+  | 'INTERFACE_OUTDATED'
+  | 'PORT_OPEN_FAILED';
 
 export interface RobotLink {
   state: RobotLinkDisplayState;

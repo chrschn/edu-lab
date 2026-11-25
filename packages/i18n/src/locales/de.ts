@@ -116,6 +116,11 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Nach einem Update der Schnittstellen-Firmware (DAPLink) funktioniert es.',
   TRANSPORT_DRIVE_HINT:
     'Du kannst das Programm auch herunterladen und auf das Laufwerk kopieren, als das sich das Board am Computer zeigt.',
+  TRANSPORT_PORT_IN_USE_HINT:
+    'Schließe andere Programme und Browser-Tabs, die ihn benutzen, und versuche es noch einmal.',
+  TRANSPORT_LINUX_ACCESS_HINT:
+    'Unter Linux kann deinem Benutzer auch der Zugriff auf USB-Geräte fehlen, den udev-Regeln erlauben.',
+  TRANSPORT_LINUX_ACCESS_LINK: 'So richtest du die udev-Regeln ein (englisch)',
   SERVER_COMPILING: 'Das Programm wird übersetzt …',
   SERVER_COMPILE_TIMEOUT:
     'Das Übersetzen des Programms hat zu lange gedauert. Bitte versuche es noch einmal.',
@@ -142,6 +147,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   HARDWARE_ERROR_INTERFACE_OUTDATED:
     'Die Schnittstellen-Firmware von {{brick}} ist zu alt, um Programme aus dem Browser zu empfangen.',
   HARDWARE_ERROR_BUSY: 'Es wird noch ein Programm an {{brick}} gesendet.',
+  HARDWARE_ERROR_PORT_OPEN_FAILED: 'Der USB-Anschluss von {{brick}} konnte nicht geöffnet werden.',
   HARDWARE_ERROR_COMMUNICATION:
     'Die Verbindung zu {{brick}} ist fehlgeschlagen. Bitte versuche es noch einmal.',
   HARDWARE_ERROR_STOP_FAILED: 'Das Programm auf {{brick}} konnte nicht gestoppt werden.',

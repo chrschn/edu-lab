@@ -163,6 +163,7 @@ function buildSpikeManifest(
         baudRate: 115200,
         usbFilters: [{ vendorId: 0x0694 }],
         rawRepl: true,
+        linuxAccessUrl: 'https://github.com/pybricks/pbrick-rules#readme',
         supportsInterrupt: true,
       },
       TRANSPORTS.tokenDaemon,

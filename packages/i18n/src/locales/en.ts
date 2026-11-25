@@ -112,6 +112,10 @@ export const EN_MESSAGES = {
   TRANSPORT_OUTDATED_HINT: 'It works after an update of the interface firmware (DAPLink).',
   TRANSPORT_DRIVE_HINT:
     'You can also download the program and copy it to the drive that the board shows on your computer.',
+  TRANSPORT_PORT_IN_USE_HINT: 'Close other programs and browser tabs that use it, and try again.',
+  TRANSPORT_LINUX_ACCESS_HINT:
+    'On Linux, your user may also lack access to USB devices, which udev rules grant.',
+  TRANSPORT_LINUX_ACCESS_LINK: 'How to set up the udev rules',
   SERVER_COMPILING: 'Compiling the program …',
   SERVER_COMPILE_TIMEOUT: 'Compiling the program took too long. Please try again.',
   SERVER_COMPILE_BUSY: 'The lab server is compiling other programs. Please try again in a moment.',
@@ -132,6 +136,7 @@ export const EN_MESSAGES = {
   HARDWARE_ERROR_INTERFACE_OUTDATED:
     'The interface firmware of {{brick}} is too old to receive programs from the browser.',
   HARDWARE_ERROR_BUSY: 'A program is still being sent to {{brick}}.',
+  HARDWARE_ERROR_PORT_OPEN_FAILED: 'The USB port of {{brick}} could not be opened.',
   HARDWARE_ERROR_COMMUNICATION: 'The connection to {{brick}} failed. Please try again.',
   HARDWARE_ERROR_STOP_FAILED: 'The program on {{brick}} could not be stopped.',
   ROBOT_NOT_CONNECTED: 'The robot is not connected anymore. Click the play button to connect it.',

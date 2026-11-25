@@ -19,6 +19,10 @@ class FakeDevice implements SerialPortLike, SerialApi {
   baudRate = 0;
   /** Whether the program ends by itself after printing. */
   programEnds = false;
+  /** Why the browser can't open the port. */
+  openError: Error | null = null;
+  closed = false;
+  readonly disconnectListeners = new Set<(event: Event) => void>();
   private running = false;
   private source = '';
   private controller: ReadableStreamDefaultController<Uint8Array> | null = null;
@@ -31,12 +35,23 @@ class FakeDevice implements SerialPortLike, SerialApi {
   requestPort(): Promise<SerialPortLike> {
     return Promise.resolve(this);
   }
-  addEventListener(): void {}
+  addEventListener(_type: 'disconnect', listener: (event: Event) => void): void {
+    this.disconnectListeners.add(listener);
+  }
+  removeEventListener(_type: 'disconnect', listener: (event: Event) => void): void {
+    this.disconnectListeners.delete(listener);
+  }
   open(options: { baudRate: number }): Promise<void> {
+    if (this.openError) return Promise.reject(this.openError);
     this.baudRate = options.baudRate;
     return Promise.resolve();
   }
   close(): Promise<void> {
+    // As in browsers, which can't close a port whose streams are locked.
+    if (this.readable.locked || this.writable.locked) {
+      return Promise.reject(new TypeError('The streams are locked.'));
+    }
+    this.closed = true;
     return Promise.resolve();
   }
 
@@ -96,6 +111,24 @@ describe('MicroPythonReplSerialDriver', () => {
       { kind: 'running', running: true },
       { kind: 'output', text: 'hello\r\n' },
     ]);
+  });
+
+  it('reports a port that cannot be opened', async () => {
+    const blocked = new FakeDevice();
+    blocked.openError = new DOMException('Failed to open serial port.', 'NetworkError');
+    const blockedDriver = new MicroPythonReplSerialDriver(() => blocked);
+    await expect(blockedDriver.connect(TRANSPORT)).rejects.toMatchObject({
+      code: 'PORT_OPEN_FAILED',
+    });
+    expect(blockedDriver.isConnected()).toBe(false);
+  });
+
+  it('closes the port when it disconnects', async () => {
+    expect(device.disconnectListeners.size).toBe(1);
+    await driver.disconnect();
+    expect(device.closed).toBe(true);
+    expect(device.disconnectListeners.size).toBe(0);
+    expect(events).toEqual([]);
   });
 
   it('reports the end of a program', async () => {

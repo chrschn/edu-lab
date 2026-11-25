@@ -1,6 +1,7 @@
 export type { BrowserApi, BrowserCapabilities } from './capabilities.js';
 export {
   detectBrowserHardwareCapabilities,
+  isLinuxDesktop,
   isTransportSupportedInBrowser,
   requiredBrowserApi,
 } from './capabilities.js';

@@ -24,6 +24,13 @@ export function detectBrowserHardwareCapabilities(): BrowserCapabilities {
   };
 }
 
+/** Whether the browser runs on a Linux desktop, where the user needs access to the device files. */
+export function isLinuxDesktop(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  // Android names Linux as well; ChromeOS doesn't.
+  return /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+}
+
 /** A browser API that some transports need. */
 export type BrowserApi = keyof BrowserCapabilities;
 

@@ -31,6 +31,7 @@ export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
   readonly reportsProgramEnd = true;
   private readonly events = new DriverEvents();
   private readonly decoder = new TextDecoder();
+  private api: SerialApi | null = null;
   private port: SerialPortLike | null = null;
   private writer: WritableStreamDefaultWriter<Uint8Array> | null = null;
   private reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
@@ -65,19 +66,20 @@ export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
     try {
       await port.open({ baudRate: descriptor.baudRate ?? 115200 });
     } catch (error) {
-      // The port is open in another tab or program.
-      throw new HardwareError('BUSY', String(error));
+      // Browsers don't tell whether the port is in use or the user may not open it.
+      throw new HardwareError('PORT_OPEN_FAILED', String(error));
     }
     const { readable, writable } = port;
-    if (!readable || !writable)
+    if (!readable || !writable) {
+      await port.close().catch(() => undefined);
       throw new HardwareError('COMMUNICATION', 'The port has no streams.');
+    }
+    this.api = serial;
     this.port = port;
     this.writer = writable.getWriter();
     this.reader = readable.getReader();
     void this.readLoop(this.reader);
-    serial.addEventListener('disconnect', (event) => {
-      if (Object.is(event.target, port)) this.lost();
-    });
+    serial.addEventListener('disconnect', this.onDisconnected);
   }
 
   isConnected(): boolean {
@@ -129,15 +131,14 @@ export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
   }
 
   async disconnect(): Promise<void> {
-    const port = this.port;
+    const { port, reader, writer } = this;
     this.forget();
-    try {
-      await this.reader?.cancel();
-      this.writer?.releaseLock();
-      await port?.close();
-    } catch {
-      // The device is gone anyway.
-    }
+    // Without these locks released, the port can't be closed, and so not be opened again.
+    await reader?.cancel().catch(() => undefined);
+    reader?.releaseLock();
+    writer?.releaseLock();
+    // Closing fails if the device is gone.
+    await port?.close().catch(() => undefined);
   }
 
   onEvent(listener: DriverEventListener): () => void {
@@ -228,14 +229,21 @@ export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
     });
   }
 
+  private readonly onDisconnected = (event: Event): void => {
+    if (this.port && Object.is(event.target, this.port)) this.lost();
+  };
+
   private lost(): void {
-    this.forget();
+    void this.disconnect();
     this.events.emit({ kind: 'disconnected' });
   }
 
   private forget(): void {
+    this.api?.removeEventListener('disconnect', this.onDisconnected);
+    this.api = null;
     this.port = null;
     this.writer = null;
+    this.reader = null;
     this.phase = 'idle';
     this.buffer = '';
   }

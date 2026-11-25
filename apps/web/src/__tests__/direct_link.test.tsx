@@ -2,7 +2,7 @@
 import { DriverEvents, HardwareError, registerDriver } from '@edulab/hardware-web';
 import type { BatteryLevel, FlashPayload, HardwareTransportDriver } from '@edulab/hardware-web';
 import { t } from '@edulab/i18n';
-import type { TransportDescriptor } from '@edulab/protocol';
+import type { TransportDescriptor, TransportKind } from '@edulab/protocol';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,9 +32,8 @@ vi.mock('../hardware/mpy_compiler.js', async (importOriginal) => ({
 // Tells React that `act` drives the rendering.
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
-/** A Bluetooth robot that records what the lab asked it to do. */
+/** A robot that records what the lab asked it to do. */
 class FakeDriver implements HardwareTransportDriver {
-  readonly kind = 'webble-pybricks';
   readonly reportsProgramEnd = true;
   readonly events = new DriverEvents();
   readonly flashed: FlashPayload[] = [];
@@ -42,6 +41,8 @@ class FakeDriver implements HardwareTransportDriver {
   connected = false;
   battery: BatteryLevel | undefined;
   interrupts = 0;
+
+  constructor(readonly kind: TransportKind = 'webble-pybricks') {}
 
   connect(_descriptor: TransportDescriptor): Promise<void> {
     if (this.connectError) return Promise.reject(this.connectError);
@@ -138,6 +139,37 @@ describe('running on a robot the browser connects to', () => {
 
     act(() => root.unmount());
     container.remove();
+  });
+
+  it.each([
+    ['X11; Linux x86_64', true],
+    ['Windows NT 10.0; Win64; x64', false],
+    ['Linux; Android 15', false],
+  ])('explains a port that cannot be opened (%s)', async (system, showsLink) => {
+    const serialFake = new FakeDriver('webserial-repl');
+    serialFake.connectError = new HardwareError('PORT_OPEN_FAILED');
+    registerDriver('webserial-repl', () => serialFake);
+    Object.defineProperty(navigator, 'serial', { value: {}, configurable: true });
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(`Mozilla/5.0 (${system})`);
+    useLabStore.getState().setRobotPlatform('spike');
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    act(() => root.render(<TransportUnsupportedDialog />));
+
+    runProgramOnRobot();
+    await act(settle);
+    expect(container.textContent).toContain(t('TRANSPORT_PORT_IN_USE_HINT'));
+    expect(container.querySelector('a')?.href).toBe(
+      showsLink ? 'https://github.com/pybricks/pbrick-rules#readme' : undefined,
+    );
+    // The download wouldn't help.
+    const buttons = container.querySelectorAll('button');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]?.classList.contains('primary')).toBe(true);
+
+    act(() => useLabStore.getState().setTransportProblem(null));
+    act(() => root.unmount());
+    Reflect.deleteProperty(navigator, 'serial');
   });
 
   it('connects on the first run, sends the program and reports that it runs', async () => {
