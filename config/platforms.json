@@ -1,9 +1,10 @@
 {
   "defaultVisibility": "hidden",
   "platforms": {
-    "calliope2016": "visible",
+    "calliope2017NoBlue": "visible",
     "mbot": "visible",
     "ev3dev": "visible",
+    "spike": "visible",
     "spikePybricks": "visible"
   }
 }
