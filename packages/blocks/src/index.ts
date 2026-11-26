@@ -1,3 +1,4 @@
+export * from './block_spec.js';
 export * from './action_blocks.js';
 export * from './category_colours.js';
 export * from './component_port_arg.js';
