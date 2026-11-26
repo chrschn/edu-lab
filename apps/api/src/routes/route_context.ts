@@ -12,6 +12,8 @@ export interface RouteContext {
   db: AppDatabase;
   compiler: CompilerSandboxRunner;
   communicator: RobotCommunicator;
+  /** Who may use the chat buddy, or undefined if it is disabled. */
+  chatAccess?: 'anonymous' | 'login';
 }
 
 /** The reply to a request for a robot that doesn't exist or is disabled. */

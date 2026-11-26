@@ -1,0 +1,144 @@
+/** Turns the model's answer into the segments the web app shows, parsing its block snippets. */
+import type {
+  DslBlockState,
+  DslContext,
+  DslDeclaration,
+  DslError,
+  DslFunction,
+  DslVariable,
+} from '@edulab/core-ast';
+import { parseDsl } from '@edulab/core-ast';
+import type { ChatSegment } from '@edulab/protocol';
+import { ChatUiIdSchema } from '@edulab/protocol';
+
+export interface AnswerContext {
+  context: DslContext;
+  refs: ReadonlyMap<number, string>;
+  symbols: { variables: DslVariable[]; functions: DslFunction[] };
+  locale: string;
+}
+
+/** A block snippet the parser couldn't read, with what was wrong. */
+export interface InvalidSnippet {
+  text: string;
+  errors: DslError[];
+}
+
+export interface ParsedAnswer {
+  segments: ChatSegment[];
+  invalid: InvalidSnippet[];
+}
+
+const FENCE = /```([\w-]*)[^\S\n]*\n([\s\S]*?)```/g;
+const TOKEN = /\[\[(ui|block):([\w-]+)\]\]/g;
+
+/**
+ * Text without what the chat must not show: HTML tags, links and images. Markdown links keep
+ * their text; the web app shows the rest as plain text with simple markdown.
+ */
+export function sanitizeText(text: string): string {
+  return text
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\((?:[^)]*)\)/g, '$1')
+    .replace(/<\/?[a-zA-Z][^>]*>/g, '')
+    .replace(/https?:\/\/\S+/g, '');
+}
+
+/** The text segments with their UI and block references. */
+function textSegments(text: string, answer: AnswerContext): ChatSegment[] {
+  const segments: ChatSegment[] = [];
+  const pushText = (part: string) => {
+    const clean = sanitizeText(part);
+    if (clean === '') return;
+    const last = segments[segments.length - 1];
+    if (last?.kind === 'text') last.text += clean;
+    else segments.push({ kind: 'text', text: clean });
+  };
+  let index = 0;
+  for (const match of text.matchAll(TOKEN)) {
+    pushText(text.slice(index, match.index));
+    index = match.index + match[0].length;
+    const [, kind, value = ''] = match;
+    if (kind === 'ui') {
+      const id = ChatUiIdSchema.safeParse(value);
+      // An unknown element is only named.
+      if (id.success) segments.push({ kind: 'ui', id: id.data });
+      else pushText(value);
+    } else {
+      const ref = Number(value);
+      const blockId = answer.refs.get(ref);
+      if (blockId) segments.push({ kind: 'block_ref', ref, blockId });
+      else pushText(`#${value}`);
+    }
+  }
+  pushText(text.slice(index));
+  return segments;
+}
+
+/** A snippet's blocks; a start block gives its declarations and the blocks below it instead. */
+function snippetBlocks(
+  blocks: readonly DslBlockState[],
+  declarations: DslDeclaration[],
+): DslBlockState[] {
+  return blocks.flatMap((block) => {
+    if (block.type !== 'robControls_start') return [block];
+    for (let d = block.inputs?.ST?.block; d; d = d.next?.block) {
+      const name = d.fields?.VAR;
+      const type = d.fields?.TYPE;
+      if (typeof name === 'string' && typeof type === 'string') {
+        declarations.push({ name, type, ...(d.inputs?.VALUE && { value: d.inputs.VALUE }) });
+      }
+    }
+    return block.next ? [block.next.block] : [];
+  });
+}
+
+/** The answer's segments; snippets that couldn't be read are left out and listed. */
+export function parseAnswer(raw: string, answer: AnswerContext): ParsedAnswer {
+  const segments: ChatSegment[] = [];
+  const invalid: InvalidSnippet[] = [];
+  const known = new Set(answer.symbols.variables.map((v) => v.name));
+  let index = 0;
+  for (const match of raw.matchAll(FENCE)) {
+    segments.push(...textSegments(raw.slice(index, match.index), answer));
+    index = match.index + match[0].length;
+    const [, language = '', body = ''] = match;
+    if (language !== 'blocks') {
+      // Other code, e.g. a line of the generated Python, is shown as code.
+      segments.push(...textSegments(`\`\`\`${language}\n${body}\`\`\``, answer));
+      continue;
+    }
+    const result = parseDsl(body, answer.context, {
+      variables: answer.symbols.variables,
+      functions: answer.symbols.functions,
+      locale: answer.locale,
+    });
+    if (result.errors.length > 0) {
+      invalid.push({ text: body, errors: result.errors });
+      continue;
+    }
+    const declarations = [...result.declarations];
+    const blocks = snippetBlocks(result.blocks, declarations);
+    segments.push({
+      kind: 'blocks',
+      blocks: blocks.map((b) => ({ ...b })),
+      // Variables the program already has need no declaration.
+      declarations: declarations
+        .filter((d) => !known.has(d.name))
+        .map((d) => ({ name: d.name, type: d.type, ...(d.value && { value: { ...d.value } }) })),
+    });
+  }
+  segments.push(...textSegments(raw.slice(index), answer));
+  return { segments, invalid };
+}
+
+/** The message that asks the model once more for blocks it couldn't be understood in. */
+export function reaskMessage(invalid: readonly InvalidSnippet[]): string {
+  const problems = invalid
+    .map((snippet, i) => {
+      const errors = snippet.errors.map((e) => `  line ${e.line}: ${e.message}`).join('\n');
+      return `Snippet ${i + 1}:\n${snippet.text.trimEnd()}\nProblems:\n${errors}`;
+    })
+    .join('\n\n');
+  return `Some of your blocks could not be read:\n\n${problems}\n\nWrite your whole answer again, with the blocks corrected. Use only blocks from the block list.`;
+}

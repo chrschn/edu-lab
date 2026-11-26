@@ -5,3 +5,6 @@ export * from './auth/password.js';
 export * from './services/robot_communicator.js';
 export * from './cli/migrate_legacy_db.js';
 export * from './platform_config.js';
+export * from './chat/chat_config.js';
+export * from './chat/chat_service.js';
+export * from './chat/llm_client.js';

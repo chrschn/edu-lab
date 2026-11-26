@@ -135,7 +135,7 @@ export const ChatResponseSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('resting'), until: z.enum(['tomorrow', 'next_month']) }),
   z.object({
     kind: z.literal('error'),
-    code: z.enum(['disabled', 'login_required', 'personal_data', 'unavailable']),
+    code: z.enum(['disabled', 'login_required', 'unavailable']),
   }),
 ]);
 export type ChatResponse = z.infer<typeof ChatResponseSchema>;
@@ -156,4 +156,12 @@ export const PERSONAL_DATA_PATTERNS: readonly RegExp[] = [
 /** Whether the text contains obvious personal data. */
 export function containsPersonalData(text: string): boolean {
   return PERSONAL_DATA_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+/** The text with obvious personal data replaced by `[…]`. */
+export function redactPersonalData(text: string): string {
+  return PERSONAL_DATA_PATTERNS.reduce(
+    (redacted, pattern) => redacted.replace(new RegExp(pattern.source, `${pattern.flags}g`), '[…]'),
+    text,
+  );
 }

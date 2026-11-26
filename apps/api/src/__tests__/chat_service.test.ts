@@ -1,0 +1,203 @@
+import { getRequiredPlatformManifest } from '@edulab/platforms';
+import type { ChatRequest, ChatResponse } from '@edulab/protocol';
+import { ChatRequestSchema } from '@edulab/protocol';
+import { describe, expect, it } from 'vitest';
+import type { ChatCompletionMessage } from '../chat/prompt_builder.js';
+import type { ChatConfig, ChatModel } from '../index.js';
+import { buildFastifyApp, chatFeedback, ChatService, createDatabaseClient } from '../index.js';
+import type { ChatLogEntry } from '../chat/chat_log.js';
+import { ChatRateLimiter } from '../chat/rate_limiter.js';
+
+const CONFIG: ChatConfig = {
+  enabled: true,
+  access: 'anonymous',
+  provider: {
+    baseUrl: 'https://llm.example.eu/v1',
+    model: 'test-model',
+    apiKeyEnv: 'TEST_KEY',
+    timeoutMs: 1000,
+    temperature: 0.3,
+    maxOutputTokens: 800,
+  },
+  historyTokenBudget: 2000,
+  limits: { session: { perMinute: 2, perHour: 10 }, ip: { perMinute: 30, perHour: 300 } },
+  budget: { dailyTokens: 1_000_000, monthlyTokens: 10_000_000 },
+};
+
+/** A model that gives the answers in turn and remembers what it was sent. */
+class StubModel implements ChatModel {
+  readonly name = 'test-model';
+  readonly calls: ChatCompletionMessage[][] = [];
+
+  constructor(
+    private readonly answers: string[],
+    private readonly tokens = { input: 1000, output: 100 },
+  ) {}
+
+  complete(messages: readonly ChatCompletionMessage[]) {
+    this.calls.push([...messages]);
+    const text = this.answers[Math.min(this.calls.length - 1, this.answers.length - 1)] ?? '';
+    return Promise.resolve({
+      text,
+      inputTokens: this.tokens.input,
+      outputTokens: this.tokens.output,
+    });
+  }
+}
+
+function request(message = 'Wie fahre ich vorwärts?'): ChatRequest {
+  const manifest = getRequiredPlatformManifest('ev3dev');
+  return ChatRequestSchema.parse({
+    sessionId: 'session-1',
+    configuration: manifest.presetConfigurations[0]?.configuration,
+    program: {
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 'start',
+            next: { block: { type: 'robActions_motorDiff_stop', id: 'stop' } },
+          },
+        ],
+      },
+    },
+    locale: 'de',
+    message,
+  });
+}
+
+async function service(
+  model: ChatModel,
+  config: ChatConfig = CONFIG,
+  clock: () => number = () => Date.UTC(2026, 10, 26, 12),
+) {
+  const conn = await createDatabaseClient('memory://');
+  const log: ChatLogEntry[] = [];
+  return {
+    chat: new ChatService({ config, model, db: conn.db, log: (e) => log.push(e), clock }),
+    log,
+    conn,
+  };
+}
+
+const segmentsOf = (response: ChatResponse) =>
+  response.kind === 'answer' ? response.segments : [];
+
+describe('chat service', () => {
+  it('answers with text, draggable blocks, UI and block references', async () => {
+    const model = new StubModel([
+      'Schau dir [[block:2]] an. Dann so:\n```blocks\nmotorDiff_on(POWER: 50)\n```\nTeile es mit [[ui:share_program]] [[ui:launch_rocket]].',
+    ]);
+    const { chat, conn } = await service(model);
+    const response = await chat.answer(request(), '192.0.2.1');
+    expect(segmentsOf(response)).toEqual([
+      { kind: 'text', text: 'Schau dir ' },
+      { kind: 'block_ref', ref: 2, blockId: 'stop' },
+      { kind: 'text', text: ' an. Dann so:\n' },
+      {
+        kind: 'blocks',
+        blocks: [
+          {
+            type: 'robActions_motorDiff_on',
+            fields: { DIRECTION: 'FOREWARD' },
+            inputs: { POWER: { shadow: { type: 'math_number', fields: { NUM: 50 } } } },
+          },
+        ],
+        declarations: [],
+      },
+      { kind: 'text', text: '\nTeile es mit ' },
+      { kind: 'ui', id: 'share_program' },
+      // An unknown element is only named.
+      { kind: 'text', text: ' launch_rocket.' },
+    ]);
+    await conn.close();
+  });
+
+  it('asks the model once more for unreadable blocks, then drops them', async () => {
+    const model = new StubModel(['```blocks\nfly_away()\n```', 'Nochmal:\n```blocks\nfly()\n```']);
+    const { chat, log, conn } = await service(model);
+    const response = await chat.answer(request(), '192.0.2.1');
+    expect(model.calls).toHaveLength(2);
+    expect(model.calls[1]?.at(-1)?.content).toContain('Unknown block "fly_away"');
+    expect(response).toMatchObject({ kind: 'answer', droppedSnippet: true });
+    expect(segmentsOf(response)).toEqual([{ kind: 'text', text: 'Nochmal:\n' }]);
+    expect(log[0]).toMatchObject({ reasked: true, inputTokens: 2000, outputTokens: 200 });
+    await conn.close();
+  });
+
+  it('keeps personal data from the model and message texts from the log', async () => {
+    const model = new StubModel(['Ok!']);
+    const { chat, log, conn } = await service(model);
+    await chat.answer(request('Schreib mir an anna@example.org, wie ich fahre'), '192.0.2.1');
+    const sent = model.calls[0]?.at(-1)?.content ?? '';
+    expect(sent).not.toContain('anna@example.org');
+    expect(sent).toContain('[…]');
+    const logged = JSON.stringify(log);
+    expect(logged).not.toContain('anna');
+    expect(logged).not.toContain('fahre');
+    expect(logged).not.toContain('192.0.2.1');
+    await conn.close();
+  });
+
+  it('limits the requests of a session', async () => {
+    const { chat, conn } = await service(new StubModel(['Ok!']));
+    await chat.answer(request(), '192.0.2.1');
+    await chat.answer(request(), '192.0.2.1');
+    expect(await chat.answer(request(), '192.0.2.1')).toEqual({
+      kind: 'rate_limited',
+      retryAfterSeconds: 60,
+    });
+    await conn.close();
+  });
+
+  it('rests when the daily or monthly budget is used up, and alerts on the way', async () => {
+    const tight = { ...CONFIG, budget: { dailyTokens: 1000, monthlyTokens: 2000 } };
+    const { chat, log, conn } = await service(new StubModel(['Ok!']), tight);
+    await chat.answer(request(), '192.0.2.1');
+    expect(await chat.answer(request(), '192.0.2.1')).toEqual({
+      kind: 'resting',
+      until: 'tomorrow',
+    });
+    expect(log).toContainEqual({ event: 'chat_budget', share: 0.5, monthTokens: 1100 });
+    await conn.close();
+  });
+
+  it('counts ratings per day, model and prompt version', async () => {
+    const { chat, conn } = await service(new StubModel(['Ok!']));
+    await chat.rate({ sessionId: 'session-1', rating: 'up' });
+    await chat.rate({ sessionId: 'session-1', rating: 'up' });
+    await chat.rate({ sessionId: 'session-1', rating: 'down' });
+    const rows = await conn.db.select().from(chatFeedback);
+    expect(rows).toEqual([
+      expect.objectContaining({ day: '2026-11-26', model: 'test-model', up: 2, down: 1 }),
+    ]);
+    await conn.close();
+  });
+
+  it('is disabled without a service, and init says so', async () => {
+    const conn = await createDatabaseClient('memory://');
+    const app = await buildFastifyApp({ db: conn.db });
+    const chat = await app.inject({ method: 'POST', url: '/api/chat', payload: request() });
+    expect(chat.json()).toEqual({ kind: 'error', code: 'disabled' });
+    const init = await app.inject({ method: 'GET', url: '/api/init' });
+    expect(init.json()).toMatchObject({ chat: { enabled: false } });
+    await app.close();
+    await conn.close();
+  });
+});
+
+describe('chat rate limiter', () => {
+  it('counts a whole network under one key that changes every day', () => {
+    let now = Date.UTC(2026, 10, 26, 12);
+    const limiter = new ChatRateLimiter(
+      { session: { perMinute: 100, perHour: 100 }, ip: { perMinute: 1, perHour: 10 } },
+      () => now,
+    );
+    expect(limiter.check('a', '2001:db8:1:2:3:4:5:6')).toBe(0);
+    // Another device of the same /64 network shares its limit.
+    expect(limiter.check('b', '2001:db8:1:2:9:9:9:9')).toBeGreaterThan(0);
+    now += 24 * 60 * 60 * 1000;
+    expect(limiter.check('c', '2001:db8:1:2:9:9:9:9')).toBe(0);
+  });
+});

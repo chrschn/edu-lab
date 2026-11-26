@@ -8,6 +8,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -173,3 +174,25 @@ export const lostPasswords = pgTable('lost_passwords', {
   urlPostfix: text('url_postfix').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+/** Chat buddy tokens and requests per day, for the budget; no content and no users. */
+export const chatUsage = pgTable('chat_usage', {
+  /** `YYYY-MM-DD` in UTC. */
+  day: text('day').primaryKey(),
+  inputTokens: integer('input_tokens').default(0).notNull(),
+  outputTokens: integer('output_tokens').default(0).notNull(),
+  requests: integer('requests').default(0).notNull(),
+});
+
+/** Chat buddy ratings per day, model and prompt version; only counts. */
+export const chatFeedback = pgTable(
+  'chat_feedback',
+  {
+    day: text('day').notNull(),
+    model: text('model').notNull(),
+    promptVersion: text('prompt_version').notNull(),
+    up: integer('up').default(0).notNull(),
+    down: integer('down').default(0).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.day, table.model, table.promptVersion] })],
+);

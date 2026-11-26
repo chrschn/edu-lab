@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { containsPersonalData } from '../chat.js';
+import { containsPersonalData, redactPersonalData } from '../chat.js';
 
 describe('personal data', () => {
   it.each([
@@ -19,5 +19,13 @@ describe('personal data', () => {
     'drive 20 cm, then turn 180',
   ])('is not found in "%s"', (text) => {
     expect(containsPersonalData(text)).toBe(false);
+  });
+});
+
+describe('redacting personal data', () => {
+  it('replaces every match and keeps the rest', () => {
+    expect(redactPersonalData('mail a@b.de or c@d.de, then drive')).toBe(
+      'mail […] or […], then drive',
+    );
   });
 });

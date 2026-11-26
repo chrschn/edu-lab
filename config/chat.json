@@ -1,0 +1,18 @@
+{
+  "enabled": false,
+  "access": "anonymous",
+  "provider": {
+    "baseUrl": "https://llm.example.eu/v1",
+    "model": "set-the-model-id",
+    "apiKeyEnv": "EDU_LAB_CHAT_API_KEY",
+    "timeoutMs": 30000,
+    "temperature": 0.3,
+    "maxOutputTokens": 800
+  },
+  "historyTokenBudget": 2000,
+  "limits": {
+    "session": { "perMinute": 6, "perHour": 40 },
+    "ip": { "perMinute": 30, "perHour": 300 }
+  },
+  "budget": { "dailyTokens": 30000000, "monthlyTokens": 400000000 }
+}
