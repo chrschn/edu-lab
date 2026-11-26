@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ChatRequest, ChatResponse } from '@edulab/protocol';
-import { ChatRequestSchema } from '@edulab/protocol';
+import { CHAT_TURN_MAX_LENGTH, ChatRequestSchema } from '@edulab/protocol';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
@@ -176,5 +176,14 @@ describe('chat drawer', () => {
     });
     expect(useLabStore.getState().chatEntries).toEqual([]);
     expect(useLabStore.getState().chatPending).toBe(false);
+  });
+
+  it('cuts long answers off in the history, so later requests stay valid', async () => {
+    await onboard();
+    answers.push({ kind: 'answer', raw: 'x'.repeat(5000), droppedSnippet: false, segments: [] });
+    await type('Tell me everything');
+    await type('Thanks');
+    expect(requests).toHaveLength(2);
+    expect(requests[1]?.history[1]?.text).toHaveLength(CHAT_TURN_MAX_LENGTH);
   });
 });

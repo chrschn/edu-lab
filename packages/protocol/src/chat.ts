@@ -9,6 +9,8 @@ export const CHAT_BOT_NAME = 'Eddi';
 export const CHAT_MESSAGE_MAX_LENGTH = 500;
 /** The most turns of earlier messages that the client sends along. */
 export const CHAT_HISTORY_MAX_TURNS = 6;
+/** The most characters of one earlier message; longer answers are sent cut off. */
+export const CHAT_TURN_MAX_LENGTH = 4000;
 
 /** The lab's UI elements that an answer may point to with `[[ui:<id>]]`. */
 export const ChatUiIdSchema = z.enum([
@@ -72,7 +74,7 @@ export const ChatBlockStateSchema: z.ZodType<ChatBlockState> = z.lazy(() =>
 export const ChatTurnSchema = z.object({
   role: z.enum(['user', 'assistant']),
   /** A user message, or the answer as the model wrote it. */
-  text: z.string().max(4000),
+  text: z.string().max(CHAT_TURN_MAX_LENGTH),
 });
 export type ChatTurn = z.infer<typeof ChatTurnSchema>;
 

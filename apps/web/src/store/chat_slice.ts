@@ -1,6 +1,6 @@
 /** The chat with the AI buddy: kept in memory only, so a reload starts a new chat. */
 import type { ChatResponse, ChatTurn } from '@edulab/protocol';
-import { CHAT_HISTORY_MAX_TURNS } from '@edulab/protocol';
+import { CHAT_HISTORY_MAX_TURNS, CHAT_TURN_MAX_LENGTH } from '@edulab/protocol';
 import { postChatFeedback, postChatMessage } from '../chat/chat_api.js';
 import { chatSessionId } from '../chat/chat_session.js';
 import type { LabSlice } from './lab_state.js';
@@ -36,7 +36,10 @@ let chatGeneration = 0;
 function historyOf(entries: readonly ChatEntry[]): ChatTurn[] {
   const turns = entries.flatMap((entry): ChatTurn[] => {
     if (entry.role === 'user' && entry.text) return [{ role: 'user', text: entry.text }];
-    if (entry.response?.kind === 'answer') return [{ role: 'assistant', text: entry.response.raw }];
+    if (entry.response?.kind === 'answer') {
+      // The model's answer has no length limit, but each turn of the history has one.
+      return [{ role: 'assistant', text: entry.response.raw.slice(0, CHAT_TURN_MAX_LENGTH) }];
+    }
     return [];
   });
   return turns.slice(-CHAT_HISTORY_MAX_TURNS * 2);
