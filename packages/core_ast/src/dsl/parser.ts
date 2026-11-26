@@ -70,6 +70,10 @@ export interface DslParseResult {
   blocks: DslBlockState[];
   /** `var` lines outside a start block, to be declared where the blocks are added. */
   declarations: DslDeclaration[];
+  /** The signatures of the text's definitions, so other snippets can call them. */
+  functions: DslFunction[];
+  /** All variables the text declares, those in a start block included. */
+  variables: DslVariable[];
   errors: DslError[];
 }
 
@@ -183,6 +187,8 @@ function isDslInput(value: unknown): value is DslInput {
 class DslParser {
   private readonly errors: DslError[] = [];
   private readonly declarations: DslDeclaration[] = [];
+  private readonly defined: DslFunction[] = [];
+  private readonly declared: DslVariable[] = [];
   private readonly functions = new Map<string, DslFunction>();
   private readonly variables = new Map<string, string>();
   private readonly locale: string;
@@ -208,7 +214,13 @@ class DslParser {
       roots = lineTree(lexDsl(text));
     } catch (error) {
       if (error instanceof DslSyntaxError)
-        return { blocks: [], declarations: [], errors: [error.toDslError()] };
+        return {
+          blocks: [],
+          declarations: [],
+          functions: [],
+          variables: [],
+          errors: [error.toDslError()],
+        };
       throw error;
     }
     this.collectSignatures(roots);
@@ -240,7 +252,13 @@ class DslParser {
     }
     endStack();
     this.checkReferences();
-    return { blocks, declarations: this.declarations, errors: this.errors };
+    return {
+      blocks,
+      declarations: this.declarations,
+      functions: this.defined,
+      variables: this.declared,
+      errors: this.errors,
+    };
   }
 
   /** Reads the signatures of all definitions first, so calls may come before them. */
@@ -250,6 +268,7 @@ class DslParser {
       try {
         const signature = this.signature(new TokenStream(node.line));
         this.functions.set(signature.name, signature);
+        this.defined.push(signature);
       } catch (error) {
         if (!(error instanceof DslSyntaxError)) throw error;
         // Reported when the definition itself is parsed.
@@ -308,6 +327,7 @@ class DslParser {
       throw tokens.error(`$${name} is already a variable of type ${known}.`);
     }
     this.variables.set(name, type);
+    this.declared.push({ name, type });
     let value: DslInput | undefined;
     if (tokens.accept('=')) {
       value = this.place(GLOBAL_DECLARE, 'VALUE', this.expression(tokens));

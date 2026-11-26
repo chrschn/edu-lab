@@ -137,6 +137,22 @@ describe('chat service', () => {
     await conn.close();
   });
 
+  it('reads calls and variables that another snippet of the answer defines', async () => {
+    const model = new StubModel([
+      '```blocks\ncall square()\n$n = 2\n```\nDazu:\n```blocks\nvar $n: Number = 1\ndef square():\n  motorDiff_stop\n```',
+    ]);
+    const { chat, conn } = await service(model);
+    const response = await chat.answer(request(), '192.0.2.1');
+    expect(model.calls).toHaveLength(1);
+    const blocks = segmentsOf(response).filter((s) => s.kind === 'blocks');
+    expect(blocks.map((s) => s.blocks.map((b) => b.type))).toEqual([
+      ['robProcedures_callnoreturn'],
+      ['robProcedures_defnoreturn'],
+    ]);
+    expect(blocks.map((s) => s.declarations.map((d) => d.name))).toEqual([[], ['n']]);
+    await conn.close();
+  });
+
   it('keeps personal data from the model and message texts from the log', async () => {
     const model = new StubModel(['Ok!']);
     const { chat, log, conn } = await service(model);

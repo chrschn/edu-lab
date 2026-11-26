@@ -376,6 +376,20 @@ describe('DSL snippets', () => {
     const { errors } = parseDsl('$x = 1', ev3, { variables: [{ name: 'x', type: 'Number' }] });
     expect(errors).toEqual([]);
   });
+
+  it('returns the functions and variables the text defines', () => {
+    const text =
+      'start\n  var $a: Number = 1\nvar $b: Boolean = true\ndef f($p: Number) -> Number:\n  return $p';
+    const { errors, functions, variables } = parseDsl(text, ev3);
+    expect(errors).toEqual([]);
+    expect(variables).toEqual([
+      { name: 'a', type: 'Number' },
+      { name: 'b', type: 'Boolean' },
+    ]);
+    expect(functions).toEqual([
+      { name: 'f', params: [{ name: 'p', type: 'Number' }], returnType: 'Number' },
+    ]);
+  });
 });
 
 describe('DSL signatures', () => {

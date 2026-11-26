@@ -5,6 +5,7 @@ import type {
   DslDeclaration,
   DslError,
   DslFunction,
+  DslParseOptions,
   DslVariable,
 } from '@edulab/core-ast';
 import { parseDsl } from '@edulab/core-ast';
@@ -93,11 +94,33 @@ function snippetBlocks(
   });
 }
 
-/** The answer's segments; snippets that couldn't be read are left out and listed. */
+/** The program's variables and functions with those the answer's snippets define. */
+function answerSymbols(raw: string, answer: AnswerContext): DslParseOptions {
+  const variables = new Map(answer.symbols.variables.map((v) => [v.name, v]));
+  const functions = new Map(answer.symbols.functions.map((f) => [f.name, f]));
+  for (const [, language, body = ''] of raw.matchAll(FENCE)) {
+    if (language !== 'blocks') continue;
+    // Snippets with errors still name their definitions; the errors are reported below.
+    const result = parseDsl(body, answer.context, { ...answer.symbols, locale: answer.locale });
+    for (const v of result.variables) if (!variables.has(v.name)) variables.set(v.name, v);
+    for (const f of result.functions) functions.set(f.name, f);
+  }
+  return {
+    variables: [...variables.values()],
+    functions: [...functions.values()],
+    locale: answer.locale,
+  };
+}
+
+/**
+ * The answer's segments; snippets that couldn't be read are left out and listed. A snippet may
+ * use the variables and functions that another snippet of the answer defines.
+ */
 export function parseAnswer(raw: string, answer: AnswerContext): ParsedAnswer {
   const segments: ChatSegment[] = [];
   const invalid: InvalidSnippet[] = [];
   const known = new Set(answer.symbols.variables.map((v) => v.name));
+  const symbols = answerSymbols(raw, answer);
   let index = 0;
   for (const match of raw.matchAll(FENCE)) {
     segments.push(...textSegments(raw.slice(index, match.index), answer));
@@ -108,11 +131,7 @@ export function parseAnswer(raw: string, answer: AnswerContext): ParsedAnswer {
       segments.push(...textSegments(`\`\`\`${language}\n${body}\`\`\``, answer));
       continue;
     }
-    const result = parseDsl(body, answer.context, {
-      variables: answer.symbols.variables,
-      functions: answer.symbols.functions,
-      locale: answer.locale,
-    });
+    const result = parseDsl(body, answer.context, symbols);
     if (result.errors.length > 0) {
       invalid.push({ text: body, errors: result.errors });
       continue;
