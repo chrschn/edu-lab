@@ -188,7 +188,6 @@ export function BlocklyWorkspacePane(): ReactElement {
       },
     });
     workspaceRef.current = ws;
-    setLabWorkspace(ws);
     ws.registerToolboxCategoryCallback(VARIABLES_CATEGORY, variablesFlyout);
     ws.registerToolboxCategoryCallback(FUNCTIONS_CATEGORY, functionsFlyout);
 
@@ -219,6 +218,8 @@ export function BlocklyWorkspacePane(): ReactElement {
     warningRevealsRef.current = watchWarningReveals(ws);
     // A refusal from before the workspace was mounted is not revealed again.
     revealIdRef.current = useLabStore.getState().diagnosticsReveal?.id;
+    // Last, so actions waiting for the workspace see its program and their edits are saved.
+    setLabWorkspace(ws);
 
     // Blockly only re-lays out on window resizes, so also follow container resizes, and keep the
     // run buttons left of the trashcan.

@@ -5,6 +5,8 @@ import { CHAT_BOT_NAME, CHAT_MESSAGE_MAX_LENGTH, containsPersonalData } from '@e
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactElement, ReactNode } from 'react';
 import logoUrl from '../assets/edu_lab_logo.svg';
+import type * as Blockly from 'blockly';
+import { withLabWorkspace } from '../blockly/lab_workspace.js';
 import { Icon } from '../icons/icon.js';
 import type { ChatEntry } from '../store/use_lab_store.js';
 import { useLabStore } from '../store/use_lab_store.js';
@@ -28,6 +30,14 @@ import { INLINE_MARK, SimpleMarkdown } from './simple_markdown.js';
 import './chat_drawer.css';
 
 const NAME = { name: CHAT_BOT_NAME };
+
+/** Switches to the program tab and runs `action` on its workspace once that is mounted. */
+function onProgramWorkspace(action: (ws: Blockly.WorkspaceSvg) => void): void {
+  useLabStore.getState().setActiveTab('program');
+  // Leaving an invalid configuration is refused.
+  if (useLabStore.getState().activeTab !== 'program') return;
+  withLabWorkspace(action);
+}
 
 const STARTER_KEYS = ['CHAT_STARTER_DEBUG', 'CHAT_STARTER_HOWTO', 'CHAT_STARTER_LAB'] as const;
 
@@ -103,7 +113,10 @@ function ChatSnippet({ segment }: { segment: BlocksSegment }): ReactElement {
       >
         <div ref={hostRef} className="edu-chat-snippet-workspace" />
       </div>
-      <button className="edu-tier-btn" onClick={() => addSnippetToWorkspace(segment)}>
+      <button
+        className="edu-tier-btn"
+        onClick={() => onProgramWorkspace((ws) => addSnippetToWorkspace(segment, ws))}
+      >
         {t('CHAT_ADD_BLOCKS', undefined, locale)}
       </button>
     </div>
@@ -154,10 +167,7 @@ function AnswerSegments({
           <button
             className="edu-chat-block-ref"
             title={t('CHAT_BLOCK_REF', undefined, locale)}
-            onClick={() => {
-              useLabStore.getState().setActiveTab('program');
-              showWorkspaceBlock(segment.blockId);
-            }}
+            onClick={() => onProgramWorkspace((ws) => showWorkspaceBlock(ws, segment.blockId))}
           >
             #{segment.ref}
           </button>

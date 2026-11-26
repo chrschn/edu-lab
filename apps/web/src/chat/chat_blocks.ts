@@ -87,13 +87,12 @@ function declareVariables(segment: BlocksSegment, ws: Blockly.Workspace): void {
   }
 }
 
-/** Adds a snippet to the main workspace at a screen point, or at the visible top left. */
+/** Adds a snippet to the program workspace at a screen point, or at the visible top left. */
 export function addSnippetToWorkspace(
   segment: BlocksSegment,
+  ws: Blockly.WorkspaceSvg,
   screenPoint?: { x: number; y: number },
 ): void {
-  const ws = getLabWorkspace();
-  if (!ws) return;
   const origin = screenPoint
     ? Blockly.utils.svgMath.screenToWsCoordinates(
         ws,
@@ -115,10 +114,9 @@ export function addSnippetToWorkspace(
 }
 
 /** Selects a program's block and scrolls it into view; false if it is gone. */
-export function showWorkspaceBlock(blockId: string): boolean {
-  const ws = getLabWorkspace();
-  const block = ws?.getBlockById(blockId);
-  if (!ws || !(block instanceof Blockly.BlockSvg)) return false;
+export function showWorkspaceBlock(ws: Blockly.WorkspaceSvg, blockId: string): boolean {
+  const block = ws.getBlockById(blockId);
+  if (!(block instanceof Blockly.BlockSvg)) return false;
   ws.centerOnBlock(blockId);
   block.select();
   return true;
@@ -135,8 +133,10 @@ function onDragOver(e: DragEvent): void {
 
 function onDrop(e: DragEvent): void {
   if (!draggedSnippet) return;
+  const ws = getLabWorkspace();
+  if (!ws) return;
   e.preventDefault();
-  addSnippetToWorkspace(draggedSnippet, { x: e.clientX, y: e.clientY });
+  addSnippetToWorkspace(draggedSnippet, ws, { x: e.clientX, y: e.clientY });
   draggedSnippet = undefined;
 }
 
