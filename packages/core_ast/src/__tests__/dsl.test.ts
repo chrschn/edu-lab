@@ -18,6 +18,7 @@ import {
   printDslBlocks,
   printDslProgram,
   printDslSignatures,
+  robotOffersPlacement,
   trimBlockType,
 } from '../index.js';
 
@@ -189,6 +190,34 @@ describe('DSL block names', () => {
   });
 });
 
+describe('DSL context', () => {
+  it('holds only the blocks the robot offers, with their first offered placement', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      const context = dslContext(manifest);
+      for (const placement of manifest.programmingBlocks) {
+        const first = manifest.programmingBlocks.find(
+          (p) => p.blockType === placement.blockType && robotOffersPlacement(manifest, p),
+        );
+        expect(context.placements.get(placement.blockType), placement.blockType).toBe(first);
+        expect(context.available.has(placement.blockType), placement.blockType).toBe(
+          first !== undefined,
+        );
+      }
+    }
+  });
+
+  it('takes the defaults of the placement the robot offers', () => {
+    const imageInput = (robot: string): unknown =>
+      dslContext(getRequiredPlatformManifest(robot)).placements.get(
+        'robActions_display_picture_new',
+      )?.defaultInputs?.['VALUE'];
+    expect(imageInput('calliope2017NoBlue')).toEqual({ block: { type: 'mbedImage_image' } });
+    expect(dslContext(getRequiredPlatformManifest('ev3dev')).available).not.toContain(
+      'mbedImage_get_image',
+    );
+  });
+});
+
 describe('DSL round trip', () => {
   it.each(legacyPrograms())('prints and parses %s to the same program', (_name, file, robot) => {
     const manifest = getRequiredPlatformManifest(robot);
@@ -198,7 +227,9 @@ describe('DSL round trip', () => {
       ...programWorkspace,
       blocks: { languageVersion: 0, blocks },
     };
-    const context = dslContext(manifest);
+    // Legacy programs may hold blocks that the robot's toolbox no longer offers.
+    const robotContext = dslContext(manifest);
+    const context: DslContext = { ...robotContext, available: new Set(robotContext.specs.keys()) };
 
     const first = printDslProgram(original, context).text;
     const parsed = parseOk(first, context);

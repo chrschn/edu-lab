@@ -654,6 +654,34 @@ export function validateProgramAgainstConfiguration(
   };
 }
 
+/** Whether the robot offers the placement for some tier, configuration, and extensions. */
+export function robotOffersPlacement(
+  manifest: RobotPluginManifest,
+  placement: BlockPlacement,
+): boolean {
+  const features = manifest.codegen.features ?? [];
+  if (placement.codegenFeature && !features.includes(placement.codegenFeature)) return false;
+  if (placement.unlessCodegenFeatures?.some((f) => features.includes(f))) return false;
+  const hasLedMatrix = manifest.robotView?.matrix !== undefined;
+  if (placement.unlessLedMatrix && hasLedMatrix) return false;
+
+  const rule = placement.availabilityRule;
+  switch (rule.kind) {
+    case 'requiresLedMatrix':
+      return hasLedMatrix;
+    case 'requiresExtension':
+      return (
+        manifest.supportedExtensions.includes(rule.extensionId) ||
+        (manifest.builtinExtensions ?? []).includes(rule.extensionId)
+      );
+    case 'always':
+    case 'requiresDifferentialDrive':
+    case 'requiresComponent':
+      // These depend on the configuration.
+      return true;
+  }
+}
+
 /** The block placements the toolbox offers for the tier, configuration, and extensions. */
 export function filterToolboxPlacements(
   manifest: RobotPluginManifest,
@@ -669,10 +697,7 @@ export function filterToolboxPlacements(
       return false;
     }
 
-    const features = manifest.codegen.features ?? [];
-    if (placement.codegenFeature && !features.includes(placement.codegenFeature)) return false;
-    if (placement.unlessCodegenFeatures?.some((f) => features.includes(f))) return false;
-    if (placement.unlessLedMatrix && manifest.robotView?.matrix !== undefined) return false;
+    if (!robotOffersPlacement(manifest, placement)) return false;
 
     const rule = placement.availabilityRule;
     switch (rule.kind) {
