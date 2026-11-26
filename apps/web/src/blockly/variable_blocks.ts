@@ -14,7 +14,8 @@ export const GLOBAL_DECLARE = 'robGlobalVariables_declare';
 export const LOCAL_DECLARE = 'robLocalVariables_declare';
 const LOOP_BLOCKS = ['robControls_for', 'robControls_forEach'];
 /** Blocks that refer to a variable by name in their `VAR` field. */
-const REFERENCE_BLOCKS = ['variables_get', 'variables_set', 'math_change', 'robText_append'];
+/** Blocks that use a variable by its name in `VAR`. */
+export const REFERENCE_BLOCKS = ['variables_get', 'variables_set', 'math_change', 'robText_append'];
 /** References removed with their variable; the others stay and get a validation warning. */
 const REMOVED_WITH_DECLARATION = ['variables_get', 'variables_set'];
 
@@ -174,7 +175,7 @@ export function validateName(name: string): string | null {
 }
 
 /** Names of all declared variables: globals, parameters, then loop variables. */
-function declaredNames(ws: Blockly.Workspace, exclude?: Blockly.Block): string[] {
+export function declaredNames(ws: Blockly.Workspace, exclude?: Blockly.Block): string[] {
   const blocks = ws.getAllBlocks(true).filter((b) => b !== exclude);
   return [
     ...blocks.filter((b) => b.type === GLOBAL_DECLARE),

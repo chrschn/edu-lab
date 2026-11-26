@@ -3,7 +3,13 @@ import type { ChatSegment } from '@edulab/protocol';
 import * as Blockly from 'blockly';
 import { getLabWorkspace } from '../blockly/lab_workspace.js';
 import { TYPE_HINT_RENDERER } from '../blockly/type_hint_renderer.js';
-import { addDeclaration } from '../blockly/variable_blocks.js';
+import {
+  addDeclaration,
+  declaredNames,
+  GLOBAL_DECLARE,
+  REFERENCE_BLOCKS,
+  uniqueName,
+} from '../blockly/variable_blocks.js';
 
 export type BlocksSegment = Extract<ChatSegment, { kind: 'blocks' }>;
 
@@ -16,20 +22,40 @@ function isBlockState(value: unknown): value is Blockly.serialization.blocks.Sta
   );
 }
 
-/** Puts the snippet's stacks below each other from `origin`; returns the top blocks. */
+/** Puts the stacks below each other from `origin`; returns the top blocks. */
 function appendStacks(
-  segment: BlocksSegment,
+  blocks: readonly unknown[],
   ws: Blockly.Workspace,
   origin: Blockly.utils.Coordinate,
 ): Blockly.Block[] {
   let y = origin.y;
-  const states = segment.blocks.flatMap((b) => (isBlockState(b) ? [b] : []));
+  const states = blocks.flatMap((b) => (isBlockState(b) ? [b] : []));
   return states.map((state) => {
     const block = Blockly.serialization.blocks.append(state, ws);
     block.moveBy(origin.x, y);
     y += (block instanceof Blockly.BlockSvg ? block.getHeightWidth().height : 40) + STACK_GAP;
     return block;
   });
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A copy of block states whose variable references use the new names in `renames`. */
+function renameVariables(value: unknown, renames: ReadonlyMap<string, string>): unknown {
+  if (renames.size === 0) return value;
+  if (Array.isArray(value)) return value.map((v: unknown) => renameVariables(v, renames));
+  if (!isRecord(value)) return value;
+  const copy: Record<string, unknown> = {};
+  for (const [key, v] of Object.entries(value)) copy[key] = renameVariables(v, renames);
+  const { type, fields } = copy;
+  if (typeof type !== 'string' || !REFERENCE_BLOCKS.includes(type) || !isRecord(fields)) {
+    return copy;
+  }
+  const name = fields['VAR'];
+  const newName = typeof name === 'string' ? renames.get(name) : undefined;
+  if (newName !== undefined) copy['fields'] = { ...fields, VAR: newName };
+  return copy;
 }
 
 /** Shows a snippet in a small read-only workspace in `host`; returns its disposer. */
@@ -46,7 +72,7 @@ export function renderSnippetPreview(host: HTMLElement, segment: BlocksSegment):
   Blockly.common.setMainWorkspace(main);
   Blockly.Events.disable();
   try {
-    appendStacks(segment, ws, new Blockly.utils.Coordinate(0, 0));
+    appendStacks(segment.blocks, ws, new Blockly.utils.Coordinate(0, 0));
   } finally {
     Blockly.Events.enable();
   }
@@ -61,30 +87,46 @@ export function renderSnippetPreview(host: HTMLElement, segment: BlocksSegment):
   return () => ws.dispose();
 }
 
-/** Declares the snippet's variables in the start block, if the program doesn't have them. */
-function declareVariables(segment: BlocksSegment, ws: Blockly.Workspace): void {
+/**
+ * Declares the snippet's variables in the start block, unless the program has them; returns the
+ * new names of the variables that had to be renamed.
+ */
+function declareVariables(segment: BlocksSegment, ws: Blockly.Workspace): Map<string, string> {
+  const renames = new Map<string, string>();
   const start = ws.getTopBlocks(false).find((b) => b.type === 'robControls_start');
-  if (!start) return;
-  const declared = new Set(
+  if (!start) return renames;
+  // Names are compared case-insensitively, as everywhere in the lab.
+  const globals = new Map(
     ws
       .getAllBlocks(false)
-      .filter((b) => b.type === 'robGlobalVariables_declare')
-      .map((b) => String(b.getFieldValue('VAR'))),
+      .filter((b) => b.type === GLOBAL_DECLARE)
+      .map((b) => String(b.getFieldValue('VAR')))
+      .map((name) => [name.toLowerCase(), name]),
   );
+  const taken = declaredNames(ws);
   for (const declaration of segment.declarations) {
-    if (declared.has(declaration.name)) continue;
+    const existing = globals.get(declaration.name.toLowerCase());
+    if (existing !== undefined) {
+      if (existing !== declaration.name) renames.set(declaration.name, existing);
+      continue;
+    }
+    // A parameter or loop variable of that name is another variable.
+    const name = uniqueName(declaration.name, taken);
+    if (name !== declaration.name) renames.set(declaration.name, name);
     const block = addDeclaration(start);
     block.setFieldValue(declaration.type, 'TYPE');
-    block.setFieldValue(declaration.name, 'VAR');
-    const value = declaration.value?.block ?? declaration.value?.shadow;
+    block.setFieldValue(name, 'VAR');
+    const value = renameVariables(declaration.value?.block ?? declaration.value?.shadow, renames);
     const connection = block.getInput('VALUE')?.connection;
     if (isBlockState(value) && connection) {
       connection.targetBlock()?.dispose(false);
       const child = Blockly.serialization.blocks.append(value, ws);
       if (child.outputConnection) connection.connect(child.outputConnection);
     }
-    declared.add(declaration.name);
+    globals.set(name.toLowerCase(), name);
+    taken.push(name);
   }
+  return renames;
 }
 
 /** Adds a snippet to the program workspace at a screen point, or at the visible top left. */
@@ -105,8 +147,9 @@ export function addSnippetToWorkspace(
   // One undo step for the declarations and the blocks.
   Blockly.Events.setGroup(true);
   try {
-    declareVariables(segment, ws);
-    const [first] = appendStacks(segment, ws, origin);
+    const renames = declareVariables(segment, ws);
+    const blocks = renameVariables(segment.blocks, renames);
+    const [first] = appendStacks(Array.isArray(blocks) ? blocks : [], ws, origin);
     if (first instanceof Blockly.BlockSvg) first.select();
   } finally {
     Blockly.Events.setGroup(false);
