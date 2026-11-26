@@ -12,7 +12,8 @@
     "test": "vitest run",
     "db:generate": "node --import tsx ./node_modules/drizzle-kit/bin.cjs generate",
     "migrate:legacy": "tsx src/cli/migrate_legacy_db.ts",
-    "chat:prompt": "tsx src/cli/chat_prompt.ts"
+    "chat:prompt": "tsx src/cli/chat_prompt.ts",
+    "chat:eval": "tsx src/cli/chat_eval.ts"
   },
   "dependencies": {
     "@edulab/compiler-workers": "workspace:*",
