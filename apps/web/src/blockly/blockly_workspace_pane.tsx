@@ -29,6 +29,7 @@ import {
 import { flyoutLabel, loadWorkspaceState, saveWorkspaceState } from './blockly_typing.js';
 import { setBlocklyLocale } from './blockly_locale.js';
 import { searchToolbox } from './toolbox_search.js';
+import { setLabWorkspace } from './lab_workspace.js';
 import { TYPE_HINT_RENDERER } from './type_hint_renderer.js';
 import { watchTypeHints } from './type_hints.js';
 import { watchWarningReveals } from './warning_reveal.js';
@@ -187,6 +188,7 @@ export function BlocklyWorkspacePane(): ReactElement {
       },
     });
     workspaceRef.current = ws;
+    setLabWorkspace(ws);
     ws.registerToolboxCategoryCallback(VARIABLES_CATEGORY, variablesFlyout);
     ws.registerToolboxCategoryCallback(FUNCTIONS_CATEGORY, functionsFlyout);
 
@@ -244,6 +246,7 @@ export function BlocklyWorkspacePane(): ReactElement {
       warningRevealsRef.current = null;
       ws.dispose();
       workspaceRef.current = null;
+      setLabWorkspace(null);
       setToolboxHeaderHost(null);
     };
     // Blockly is injected once per mount; later toolbox and locale changes are applied by the

@@ -2,6 +2,7 @@
 import type { MessageKey } from '@edulab/i18n';
 import type { ComponentType } from 'react';
 import { BlocklyWorkspacePane } from '../blockly/blockly_workspace_pane.js';
+import { ChatDrawer } from '../chat/chat_drawer.js';
 import { SourceCodeDrawer } from '../code/source_code_drawer.js';
 import { ConfigurationTab } from '../configuration/configuration_tab.js';
 import { NeuralNetworkTab } from '../extensions/neural_network_tab.js';
@@ -23,6 +24,8 @@ export interface DrawerPanel {
   labelKey: MessageKey;
   icon: IconName;
   component: ComponentType;
+  /** Whether the drawer is offered; without this, always. */
+  isAvailable?: (state: LabState) => boolean;
 }
 
 /** The tabs, in their order on the tab bar. */
@@ -41,6 +44,12 @@ export const DRAWER_PANELS: Readonly<Record<DrawerId, DrawerPanel>> = {
   sim: { labelKey: 'DRAWER_SIM', icon: 'route', component: SimulationDrawer },
   code: { labelKey: 'DRAWER_CODE', icon: 'codeBlocks', component: SourceCodeDrawer },
   pxt: { labelKey: 'DRAWER_EXTENSIONS', icon: 'extension', component: PxtExtensionDrawer },
+  chat: {
+    labelKey: 'DRAWER_CHAT',
+    icon: 'chat',
+    component: ChatDrawer,
+    isAvailable: (state) => state.chatAvailable,
+  },
 };
 
 /** The entries of a panel record in their order. */

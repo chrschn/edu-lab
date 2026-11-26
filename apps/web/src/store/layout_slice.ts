@@ -10,7 +10,7 @@ import { CONFIGURATION_ERROR_TOAST } from './toast_slice.js';
 export type TabId = 'program' | 'configuration' | 'nn';
 
 /** The drawers on the right. */
-export type DrawerId = 'sim' | 'code' | 'pxt';
+export type DrawerId = 'sim' | 'code' | 'pxt' | 'chat';
 
 /** The windows that float above the simulation. */
 export type FloatingWindowId = 'simValuesPanel' | 'simRobotView';

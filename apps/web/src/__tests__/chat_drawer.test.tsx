@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+import type { ChatRequest, ChatResponse } from '@edulab/protocol';
+import { ChatRequestSchema } from '@edulab/protocol';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ChatDrawer } from '../chat/chat_drawer.js';
+import { useLabStore } from '../store/use_lab_store.js';
+
+// Tells React that `act` drives the rendering.
+Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+
+let container: HTMLDivElement;
+let root: Root;
+let requests: ChatRequest[];
+let answers: ChatResponse[];
+
+function render(): void {
+  act(() => root.render(<ChatDrawer />));
+}
+
+function button(text: string): HTMLButtonElement {
+  const found = [...container.querySelectorAll('button')].find((b) => b.textContent === text);
+  if (!found) throw new Error(`No button "${text}"`);
+  return found;
+}
+
+async function click(element: HTMLElement): Promise<void> {
+  await act(async () => {
+    element.click();
+    await Promise.resolve();
+  });
+}
+
+/** Types into the message field and presses Enter. */
+async function type(text: string): Promise<void> {
+  const field = container.querySelector('textarea');
+  if (!field) throw new Error('No message field');
+  await act(async () => {
+    // React tracks the value it set; the prototype's setter changes it as typing does.
+    Reflect.set(HTMLTextAreaElement.prototype, 'value', text, field);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => {
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+/** Passes the disclaimer and picks the first avatar. */
+async function onboard(): Promise<void> {
+  render();
+  const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+  if (!checkbox) throw new Error('No checkbox');
+  await click(checkbox);
+  await click(button('Continue'));
+  await click(button('🐶'));
+}
+
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  sessionStorage.clear();
+  requests = [];
+  answers = [];
+  useLabStore.setState({ chatEntries: [], chatPending: false, locale: 'en' });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_url: string, init?: RequestInit) => {
+      const body: unknown = JSON.parse(typeof init?.body === 'string' ? init.body : '{}');
+      requests.push(ChatRequestSchema.parse(body));
+      const answer = answers.shift() ?? { kind: 'error', code: 'unavailable' };
+      return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+    }),
+  );
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+describe('chat drawer', () => {
+  it('asks to accept the disclaimer and pick an avatar first, then offers starter prompts', async () => {
+    render();
+    expect(container.textContent).toContain('I am a computer program, not a human.');
+    expect(button('Continue').disabled).toBe(true);
+    await onboard();
+    expect(container.textContent).toContain("Why doesn't my program work?");
+    // The tab remembers the onboarding.
+    act(() => root.unmount());
+    root = createRoot(container);
+    render();
+    expect(container.querySelector('textarea')).not.toBeNull();
+  });
+
+  it('sends the program and the history, and shows answers with markdown and UI elements', async () => {
+    await onboard();
+    answers.push({
+      kind: 'answer',
+      raw: 'Use **share**',
+      droppedSnippet: false,
+      segments: [
+        { kind: 'text', text: 'Use **this** button: ' },
+        { kind: 'ui', id: 'share_program' },
+      ],
+    });
+    await type('How do I share?');
+    expect(requests[0]).toMatchObject({ message: 'How do I share?', locale: 'en', history: [] });
+    expect(requests[0]?.program.blocks.blocks[0]?.type).toBe('robControls_start');
+    expect(container.querySelector('.edu-chat-bubble strong')?.textContent).toBe('this');
+    expect(container.querySelector('.edu-chat-ui-ref')?.textContent).toBe('Share program as link');
+
+    answers.push({ kind: 'rate_limited', retryAfterSeconds: 90 });
+    await type('And then?');
+    expect(requests[1]?.history).toEqual([
+      { role: 'user', text: 'How do I share?' },
+      { role: 'assistant', text: 'Use **share**' },
+    ]);
+    expect(container.textContent).toContain('I need a short break. Try again in 2 min!');
+  });
+
+  it('warns about personal data before sending it', async () => {
+    await onboard();
+    await type('my mail is anna@example.org');
+    expect(requests).toHaveLength(0);
+    expect(container.textContent).toContain('This looks like personal information.');
+    await click(button('Send anyway'));
+    expect(requests).toHaveLength(1);
+  });
+});

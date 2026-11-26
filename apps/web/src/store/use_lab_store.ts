@@ -1,5 +1,6 @@
 /** The lab's store: robot, configuration, program, their derived artifacts, and UI state. */
 import { create } from 'zustand';
+import { createChatSlice } from './chat_slice.js';
 import { createExtensionsSlice } from './extensions_slice.js';
 import type { LabState } from './lab_state.js';
 import { createLayoutSlice } from './layout_slice.js';
@@ -10,6 +11,7 @@ import { createSimulationSlice } from './simulation_slice.js';
 import { createToastSlice } from './toast_slice.js';
 
 export type { LabState } from './lab_state.js';
+export type { ChatEntry } from './chat_slice.js';
 export type { DrawerId, FloatingWindowId, TabId } from './layout_slice.js';
 export type {
   RobotLink,
@@ -37,6 +39,7 @@ export const useLabStore = create<LabState>()((...args) => {
     ...createSimulationSlice(...args),
     ...createToastSlice(...args),
     ...createRobotLinkSlice(...args),
+    ...createChatSlice(...args),
   };
   // The robot's built-in extensions are always active.
   return { ...state, activeExtensions: [...(state.manifest.builtinExtensions ?? [])] };

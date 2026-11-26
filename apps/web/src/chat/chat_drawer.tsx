@@ -1,0 +1,376 @@
+/** The chat drawer: onboarding, then the chat with the AI buddy. */
+import { t } from '@edulab/i18n';
+import type { ChatResponse } from '@edulab/protocol';
+import { CHAT_BOT_NAME, CHAT_MESSAGE_MAX_LENGTH, containsPersonalData } from '@edulab/protocol';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent, KeyboardEvent, ReactElement, ReactNode } from 'react';
+import logoUrl from '../assets/edu_lab_logo.svg';
+import { Icon } from '../icons/icon.js';
+import type { ChatEntry } from '../store/use_lab_store.js';
+import { useLabStore } from '../store/use_lab_store.js';
+import type { BlocksSegment } from './chat_blocks.js';
+import {
+  addSnippetToWorkspace,
+  renderSnippetPreview,
+  showWorkspaceBlock,
+  startSnippetDrag,
+} from './chat_blocks.js';
+import type { ChatAvatar } from './chat_session.js';
+import {
+  acceptChatDisclaimer,
+  CHAT_AVATARS,
+  chatAvatar,
+  chatDisclaimerAccepted,
+  setChatAvatar,
+} from './chat_session.js';
+import { CHAT_UI_ELEMENTS } from './chat_ui_elements.js';
+import { INLINE_MARK, SimpleMarkdown } from './simple_markdown.js';
+import './chat_drawer.css';
+
+const NAME = { name: CHAT_BOT_NAME };
+
+const STARTER_KEYS = ['CHAT_STARTER_DEBUG', 'CHAT_STARTER_HOWTO', 'CHAT_STARTER_LAB'] as const;
+
+function BotAvatar(): ReactElement {
+  return <img className="edu-chat-avatar edu-chat-avatar-bot" src={logoUrl} alt="" />;
+}
+
+/** The disclaimer to accept, then the choice of an avatar; both kept for the browser tab. */
+function ChatOnboarding({ onDone }: { onDone: (avatar: ChatAvatar) => void }): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const [accepted, setAccepted] = useState(chatDisclaimerAccepted);
+  const [checked, setChecked] = useState(false);
+
+  if (!accepted) {
+    return (
+      <div className="edu-chat-onboarding">
+        <BotAvatar />
+        <h2>{t('CHAT_DISCLAIMER_TITLE', NAME, locale)}</h2>
+        <p>{t('CHAT_DISCLAIMER_TEXT', undefined, locale)}</p>
+        <label className="edu-chat-accept">
+          <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+          {t('CHAT_DISCLAIMER_ACCEPT', undefined, locale)}
+        </label>
+        <button
+          className="edu-tier-btn active"
+          disabled={!checked}
+          onClick={() => {
+            acceptChatDisclaimer();
+            setAccepted(true);
+          }}
+        >
+          {t('BUTTON_CONTINUE', undefined, locale)}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="edu-chat-onboarding">
+      <h2>{t('CHAT_AVATAR_TITLE', undefined, locale)}</h2>
+      <div className="edu-chat-avatar-choice">
+        {CHAT_AVATARS.map((avatar) => (
+          <button
+            key={avatar}
+            className="edu-chat-avatar-option"
+            onClick={() => {
+              setChatAvatar(avatar);
+              onDone(avatar);
+            }}
+          >
+            {avatar}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A snippet's blocks, to drag onto the workspace or add with a button. */
+function ChatSnippet({ segment }: { segment: BlocksSegment }): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const host = hostRef.current;
+    return host ? renderSnippetPreview(host, segment) : undefined;
+  }, [segment]);
+  return (
+    <div className="edu-chat-snippet">
+      <div
+        className="edu-chat-snippet-blocks"
+        draggable
+        title={t('CHAT_SNIPPET_DRAG', undefined, locale)}
+        onDragStart={(e) => startSnippetDrag(segment, e.nativeEvent)}
+      >
+        <div ref={hostRef} className="edu-chat-snippet-workspace" />
+      </div>
+      <button className="edu-tier-btn" onClick={() => addSnippetToWorkspace(segment)}>
+        {t('CHAT_ADD_BLOCKS', undefined, locale)}
+      </button>
+    </div>
+  );
+}
+
+/** The text, UI elements and block references between two snippets. */
+interface InlineRun {
+  text: string;
+  inlines: ReactNode[];
+}
+
+function AnswerSegments({
+  response,
+}: {
+  response: Extract<ChatResponse, { kind: 'answer' }>;
+}): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const parts: Array<InlineRun | BlocksSegment> = [];
+  let run: InlineRun | undefined;
+  const current = () => {
+    if (!run) {
+      run = { text: '', inlines: [] };
+      parts.push(run);
+    }
+    return run;
+  };
+  for (const segment of response.segments) {
+    if (segment.kind === 'blocks') {
+      parts.push(segment);
+      run = undefined;
+    } else if (segment.kind === 'text') {
+      current().text += segment.text;
+    } else {
+      const r = current();
+      const { icon, labelKey } =
+        segment.kind === 'ui'
+          ? CHAT_UI_ELEMENTS[segment.id]
+          : { icon: 'search' as const, labelKey: 'CHAT_BLOCK_REF' as const };
+      r.text += `${INLINE_MARK}${r.inlines.length}${INLINE_MARK}`;
+      r.inlines.push(
+        segment.kind === 'ui' ? (
+          <span className="edu-chat-ui-ref" aria-disabled="true">
+            <Icon name={icon} />
+            {t(labelKey, undefined, locale)}
+          </span>
+        ) : (
+          <button
+            className="edu-chat-block-ref"
+            title={t('CHAT_BLOCK_REF', undefined, locale)}
+            onClick={() => {
+              useLabStore.getState().setActiveTab('program');
+              showWorkspaceBlock(segment.blockId);
+            }}
+          >
+            #{segment.ref}
+          </button>
+        ),
+      );
+    }
+  }
+  return (
+    <>
+      {parts.map((part, i) =>
+        'kind' in part ? (
+          <ChatSnippet key={i} segment={part} />
+        ) : (
+          <SimpleMarkdown key={i} text={part.text} renderInline={(index) => part.inlines[index]} />
+        ),
+      )}
+      {response.droppedSnippet && (
+        <p className="edu-chat-note">{t('CHAT_DROPPED_SNIPPET', undefined, locale)}</p>
+      )}
+    </>
+  );
+}
+
+/** The buddy's bubble: an answer, or why there is none. */
+function AssistantMessage({ entry }: { entry: ChatEntry }): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const response = entry.response;
+  let body: ReactNode;
+  if (!response || response.kind === 'error') {
+    const key =
+      response?.code === 'disabled'
+        ? 'CHAT_DISABLED'
+        : response?.code === 'login_required'
+          ? 'CHAT_LOGIN_REQUIRED'
+          : 'CHAT_UNAVAILABLE';
+    body = <p>{t(key, NAME, locale)}</p>;
+  } else if (response.kind === 'rate_limited') {
+    const minutes = Math.max(1, Math.ceil(response.retryAfterSeconds / 60));
+    body = <p>{t('CHAT_RATE_LIMITED', { minutes }, locale)}</p>;
+  } else if (response.kind === 'resting') {
+    const key = response.until === 'tomorrow' ? 'CHAT_RESTING_TOMORROW' : 'CHAT_RESTING_MONTH';
+    body = <p>{t(key, NAME, locale)}</p>;
+  } else {
+    body = <AnswerSegments response={response} />;
+  }
+  const rate = (rating: 'up' | 'down') => useLabStore.getState().rateChatAnswer(entry.id, rating);
+  return (
+    <div className="edu-chat-row edu-chat-row-bot">
+      <BotAvatar />
+      <div className="edu-chat-bubble">
+        {body}
+        {response?.kind === 'answer' && (
+          <div className="edu-chat-rating">
+            {(['up', 'down'] as const).map((rating) => (
+              <button
+                key={rating}
+                className={`edu-icon-btn ${entry.rating === rating ? 'active' : ''}`}
+                disabled={entry.rating !== undefined}
+                aria-pressed={entry.rating === rating}
+                title={t(
+                  rating === 'up' ? 'CHAT_THUMBS_UP' : 'CHAT_THUMBS_DOWN',
+                  undefined,
+                  locale,
+                )}
+                onClick={() => rate(rating)}
+              >
+                <Icon name={rating === 'up' ? 'thumbUp' : 'thumbDown'} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ChatView({ avatar }: { avatar: ChatAvatar }): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const entries = useLabStore((s) => s.chatEntries);
+  const pending = useLabStore((s) => s.chatPending);
+  const [draft, setDraft] = useState('');
+  const [piiWarning, setPiiWarning] = useState(false);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [entries.length, pending]);
+
+  const send = (text: string, confirmed = false) => {
+    const message = text.trim();
+    if (message === '' || pending) return;
+    // Obvious personal data gets a warning first; the server removes it too.
+    if (!confirmed && containsPersonalData(message)) {
+      setPiiWarning(true);
+      return;
+    }
+    setPiiWarning(false);
+    setDraft('');
+    void useLabStore.getState().sendChatMessage(message);
+  };
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    send(draft);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      send(draft);
+    }
+  };
+
+  return (
+    <div className="edu-chat">
+      <div className="edu-chat-header">
+        <BotAvatar />
+        <strong>{CHAT_BOT_NAME}</strong>
+        <button
+          className="edu-icon-btn edu-chat-new"
+          title={t('CHAT_NEW', undefined, locale)}
+          aria-label={t('CHAT_NEW', undefined, locale)}
+          disabled={entries.length === 0 || pending}
+          onClick={() => useLabStore.getState().startNewChat()}
+        >
+          <Icon name="newChat" />
+        </button>
+      </div>
+      <div ref={listRef} className="edu-chat-messages" aria-live="polite">
+        {entries.length === 0 && (
+          <div className="edu-chat-starters">
+            {STARTER_KEYS.map((key) => (
+              <button
+                key={key}
+                className="edu-chat-starter"
+                onClick={() => send(t(key, undefined, locale))}
+              >
+                {t(key, undefined, locale)}
+              </button>
+            ))}
+          </div>
+        )}
+        {entries.map((entry) =>
+          entry.role === 'user' ? (
+            <div key={entry.id} className="edu-chat-row edu-chat-row-user">
+              <div className="edu-chat-bubble">{entry.text}</div>
+              <span
+                className="edu-chat-avatar"
+                role="img"
+                aria-label={t('CHAT_YOU', undefined, locale)}
+              >
+                {avatar}
+              </span>
+            </div>
+          ) : (
+            <AssistantMessage key={entry.id} entry={entry} />
+          ),
+        )}
+        {pending && (
+          <div className="edu-chat-row edu-chat-row-bot">
+            <BotAvatar />
+            <div
+              className="edu-chat-bubble edu-chat-typing"
+              aria-label={t('CHAT_TYPING', NAME, locale)}
+            >
+              <span />
+              <span />
+              <span />
+            </div>
+          </div>
+        )}
+      </div>
+      {piiWarning && (
+        <div className="edu-chat-warning" role="alert">
+          <Icon name="statusWarning" />
+          <span>{t('CHAT_PII_WARNING', undefined, locale)}</span>
+          <button className="edu-tier-btn" onClick={() => setPiiWarning(false)}>
+            {t('CHAT_PII_EDIT', undefined, locale)}
+          </button>
+          <button className="edu-tier-btn" onClick={() => send(draft, true)}>
+            {t('CHAT_PII_SEND', undefined, locale)}
+          </button>
+        </div>
+      )}
+      <form className="edu-chat-input" onSubmit={onSubmit}>
+        <textarea
+          value={draft}
+          maxLength={CHAT_MESSAGE_MAX_LENGTH}
+          rows={2}
+          placeholder={t('CHAT_INPUT_PLACEHOLDER', NAME, locale)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setPiiWarning(false);
+          }}
+          onKeyDown={onKeyDown}
+        />
+        <button
+          type="submit"
+          className="edu-icon-btn"
+          disabled={pending || draft.trim() === ''}
+          title={t('CHAT_SEND', undefined, locale)}
+          aria-label={t('CHAT_SEND', undefined, locale)}
+        >
+          <Icon name="send" />
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/** "Chat" drawer: the AI buddy, after the disclaimer and the choice of an avatar. */
+export function ChatDrawer(): ReactElement {
+  const [avatar, setAvatar] = useState(() => (chatDisclaimerAccepted() ? chatAvatar() : undefined));
+  return avatar ? <ChatView avatar={avatar} /> : <ChatOnboarding onDone={setAvatar} />;
+}

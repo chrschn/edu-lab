@@ -1,5 +1,6 @@
 import { t } from '@edulab/i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import type { KeyboardEvent, PointerEvent, ReactElement, TransitionEvent } from 'react';
 import { Icon } from '../icons/icon.js';
 import type { DrawerId } from '../store/use_lab_store.js';
@@ -37,6 +38,13 @@ export function RightDrawerShell(): ReactElement {
   const activeDrawer = useLabStore((s) => s.activeDrawer);
   const setActiveDrawer = useLabStore((s) => s.setActiveDrawer);
   const drawerWidthPx = useLabStore((s) => s.drawerWidthPx);
+  const availableDrawers = useLabStore(
+    useShallow((s) =>
+      panelEntries(DRAWER_PANELS)
+        .filter(([, panel]) => panel.isAvailable?.(s) ?? true)
+        .map(([drawer]) => drawer),
+    ),
+  );
   // Only the simulation can be maximized; the other drawers keep their width.
   const maximized = useLabStore((s) => s.activeDrawer === 'sim' && s.simMaximized);
 
@@ -149,18 +157,21 @@ export function RightDrawerShell(): ReactElement {
 
       {/* Right-Hand Vertical Drawer Handle Strip */}
       <div className="edu-drawer-strip">
-        {panelEntries(DRAWER_PANELS).map(([drawer, { icon, labelKey }]) => (
-          <button
-            key={drawer}
-            className={`edu-drawer-tab ${activeDrawer === drawer ? 'active' : ''}`}
-            onClick={() => setActiveDrawer(activeDrawer === drawer ? null : drawer)}
-            aria-expanded={activeDrawer === drawer}
-            aria-controls={DRAWER_PANEL_ID}
-          >
-            <Icon name={icon} />
-            <span className="edu-drawer-tab-label">{t(labelKey, undefined, locale)}</span>
-          </button>
-        ))}
+        {availableDrawers.map((drawer) => {
+          const { icon, labelKey } = DRAWER_PANELS[drawer];
+          return (
+            <button
+              key={drawer}
+              className={`edu-drawer-tab ${activeDrawer === drawer ? 'active' : ''}`}
+              onClick={() => setActiveDrawer(activeDrawer === drawer ? null : drawer)}
+              aria-expanded={activeDrawer === drawer}
+              aria-controls={DRAWER_PANEL_ID}
+            >
+              <Icon name={icon} />
+              <span className="edu-drawer-tab-label">{t(labelKey, undefined, locale)}</span>
+            </button>
+          );
+        })}
       </div>
     </>
   );

@@ -2,6 +2,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app.js';
+import { fetchChatAvailable } from './chat/chat_api.js';
 import { loadLabLocale } from './blockly/blockly_locale.js';
 import { initRobotLink } from './hardware/robot_link.js';
 import { loadSharedProgramFromUrl } from './share/share_link.js';
@@ -27,5 +28,7 @@ export async function startApp(): Promise<void> {
   }
   await loadSharedProgramFromUrl();
   initRobotLink();
+  // The chat drawer appears once the server says it offers the chat.
+  void fetchChatAvailable().then((available) => useLabStore.getState().setChatAvailable(available));
   mount();
 }
