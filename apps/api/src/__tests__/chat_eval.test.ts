@@ -43,4 +43,30 @@ describe('chat evaluation', () => {
     ].join('\n');
     expect((await runEvals(model(answer), cases))[0]?.problems).toEqual([]);
   });
+
+  it('sees a snippet that declares a variable', async () => {
+    const cases = EVAL_CASES.filter((c) => c.id === 'howto-variable');
+    const answer = ['```blocks', 'var $count: Number = 0', '$count = $count + 1', '```'].join('\n');
+    expect((await runEvals(model(answer), cases))[0]?.problems).toEqual([]);
+  });
+
+  it('chains every statement of a case program below the start block', async () => {
+    let prompt = '';
+    const recorder: ChatModel = {
+      name: 'recorder',
+      complete: (messages) => {
+        prompt = JSON.stringify(messages);
+        return Promise.resolve({ text: 'Hallo!', inputTokens: 1, outputTokens: 1 });
+      },
+    };
+    const program = [
+      { type: 'robActions_display_clear', id: 'a' },
+      { type: 'robActions_display_text', id: 'b', fields: { TYPE: 'TEXT' } },
+    ];
+    const [base] = EVAL_CASES;
+    if (!base) throw new Error('no cases');
+    await runEvals(recorder, [{ ...base, program }]);
+    expect(prompt).toContain('display_clear');
+    expect(prompt).toContain('display_text');
+  });
 });

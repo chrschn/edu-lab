@@ -18,6 +18,16 @@ export interface EvalResult {
   raw: string;
 }
 
+/** The statements linked one below the other, as the first one's Blockly JSON. */
+function chain(
+  statements: ReadonlyArray<Record<string, unknown>>,
+): Record<string, unknown> | undefined {
+  return statements.reduceRight<Record<string, unknown> | undefined>(
+    (below, statement) => (below ? { ...statement, next: { block: below } } : statement),
+    undefined,
+  );
+}
+
 /** Answers each case once, without a re-ask, so unreadable snippets show in the results. */
 export async function runEvals(
   model: ChatModel,
@@ -26,6 +36,7 @@ export async function runEvals(
   const results: EvalResult[] = [];
   for (const evalCase of cases) {
     const manifest = getRequiredPlatformManifest(evalCase.robot);
+    const first = chain(evalCase.program ?? []);
     const request = ChatRequestSchema.parse({
       sessionId: `eval-${evalCase.id}`,
       configuration: manifest.presetConfigurations[0]?.configuration ?? {
@@ -39,7 +50,7 @@ export async function runEvals(
             {
               type: 'robControls_start',
               id: 'start',
-              ...(evalCase.program?.[0] !== undefined && { next: { block: evalCase.program[0] } }),
+              ...(first !== undefined && { next: { block: first } }),
             },
           ],
         },

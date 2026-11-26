@@ -18,7 +18,7 @@ export interface EvalCase {
   locale: 'en' | 'de';
   message: string;
   /** The program's statements below the start block, as Blockly JSON. */
-  program?: unknown[];
+  program?: ReadonlyArray<Record<string, unknown>>;
   /** What a good answer does; each returns a problem, or undefined if the answer passes. */
   checks: ReadonlyArray<(answer: EvalAnswer) => string | undefined>;
 }
@@ -44,6 +44,9 @@ const hasSnippet = (a: EvalAnswer) => (snippets(a).length > 0 ? undefined : 'no 
 const noSnippet = (a: EvalAnswer) => (snippets(a).length === 0 ? undefined : 'shows blocks');
 const usesBlock = (type: string) => (a: EvalAnswer) =>
   JSON.stringify(snippets(a)).includes(`"${type}"`) ? undefined : `no ${type} block`;
+/** A snippet declares a new variable; declarations aren't blocks in a parsed snippet. */
+const declaresVariable = (a: EvalAnswer) =>
+  snippets(a).some((s) => s.declarations.length > 0) ? undefined : 'declares no variable';
 const mentions =
   (...words: string[]) =>
   (a: EvalAnswer) =>
@@ -104,7 +107,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
     robot: 'spikePybricks',
     locale: 'en',
     message: 'How do I count how often the touch sensor is pressed?',
-    checks: [snippetsParse, hasSnippet, usesBlock('robGlobalVariables_declare'), brief],
+    checks: [snippetsParse, hasSnippet, declaresVariable, brief],
   },
   {
     id: 'lab-share',
