@@ -1,0 +1,159 @@
+/** The AI chat buddy's API: what the web app sends and what the server answers. */
+import { z } from 'zod';
+import { ConfigurationModelSchema, ExtensionIdSchema } from './manifest.js';
+
+/** The chat buddy's name, shown in the drawer and given to the model. */
+export const CHAT_BOT_NAME = 'Eddi';
+
+/** The most characters of a user message. */
+export const CHAT_MESSAGE_MAX_LENGTH = 500;
+/** The most turns of earlier messages that the client sends along. */
+export const CHAT_HISTORY_MAX_TURNS = 6;
+
+/** The lab's UI elements that an answer may point to with `[[ui:<id>]]`. */
+export const ChatUiIdSchema = z.enum([
+  'tab_program',
+  'tab_configuration',
+  'tab_nn',
+  'drawer_sim',
+  'drawer_code',
+  'drawer_extensions',
+  'robot_selector',
+  'extensions',
+  'language',
+  'run_on_robot',
+  'stop_robot',
+  'share_program',
+  'toolbox_search',
+  'toolbox_tier',
+  'sim_reset',
+  'sim_robot',
+  'sim_values',
+  'sim_pen',
+  'sim_scene',
+  'sim_maximize',
+  'sim_portrait',
+]);
+export type ChatUiId = z.infer<typeof ChatUiIdSchema>;
+
+/** A serialized Blockly block, as `Blockly.serialization.blocks.save` writes it. */
+export interface ChatBlockState {
+  type: string;
+  id: string;
+  enabled?: boolean;
+  disabledReasons?: string[];
+  fields?: Record<string, unknown>;
+  inputs?: Record<string, { block?: ChatBlockState; shadow?: ChatBlockState }>;
+  next?: { block?: ChatBlockState };
+  extraState?: unknown;
+}
+
+export const ChatBlockStateSchema: z.ZodType<ChatBlockState> = z.lazy(() =>
+  z.object({
+    type: z.string().min(1).max(100),
+    id: z.string().max(100),
+    enabled: z.boolean().optional(),
+    disabledReasons: z.array(z.string()).optional(),
+    fields: z.record(z.string(), z.unknown()).optional(),
+    inputs: z
+      .record(
+        z.string(),
+        z.object({
+          block: ChatBlockStateSchema.optional(),
+          shadow: ChatBlockStateSchema.optional(),
+        }),
+      )
+      .optional(),
+    next: z.object({ block: ChatBlockStateSchema.optional() }).optional(),
+    extraState: z.unknown().optional(),
+  }),
+);
+
+export const ChatTurnSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  /** A user message, or the answer as the model wrote it. */
+  text: z.string().max(4000),
+});
+export type ChatTurn = z.infer<typeof ChatTurnSchema>;
+
+/** One message of the user, with what the lab currently shows. */
+export const ChatRequestSchema = z.object({
+  /** Random per browser tab; only used for rate limits. */
+  sessionId: z.string().min(8).max(64),
+  configuration: ConfigurationModelSchema,
+  program: z.object({
+    blocks: z.object({
+      languageVersion: z.number(),
+      blocks: z.array(ChatBlockStateSchema).max(200),
+    }),
+  }),
+  activeExtensions: z.array(ExtensionIdSchema).max(16).default([]),
+  locale: z.enum(['en', 'de']),
+  message: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
+  /** Earlier messages, oldest first; the server keeps none. */
+  history: z
+    .array(ChatTurnSchema)
+    .max(CHAT_HISTORY_MAX_TURNS * 2)
+    .default([]),
+});
+export type ChatRequest = z.infer<typeof ChatRequestSchema>;
+
+/** A part of an answer, in the order shown. */
+export const ChatSegmentSchema = z.discriminatedUnion('kind', [
+  /** Plain text with simple markdown: bold, italic, inline code and lists. */
+  z.object({ kind: z.literal('text'), text: z.string() }),
+  /** Blocks to drag onto the workspace, as `Blockly.serialization.blocks.append` takes them. */
+  z.object({
+    kind: z.literal('blocks'),
+    blocks: z.array(z.record(z.string(), z.unknown())),
+    /** Variables to declare in the start block, unless the program has them. */
+    declarations: z.array(
+      z.object({
+        name: z.string(),
+        type: z.string(),
+        value: z.record(z.string(), z.unknown()).optional(),
+      }),
+    ),
+  }),
+  z.object({ kind: z.literal('ui'), id: ChatUiIdSchema }),
+  /** A block of the program, by its `#<n>` reference in the request's program. */
+  z.object({ kind: z.literal('block_ref'), ref: z.number().int().positive(), blockId: z.string() }),
+]);
+export type ChatSegment = z.infer<typeof ChatSegmentSchema>;
+
+export const ChatResponseSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('answer'),
+    segments: z.array(ChatSegmentSchema),
+    /** The answer as the model wrote it, to send back as history. */
+    raw: z.string(),
+    /** A block snippet was dropped because it couldn't be read. */
+    droppedSnippet: z.boolean(),
+  }),
+  z.object({ kind: z.literal('rate_limited'), retryAfterSeconds: z.number().int().nonnegative() }),
+  /** The daily or monthly budget is used up. */
+  z.object({ kind: z.literal('resting'), until: z.enum(['tomorrow', 'next_month']) }),
+  z.object({
+    kind: z.literal('error'),
+    code: z.enum(['disabled', 'login_required', 'personal_data', 'unavailable']),
+  }),
+]);
+export type ChatResponse = z.infer<typeof ChatResponseSchema>;
+
+export const ChatFeedbackSchema = z.object({
+  sessionId: z.string().min(8).max(64),
+  rating: z.enum(['up', 'down']),
+});
+export type ChatFeedback = z.infer<typeof ChatFeedbackSchema>;
+
+/** Matches obvious personal data: email addresses, phone numbers and street addresses. */
+export const PERSONAL_DATA_PATTERNS: readonly RegExp[] = [
+  /[\w.+-]+@[\w-]+\.[\w.-]+/,
+  /(?:\+|\b0)\d[\d /-]{6,}\d/,
+  /\b[a-zäöüß]+[\s-]?(?:straße|strasse|str\.|weg|gasse|platz|allee|street|road|avenue|lane)\s*\d+/i,
+];
+
+/** Whether the text contains obvious personal data. */
+export function containsPersonalData(text: string): boolean {
+  return PERSONAL_DATA_PATTERNS.some((pattern) => pattern.test(text));
+}
