@@ -1,14 +1,17 @@
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import type { ChatRequest, ChatResponse } from '@edulab/protocol';
 import { ChatRequestSchema } from '@edulab/protocol';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatCompletionMessage } from '../chat/prompt_builder.js';
 import type { ChatConfig, ChatModel } from '../index.js';
 import {
   buildFastifyApp,
   chatFeedback,
+  ChatModelError,
   ChatService,
+  chatUsage,
   createDatabaseClient,
+  OpenAiCompatibleModel,
   parseTrustProxy,
 } from '../index.js';
 import type { ChatLogEntry } from '../chat/chat_log.js';
@@ -211,6 +214,20 @@ describe('chat service', () => {
     await conn.close();
   });
 
+  it("doesn't count a request whose model call failed", async () => {
+    const failing: ChatModel = {
+      name: 'test-model',
+      complete: () => Promise.reject(new ChatModelError('down')),
+    };
+    const { chat, conn } = await service(failing);
+    expect(await chat.answer(request(), '192.0.2.1')).toEqual({
+      kind: 'error',
+      code: 'unavailable',
+    });
+    expect(await conn.db.select().from(chatUsage)).toEqual([]);
+    await conn.close();
+  });
+
   it('counts ratings per day, model and prompt version', async () => {
     const { chat, conn } = await service(new StubModel(['Ok!']));
     await chat.rate({ sessionId: 'session-1', rating: 'up' });
@@ -285,5 +302,29 @@ describe('trusted proxies', () => {
       await app.close();
     }
     await conn.close();
+  });
+});
+
+describe('OpenAI-compatible model', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const model = () => new OpenAiCompatibleModel(CONFIG.provider, 'key');
+  const replyWith = (body: string, status = 200) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(body, { status }))),
+    );
+
+  it('fails with a model error when the answer is not JSON', async () => {
+    replyWith('<html>Bad gateway</html>');
+    await expect(model().complete([{ role: 'user', content: 'Hi' }])).rejects.toThrow(
+      ChatModelError,
+    );
+  });
+
+  it('estimates the tokens when the provider reports no usage', async () => {
+    replyWith(JSON.stringify({ choices: [{ message: { content: 'Hello there!' } }] }));
+    const completion = await model().complete([{ role: 'user', content: 'x'.repeat(400) }]);
+    expect(completion).toEqual({ text: 'Hello there!', inputTokens: 100, outputTokens: 3 });
   });
 });

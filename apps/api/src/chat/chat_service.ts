@@ -117,7 +117,10 @@ export class ChatService {
     } catch (error) {
       if (!(error instanceof ChatModelError)) throw error;
       this.log({ event: 'chat_error', message: error.message });
-      await this.budget.record(entry.inputTokens, entry.outputTokens);
+      // Only a re-ask that failed after a first answer used tokens.
+      if (entry.inputTokens + entry.outputTokens > 0) {
+        await this.budget.record(entry.inputTokens, entry.outputTokens);
+      }
       return done('unavailable', { kind: 'error', code: 'unavailable' });
     }
   }

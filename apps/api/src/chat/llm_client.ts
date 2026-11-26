@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import type { ChatConfig } from './chat_config.js';
 import type { ChatCompletionMessage } from './prompt_builder.js';
+import { estimateTokens } from './prompt_builder.js';
 
 export interface ChatCompletion {
   text: string;
@@ -39,14 +40,26 @@ export class OpenAiCompatibleModel implements ChatModel {
       const response = await this.post(messages);
       if (response.status >= 500 && attempt === 0) continue;
       if (!response.ok) throw new ChatModelError(`The model answered ${response.status}.`);
-      const parsed = CompletionResponseSchema.safeParse(await response.json());
+      const parsed = CompletionResponseSchema.safeParse(await this.json(response));
       if (!parsed.success) throw new ChatModelError('The model sent an unexpected answer.');
       const text = parsed.data.choices[0]?.message.content ?? '';
+      const { usage } = parsed.data;
+      // Without the provider's count, the budget still counts an estimate.
       return {
         text,
-        inputTokens: parsed.data.usage?.prompt_tokens ?? 0,
-        outputTokens: parsed.data.usage?.completion_tokens ?? 0,
+        inputTokens:
+          usage?.prompt_tokens ?? estimateTokens(messages.map((m) => m.content).join('')),
+        outputTokens: usage?.completion_tokens ?? estimateTokens(text),
       };
+    }
+  }
+
+  /** The body as JSON; e.g. a proxy's HTML error page is the model's error. */
+  private async json(response: Response): Promise<unknown> {
+    try {
+      return await response.json();
+    } catch {
+      throw new ChatModelError('The model sent an answer that is not JSON.');
     }
   }
 
