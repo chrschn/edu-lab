@@ -68,7 +68,8 @@ IPs are never stored. Rate limits count requests under `HMAC-SHA256(secret, netw
 `network` is the IPv4 address or the /64 prefix of an IPv6 address. The secret is random, lives
 only in the server's memory, and changes every day, when all counters are dropped. A plain hash
 would not be enough, because all IPv4 addresses can be tried. Counters older than one hour are
-removed.
+removed. Behind a reverse proxy, the API takes the client's address from `X-Forwarded-For` only
+when the deployment names the proxy in `TRUST_PROXY`; otherwise all users would share one limit.
 
 ## 5. Risks and measures
 

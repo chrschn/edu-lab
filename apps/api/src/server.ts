@@ -1,6 +1,6 @@
 import * as os from 'node:os';
 import { CloudHttpCompilerRunner, LocalProcessCompilerRunner } from '@edulab/compiler-workers';
-import { buildFastifyApp } from './app.js';
+import { buildFastifyApp, parseTrustProxy } from './app.js';
 import { loadChatConfig } from './chat/chat_config.js';
 import { ChatService } from './chat/chat_service.js';
 import { OpenAiCompatibleModel } from './chat/llm_client.js';
@@ -39,6 +39,7 @@ const app = await buildFastifyApp({
   compilerRunner,
   platformAvailability: loadPlatformAvailabilityConfig(),
   chat: chatService(),
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
 });
 
 await app.listen({ port, host });

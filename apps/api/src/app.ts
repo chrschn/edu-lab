@@ -3,7 +3,7 @@ import type { CompilerSandboxRunner } from '@edulab/compiler-workers';
 import { LocalProcessCompilerRunner } from '@edulab/compiler-workers';
 import { setPlatformAvailability } from '@edulab/platforms';
 import type { PlatformAvailabilityConfig } from '@edulab/protocol';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import Fastify from 'fastify';
 import { z } from 'zod';
 import type { AppDatabase } from './db/client.js';
@@ -26,13 +26,30 @@ export interface BuildAppOptions {
   platformAvailability?: PlatformAvailabilityConfig;
   /** The chat buddy; disabled without it. */
   chat?: ChatService;
+  /** Which proxies to trust for the client's IP (Fastify's `trustProxy`); none without it. */
+  trustProxy?: boolean | string[];
+}
+
+/** Parses `TRUST_PROXY`: `true`, or a comma-separated list of proxy IPs and CIDRs. */
+export function parseTrustProxy(value: string | undefined): boolean | string[] {
+  const trimmed = value?.trim() ?? '';
+  if (trimmed === '' || trimmed === 'false') return false;
+  if (trimmed === 'true') return true;
+  return trimmed
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
 }
 
 export async function buildFastifyApp(options: BuildAppOptions): Promise<FastifyInstance> {
   if (options.platformAvailability) {
     setPlatformAvailability(options.platformAvailability);
   }
-  const app = Fastify({ logger: Boolean(process.env.DEBUG) });
+  const serverOptions: FastifyServerOptions = {
+    logger: Boolean(process.env.DEBUG),
+    trustProxy: options.trustProxy ?? false,
+  };
+  const app = Fastify(serverOptions);
   await app.register(cors, { origin: true });
   app.setErrorHandler((error, _request, reply) => {
     // Malformed request bodies and queries are the client's fault.

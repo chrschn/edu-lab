@@ -4,9 +4,15 @@ import { ChatRequestSchema } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import type { ChatCompletionMessage } from '../chat/prompt_builder.js';
 import type { ChatConfig, ChatModel } from '../index.js';
-import { buildFastifyApp, chatFeedback, ChatService, createDatabaseClient } from '../index.js';
+import {
+  buildFastifyApp,
+  chatFeedback,
+  ChatService,
+  createDatabaseClient,
+  parseTrustProxy,
+} from '../index.js';
 import type { ChatLogEntry } from '../chat/chat_log.js';
-import { ChatRateLimiter } from '../chat/rate_limiter.js';
+import { ChatRateLimiter, networkOf } from '../chat/rate_limiter.js';
 
 const CONFIG: ChatConfig = {
   enabled: true,
@@ -241,5 +247,43 @@ describe('chat rate limiter', () => {
     expect(limiter.check('b', '2001:db8:1:2:9:9:9:9')).toBeGreaterThan(0);
     now += 24 * 60 * 60 * 1000;
     expect(limiter.check('c', '2001:db8:1:2:9:9:9:9')).toBe(0);
+  });
+
+  it('keeps only the /64 prefix of an IPv6 address, however it is written', () => {
+    expect(networkOf('2001:db8::1')).toBe('2001:db8:0:0');
+    expect(networkOf('2001:0DB8:0:0:1::')).toBe('2001:db8:0:0');
+    expect(networkOf('2001:db8:1:2::')).toBe('2001:db8:1:2');
+    expect(networkOf('::1')).toBe('0:0:0:0');
+    expect(networkOf('fe80::1%eth0')).toBe('fe80:0:0:0');
+    expect(networkOf('::ffff:192.0.2.7')).toBe('192.0.2.7');
+    expect(networkOf('192.0.2.7')).toBe('192.0.2.7');
+  });
+});
+
+describe('trusted proxies', () => {
+  it('parses TRUST_PROXY', () => {
+    expect(parseTrustProxy(undefined)).toBe(false);
+    expect(parseTrustProxy('false')).toBe(false);
+    expect(parseTrustProxy('true')).toBe(true);
+    expect(parseTrustProxy('10.0.0.1, 10.1.0.0/16')).toEqual(['10.0.0.1', '10.1.0.0/16']);
+  });
+
+  it('takes the client IP from X-Forwarded-For only behind a trusted proxy', async () => {
+    const conn = await createDatabaseClient('memory://');
+    for (const [trustProxy, expected] of [
+      [undefined, '127.0.0.1'],
+      [true, '2001:db8::1'],
+    ] as const) {
+      const app = await buildFastifyApp({ db: conn.db, trustProxy });
+      app.get('/ip', (request) => request.ip);
+      const reply = await app.inject({
+        method: 'GET',
+        url: '/ip',
+        headers: { 'x-forwarded-for': '2001:db8::1' },
+      });
+      expect(reply.body).toBe(expected);
+      await app.close();
+    }
+    await conn.close();
   });
 });
