@@ -167,6 +167,8 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
         diagnosticsReveal: null,
         ...artifacts,
       }));
+      // The chat's snippets and block references belong to the old robot and program.
+      get().startNewChat();
     },
 
     loadSharedProgram: (shared) => {

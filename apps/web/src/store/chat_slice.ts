@@ -23,11 +23,14 @@ export interface ChatSlice {
   chatPending: boolean;
   setChatAvailable: (available: boolean) => void;
   sendChatMessage: (text: string) => Promise<void>;
+  /** Clears the chat and drops any answer still on its way. */
   startNewChat: () => void;
   rateChatAnswer: (id: number, rating: 'up' | 'down') => void;
 }
 
 let nextEntryId = 1;
+/** Counts the chats, so an answer to an earlier chat isn't added to the current one. */
+let chatGeneration = 0;
 
 /** The earlier messages to send along: the user's texts and the answers as the model wrote them. */
 function historyOf(entries: readonly ChatEntry[]): ChatTurn[] {
@@ -49,6 +52,7 @@ export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
     const { chatEntries, chatPending, configuration, workspaceState, activeExtensions, locale } =
       get();
     if (chatPending) return;
+    const generation = chatGeneration;
     const history = historyOf(chatEntries);
     set({
       chatEntries: [...chatEntries, { id: nextEntryId++, role: 'user', text }],
@@ -63,13 +67,17 @@ export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
       message: text,
       history,
     });
+    if (generation !== chatGeneration) return;
     set((state) => ({
       chatEntries: [...state.chatEntries, { id: nextEntryId++, role: 'assistant', response }],
       chatPending: false,
     }));
   },
 
-  startNewChat: () => set({ chatEntries: [] }),
+  startNewChat: () => {
+    chatGeneration++;
+    set({ chatEntries: [], chatPending: false });
+  },
 
   rateChatAnswer: (id, rating) => {
     const entry = get().chatEntries.find((e) => e.id === id);

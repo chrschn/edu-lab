@@ -154,4 +154,27 @@ describe('chat drawer', () => {
     await click(button('Send anyway'));
     expect(requests).toHaveLength(1);
   });
+
+  it('starts a new chat on a robot switch and drops the answer still on its way', async () => {
+    await onboard();
+    answers.push({ kind: 'answer', raw: 'Hi', droppedSnippet: false, segments: [] });
+    await type('Hello');
+    expect(useLabStore.getState().chatEntries).toHaveLength(2);
+
+    let resolveAnswer: (response: Response) => void = () => undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>((resolve) => (resolveAnswer = resolve))),
+    );
+    await type('And now?');
+    expect(useLabStore.getState().chatPending).toBe(true);
+    act(() => useLabStore.getState().setRobotPlatform('calliopev3'));
+    const late: ChatResponse = { kind: 'answer', raw: 'Late', droppedSnippet: false, segments: [] };
+    await act(async () => {
+      resolveAnswer(new Response(JSON.stringify(late), { status: 200 }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(useLabStore.getState().chatEntries).toEqual([]);
+    expect(useLabStore.getState().chatPending).toBe(false);
+  });
 });
