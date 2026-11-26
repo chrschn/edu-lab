@@ -106,6 +106,65 @@ New `apps/api/src/chat/`.
 4. Pick the provider and model for the first deployment, then set D4 and D5.
 5. Write the results into the memory file (or `docs/`) before Phase 5.
 
+### Results (2026-11-26)
+
+**Tokens.** Estimated with `pnpm --filter @edulab/api run chat:prompt` at 4 characters per token.
+A model's real tokenizer will count more, because the DSL has many symbols, so these numbers are
+a lower bound until a provider's usage report confirms them.
+
+| Part                                     | Tokens                                                           |
+| ---------------------------------------- | ---------------------------------------------------------------- |
+| Instructions, format, DSL rules, UI list | ~1,700                                                           |
+| Block list, per robot                    | 1,150 (mBot) – 1,700 (EV3, SPIKE)                                |
+| Program                                  | ~100 (start only), 450–600 (typical), 2,200 (large test program) |
+| History                                  | ≤ 2,000 (budget)                                                 |
+| Answer                                   | 150–300, plus reasoning tokens on reasoning models               |
+
+The cost table assumes **5,000 input and 250 output tokens per turn**, averaged over a session.
+The whole context is sent again each turn. Prompt caching of the system prompt (about 3,000
+stable tokens) would cut the input cost where the provider offers it.
+
+**Turns a month.** 30% of MAU chat, 3 sessions each: MAU × 0.9 × turns per session.
+
+| MAU  | low (4) | mid (8) | high (15) |
+| ---- | ------- | ------- | --------- |
+| 1k   | 3,600   | 7,200   | 13,500    |
+| 10k  | 36,000  | 72,000  | 135,000   |
+| 100k | 360,000 | 720,000 | 1,350,000 |
+
+**Cost a month.** List prices as of November 2026, without tax or caching, plus about 10% for the
+re-asks after unreadable snippets not included.
+
+| Model (host)                                           | Price in / out per 1M | Per turn | 1k MAU (low–high) | 10k MAU  | 100k MAU     |
+| ------------------------------------------------------ | --------------------- | -------- | ----------------- | -------- | ------------ |
+| Mistral Small 24B (IONOS, DE)                          | €0.10 / €0.30         | €0.00058 | €2–8              | €21–78   | €207–776     |
+| Mistral Small 4 (Mistral API, EU)                      | $0.15 / $0.60         | $0.0009  | $3–12             | $32–122  | $324–1,215   |
+| GPT-4.1 mini (Azure Data Zone EU)                      | $0.44 / $1.76         | $0.0026  | $10–36            | $95–356  | $950–3,564   |
+| GPT-5 mini (Azure Data Zone EU, +500 reasoning tokens) | $0.275 / $2.20        | $0.0030  | $11–41            | $108–405 | $1,080–4,050 |
+| Llama 3.3 70B (IONOS, DE)                              | €0.65 / €0.65         | €0.0034  | €12–46            | €122–459 | €1,224–4,590 |
+
+Sources: [IONOS AI Model Hub](https://cloud.ionos.com/managed/ai-model-hub),
+[IONOS prices](https://www.bettersorted.de/en/posts/ionos-ai-model-hub-prices),
+[Mistral pricing](https://mistral.ai/pricing),
+[Mistral Small 3.2 retirement](https://tokencost.app/models/mistral-small),
+[Azure EU GPT-5 mini](https://mytokentracker.io/models/azure/eu/gpt-5-mini),
+[Azure OpenAI EU prices](https://futureagi.com/llm-cost-calculator/azure-openai/). Bedrock EU,
+Vertex EU and STACKIT were not priced yet. Check the DPA, zero retention and no-training terms with
+each provider before signing.
+
+**Recommendation, for the user to decide.** Start with Mistral Small 24B on the IONOS AI Model Hub:
+it's hosted in Germany, uses the OpenAI-compatible API, and is the cheapest option. Run the eval
+suite (Phase 7) on it first. If its snippets fail to parse too often, try Llama 3.3 70B (IONOS) or
+GPT-4.1 mini (Azure EU) next. All three use the same client, and switching is a config change.
+
+**Defaults (D4, D5)**, all in `config/chat.json`:
+
+- History budget: 2,000 tokens.
+- Per session: 6 requests a minute, 40 an hour. Per account: the same.
+- Per IP (a whole class behind one NAT): 30 a minute, 300 an hour.
+- Budget: 400M tokens a month (10k MAU, mid usage: 72,000 turns × 5,250 tokens ≈ 378M), and 30M
+  tokens a day (about 2.4 average days).
+
 ## Phase 5: chat endpoint (API)
 
 1. Config: a new `config/chat.json`, Zod-validated, with an override by environment variable like
