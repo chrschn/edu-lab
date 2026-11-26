@@ -114,6 +114,17 @@ describe('chat service', () => {
     await conn.close();
   });
 
+  it('lists the blocks and fills in their defaults in the language of the request', async () => {
+    const model = new StubModel(['```blocks\ndisplay_text\n```']);
+    const { chat, conn } = await service(model);
+    const response = await chat.answer(request(), '192.0.2.1');
+    expect(model.calls[0]?.[0]?.content).toContain(
+      'display_text(TYPE: TEXT|CHARACTER, OUT: any = "Hallo")',
+    );
+    expect(JSON.stringify(segmentsOf(response))).toContain('"TEXT":"Hallo"');
+    await conn.close();
+  });
+
   it('asks the model once more for unreadable blocks, then drops them', async () => {
     const model = new StubModel(['```blocks\nfly_away()\n```', 'Nochmal:\n```blocks\nfly()\n```']);
     const { chat, log, conn } = await service(model);
