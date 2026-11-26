@@ -4,9 +4,8 @@ import { expressionType, filterToolboxPlacements, parseExprBlock } from '@edulab
 import { closestColour } from '@edulab/platforms';
 import type { ConfigurationModel, RobotPluginManifest } from '@edulab/protocol';
 import * as Blockly from 'blockly';
-import { FEATURE_BLOCKS, FEATURE_VARIANTS } from './blocks/feature_blocks.js';
-import type { NepoBlockJson } from './blocks/nepo_block_json.js';
-import { SENSOR_BLOCKS } from './blocks/sensor_blocks.js';
+import { FEATURE_BLOCKS, FEATURE_VARIANTS, SENSOR_BLOCKS } from '@edulab/blocks';
+import type { NepoBlockJson } from '@edulab/blocks';
 import type { ComponentPortOptions } from './sensor_ports.js';
 
 /** A field of a sensor block: fixed options, or the components of a port dropdown. */

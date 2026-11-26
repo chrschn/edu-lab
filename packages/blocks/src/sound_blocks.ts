@@ -7,7 +7,7 @@ import type {
   Txt4Sound,
 } from '@edulab/protocol';
 import { soundFiles, SoundExpressionSchema } from '@edulab/protocol';
-import { STANDARD_CATEGORY_COLORS } from '../category_colours.js';
+import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import type { NepoBlockJson } from './nepo_block_json.js';
 
 /** A dropdown label that refers to a message. */

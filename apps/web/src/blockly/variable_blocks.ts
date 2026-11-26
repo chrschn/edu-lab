@@ -2,7 +2,7 @@
 import type { DataType } from '@edulab/protocol';
 import { DataTypeSchema } from '@edulab/protocol';
 import * as Blockly from 'blockly';
-import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
+import { STANDARD_CATEGORY_COLORS } from '@edulab/blocks';
 import { newListState } from './list_item_shadows.js';
 import { getFieldString } from './blockly_typing.js';
 import { inEventGroup, inGroupOf, mutate } from './blockly_events.js';

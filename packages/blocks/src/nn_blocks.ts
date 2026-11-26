@@ -1,4 +1,4 @@
-import { STANDARD_CATEGORY_COLORS } from '../category_colours.js';
+import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import type { NepoBlockJson } from './nepo_block_json.js';
 
 /** Blockly JSON definitions of the blocks for the neural network (xNN). */

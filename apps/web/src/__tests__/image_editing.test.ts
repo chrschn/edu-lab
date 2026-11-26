@@ -10,7 +10,7 @@ import {
   predefinedPixelGrid,
   readPixelGrid,
 } from '../blockly/image_editing.js';
-import { normalizePixel } from '../blockly/blocks/feature_blocks.js';
+import { normalizePixel } from '@edulab/blocks';
 import { BRUSH_FIELD } from '../blockly/image_pixel_field.js';
 import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
 import { setBlocklyRobotSource } from '../blockly/robot_features.js';

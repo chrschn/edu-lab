@@ -1,7 +1,7 @@
 import type { CodegenFeature, RobotViewMatrix } from '@edulab/protocol';
-import { STANDARD_CATEGORY_COLORS } from '../category_colours.js';
-import { componentPortArg } from '../sensor_ports.js';
-import type { ImageActionKey } from '../image_editing.js';
+import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
+import { componentPortArg } from './component_port_arg.js';
+import type { ImageActionKey } from './image_actions.js';
 import type { NepoBlockJson } from './nepo_block_json.js';
 
 /** A block definition that replaces the standard one for robots with the feature. */

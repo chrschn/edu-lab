@@ -1,8 +1,8 @@
 /** Context menu actions on whole matrix images, and turning a predefined image into one. */
 import { isPredefinedImageName, predefinedImageGrid } from '@edulab/platforms';
 import * as Blockly from 'blockly';
-import type { Pixel } from './blocks/feature_blocks.js';
-import { normalizePixel, pixelOfBrightness } from './blocks/feature_blocks.js';
+import type { ImageActionKey, Pixel } from '@edulab/blocks';
+import { IMAGE_ACTION_KEYS, normalizePixel, pixelOfBrightness } from '@edulab/blocks';
 import { BRUSH_FIELD } from './image_pixel_field.js';
 
 /** An image's pixels by row from top to bottom. */
@@ -23,21 +23,7 @@ const IMAGE_ACTIONS = {
   IMAGE_SHIFT_DOWN: (grid) => [emptyRow(grid), ...grid.slice(0, -1)],
   IMAGE_MIRROR: (grid) => grid.map((row) => [...row].reverse()),
   IMAGE_FLIP: (grid) => [...grid].reverse(),
-} satisfies Record<string, ImageAction>;
-
-export type ImageActionKey = keyof typeof IMAGE_ACTIONS;
-
-const IMAGE_ACTION_KEYS: readonly ImageActionKey[] = [
-  'IMAGE_CLEAR',
-  'IMAGE_FILL',
-  'IMAGE_INVERT',
-  'IMAGE_SHIFT_LEFT',
-  'IMAGE_SHIFT_RIGHT',
-  'IMAGE_SHIFT_UP',
-  'IMAGE_SHIFT_DOWN',
-  'IMAGE_MIRROR',
-  'IMAGE_FLIP',
-];
+} satisfies Record<ImageActionKey, ImageAction>;
 
 /** The grid after the action; lit pixels it adds get the brush's brightness. */
 export function applyImageAction(action: ImageActionKey, grid: PixelGrid, brush: Pixel): PixelGrid {

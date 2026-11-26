@@ -1,7 +1,7 @@
 /** The pixels of a matrix image, drawn as rounded squares. */
 import * as Blockly from 'blockly';
-import type { Pixel } from './blocks/feature_blocks.js';
-import { normalizePixel } from './blocks/feature_blocks.js';
+import type { Pixel } from '@edulab/blocks';
+import { normalizePixel } from '@edulab/blocks';
 import './image_pixel_field.css';
 
 /** The side of a pixel in workspace units. */

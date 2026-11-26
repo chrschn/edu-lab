@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@blockly/field-colour": "^5.0.19",
+    "@edulab/blocks": "workspace:*",
     "@edulab/core-ast": "workspace:*",
     "@edulab/extensions-pxt": "workspace:*",
     "@edulab/hardware-web": "workspace:*",

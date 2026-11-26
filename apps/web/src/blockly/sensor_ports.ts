@@ -27,11 +27,6 @@ export interface ComponentPortOptions {
   requires?: Capability;
 }
 
-/** A dropdown argument of the configured components of the types, e.g. the motors. */
-export function componentPortArg(name: string, componentTypes: readonly ComponentType[]) {
-  return { type: 'field_component_port', name, componentTypes };
-}
-
 /** Dropdown of the names of the configured components that a block can use. */
 export class FieldComponentPort extends Blockly.FieldDropdown {
   // Unset while the dropdown's constructor already asks for the options.

@@ -5,26 +5,28 @@ import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
 import type { StandardCategory } from '@edulab/protocol';
 import { StandardCategorySchema } from '@edulab/protocol';
 import * as Blockly from 'blockly';
-import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
+import {
+  ACTION_BLOCKS,
+  colourPickerBlock,
+  CONTROL_BLOCKS,
+  DEFAULT_IMAGE_MATRIX,
+  FEATURE_BLOCKS,
+  FEATURE_VARIANTS,
+  LIST_BLOCKS,
+  matrixImageBlock,
+  NN_BLOCKS,
+  playFileBlock,
+  SENSOR_BLOCKS,
+  SOUND_BLOCKS,
+  STANDARD_CATEGORY_COLORS,
+  VALUE_BLOCKS,
+} from '@edulab/blocks';
 import { registerProcedureBlocks } from './procedure_blocks.js';
 import { FieldListType, iconButton, registerVariableBlocks } from './variable_blocks.js';
 import { registerToolboxCategories } from './toolbox_category.js';
 import { registerTypeChecks } from './type_checks.js';
 import { registerTypeHintRenderer } from './type_hint_renderer.js';
 import { getBlockDefinition, keepFlowStatementsEnabled } from './blockly_typing.js';
-import { ACTION_BLOCKS } from './blocks/action_blocks.js';
-import { playFileBlock, SOUND_BLOCKS } from './blocks/sound_blocks.js';
-import { SENSOR_BLOCKS } from './blocks/sensor_blocks.js';
-import { CONTROL_BLOCKS } from './blocks/control_blocks.js';
-import { VALUE_BLOCKS, colourPickerBlock } from './blocks/value_blocks.js';
-import { LIST_BLOCKS } from './blocks/list_blocks.js';
-import { NN_BLOCKS } from './blocks/nn_blocks.js';
-import {
-  DEFAULT_IMAGE_MATRIX,
-  FEATURE_BLOCKS,
-  FEATURE_VARIANTS,
-  matrixImageBlock,
-} from './blocks/feature_blocks.js';
 import { registerConditionBranches } from './condition_branches.js';
 import { registerImageEditing } from './image_editing.js';
 import { FieldPixel } from './image_pixel_field.js';
@@ -33,7 +35,7 @@ import { registerListGetMode } from './list_get_mode.js';
 import { registerListIndexInputs } from './list_index_inputs.js';
 import { FieldPredefinedImage } from './predefined_image_field.js';
 import { FieldImageAction, FieldImageBrush, FieldImageToolbarGap } from './image_toolbar.js';
-import type { NepoBlockJson } from './blocks/nepo_block_json.js';
+import type { NepoBlockJson } from '@edulab/blocks';
 import { registerGenericSensorBlock } from './generic_sensor_block.js';
 import { FieldComponentPort } from './sensor_ports.js';
 import { currentRobot, hasCodegenFeature, robotColours, robotMatrix } from './robot_features.js';

@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
+import { STANDARD_CATEGORY_COLORS } from '@edulab/blocks';
 import { StandardCategorySchema } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
-import {
-  STANDARD_CATEGORY_COLORS,
-  applyCategoryColourTokens,
-  categoryColourProperty,
-} from '../blockly/category_colours.js';
+import { applyCategoryColourTokens, categoryColourProperty } from '../blockly/category_colours.js';
 
 describe('category colours', () => {
   it('sets a --edu-block-<category> custom property for every standard category', () => {

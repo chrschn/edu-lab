@@ -7,7 +7,7 @@ Styling, code style, and third-party assets in full. [AGENTS.md](../AGENTS.md) h
 Plain global CSS with an `edu-` class-name prefix (no CSS Modules, no CSS-in-JS), in two layers:
 
 1. **Global layer (`apps/web/src/styles/`)**, imported once in `main.tsx` **before** `App`, so that component stylesheets come later in the cascade and can override it:
-   - `tokens.css`: CSS custom properties (`--edu-teal`, `--edu-muted`, `--edu-border`, `--edu-surface-*`, `--edu-danger`). Blockly category colors (`--edu-block-<category>`, e.g. `--edu-block-nn`) are set on `:root` at startup from `apps/web/src/blockly/category_colours.ts`.
+   - `tokens.css`: CSS custom properties (`--edu-teal`, `--edu-muted`, `--edu-border`, `--edu-surface-*`, `--edu-danger`). Blockly category colors (`--edu-block-<category>`, e.g. `--edu-block-nn`) are set on `:root` at startup from `apps/web/src/blockly/category_colours.ts` (the colours themselves are in `packages/blocks/src/category_colours.ts`).
    - `base.css`: reset and `html`/`body`/`#root` defaults.
    - `primitives.css`: shared building blocks used by more than one component: `.edu-card`, `.edu-card-title`, `.edu-section-title`, `.edu-help-text`, `.edu-meta-text`, `.edu-badge`, `.edu-field` + `.edu-input`, `.edu-tier-btn`, `.edu-btn-danger`, `.edu-icon-btn`, `.edu-table`, `.edu-row`.
 2. **Component layer**: a co-located `<component>.css` (e.g. `configuration/configuration_tab.css`) imported at the top of `<component>.tsx`, holding rules used only by that component, with names prefixed by the component's area (`.edu-config-*`, `.edu-sim-*`, `.edu-drawer-*`, `.edu-modal-*`).

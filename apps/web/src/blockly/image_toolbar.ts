@@ -2,9 +2,8 @@
 import * as Blockly from 'blockly';
 import { createIconSvg } from '../icons/icons.js';
 import type { IconName } from '../icons/icons.js';
-import type { ImageToolbarPosition, Pixel } from './blocks/feature_blocks.js';
-import { normalizePixel } from './blocks/feature_blocks.js';
-import type { ImageActionKey } from './image_editing.js';
+import type { ImageActionKey, ImageToolbarPosition, Pixel } from '@edulab/blocks';
+import { normalizePixel } from '@edulab/blocks';
 import { runImageAction } from './image_editing.js';
 import { BRIGHTEST, BRUSH_PIXELS, PIXEL_SIZE, showPixelLevel } from './image_pixel_field.js';
 import './image_toolbar.css';

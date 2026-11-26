@@ -12,7 +12,7 @@ import type {
   Tier,
 } from '@edulab/protocol';
 import type * as Blockly from 'blockly';
-import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
+import { STANDARD_CATEGORY_COLORS } from '@edulab/blocks';
 import { FUNCTIONS_CATEGORY, setFunctionToolboxBlocks } from './procedure_blocks.js';
 import { VARIABLES_CATEGORY } from './variable_blocks.js';
 import { toolboxCategoryId } from './toolbox_category.js';

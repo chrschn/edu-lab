@@ -4,7 +4,7 @@ import { filterToolboxPlacements, migrateLegacyXml } from '@edulab/core-ast';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import * as Blockly from 'blockly';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { normalizePixel } from '../blockly/blocks/feature_blocks.js';
+import { normalizePixel } from '@edulab/blocks';
 import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
 import { setBlocklyRobotSource } from '../blockly/robot_features.js';
 

@@ -3,7 +3,7 @@ import { filterToolboxPlacements, supportedColours, supportsNode } from '@edulab
 import { ALL_ROBOT_PLATFORMS, closestColour, getRequiredPlatformManifest } from '@edulab/platforms';
 import * as Blockly from 'blockly';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { colourPickerBlock } from '../blockly/blocks/value_blocks.js';
+import { colourPickerBlock } from '@edulab/blocks';
 import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
 import { setBlocklyRobotSource } from '../blockly/robot_features.js';
 

@@ -37,7 +37,7 @@ edu-lab/
 │       └── src/
 │           ├── app.tsx           # Top-level IDE layout shell composing workspace tabs, drawers & modals
 │           ├── assets/           # Bundled static assets: edu_lab_logo.svg, edu_wordmark.svg, fonts/ (self-hosted Roboto + OFL texts)
-│           ├── blockly/          # blocks/ (block defs per category), nepo_blocks.ts (registration), toolbox_builder.ts, blockly_workspace_pane.tsx
+│           ├── blockly/          # nepo_blocks.ts (registration of the shared block defs), field and mutator code, toolbox_builder.ts, blockly_workspace_pane.tsx
 │           ├── code/             # source_code_drawer.tsx (target code viewer & nativeCodeOverride editor)
 │           ├── components/       # TopNavbar, SubheaderTabBar, ToastRegion, RightDrawerShell, RobotSelectorModal
 │           ├── configuration/    # configuration_tab.tsx (presets, cloud configs, kinematics), component_editor.tsx (components & connections)
@@ -50,6 +50,7 @@ edu-lab/
 │                                 # (component-specific rules live in a co-located <component>.css next to each .tsx)
 └── packages/
     ├── protocol/                 # Zero-dep Zod schemas: RobotPluginManifest, BlockPlacement, PresetConfiguration, C opcodes; connections.ts (hardware catalogue helpers)
+    ├── blocks/                   # Blockly-free block definitions per category (Blockly JSON), shared by web and API
     ├── i18n/                     # Flat TypeScript translation dictionaries (en, de), t(), applyToBlocklyMsg()
     ├── core_ast/                 # Isomorphic compiler core:
     │   └── src/
@@ -66,7 +67,7 @@ edu-lab/
     └── hardware_web/             # Browser drivers (Pybricks over Web Bluetooth, MicroPython raw REPL over Web Serial, DAPLink over WebHID and WebUSB) and transport helpers
 ```
 
-- **Dependency Graph**: `@edulab/protocol` has no internal dependencies. `@edulab/i18n`, `@edulab/core-ast`, `@edulab/platforms`, and `@edulab/extensions-pxt` are 100% isomorphic (run identically in browser, Fastify API, and CLI).
+- **Dependency Graph**: `@edulab/protocol` has no internal dependencies. `@edulab/i18n`, `@edulab/blocks`, `@edulab/core-ast`, `@edulab/platforms`, and `@edulab/extensions-pxt` are 100% isomorphic (run identically in browser, Fastify API, and CLI).
 
 ## Declarative Platform Manifests & Dynamic Toolbox Filtering
 
@@ -111,7 +112,7 @@ edu-lab/
    - **Types** (`packages/core_ast/src/visitors/type_checker.ts`): `inferExprType` gives the type of each expression (`ANY` when unknown), and the checker knows the types each input accepts (one type, `PRIM` for Number, Boolean or String, or `ARRAY` for any list), following the legacy type checker. The validator reports a value of another type as a `TYPE_MISMATCH` error, and a change or append block with a variable of the wrong type as `VARIABLE_TYPE_MISMATCH`. In the editor, `apps/web/src/blockly/type_checks.ts` runs the same rules on the block being dragged and its target block, so a block that doesn't fit is refused. This happens only while dragging: loading a program and changing a variable's type never unplug a block, and the validator reports the mismatch instead. The variable dropdowns offer only variables of a fitting type.
 4. **Target Code & Bytecode Generation**:
    - `generateTargetSourceCode(ast, config, manifest)` dispatches to `generatePythonSource`, `generateCppSource`, `generateJavaSource`, or `generateAsebaSource`.
-   - Each manifest's `codegen` profile (`CodegenProfileSchema` in `packages/protocol/src/manifest.ts`) names the **runtime** the generated code calls (e.g. `calliope-mbed`, `arduino`, `micropython-mbed`, `pybricks`, `ev3dev`) plus the data in which robots of one runtime differ: optional `features` (e.g. `volume`, `sound-expressions`, the Calliope's `display-brightness`, or the SPIKE hub's `motor-regulation`, `imu-gestures` and `matrix-images`, which also decide which blocks and block fields the editor offers, see `apps/web/src/blockly/blocks/feature_blocks.ts`), the Python `boardModule`, `pinNames`, `musicPin`, on-board `neopixel` LEDs, `powerEnablePin`, and `servoPins`. Generators and their per-robot support checks branch on the runtime, never on robot IDs. Runtimes that name colours (EV3, SPIKE) accept only their own; `supportedColours(manifest)` lists them, and the colour block's picker offers exactly these. Each runtime belongs to one target language (`CODEGEN_RUNTIME_LANGUAGES`).
+   - Each manifest's `codegen` profile (`CodegenProfileSchema` in `packages/protocol/src/manifest.ts`) names the **runtime** the generated code calls (e.g. `calliope-mbed`, `arduino`, `micropython-mbed`, `pybricks`, `ev3dev`) plus the data in which robots of one runtime differ: optional `features` (e.g. `volume`, `sound-expressions`, the Calliope's `display-brightness`, or the SPIKE hub's `motor-regulation`, `imu-gestures` and `matrix-images`, which also decide which blocks and block fields the editor offers, see `packages/blocks/src/feature_blocks.ts`), the Python `boardModule`, `pinNames`, `musicPin`, on-board `neopixel` LEDs, `powerEnablePin`, and `servoPins`. Generators and their per-robot support checks branch on the runtime, never on robot IDs. Runtimes that name colours (EV3, SPIKE) accept only their own; `supportedColours(manifest)` lists them, and the colour block's picker offers exactly these. Each runtime belongs to one target language (`CODEGEN_RUNTIME_LANGUAGES`).
    - A component type of a hardware catalogue can list its `parts` (e.g. the Calli:bot's motors, LEDs and sensors); a configured component then serves the blocks of its parts.
    - The Calli:bot's parts are components on its onboard connectors (`MOTOR_L`, `U`, `IR_L`, `RGBLED_LF`, `LED_L`, `KEY_FL`, `SERVO_S1`, …), so the common motor, sensor, LED, key and servo blocks serve them. `codegens/callibot.ts` tells the Calliope generators which component is which part; they set up the Calli:bot's I2C bus (C++ `_cb*` functions, MicroPython `callibot2` module) only for programs that use one, and stop its motors at the end.
    - The Calliope's add-on modules are components too: the LED bar, 4-digit display, SHT31 humidity and moisture sensors on the Grove socket A1, and the TCS3472 colour sensor on the I2C socket A0. `codegens/calliope_addons.ts` tells the generators which modules a program uses, so that they set up only those, and finds components that use the Motion Kit's pins, which has no component of its own. The simulation runs these blocks only as stand-ins (`ROBOT_ONLY`).

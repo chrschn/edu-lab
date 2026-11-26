@@ -11,6 +11,7 @@ AST/codegen core, a 2D simulator, browser drivers for robots, and a Fastify/Driz
 - `apps/compiler_workers`: cross-compiler orchestrator
 - `packages/protocol`: Zod schemas (manifests, block placements, presets, opcodes); no internal deps
 - `packages/core_ast`: Blockly JSON / legacy XML → AST → validation, codegen (Python, C++, Java, Aseba), bytecode
+- `packages/blocks`: Blockly-free block definitions (Blockly JSON), shared by the web app and the API
 - `packages/platforms`: robot manifests (`src/manifests/<family>.ts`), presets, SVG assets and their ID contracts
 - `packages/simulator`: stack machine VM and 2D simulation scene
 - `packages/hardware_web`: WebUSB, WebHID, WebSerial, WebBluetooth and WebAudio drivers
@@ -18,7 +19,7 @@ AST/codegen core, a 2D simulator, browser drivers for robots, and a Fastify/Driz
 - `config/platforms.json`: per-deployment platform visibility (`visible`, `hidden`, `disabled`),
   read by the API and served to the web app; see docs/architecture.md
 
-`protocol`, `i18n`, `core_ast`, `platforms` and `extensions_pxt` run unchanged in the browser, the API and the CLI.
+`protocol`, `i18n`, `blocks`, `core_ast`, `platforms` and `extensions_pxt` run unchanged in the browser, the API and the CLI.
 
 ## Commands (from the repository root)
 

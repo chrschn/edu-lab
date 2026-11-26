@@ -1,6 +1,6 @@
-import { STANDARD_CATEGORY_COLORS } from '../category_colours.js';
+import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import type { NepoBlockJson } from './nepo_block_json.js';
-import { componentPortArg } from '../sensor_ports.js';
+import { componentPortArg } from './component_port_arg.js';
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 
