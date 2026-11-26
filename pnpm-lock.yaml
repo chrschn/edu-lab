@@ -349,6 +349,9 @@ importers:
 
   packages/core_ast:
     dependencies:
+      '@edulab/blocks':
+        specifier: workspace:*
+        version: link:../blocks
       '@edulab/i18n':
         specifier: workspace:*
         version: link:../i18n

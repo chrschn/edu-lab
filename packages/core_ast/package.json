@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@edulab/blocks": "workspace:*",
     "@edulab/i18n": "workspace:*",
     "@edulab/platforms": "workspace:*",
     "@edulab/protocol": "workspace:*",

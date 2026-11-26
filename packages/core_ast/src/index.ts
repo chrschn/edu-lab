@@ -7,3 +7,4 @@ export * from './visitors/type_checker.js';
 export * from './visitors/stack_machine_visitor.js';
 export * from './visitors/codegens/index.js';
 export * from './visitors/configuration_validator.js';
+export * from './dsl/index.js';

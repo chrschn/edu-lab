@@ -1,0 +1,346 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { ALL_ROBOT_PLATFORMS, getRequiredPlatformManifest } from '@edulab/platforms';
+import { describe, expect, it } from 'vitest';
+import type {
+  BlocklyBlockState,
+  BlocklyWorkspaceState,
+  DslBlockState,
+  DslContext,
+} from '../index.js';
+import {
+  BlockNames,
+  dslContext,
+  migrateLegacyXml,
+  parseBlocklyWorkspaceToAst,
+  parseDsl,
+  printDslBlocks,
+  printDslProgram,
+  trimBlockType,
+} from '../index.js';
+
+const FIXTURES = path.resolve(import.meta.dirname, 'fixtures/legacy_programs');
+
+/** Blocks of the legacy test programs that no robot offers. */
+const TEST_ONLY_BLOCKS = new Set(['text_comment', 'robActions_assert']);
+
+/** The legacy programs with the robot to read them for. */
+function legacyPrograms(): Array<[name: string, file: string, robot: string]> {
+  const programs: Array<[string, string, string]> = [];
+  for (const [dir, robot] of [
+    ['calliope/common', 'calliope2017NoBlue'],
+    ['calliope/robot', 'calliope2017NoBlue'],
+    ['spike_pybricks', 'spikePybricks'],
+  ] as const) {
+    for (const file of fs.readdirSync(path.join(FIXTURES, dir))) {
+      if (file.endsWith('.xml'))
+        programs.push([`${dir}/${file}`, path.join(FIXTURES, dir, file), robot]);
+    }
+  }
+  return programs;
+}
+
+/** The block without the test-only statements below it and in its inputs. */
+function withoutTestBlocks(block: BlocklyBlockState): BlocklyBlockState | undefined {
+  if (TEST_ONLY_BLOCKS.has(block.type)) {
+    return block.next?.block ? withoutTestBlocks(block.next.block) : undefined;
+  }
+  const next = block.next?.block ? withoutTestBlocks(block.next.block) : undefined;
+  const inputs = Object.fromEntries(
+    Object.entries(block.inputs ?? {}).map(([name, input]) => {
+      const child = input.block ? withoutTestBlocks(input.block) : undefined;
+      return [name, { ...input, block: child }];
+    }),
+  );
+  return { ...block, inputs, next: next ? { block: next } : undefined };
+}
+
+/** The indexed inputs each mutator adds. */
+const MUTATOR_INPUTS: Readonly<Record<string, RegExp>> = {
+  list_items: /^ADD\d+$/,
+  if_branches: /^(IF|DO)\d+$/,
+  wait_branches: /^(WAIT|DO)\d+$/,
+  call: /^ARG\d+$/,
+};
+
+/**
+ * The block as the editor loads it, without the fields and inputs it doesn't have and with colours
+ * in lower case, and with the toolbox defaults that the DSL means by leaving a parameter out.
+ */
+function asLoaded(block: BlocklyBlockState, context: DslContext): BlocklyBlockState {
+  const spec = context.specs.get(block.type);
+  const placement = context.placements.get(block.type);
+  const next = block.next?.block ? { block: asLoaded(block.next.block, context) } : undefined;
+  const loadInput = (input: { block?: BlocklyBlockState; shadow?: BlocklyBlockState }) => ({
+    ...(input.block && { block: asLoaded(input.block, context) }),
+    ...(input.shadow && { shadow: asLoaded(input.shadow, context) }),
+  });
+  if (!spec) {
+    const inputs = Object.fromEntries(
+      Object.entries(block.inputs ?? {}).map(([n, i]) => [n, loadInput(i)] as const),
+    );
+    return { ...block, inputs, next };
+  }
+  const fields: Record<string, unknown> = {};
+  for (const field of spec.fields) {
+    const fallback =
+      field.optional || field.kind === 'variable'
+        ? undefined
+        : (placement?.defaultFields?.[field.name] ?? field.defaultValue);
+    const value = block.fields?.[field.name] ?? fallback;
+    if (value === undefined) continue;
+    fields[field.name] =
+      field.kind === 'colour' && typeof value === 'string' ? value.toLowerCase() : value;
+  }
+  const extra = MUTATOR_INPUTS[spec.mutator ?? ''];
+  const inputs: Record<string, { block?: BlocklyBlockState; shadow?: BlocklyBlockState }> = {};
+  for (const [name, input] of Object.entries(block.inputs ?? {})) {
+    if (spec.inputs.some((i) => i.name === name) || extra?.test(name)) {
+      inputs[name] = loadInput(input);
+    }
+  }
+  for (const [name, value] of Object.entries(placement?.defaultInputs ?? {})) {
+    const empty = !inputs[name]?.block && !inputs[name]?.shadow;
+    if (empty && !(spec.mutator === 'list_items' && /^ADD\d+$/.test(name))) {
+      const copy: unknown = JSON.parse(JSON.stringify(value));
+      if (typeof copy === 'object' && copy !== null) inputs[name] = copy;
+    }
+  }
+  // Without a mutator, the editor ignores the extra state of legacy programs.
+  const extraState = spec.mutator ? block.extraState : undefined;
+  return { ...block, fields, inputs, next, extraState };
+}
+
+let ids = 0;
+
+/** The parsed blocks as Blockly would save them, with IDs. */
+function savedState(block: DslBlockState): BlocklyBlockState {
+  const inputs = Object.fromEntries(
+    Object.entries(block.inputs ?? {}).map(([name, input]) => [
+      name,
+      {
+        ...(input.block && { block: savedState(input.block) }),
+        ...(input.shadow && { shadow: savedState(input.shadow) }),
+      },
+    ]),
+  );
+  return {
+    type: block.type,
+    id: `b${++ids}`,
+    ...(block.fields && { fields: block.fields }),
+    ...(typeof block.extraState === 'object' && { extraState: block.extraState }),
+    ...(block.inputs && { inputs }),
+    ...(block.next && { next: { block: savedState(block.next.block) } }),
+  };
+}
+
+function workspaceOf(blocks: readonly DslBlockState[]): BlocklyWorkspaceState {
+  return { blocks: { languageVersion: 0, blocks: blocks.map(savedState) } };
+}
+
+/** The AST without block IDs and source positions, to compare programs. */
+function semantic(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(semantic);
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !['meta', 'startMeta', 'blockId', 'robot'].includes(key))
+      .map(([key, v]) => [key, semantic(v)]),
+  );
+}
+
+function parseOk(text: string, context: DslContext) {
+  const result = parseDsl(text, context);
+  expect(result.errors).toEqual([]);
+  return result;
+}
+
+describe('DSL block names', () => {
+  it('trims the family prefixes and sample suffixes', () => {
+    expect(trimBlockType('robActions_motorDiff_turn_for')).toBe('motorDiff_turn_for');
+    expect(trimBlockType('robSensors_ultrasonic_getSample')).toBe('sensor_ultrasonic_get');
+    expect(trimBlockType('robSensors_getSample')).toBe('sensor_get');
+    expect(trimBlockType('mbedImage_image')).toBe('image');
+    expect(trimBlockType('mbedImage_get_image')).toBe('image_get');
+    expect(trimBlockType('logic_compare')).toBe('logic_compare');
+    expect(trimBlockType('pxt_led_plot')).toBe('pxt_led_plot');
+  });
+
+  it('map every robot block to a name of its own', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      const context = dslContext(manifest);
+      const types = [...context.specs.keys()];
+      const names = types.map((t) => context.names.nameOf(t));
+      expect(new Set(names).size, manifest.id).toBe(types.length);
+      for (const type of types) expect(context.names.typeOf(context.names.nameOf(type))).toBe(type);
+      // The trimming rules alone need no fallback for the placed blocks.
+      for (const { blockType } of manifest.programmingBlocks) {
+        expect(context.names.nameOf(blockType), blockType).toBe(trimBlockType(blockType));
+      }
+    }
+  });
+
+  it('keeps the full type of names that two types share', () => {
+    const names = new BlockNames(['robCommunication_sendBlock', 'comm_sendBlock']);
+    expect(names.nameOf('robCommunication_sendBlock')).toBe('robCommunication_sendBlock');
+    expect(names.typeOf('comm_sendBlock')).toBe('comm_sendBlock');
+  });
+});
+
+describe('DSL round trip', () => {
+  it.each(legacyPrograms())('prints and parses %s to the same program', (_name, file, robot) => {
+    const manifest = getRequiredPlatformManifest(robot);
+    const { programWorkspace } = migrateLegacyXml(fs.readFileSync(file, 'utf-8'), manifest.id);
+    const blocks = programWorkspace.blocks.blocks.flatMap((b) => withoutTestBlocks(b) ?? []);
+    const original: BlocklyWorkspaceState = {
+      ...programWorkspace,
+      blocks: { languageVersion: 0, blocks },
+    };
+    const context = dslContext(manifest);
+
+    const first = printDslProgram(original, context).text;
+    const parsed = parseOk(first, context);
+    const second = printDslProgram(workspaceOf(parsed.blocks), context).text;
+    // Parsing fills in the toolbox defaults once; after that, the text stays the same.
+    expect(printDslProgram(workspaceOf(parseOk(second, context).blocks), context).text).toBe(
+      second,
+    );
+
+    const meta = { edulabMeta: { robot } };
+    expect(
+      semantic(parseBlocklyWorkspaceToAst({ ...workspaceOf(parsed.blocks), ...meta })),
+    ).toEqual(
+      semantic(
+        parseBlocklyWorkspaceToAst({
+          ...meta,
+          blocks: { languageVersion: 0, blocks: blocks.map((b) => asLoaded(b, context)) },
+        }),
+      ),
+    );
+  });
+});
+
+describe('DSL snippets', () => {
+  const ev3 = dslContext(getRequiredPlatformManifest('ev3dev'));
+  const calliope = dslContext(getRequiredPlatformManifest('calliope2017NoBlue'));
+
+  it('prints a program with references, bodies and operators', () => {
+    const program = parseOk(
+      [
+        'start',
+        '  var $n: Number = 0',
+        '  controls_loopForever',
+        '    controls_if(IF0: sensor_touch_get(SENSORPORT: 1) == true)',
+        '      DO0:',
+        '        $n = $n + 1',
+        '      ELSE:',
+        '        motorDiff_stop',
+      ].join('\n'),
+      ev3,
+    );
+    const { text, refs } = printDslProgram(workspaceOf(program.blocks), ev3);
+    expect(text).toBe(
+      [
+        '#1 start',
+        '#2   var $n: Number = 0',
+        '#3   controls_loopForever',
+        '#4     controls_ifElse(IF0: sensor_touch_get(SENSORPORT: 1) == true)',
+        '         DO0:',
+        '#5         $n = $n + 1',
+        '         ELSE:',
+        '#6         motorDiff_stop',
+      ].join('\n'),
+    );
+    expect(refs.size).toBe(6);
+  });
+
+  it('derives the extra state of branches, lists and functions', () => {
+    const { blocks } = parseOk(
+      [
+        'var $l: Array_Number = lists_create_with(LIST_TYPE: NUMBER, ADD: [])',
+        'def twice($x: Number) -> Number:',
+        '  return_if($x < 0, 0)',
+        '  return $x * 2',
+        'controls_if(IF0: true, IF1: false)',
+        '  DO0:',
+        '    $l = lists_create_with(LIST_TYPE: NUMBER, ADD: [1, call twice(2), _])',
+        '  DO1:',
+        '    $l = lists_create_with(LIST_TYPE: NUMBER, ADD: [])',
+      ].join('\n'),
+      ev3,
+    );
+    const [def, branch] = blocks;
+    expect(def?.type).toBe('robProcedures_defreturn');
+    expect(def?.extraState).toEqual({ declare: true });
+    expect(def?.inputs?.STACK?.block?.extraState).toEqual({ value: 1 });
+    expect(branch?.type).toBe('robControls_if');
+    expect(branch?.extraState).toEqual({ elseIfCount: 1 });
+    const list = branch?.inputs?.DO0?.block?.inputs?.VALUE?.block;
+    expect(list?.extraState).toEqual({ itemCount: 3 });
+    expect(branch?.inputs?.DO1?.block?.inputs?.VALUE?.block?.extraState).toEqual({ itemCount: 0 });
+    expect(list?.inputs?.ADD1?.block?.extraState).toEqual({
+      name: 'twice',
+      args: [{ name: 'x', type: 'Number' }],
+      output_type: 'Number',
+    });
+  });
+
+  it('returns the declarations of a snippet and fills in the toolbox defaults', () => {
+    const result = parseOk(
+      ['var $speed: Number = 30', 'motorDiff_on(POWER: $speed)'].join('\n'),
+      ev3,
+    );
+    expect(result.declarations).toEqual([
+      {
+        name: 'speed',
+        type: 'Number',
+        value: { block: { type: 'math_number', fields: { NUM: 30 } } },
+      },
+    ]);
+    const [drive] = result.blocks;
+    expect(drive?.fields?.DIRECTION).toBe('FOREWARD');
+    expect(drive?.inputs?.POWER?.block?.type).toBe('variables_get');
+  });
+
+  it('puts literals into the default shadows', () => {
+    const [drive] = parseOk('motorDiff_on(POWER: 50)', ev3).blocks;
+    expect(drive?.inputs?.POWER).toEqual({ shadow: { type: 'math_number', fields: { NUM: 50 } } });
+  });
+
+  it('reads images as rows of pixels', () => {
+    const [show] = parseOk(
+      'display_picture_new(VALUE: image(".#.#.", "#####", "#####", ".###.", "..#.."))',
+      calliope,
+    ).blocks;
+    const image = show?.inputs?.VALUE?.block;
+    expect(image?.fields?.P10).toBe('#');
+    expect(image?.fields?.P00).toBe('');
+    expect(printDslBlocks(workspaceOf(show ? [show] : []).blocks.blocks, calliope).text).toContain(
+      'image(".#.#.", "#####", "#####", ".###.", "..#..")',
+    );
+  });
+
+  it.each([
+    ['unknown blocks', 'fly_away()', 'Unknown block "fly_away"'],
+    ['blocks the robot never offers', 'robot_explode()', 'Unknown block'],
+    ['unknown dropdown values', 'motorDiff_on(DIRECTION: UP)', 'DIRECTION takes one of'],
+    ['values used as statements', 'logic_negate(BOOL: true)', 'is a value'],
+    ['undeclared variables', '$x = 1', '$x is not declared'],
+    ['unknown functions', 'call dance()', 'Unknown function "dance"'],
+    ['unlabeled bodies of several', 'controls_if(IF0: true)\n  motorDiff_stop', 'Label each body'],
+    ['type conflicts', 'var $n: Number = 0\nvar $n: String = ""', 'already a variable'],
+    [
+      'bad indentation',
+      'controls_loopForever\n    motorDiff_stop\n  motorDiff_stop',
+      'indentation',
+    ],
+  ])('reports %s', (_name, text, message) => {
+    const { errors } = parseDsl(text, ev3);
+    expect(errors.map((e) => e.message).join(' | ')).toContain(message);
+  });
+
+  it('accepts the program variables of the options', () => {
+    const { errors } = parseDsl('$x = 1', ev3, { variables: [{ name: 'x', type: 'Number' }] });
+    expect(errors).toEqual([]);
+  });
+});
