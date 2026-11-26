@@ -7,25 +7,41 @@ export const INLINE_MARK = '\u0000';
 /** Draws the inline element with the index, e.g. a UI button. */
 export type InlineRenderer = (index: number) => ReactNode;
 
+const INLINE_PATTERN = new RegExp(
+  `(\\*\\*[^*]+\\*\\*|\\*[^*\\s][^*]*\\*|\`[^\`]+\`|${INLINE_MARK}\\d+${INLINE_MARK})`,
+  'g',
+);
+const MARK_PATTERN = new RegExp(`(${INLINE_MARK}\\d+${INLINE_MARK})`, 'g');
+
+/** Code text with its inline marks drawn as the elements. */
+function code(text: string, renderInline: InlineRenderer, keyPrefix: string): ReactNode[] {
+  return text
+    .split(MARK_PATTERN)
+    .filter((part) => part !== '')
+    .map((part, i) => {
+      const key = `${keyPrefix}-${i}`;
+      // An element written as code, e.g. `[[ui:share_program]]`, is drawn as the element.
+      if (part.startsWith(INLINE_MARK))
+        return <span key={key}>{renderInline(Number(part.slice(1, -1)))}</span>;
+      return <code key={key}>{part}</code>;
+    });
+}
+
 /** `**bold**`, `*italic*`, `` `code` `` and inline marks of a line. */
 function inline(text: string, renderInline: InlineRenderer, keyPrefix: string): ReactNode[] {
-  const pattern = new RegExp(
-    `(\\*\\*[^*]+\\*\\*|\\*[^*\\s][^*]*\\*|\`[^\`]+\`|${INLINE_MARK}\\d+${INLINE_MARK})`,
-    'g',
-  );
   return text
-    .split(pattern)
+    .split(INLINE_PATTERN)
     .filter((part) => part !== '')
     .map((part, i) => {
       const key = `${keyPrefix}-${i}`;
       if (part.startsWith(INLINE_MARK))
         return <span key={key}>{renderInline(Number(part.slice(1, -1)))}</span>;
       if (part.startsWith('**') && part.endsWith('**'))
-        return <strong key={key}>{part.slice(2, -2)}</strong>;
+        return <strong key={key}>{inline(part.slice(2, -2), renderInline, key)}</strong>;
       if (part.startsWith('`') && part.endsWith('`'))
-        return <code key={key}>{part.slice(1, -1)}</code>;
+        return <span key={key}>{code(part.slice(1, -1), renderInline, key)}</span>;
       if (part.startsWith('*') && part.endsWith('*') && part.length > 2)
-        return <em key={key}>{part.slice(1, -1)}</em>;
+        return <em key={key}>{inline(part.slice(1, -1), renderInline, key)}</em>;
       return <span key={key}>{part}</span>;
     });
 }

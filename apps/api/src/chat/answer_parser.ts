@@ -76,6 +76,14 @@ function textSegments(text: string, answer: AnswerContext): ChatSegment[] {
   return segments;
 }
 
+/** A code fence as text; its references are plain text, since code can't hold UI elements. */
+function codeText(language: string, body: string): string {
+  const code = body.replace(TOKEN, (_match, kind: string, value: string) =>
+    kind === 'block' ? `#${value}` : value,
+  );
+  return sanitizeText(`\`\`\`${language}\n${code}\`\`\``);
+}
+
 /** A snippet's blocks; a start block gives its declarations and the blocks below it instead. */
 function snippetBlocks(
   blocks: readonly DslBlockState[],
@@ -118,17 +126,24 @@ function answerSymbols(raw: string, answer: AnswerContext): DslParseOptions {
  */
 export function parseAnswer(raw: string, answer: AnswerContext): ParsedAnswer {
   const segments: ChatSegment[] = [];
+  const push = (...parts: ChatSegment[]) => {
+    for (const part of parts) {
+      const last = segments[segments.length - 1];
+      if (part.kind === 'text' && last?.kind === 'text') last.text += part.text;
+      else segments.push(part);
+    }
+  };
   const invalid: InvalidSnippet[] = [];
   const known = new Set(answer.symbols.variables.map((v) => v.name));
   const symbols = answerSymbols(raw, answer);
   let index = 0;
   for (const match of raw.matchAll(FENCE)) {
-    segments.push(...textSegments(raw.slice(index, match.index), answer));
+    push(...textSegments(raw.slice(index, match.index), answer));
     index = match.index + match[0].length;
     const [, language = '', body = ''] = match;
     if (language !== 'blocks') {
-      // Other code, e.g. a line of the generated Python, is shown as code.
-      segments.push(...textSegments(`\`\`\`${language}\n${body}\`\`\``, answer));
+      // Other code, e.g. a line of the generated Python, is shown as code in one piece.
+      push({ kind: 'text', text: codeText(language, body) });
       continue;
     }
     const result = parseDsl(body, answer.context, symbols);
@@ -138,7 +153,7 @@ export function parseAnswer(raw: string, answer: AnswerContext): ParsedAnswer {
     }
     const declarations = [...result.declarations];
     const blocks = snippetBlocks(result.blocks, declarations);
-    segments.push({
+    push({
       kind: 'blocks',
       blocks: blocks.map((b) => ({ ...b })),
       // Variables the program already has need no declaration.
@@ -147,7 +162,7 @@ export function parseAnswer(raw: string, answer: AnswerContext): ParsedAnswer {
         .map((d) => ({ name: d.name, type: d.type, ...(d.value && { value: { ...d.value } }) })),
     });
   }
-  segments.push(...textSegments(raw.slice(index), answer));
+  push(...textSegments(raw.slice(index), answer));
   return { segments, invalid };
 }
 

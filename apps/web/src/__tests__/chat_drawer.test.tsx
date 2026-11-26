@@ -123,6 +123,29 @@ describe('chat drawer', () => {
     expect(container.textContent).toContain('I need a short break. Try again in 2 min!');
   });
 
+  it('shows UI elements and block references inside bold and code', async () => {
+    await onboard();
+    answers.push({
+      kind: 'answer',
+      raw: 'Press **[[ui:share_program]]**, see `[[block:2]]`',
+      droppedSnippet: false,
+      segments: [
+        { kind: 'text', text: 'Press **' },
+        { kind: 'ui', id: 'share_program' },
+        { kind: 'text', text: '**, see `' },
+        { kind: 'block_ref', ref: 2, blockId: 'stop' },
+        { kind: 'text', text: '`' },
+      ],
+    });
+    await type('How do I share?');
+    const bubble = container.querySelectorAll('.edu-chat-bubble')[1];
+    expect(bubble?.textContent).not.toContain('\u0000');
+    expect(bubble?.querySelector('strong .edu-chat-ui-ref')?.textContent).toBe(
+      'Share program as link',
+    );
+    expect(bubble?.querySelector('.edu-chat-block-ref')?.textContent).toBe('#2');
+  });
+
   it('warns about personal data before sending it', async () => {
     await onboard();
     await type('my mail is anna@example.org');

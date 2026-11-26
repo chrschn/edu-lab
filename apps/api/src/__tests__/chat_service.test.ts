@@ -114,6 +114,21 @@ describe('chat service', () => {
     await conn.close();
   });
 
+  it('keeps other code fences whole, with their references as plain text', async () => {
+    const model = new StubModel([
+      'Python:\n```python\nmove() # [[block:2]] [[ui:share_program]]\n```\nDone.',
+    ]);
+    const { chat, conn } = await service(model);
+    const response = await chat.answer(request(), '192.0.2.1');
+    expect(segmentsOf(response)).toEqual([
+      {
+        kind: 'text',
+        text: 'Python:\n```python\nmove() # #2 share_program\n```\nDone.',
+      },
+    ]);
+    await conn.close();
+  });
+
   it('lists the blocks and fills in their defaults in the language of the request', async () => {
     const model = new StubModel(['```blocks\ndisplay_text\n```']);
     const { chat, conn } = await service(model);
