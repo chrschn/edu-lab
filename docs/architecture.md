@@ -11,6 +11,7 @@ edu-lab/
 ├── package.json                  # Root scripts (build, dev, test, typecheck, validate:svg, generate:svg, db:generate, migrate:legacy)
 ├── pnpm-workspace.yaml           # Workspace globs (apps/*, packages/*)
 ├── config/platforms.json         # Default per-deployment platform availability (visible / hidden / disabled)
+├── config/chat.json              # AI chat buddy: on/off, model endpoint, rate limits, token budgets
 ├── turbo.json                    # Turborepo task pipeline
 ├── tsconfig.base.json            # Strict TypeScript config (ES2022, Bundler, noImplicitOverride: true)
 ├── LICENSE                       # Apache License 2.0 (the lab's license)
@@ -280,6 +281,15 @@ pulsing amber (waiting), green (connected), green with a spreading ring (program
 `batterytype` (or a driver the type with the voltage) and the manifest's `batteryVoltages` has a
 range for that type, the battery shows a charge gauge estimated from the voltage; otherwise, just
 the voltage. The token is kept in `sessionStorage`, so a reload keeps the link.
+
+## AI Chat Buddy "Eddi" (`apps/api/src/chat`, `apps/web/src/chat`)
+
+The chat drawer lets children ask about their program, robotics and the lab. Eddi explains and shows blocks to drag onto the workspace; it never changes the program. The design and its decisions are in `docs/plans/ai_chat_buddy.md`, the data protection assessment in `docs/plans/ai_chat_buddy_dpia.md`.
+
+- **Program text form (DSL)**, `packages/core_ast/src/dsl/`: the model reads and writes programs as Python-like text of the Blockly block tree. `printDslProgram` numbers each statement (`#7`) for references; `parseDsl` turns snippets into Blockly block states, accepting only blocks the robot offers, filling in the toolbox defaults and deriving every mutator's `extraState`; `printDslSignatures` lists the toolbox blocks for the prompt. Block names are the types with family prefixes trimmed (`trimBlockType`). The shapes of all blocks come from `blockSpecs` in `packages/blocks`, which a web test compares with Blockly's registry.
+- **Server**: `POST /api/chat` (`ChatRequestSchema`/`ChatResponseSchema` in `packages/protocol/src/chat.ts`). The client sends configuration, program, language, message and history; the server keeps no conversations. `buildChatPrompt` assembles persona, DSL rules and the lab's state as a marked data section. Answers are split into text, block snippets, UI references (`[[ui:<id>]]`, a closed `ChatUiId` set) and block references (`[[block:<n>]]`); unreadable snippets are re-asked once, then dropped. Rate limits per session and per HMAC of the IP live in memory (daily secret); daily and monthly token budgets in `chat_usage`; ratings are counted in `chat_feedback`. Logs hold metadata only. Bump `CHAT_PROMPT_VERSION` when the prompt changes, and run `pnpm --filter @edulab/api run chat:eval` against the model first.
+- **Web**: the drawer appears when `/api/init` reports `chat.enabled`. Disclaimer, avatar and session ID live in `sessionStorage`, the conversation only in the store. Snippets are read-only Blockly previews; dragging or "Add to workspace" appends them to the program workspace (`getLabWorkspace()`) and declares their variables.
+- **Deployment**: `config/chat.json` (`ChatConfigSchema`, override with `EDU_LAB_CHAT_CONFIG`) sets `enabled`, `access`, an OpenAI-compatible `provider` (`baseUrl`, `model`, and `apiKeyEnv`, the environment variable holding the key), `historyTokenBudget`, `limits` and `budget`. The chat stays off if the key is missing. `access: "login"` keeps it off until the API has login sessions.
 
 ## 100% Client-Side MakeCode (`pxt`) Extension Loader (`packages/extensions_pxt`)
 

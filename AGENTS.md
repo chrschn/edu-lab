@@ -18,6 +18,7 @@ AST/codegen core, a 2D simulator, browser drivers for robots, and a Fastify/Driz
 - `packages/i18n`: translations; `packages/extensions_pxt`: MakeCode extension loader
 - `config/platforms.json`: per-deployment platform visibility (`visible`, `hidden`, `disabled`),
   read by the API and served to the web app; see docs/architecture.md
+- `config/chat.json`: the AI chat buddy (on/off, model endpoint, rate limits, token budgets)
 
 `protocol`, `i18n`, `blocks`, `core_ast`, `platforms` and `extensions_pxt` run unchanged in the browser, the API and the CLI.
 
