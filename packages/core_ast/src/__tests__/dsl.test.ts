@@ -1,7 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ALL_ROBOT_PLATFORMS, getRequiredPlatformManifest } from '@edulab/platforms';
-import { describe, expect, it } from 'vitest';
+import { loadLocale } from '@edulab/i18n';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type {
   BlocklyBlockState,
   BlocklyWorkspaceState,
@@ -16,6 +17,7 @@ import {
   parseDsl,
   printDslBlocks,
   printDslProgram,
+  printDslSignatures,
   trimBlockType,
 } from '../index.js';
 
@@ -342,5 +344,35 @@ describe('DSL snippets', () => {
   it('accepts the program variables of the options', () => {
     const { errors } = parseDsl('$x = 1', ev3, { variables: [{ name: 'x', type: 'Number' }] });
     expect(errors).toEqual([]);
+  });
+});
+
+describe('DSL signatures', () => {
+  const manifest = getRequiredPlatformManifest('ev3dev');
+  const configuration = manifest.presetConfigurations[0]?.configuration ?? {
+    robot: manifest.id,
+    components: {},
+  };
+  const context = dslContext(manifest);
+  beforeAll(() => loadLocale('de'));
+
+  it('lists the toolbox blocks with their parameters, defaults and labels by category', () => {
+    const text = printDslSignatures(manifest, configuration, context, { locale: 'de' });
+    expect(text).toContain('# ACTION\n');
+    expect(text).toContain(
+      'motorDiff_on(DIRECTION: FOREWARD|BACKWARD, POWER: Number = 30)  # "Fahre … Tempo % …"',
+    );
+    expect(text).toContain(
+      'sensor_ultrasonic_get(MODE: DISTANCE|PRESENCE, SENSORPORT: port) -> Number',
+    );
+    expect(text).toContain('controls_if(IF0: Boolean, IF1: Boolean, …): DO0, DO1…, ELSE');
+    expect(text).toContain('display_text(TYPE: TEXT|CHARACTER, OUT: any = "Hallo")');
+    // Blocks with a syntax of their own are explained by the prompt instead.
+    expect(text).not.toMatch(/^(math_arithmetic|variables_set|logic_compare)\b/m);
+  });
+
+  it('fills in default texts in the locale', () => {
+    const [display] = parseDsl('display_text', context, { locale: 'de' }).blocks;
+    expect(display?.inputs?.OUT?.shadow?.fields?.TEXT).toBe('Hallo');
   });
 });

@@ -21,6 +21,7 @@ import {
 } from './dsl_syntax.js';
 import type { DslError, DslLine, Token } from './lexer.js';
 import { DslSyntaxError, lexDsl } from './lexer.js';
+import { resolveMessagesDeep } from './messages.js';
 
 /** A block as `Blockly.serialization.blocks.append` takes it; Blockly assigns the IDs. */
 export interface DslBlockState {
@@ -56,6 +57,8 @@ export interface DslFunction {
 }
 
 export interface DslParseOptions {
+  /** The locale of the texts that the toolbox defaults fill in; English if unset. */
+  locale?: string;
   /** The program's global variables, which snippets may use without declaring them. */
   variables?: readonly DslVariable[];
   /** The program's functions, which snippets may call. */
@@ -165,10 +168,10 @@ const isLabel = (node: LineNode) => {
 const literal = (block: DslBlockState): ParsedValue => ({ block, literal: true });
 const computed = (block: DslBlockState): ParsedValue => ({ block, literal: false });
 
-/** The deep copy of a JSON default from a placement. */
-function copyDefault(value: unknown): DslInput | undefined {
+/** A copy of a placement's JSON default, with its texts translated as the toolbox shows them. */
+function copyDefault(value: unknown, locale: string): DslInput | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
-  const copy: unknown = JSON.parse(JSON.stringify(value));
+  const copy = resolveMessagesDeep(value, locale);
   return isDslInput(copy) ? copy : undefined;
 }
 
@@ -182,6 +185,7 @@ class DslParser {
   private readonly declarations: DslDeclaration[] = [];
   private readonly functions = new Map<string, DslFunction>();
   private readonly variables = new Map<string, string>();
+  private readonly locale: string;
   /** Variables used, checked at the end against all declarations and loop variables. */
   private readonly references: Array<{ name: string; line: number; column: number }> = [];
   private readonly loopVariables = new Set<string>();
@@ -195,6 +199,7 @@ class DslParser {
   ) {
     for (const v of options.variables ?? []) this.variables.set(v.name, v.type);
     for (const f of options.functions ?? []) this.functions.set(f.name, f);
+    this.locale = options.locale ?? 'en';
   }
 
   parse(text: string): DslParseResult {
@@ -747,14 +752,17 @@ class DslParser {
     }
     for (const [name, value] of Object.entries(placement?.defaultInputs ?? {})) {
       if (name in inputs || (itemsGiven && /^ADD\d+$/.test(name))) continue;
-      const input = copyDefault(value);
+      const input = copyDefault(value, this.locale);
       if (input) inputs[name] = input;
     }
   }
 
   /** The input state of a value; a literal fills the input's default shadow. */
   private place(type: string, inputName: string, value: ParsedValue): DslInput {
-    const fallback = copyDefault(this.context.placements.get(type)?.defaultInputs?.[inputName]);
+    const fallback = copyDefault(
+      this.context.placements.get(type)?.defaultInputs?.[inputName],
+      this.locale,
+    );
     const shadow = fallback?.shadow;
     if (value.literal && shadow && shadow.type === value.block.type) return { shadow: value.block };
     return shadow ? { shadow, block: value.block } : { block: value.block };
