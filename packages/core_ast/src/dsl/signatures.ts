@@ -1,7 +1,7 @@
 /** The block list of the AI chat buddy's prompt: one DSL signature per toolbox block. */
 import type { BlockFieldSpec, BlockInputSpec, BlockSpec } from '@edulab/blocks';
 import { t } from '@edulab/i18n';
-import type { ConfigurationModel, RobotPluginManifest } from '@edulab/protocol';
+import type { ConfigurationModel, RobotPluginManifest, Tier } from '@edulab/protocol';
 import { filterToolboxPlacements } from '../visitors/validator_visitor.js';
 import type { DslContext } from './dsl_context.js';
 import { resolveMessages } from './messages.js';
@@ -147,11 +147,16 @@ function categoryHeading(
 export interface DslSignatureOptions {
   locale?: string;
   activeExtensions?: string[];
+  /** The toolbox tier the user sees; the list has the expert tier's blocks in any case. */
+  tier?: Tier;
 }
 
+/** Marks a block that only the expert tier's toolbox shows. */
+export const EXPERT_ONLY_MARK = '[expert]';
+
 /**
- * The signatures of the blocks of the robot's toolbox (all tiers), under the toolbox's category
- * names in the locale, with the block's label in the locale as a comment.
+ * The signatures of the blocks of the robot's toolbox, under the toolbox's category names in the
+ * locale and the tier, with the block's label in the locale as a comment.
  */
 export function printDslSignatures(
   manifest: RobotPluginManifest,
@@ -160,15 +165,17 @@ export function printDslSignatures(
   options: DslSignatureOptions = {},
 ): string {
   const locale = options.locale ?? 'en';
+  const tier = options.tier ?? 'expert';
+  const placements = (shown: Tier) =>
+    filterToolboxPlacements(manifest, configuration, shown, options.activeExtensions);
+  // In the beginner tier, its own blocks come first, so a block it shows isn't marked; the
+  // expert-only ones follow, marked, for the buddy to point to the expert tier.
+  const beginner = tier === 'beginner' ? placements('beginner') : [];
+  const beginnerTypes = new Set(beginner.map((p) => p.blockType));
   // Categories, then their subcategories, in toolbox order; '' holds the blocks without one.
   const byCategory = new Map<string, Map<string, string[]>>();
   const seen = new Set<string>();
-  for (const placement of filterToolboxPlacements(
-    manifest,
-    configuration,
-    'expert',
-    options.activeExtensions,
-  )) {
+  for (const placement of [...beginner, ...placements('expert')]) {
     const spec = context.specs.get(placement.blockType);
     if (!spec || SYNTAX_BLOCKS.has(spec.type) || seen.has(spec.type)) continue;
     seen.add(spec.type);
@@ -179,11 +186,17 @@ export function printDslSignatures(
       locale,
     );
     const text = label(spec, locale);
+    const comment = [
+      ...(text ? [`"${text}"`] : []),
+      ...(tier === 'beginner' && !beginnerTypes.has(spec.type) ? [EXPERT_ONLY_MARK] : []),
+    ].join(' ');
+    // Only the expert tier groups a category's blocks by subcategory.
+    const subcategory = tier === 'expert' ? (placement.subcategory ?? '') : '';
     const groups = byCategory.get(placement.category) ?? new Map<string, string[]>();
     byCategory.set(placement.category, groups);
-    const lines = groups.get(placement.subcategory ?? '') ?? [];
-    groups.set(placement.subcategory ?? '', lines);
-    lines.push(text ? `${line}  # "${text}"` : line);
+    const lines = groups.get(subcategory) ?? [];
+    groups.set(subcategory, lines);
+    lines.push(comment ? `${line}  # ${comment}` : line);
   }
   return [...byCategory]
     .flatMap(([category, groups]) =>

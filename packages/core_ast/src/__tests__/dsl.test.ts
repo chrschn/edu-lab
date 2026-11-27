@@ -416,6 +416,17 @@ describe('DSL signatures', () => {
     expect(text).not.toMatch(/^(math_arithmetic|variables_set|logic_compare)\b/m);
   });
 
+  it("lists the beginner tier's blocks under its categories and marks the expert-only ones", () => {
+    const text = printDslSignatures(manifest, configuration, context, {
+      locale: 'de',
+      tier: 'beginner',
+    });
+    expect(text).not.toContain(' / ');
+    expect(text).toMatch(/^# Aktion\nmotorDiff_on_for\(/m);
+    expect(text).toMatch(/^motorDiff_on\(.*# "Fahre … Tempo % …"$/m);
+    expect(text).toMatch(/^motorDiff_curve_for\(.*# "[^"]+" \[expert\]$/m);
+  });
+
   it('fills in default texts in the locale', () => {
     const [display] = parseDsl('display_text', context, { locale: 'de' }).blocks;
     expect(display?.inputs?.OUT?.shadow?.fields?.TEXT).toBe('Hallo');

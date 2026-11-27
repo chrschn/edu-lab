@@ -137,11 +137,13 @@
   cursor: default;
 }
 
-.edu-chat-block-ref {
+.edu-chat-block-ref,
+.edu-chat-ui-action {
   cursor: pointer;
 }
 
-.edu-chat-block-ref:hover {
+.edu-chat-block-ref:hover,
+.edu-chat-ui-action:hover {
   border-color: var(--edu-teal);
 }
 

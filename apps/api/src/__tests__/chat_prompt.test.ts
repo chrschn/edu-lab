@@ -33,6 +33,7 @@ function request(overrides: Partial<ChatRequest> = {}): ChatRequest {
         ],
       },
     },
+    tier: 'expert',
     locale: 'de',
     message: 'Warum fährt mein Roboter nicht?',
     ...overrides,
@@ -49,6 +50,15 @@ describe('chat prompt', () => {
     // Blockly's own blocks are labeled with Blockly's messages.
     expect(system).toContain('controls_repeat_ext(TIMES: Number = 10):  # "wiederhole …-mal:"');
     expect(system).not.toMatch(/^# ACTION/m);
+    expect(system).toContain('The user sees the expert toolbox, "Blockebene 2 (Experten)".');
+  });
+
+  it('tells the buddy to point to the expert tier for blocks the beginner tier lacks', () => {
+    const system = buildChatPrompt(request({ tier: 'beginner' })).messages[0]?.content ?? '';
+    expect(system).toContain('The user sees the beginner toolbox, "Blockebene 1 (Anfänger)"');
+    expect(system).toContain('switch to "Blockebene 2 (Experten)" with [[ui:tier_expert]]');
+    expect(system).toMatch(/^# Aktion\n/m);
+    expect(system).toMatch(/^motorDiff_curve_for\(.*\[expert\]$/m);
   });
 
   it('puts the program as numbered DSL lines into the data section', () => {

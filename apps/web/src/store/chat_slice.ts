@@ -52,8 +52,15 @@ export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
   setChatAvailable: (chatAvailable) => set({ chatAvailable }),
 
   sendChatMessage: async (text) => {
-    const { chatEntries, chatPending, configuration, workspaceState, activeExtensions, locale } =
-      get();
+    const {
+      chatEntries,
+      chatPending,
+      configuration,
+      workspaceState,
+      activeExtensions,
+      tier,
+      locale,
+    } = get();
     if (chatPending) return;
     const generation = chatGeneration;
     const history = historyOf(chatEntries);
@@ -66,6 +73,7 @@ export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
       configuration,
       program: workspaceState,
       activeExtensions,
+      tier,
       locale,
       message: text,
       history,

@@ -55,6 +55,7 @@ export async function runEvals(
           ],
         },
       },
+      tier: evalCase.tier ?? 'beginner',
       locale: evalCase.locale,
       message: evalCase.message,
     });

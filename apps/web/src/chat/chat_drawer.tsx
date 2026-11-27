@@ -1,6 +1,6 @@
 /** The chat drawer: onboarding, then the chat with the AI buddy. */
 import { t } from '@edulab/i18n';
-import type { ChatResponse } from '@edulab/protocol';
+import type { ChatResponse, ChatUiId } from '@edulab/protocol';
 import { CHAT_BOT_NAME, CHAT_MESSAGE_MAX_LENGTH, containsPersonalData } from '@edulab/protocol';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactElement, ReactNode } from 'react';
@@ -152,17 +152,10 @@ function AnswerSegments({
       current().text += segment.text;
     } else {
       const r = current();
-      const { icon, labelKey } =
-        segment.kind === 'ui'
-          ? CHAT_UI_ELEMENTS[segment.id]
-          : { icon: 'search' as const, labelKey: 'CHAT_BLOCK_REF' as const };
       r.text += `${INLINE_MARK}${r.inlines.length}${INLINE_MARK}`;
       r.inlines.push(
         segment.kind === 'ui' ? (
-          <span className="edu-chat-ui-ref" aria-disabled="true">
-            <Icon name={icon} />
-            {t(labelKey, undefined, locale)}
-          </span>
+          <ChatUiRef id={segment.id} />
         ) : (
           <button
             className="edu-chat-block-ref"
@@ -188,6 +181,30 @@ function AnswerSegments({
         <p className="edu-chat-note">{t('CHAT_DROPPED_SNIPPET', undefined, locale)}</p>
       )}
     </>
+  );
+}
+
+/** A UI element an answer points to: a button for the tier switches, a label otherwise. */
+function ChatUiRef({ id }: { id: ChatUiId }): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const { icon, labelKey, tier } = CHAT_UI_ELEMENTS[id];
+  const content = (
+    <>
+      <Icon name={icon} />
+      {t(labelKey, undefined, locale)}
+    </>
+  );
+  return tier ? (
+    <button
+      className="edu-chat-ui-ref edu-chat-ui-action"
+      onClick={() => useLabStore.getState().setTier(tier)}
+    >
+      {content}
+    </button>
+  ) : (
+    <span className="edu-chat-ui-ref" aria-disabled="true">
+      {content}
+    </span>
   );
 }
 

@@ -1,11 +1,16 @@
 /** How the chat draws the lab's UI elements that answers point to. */
 import type { MessageKey } from '@edulab/i18n';
-import type { ChatUiId } from '@edulab/protocol';
+import type { ChatUiId, Tier } from '@edulab/protocol';
 import type { IconName } from '../icons/icons.js';
 
-export const CHAT_UI_ELEMENTS: Readonly<
-  Record<ChatUiId, { icon: IconName; labelKey: MessageKey }>
-> = {
+export interface ChatUiElement {
+  icon: IconName;
+  labelKey: MessageKey;
+  /** The toolbox tier a click switches to; the other elements are labels only. */
+  tier?: Tier;
+}
+
+export const CHAT_UI_ELEMENTS: Readonly<Record<ChatUiId, ChatUiElement>> = {
   tab_program: { icon: 'edit', labelKey: 'TAB_PROGRAM' },
   tab_configuration: { icon: 'robot', labelKey: 'TAB_CONFIGURATION' },
   tab_nn: { icon: 'catNn', labelKey: 'TAB_NN' },
@@ -19,7 +24,8 @@ export const CHAT_UI_ELEMENTS: Readonly<
   stop_robot: { icon: 'stop', labelKey: 'MENU_STOP_ROBOT' },
   share_program: { icon: 'share', labelKey: 'MENU_SHARE_PROGRAM' },
   toolbox_search: { icon: 'search', labelKey: 'TOOLBOX_SEARCH_PLACEHOLDER' },
-  toolbox_tier: { icon: 'values', labelKey: 'TIER_LABEL' },
+  tier_beginner: { icon: 'level1', labelKey: 'TIER_BEGINNER_SHORT', tier: 'beginner' },
+  tier_expert: { icon: 'level2', labelKey: 'TIER_EXPERT_SHORT', tier: 'expert' },
   sim_reset: { icon: 'reset', labelKey: 'MENU_SIM_RESET' },
   sim_robot: { icon: 'robot', labelKey: 'MENU_SIM_ROBOT' },
   sim_values: { icon: 'values', labelKey: 'MENU_SIM_VALUES' },

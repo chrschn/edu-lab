@@ -71,6 +71,7 @@ function request(message = 'Wie fahre ich vorwärts?'): ChatRequest {
         ],
       },
     },
+    tier: 'beginner',
     locale: 'de',
     message,
   });

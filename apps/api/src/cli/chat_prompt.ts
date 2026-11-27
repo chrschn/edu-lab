@@ -26,6 +26,7 @@ function requestOf(path: string): ChatRequest {
     sessionId: 'cli-session',
     configuration: migrated.configuration ?? manifest.presetConfigurations[0]?.configuration,
     program: migrated.programWorkspace,
+    tier: 'expert',
     locale,
     message: 'Why does my robot not drive?',
   });

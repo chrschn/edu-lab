@@ -146,6 +146,26 @@ describe('chat drawer', () => {
     expect(bubble?.querySelector('.edu-chat-block-ref')?.textContent).toBe('#2');
   });
 
+  it('switches the toolbox tier from a tier button in an answer', async () => {
+    await onboard();
+    useLabStore.getState().setTier('beginner');
+    answers.push({
+      kind: 'answer',
+      raw: 'Switch to [[ui:tier_expert]]',
+      droppedSnippet: false,
+      segments: [
+        { kind: 'text', text: 'Switch to ' },
+        { kind: 'ui', id: 'tier_expert' },
+      ],
+    });
+    await type('Where is the block?');
+    expect(requests[0]?.tier).toBe('beginner');
+    const tierButton = container.querySelector<HTMLButtonElement>('button.edu-chat-ui-ref');
+    expect(tierButton?.textContent).toBe('Advanced');
+    if (tierButton) await click(tierButton);
+    expect(useLabStore.getState().tier).toBe('expert');
+  });
+
   it('warns about personal data before sending it', async () => {
     await onboard();
     await type('my mail is anna@example.org');
