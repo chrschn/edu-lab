@@ -1,7 +1,8 @@
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import type { ChatRequest } from '@edulab/protocol';
 import { ChatRequestSchema } from '@edulab/protocol';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadChatLocale } from '../chat/chat_locale.js';
 import { buildChatPrompt } from '../chat/prompt_builder.js';
 
 /** A request for the EV3 with a start block, a drive block and the history. */
@@ -39,6 +40,17 @@ function request(overrides: Partial<ChatRequest> = {}): ChatRequest {
 }
 
 describe('chat prompt', () => {
+  beforeAll(() => loadChatLocale('de'));
+
+  it("lists the blocks under the toolbox's categories with their labels", () => {
+    const system = buildChatPrompt(request()).messages[0]?.content ?? '';
+    expect(system).toContain('# Aktion / Fahren\nmotorDiff_on_for(');
+    expect(system).toContain('# Kontrolle / Schleifen\n');
+    // Blockly's own blocks are labeled with Blockly's messages.
+    expect(system).toContain('controls_repeat_ext(TIMES: Number = 10):  # "wiederhole …-mal:"');
+    expect(system).not.toMatch(/^# ACTION/m);
+  });
+
   it('puts the program as numbered DSL lines into the data section', () => {
     const prompt = buildChatPrompt(request());
     const system = prompt.messages[0]?.content ?? '';

@@ -1,11 +1,11 @@
 /** Prints the chat prompt for a program, with its estimated size: `chat:prompt <file> [locale]`. */
 import * as fs from 'node:fs';
 import { migrateLegacyXml } from '@edulab/core-ast';
-import { loadLocale } from '@edulab/i18n';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import type { ChatRequest } from '@edulab/protocol';
 import { ChatRequestSchema, isRobotId, LocaleCodeSchema } from '@edulab/protocol';
 import { buildChatPrompt, estimateTokens } from '../chat/prompt_builder.js';
+import { loadChatLocale } from '../chat/chat_locale.js';
 
 const [file, localeArg = 'en', robotArg] = process.argv.slice(2);
 const locale = LocaleCodeSchema.safeParse(localeArg).data;
@@ -31,7 +31,7 @@ function requestOf(path: string): ChatRequest {
   });
 }
 
-await loadLocale(locale);
+await loadChatLocale(locale);
 const prompt = buildChatPrompt(requestOf(file));
 for (const message of prompt.messages) {
   console.log(`===== ${message.role} =====\n${message.content}\n`);

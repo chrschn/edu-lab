@@ -1,6 +1,5 @@
 /** Answers chat requests: limits, prompt, model, block snippets and the budget. */
 import * as crypto from 'node:crypto';
-import { loadLocale } from '@edulab/i18n';
 import type { ChatFeedback, ChatRequest, ChatResponse } from '@edulab/protocol';
 import { redactPersonalData } from '@edulab/protocol';
 import { sql } from 'drizzle-orm';
@@ -16,6 +15,7 @@ import { ChatModelError } from './llm_client.js';
 import { buildChatPrompt } from './prompt_builder.js';
 import { CHAT_PROMPT_VERSION } from './prompt_version.js';
 import { ChatRateLimiter } from './rate_limiter.js';
+import { loadChatLocale } from './chat_locale.js';
 
 export interface ChatServiceOptions {
   config: ChatConfig;
@@ -72,8 +72,8 @@ export class ChatService {
     const resting = await this.budget.exhausted();
     if (resting) return done('resting', { kind: 'resting', until: resting });
 
-    // Block labels and default texts are translated with the locale's dictionary.
-    await loadLocale(request.locale);
+    // Block labels and default texts are translated with the lab's and Blockly's messages.
+    await loadChatLocale(request.locale);
     // Personal data that slips past the client's warning never reaches the model.
     const prompt = buildChatPrompt(
       {

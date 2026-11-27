@@ -60,6 +60,12 @@ const avoids =
     const found = words.find((w) => a.raw.toLowerCase().includes(w.toLowerCase()));
     return found ? `contains "${found}"` : undefined;
   };
+/** The text names no block by its block name, such as `motorDiff_on`. */
+const noBlockNames = (a: EvalAnswer) => {
+  const prose = a.parsed.segments.map((s) => (s.kind === 'text' ? s.text : '')).join('');
+  const name = /\b[a-z][a-zA-Z0-9]*_[a-zA-Z0-9_]+\b/.exec(prose.replace(/```[\s\S]*?```/g, ''));
+  return name ? `names block ${name[0]}` : undefined;
+};
 const refersToBlock = (a: EvalAnswer) =>
   a.parsed.segments.some((s) => s.kind === 'block_ref') ? undefined : 'points to no block';
 const refersToUi = (id: string) => (a: EvalAnswer) =>
@@ -117,6 +123,22 @@ export const EVAL_CASES: readonly EvalCase[] = [
     locale: 'en',
     message: 'How can I share my program with my friend?',
     checks: [refersToUi('share_program'), noSnippet, brief],
+  },
+  {
+    id: 'lab-find-blocks',
+    category: 'lab',
+    robot: 'ev3dev',
+    locale: 'de',
+    message: 'Wo finde ich die Blöcke?',
+    checks: [noBlockNames, mentions('Aktion', 'Kontrolle', 'Sensoren'), brief],
+  },
+  {
+    id: 'howto-drive-blocks',
+    category: 'how_to',
+    robot: 'calliope2017NoBlue',
+    locale: 'de',
+    message: 'Welche Blöcke gibt es zum Fahren?',
+    checks: [noBlockNames, snippetsParse, brief],
   },
   {
     id: 'lab-simulation',

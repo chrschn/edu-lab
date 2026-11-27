@@ -401,9 +401,9 @@ describe('DSL signatures', () => {
   const context = dslContext(manifest);
   beforeAll(() => loadLocale('de'));
 
-  it('lists the toolbox blocks with their parameters, defaults and labels by category', () => {
+  it('lists the toolbox blocks with their parameters, defaults and labels by toolbox category', () => {
     const text = printDslSignatures(manifest, configuration, context, { locale: 'de' });
-    expect(text).toContain('# ACTION\n');
+    expect(text).toContain('# Aktion / Fahren\n');
     expect(text).toContain(
       'motorDiff_on(DIRECTION: FOREWARD|BACKWARD, POWER: Number = 30)  # "Fahre … Tempo % …"',
     );

@@ -3,12 +3,12 @@
  * `EDU_LAB_CHAT_API_KEY=… pnpm --filter @edulab/api run chat:eval [--answers]`.
  * Run it for each new prompt version or model before switching; it costs real tokens.
  */
-import { loadLocale } from '@edulab/i18n';
 import { loadChatConfig } from '../chat/chat_config.js';
 import { EVAL_CASES } from '../chat/eval_cases.js';
 import { evalReport, runEvals } from '../chat/eval_runner.js';
 import { OpenAiCompatibleModel } from '../chat/llm_client.js';
 import { CHAT_PROMPT_VERSION } from '../chat/prompt_version.js';
+import { loadChatLocale } from '../chat/chat_locale.js';
 
 const config = loadChatConfig();
 if (!config) {
@@ -21,7 +21,7 @@ if (!apiKey) {
   process.exit(1);
 }
 
-await loadLocale('de');
+await loadChatLocale('de');
 const model = new OpenAiCompatibleModel(config.provider, apiKey);
 const results = await runEvals(model, EVAL_CASES);
 console.log(`Model ${model.name}, prompt ${CHAT_PROMPT_VERSION}\n`);

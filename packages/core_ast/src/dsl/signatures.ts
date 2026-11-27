@@ -1,5 +1,6 @@
 /** The block list of the AI chat buddy's prompt: one DSL signature per toolbox block. */
 import type { BlockFieldSpec, BlockInputSpec, BlockSpec } from '@edulab/blocks';
+import { t } from '@edulab/i18n';
 import type { ConfigurationModel, RobotPluginManifest } from '@edulab/protocol';
 import { filterToolboxPlacements } from '../visitors/validator_visitor.js';
 import type { DslContext } from './dsl_context.js';
@@ -126,14 +127,31 @@ function signature(
   return `${call}${output}${body}${statementOnly}`;
 }
 
+/** The toolbox's name of a category, with its subcategory after a slash. */
+function categoryHeading(
+  manifest: RobotPluginManifest,
+  category: string,
+  subcategory: string,
+  locale: string,
+): string {
+  const custom = manifest.customCategories.find((c) => c.id === category);
+  const key = custom?.nameI18nKey ?? `TOOLBOX_${category}`;
+  const name = t(key, undefined, locale);
+  const heading = name === key ? category : name;
+  if (!subcategory) return heading;
+  const subKey = `SUBCATEGORY_${subcategory.toUpperCase()}`;
+  const sub = t(subKey, undefined, locale);
+  return `${heading} / ${sub === subKey ? subcategory : sub}`;
+}
+
 export interface DslSignatureOptions {
   locale?: string;
   activeExtensions?: string[];
 }
 
 /**
- * The signatures of the blocks of the robot's toolbox (all tiers), grouped by category, with the
- * block's label in the locale as a comment.
+ * The signatures of the blocks of the robot's toolbox (all tiers), under the toolbox's category
+ * names in the locale, with the block's label in the locale as a comment.
  */
 export function printDslSignatures(
   manifest: RobotPluginManifest,
@@ -142,7 +160,8 @@ export function printDslSignatures(
   options: DslSignatureOptions = {},
 ): string {
   const locale = options.locale ?? 'en';
-  const byCategory = new Map<string, string[]>();
+  // Categories, then their subcategories, in toolbox order; '' holds the blocks without one.
+  const byCategory = new Map<string, Map<string, string[]>>();
   const seen = new Set<string>();
   for (const placement of filterToolboxPlacements(
     manifest,
@@ -160,11 +179,17 @@ export function printDslSignatures(
       locale,
     );
     const text = label(spec, locale);
-    const lines = byCategory.get(placement.category) ?? [];
+    const groups = byCategory.get(placement.category) ?? new Map<string, string[]>();
+    byCategory.set(placement.category, groups);
+    const lines = groups.get(placement.subcategory ?? '') ?? [];
+    groups.set(placement.subcategory ?? '', lines);
     lines.push(text ? `${line}  # "${text}"` : line);
-    byCategory.set(placement.category, lines);
   }
   return [...byCategory]
-    .map(([category, lines]) => [`# ${category}`, ...lines].join('\n'))
+    .flatMap(([category, groups]) =>
+      [...groups].map(([subcategory, lines]) =>
+        [`# ${categoryHeading(manifest, category, subcategory, locale)}`, ...lines].join('\n'),
+      ),
+    )
     .join('\n\n');
 }

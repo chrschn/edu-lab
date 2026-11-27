@@ -23,6 +23,7 @@
     "@edulab/protocol": "workspace:*",
     "@electric-sql/pglite": "^0.5.17",
     "@fastify/cors": "^10.0.1",
+    "blockly": "^11.2.0",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "pg": "^8.13.1",
