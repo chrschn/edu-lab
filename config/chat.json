@@ -1,9 +1,9 @@
 {
-  "enabled": false,
+  "enabled": true,
   "access": "anonymous",
   "provider": {
-    "baseUrl": "https://llm.example.eu/v1",
-    "model": "set-the-model-id",
+    "baseUrl": "https://api.mistral.ai/v1",
+    "model": "mistral-small-latest",
     "apiKeyEnv": "EDU_LAB_CHAT_API_KEY",
     "timeoutMs": 30000,
     "temperature": 0.3,

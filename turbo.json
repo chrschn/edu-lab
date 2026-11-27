@@ -18,7 +18,8 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["EDU_LAB_CHAT_API_KEY"]
     }
   }
 }
