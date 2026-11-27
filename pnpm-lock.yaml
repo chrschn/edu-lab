@@ -386,7 +386,11 @@ importers:
         specifier: workspace:*
         version: link:../simulator
 
-  packages/i18n: {}
+  packages/i18n:
+    dependencies:
+      '@edulab/protocol':
+        specifier: workspace:*
+        version: link:../protocol
 
   packages/platforms:
     dependencies:

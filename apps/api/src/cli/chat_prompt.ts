@@ -4,12 +4,14 @@ import { migrateLegacyXml } from '@edulab/core-ast';
 import { loadLocale } from '@edulab/i18n';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import type { ChatRequest } from '@edulab/protocol';
-import { ChatRequestSchema, isRobotId } from '@edulab/protocol';
+import { ChatRequestSchema, isRobotId, LocaleCodeSchema } from '@edulab/protocol';
 import { buildChatPrompt, estimateTokens } from '../chat/prompt_builder.js';
 
-const [file, locale = 'en', robotArg] = process.argv.slice(2);
-if (!file) {
-  console.error('Usage: chat:prompt <program.xml|request.json> [en|de] [robot]');
+const [file, localeArg = 'en', robotArg] = process.argv.slice(2);
+const locale = LocaleCodeSchema.safeParse(localeArg).data;
+if (!file || !locale) {
+  const locales = LocaleCodeSchema.options.join('|');
+  console.error(`Usage: chat:prompt <program.xml|request.json> [${locales}] [robot]`);
   process.exit(1);
 }
 
@@ -29,7 +31,7 @@ function requestOf(path: string): ChatRequest {
   });
 }
 
-await loadLocale(locale === 'de' ? 'de' : 'en');
+await loadLocale(locale);
 const prompt = buildChatPrompt(requestOf(file));
 for (const message of prompt.messages) {
   console.log(`===== ${message.role} =====\n${message.content}\n`);

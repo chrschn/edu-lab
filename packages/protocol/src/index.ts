@@ -7,3 +7,4 @@ export * from './platform_availability.js';
 export * from './shared_program.js';
 export * from './connections.js';
 export * from './chat.js';
+export * from './locale.js';

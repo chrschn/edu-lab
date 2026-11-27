@@ -1,5 +1,6 @@
 /** The AI chat buddy's API: what the web app sends and what the server answers. */
 import { z } from 'zod';
+import { LocaleCodeSchema } from './locale.js';
 import { ConfigurationModelSchema, ExtensionIdSchema } from './manifest.js';
 
 /** The chat buddy's name, shown in the drawer and given to the model. */
@@ -90,7 +91,7 @@ export const ChatRequestSchema = z.object({
     }),
   }),
   activeExtensions: z.array(ExtensionIdSchema).max(16).default([]),
-  locale: z.enum(['en', 'de']),
+  locale: LocaleCodeSchema,
   message: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
   /** Earlier messages, oldest first; the server keeps none. */
   history: z

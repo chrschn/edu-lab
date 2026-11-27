@@ -12,5 +12,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "extract:legacy": "tsx scripts/extract_legacy_locales.ts"
+  },
+  "dependencies": {
+    "@edulab/protocol": "workspace:*"
   }
 }

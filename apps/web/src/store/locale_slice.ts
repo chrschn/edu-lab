@@ -1,6 +1,6 @@
 /** The UI language. */
 import type { LocaleCode } from '@edulab/i18n';
-import { findSupportedLocale, SUPPORTED_LOCALES, t } from '@edulab/i18n';
+import { findSupportedLocale, localeInfo, t } from '@edulab/i18n';
 import { loadLabLocale } from '../blockly/blockly_locale.js';
 import type { LabSlice } from './lab_state.js';
 
@@ -47,7 +47,7 @@ export const createLocaleSlice: LabSlice<LocaleSlice> = (set, get) => {
         console.error(error);
         if (requestedLocale !== locale) return;
         // The language stays, and a toast tells why.
-        const name = SUPPORTED_LOCALES.find((l) => l.code === locale)?.nativeName ?? locale;
+        const name = localeInfo(locale).nativeName;
         get().showToast('error', t('LOCALE_LOAD_FAILED', { language: name }, get().locale));
       }
     },

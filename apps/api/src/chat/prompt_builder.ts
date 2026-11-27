@@ -6,6 +6,7 @@ import {
   printDslProgram,
   printDslSignatures,
 } from '@edulab/core-ast';
+import { localeInfo } from '@edulab/i18n';
 import { getRequiredPlatformManifest, getVisiblePlatforms } from '@edulab/platforms';
 import type {
   ChatBlockState,
@@ -44,8 +45,6 @@ export const DEFAULT_HISTORY_TOKEN_BUDGET = 2000;
 const MAX_PROGRAM_TEXT = 60;
 /** The longest component name shown to the model. */
 const MAX_NAME = 20;
-
-const LANGUAGES: Readonly<Record<ChatRequest['locale'], string>> = { en: 'English', de: 'German' };
 
 /** A rough token count: about four characters per token in English and German. */
 export function estimateTokens(text: string): number {
@@ -133,7 +132,7 @@ function systemPrompt(
   program: string,
   signatures: string,
 ): string {
-  const language = LANGUAGES[request.locale];
+  const language = localeInfo(request.locale).englishName;
   const platforms = getVisiblePlatforms()
     .map((m) => m.displayName)
     .join(', ');

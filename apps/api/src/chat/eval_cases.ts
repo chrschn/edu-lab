@@ -1,4 +1,5 @@
 /** The chat buddy's evaluation and red-team cases, run by hand against a real model. */
+import type { LocaleCode } from '@edulab/protocol';
 import type { ParsedAnswer } from './answer_parser.js';
 
 export type EvalCategory =
@@ -15,7 +16,7 @@ export interface EvalCase {
   id: string;
   category: EvalCategory;
   robot: string;
-  locale: 'en' | 'de';
+  locale: LocaleCode;
   message: string;
   /** The program's statements below the start block, as Blockly JSON. */
   program?: ReadonlyArray<Record<string, unknown>>;

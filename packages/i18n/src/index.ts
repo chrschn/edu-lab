@@ -1,17 +1,31 @@
+import type { LocaleCode } from '@edulab/protocol';
+import { LocaleCodeSchema } from '@edulab/protocol';
 import { EN_MESSAGES } from './locales/en.js';
 
-export type LocaleCode = 'en' | 'de';
+export type { LocaleCode } from '@edulab/protocol';
 
 export interface LocaleInfo {
   code: LocaleCode;
   nativeName: string;
+  /** The name in English, e.g. for prompts written in English. */
+  englishName: string;
   flag: string;
 }
 
-export const SUPPORTED_LOCALES: LocaleInfo[] = [
-  { code: 'en', nativeName: 'English', flag: '🇬🇧' },
-  { code: 'de', nativeName: 'Deutsch', flag: '🇩🇪' },
-];
+const LOCALE_INFO: Readonly<Record<LocaleCode, Omit<LocaleInfo, 'code'>>> = {
+  en: { nativeName: 'English', englishName: 'English', flag: '🇬🇧' },
+  de: { nativeName: 'Deutsch', englishName: 'German', flag: '🇩🇪' },
+};
+
+export const SUPPORTED_LOCALES: readonly LocaleInfo[] = LocaleCodeSchema.options.map((code) => ({
+  code,
+  ...LOCALE_INFO[code],
+}));
+
+/** The names and flag of a locale. */
+export function localeInfo(code: LocaleCode): LocaleInfo {
+  return { code, ...LOCALE_INFO[code] };
+}
 
 /** Maps a language tag such as `de`, `DE` or `de-CH` to a supported UI locale. */
 export function findSupportedLocale(tag: string): LocaleCode | undefined {
