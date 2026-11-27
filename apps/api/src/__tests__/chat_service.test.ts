@@ -227,10 +227,13 @@ describe('chat service', () => {
     expect(await find({ reason: false })).toEqual([]);
     expect(await find({ model: 'test-model' })).toHaveLength(1);
     expect(await find({ model: 'other-model' })).toEqual([]);
+    expect(await find({ locale: 'de' })).toMatchObject([{ locale: 'de' }]);
+    expect(await find({ locale: 'en' })).toEqual([]);
     expect(await store.stats()).toEqual([
       {
         model: 'test-model',
         promptVersion: CHAT_PROMPT_VERSION,
+        locale: 'de',
         up: 0,
         down: 1,
         unrated: 0,
@@ -253,6 +256,29 @@ describe('chat service', () => {
     const page = await store.find({ rating: 'all', limit: 2, offset: 1 });
     expect(page.total).toBe(3);
     expect(page.rows.map((r) => r.request.message)).toEqual(['Zwei', 'Eins']);
+    await conn.close();
+  });
+
+  it('adds the locale to a table kept from before it had one', async () => {
+    const conn = await createDatabaseClient('memory://');
+    await conn.db.execute(sql`
+      CREATE TABLE chat_debug_feedback (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        created_at timestamp with time zone DEFAULT now() NOT NULL,
+        session text NOT NULL, model text NOT NULL, prompt_version text NOT NULL,
+        request jsonb NOT NULL, prompt jsonb NOT NULL, answer text NOT NULL,
+        input_tokens integer NOT NULL, output_tokens integer NOT NULL,
+        latency_ms integer NOT NULL, reasked boolean NOT NULL, dropped_snippet boolean NOT NULL,
+        rating text, comment text, transcript text, rtt_ms integer,
+        rated_at timestamp with time zone
+      )`);
+    await conn.db.execute(sql`
+      INSERT INTO chat_debug_feedback (session, model, prompt_version, request, prompt, answer,
+        input_tokens, output_tokens, latency_ms, reasked, dropped_snippet)
+      VALUES ('s', 'm', 'v', ${JSON.stringify(request())}::jsonb, '[]', 'Gut.', 0, 0, 0, false,
+        false)`);
+    const page = await new ChatDebugStore(conn.db).find({ rating: 'all', limit: 10, offset: 0 });
+    expect(page.rows).toMatchObject([{ locale: 'de' }]);
     await conn.close();
   });
 

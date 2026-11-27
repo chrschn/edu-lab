@@ -124,6 +124,7 @@ export class ChatService {
       const exchangeId = await this.debugStore?.record({
         ...metadata,
         createdAt: new Date(this.clock()),
+        locale: request.locale,
         latencyMs: this.clock() - started,
         request,
         prompt: messages,

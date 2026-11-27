@@ -35,8 +35,9 @@ one. None of this exists in production.
 It holds the users' messages, so it is **deliberately not in `apps/api/src/db/schema.ts` or the
 drizzle migrations**: only a `--dev` server creates it, with `CREATE TABLE IF NOT EXISTS` on first
 use, and a production database never has it. When you change a column, change both the
-`pgTable` definition and the `CREATE TABLE` statement in that file. An existing dev table isn't
-altered, so add the column by hand or drop the table (it's dev data; ask first).
+`pgTable` definition and the `CREATE TABLE` statement in that file. For a new column, also add
+statements to `UPGRADE_TABLE` there that add it to an existing dev table with `ADD COLUMN IF NOT
+EXISTS` and fill it in for the rows already kept, so no dev data is lost.
 
 Each answer adds one row when it's sent, so rows survive API restarts. Errors, rate limits and
 resting answers are not recorded.
@@ -47,6 +48,7 @@ resting answers are not recorded.
 | `created_at`                    | When the answer was recorded                                                                                                                                        |
 | `session`                       | Hash of the browser tab's session ID, to tell chats apart                                                                                                           |
 | `model`, `prompt_version`       | The model and `CHAT_PROMPT_VERSION` that answered                                                                                                                   |
+| `locale`                        | The language of the chat, `en` or `de` (also in `request`)                                                                                                          |
 | `request`                       | The `ChatRequest` as the web app sent it (not redacted): robot configuration, program as Blockly JSON, active extensions, tier, locale, the message and the history |
 | `prompt`                        | The messages of the last model call (`[{role, content}]`); after a re-ask, these end with the first answer and the re-ask request                                   |
 | `answer`                        | The final answer as the model wrote it                                                                                                                              |
@@ -78,18 +80,19 @@ dev server holds the PGlite directory (`apps/api/.local-data/pgdata`) open, so t
 to a temporary directory and reads the copy, which never touches the live database. With a
 `postgres://` `DATABASE_URL`, it connects directly.
 
-| Option                        | Effect                                                                                            |
-| ----------------------------- | ------------------------------------------------------------------------------------------------- |
-| `--rating <r>`                | `up`, `down`, `rated` (the default: up or down), `unrated` or `all`                               |
-| `--with-reason`               | Only exchanges with a reason                                                                      |
-| `--without-reason`            | Only exchanges without one                                                                        |
-| `--model <name>`              | Only answers of this model, e.g. `mistral-small-latest`                                           |
-| `--prompt-version <v>`        | Only answers of this prompt version; `current` is the code's                                      |
-| `--id <uuid>`                 | Only this exchange                                                                                |
-| `--limit <n>`, `--offset <n>` | A chunk of at most n exchanges (default 20), after skipping n                                     |
-| `--full`                      | Adds the prompt's messages, the program and the copied chat                                       |
-| `--stats`                     | Instead of exchanges, their number per model and prompt version: up, down, unrated, with a reason |
-| `--json`                      | JSON: `{total, offset, next, rows}`, `next` null on the last chunk                                |
+| Option                        | Effect                                                                                                    |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `--rating <r>`                | `up`, `down`, `rated` (the default: up or down), `unrated` or `all`                                       |
+| `--with-reason`               | Only exchanges with a reason                                                                              |
+| `--without-reason`            | Only exchanges without one                                                                                |
+| `--model <name>`              | Only answers of this model, e.g. `mistral-small-latest`                                                   |
+| `--prompt-version <v>`        | Only answers of this prompt version; `current` is the code's                                              |
+| `--locale <l>`                | Only chats in this language: `en` or `de`                                                                 |
+| `--id <uuid>`                 | Only this exchange                                                                                        |
+| `--limit <n>`, `--offset <n>` | A chunk of at most n exchanges (default 20), after skipping n                                             |
+| `--full`                      | Adds the prompt's messages, the program and the copied chat                                               |
+| `--stats`                     | Instead of exchanges, their number per model, prompt version and locale: up, down, unrated, with a reason |
+| `--json`                      | JSON: `{total, offset, next, rows}`, `next` null on the last chunk                                        |
 
 Without `--full`, a record has the rating, reason, model, prompt version, robot, tier, locale,
 tokens, times, the re-ask flags, the question and the answer, which is enough to sort many
@@ -97,7 +100,8 @@ records. Then read `--full` only for the ones you look into, since each prompt i
 thousand tokens.
 
 To compare models, switch `provider.model` (and `baseUrl` if needed) in `config/chat.json`, restart
-`pnpm run dev`, rate a few chats, then see `--stats` and filter with `--model`. Every exchange
+`pnpm run dev`, rate a few chats, then see `--stats` and filter with `--model`, and with `--locale` to see how a model does in each
+language. Every exchange
 keeps the name of the model that answered.
 
 To group failures:

@@ -7,6 +7,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as util from 'node:util';
 import { PGlite } from '@electric-sql/pglite';
+import { LocaleCodeSchema } from '@edulab/protocol';
 import { drizzle as drizzleNodePg } from 'drizzle-orm/node-postgres';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import pg from 'pg';
@@ -23,11 +24,12 @@ const USAGE = `Usage: chat:feedback [options]
   --without-reason      only exchanges without a reason
   --model <name>        only answers of this model, e.g. mistral-small-latest
   --prompt-version <v>  only answers of this prompt version; "current" is ${CHAT_PROMPT_VERSION}
+  --locale <l>          only chats in this language: ${LocaleCodeSchema.options.join('|')}
   --id <uuid>           only this exchange
   --limit <n>           at most n exchanges (default: 20)
   --offset <n>          skip the first n exchanges, newest first (default: 0)
   --full                add the request, the prompt and the copied chat
-  --stats               the number of exchanges per model and prompt version instead
+  --stats               the number of exchanges per model, prompt version and locale instead
   --json                print JSON instead of text
 `;
 
@@ -38,6 +40,7 @@ const { values: args } = util.parseArgs({
     'without-reason': { type: 'boolean' },
     model: { type: 'string' },
     'prompt-version': { type: 'string' },
+    locale: { type: 'string' },
     stats: { type: 'boolean' },
     id: { type: 'string' },
     limit: { type: 'string', default: '20' },
@@ -67,12 +70,15 @@ function filterOf(): ChatDebugFilter {
     fail('Pass only one of --with-reason and --without-reason.');
   }
   if (args.rating !== undefined && !isRating(args.rating)) fail(`Unknown rating "${args.rating}".`);
+  const locale = LocaleCodeSchema.safeParse(args.locale);
+  if (args.locale !== undefined && !locale.success) fail(`Unknown locale "${args.locale}".`);
   const version = args['prompt-version'];
   return {
     rating: args.rating,
     reason: args['with-reason'] ? true : args['without-reason'] ? false : undefined,
     model: args.model,
     promptVersion: version === 'current' ? CHAT_PROMPT_VERSION : version,
+    locale: locale.data,
     id: args.id,
     limit: count('limit', args.limit),
     offset: count('offset', args.offset),
@@ -116,7 +122,6 @@ function shown(row: ChatDebugExchange) {
     ...rest,
     robot: request.configuration.robot,
     tier: request.tier,
-    locale: request.locale,
     message: request.message,
   };
   return args.full ? { ...summary, request, prompt, transcript } : summary;
@@ -127,7 +132,6 @@ function text(row: ChatDebugExchange, index: number): string {
   const facts = [
     `robot ${request.configuration.robot}`,
     `tier ${request.tier}`,
-    `locale ${request.locale}`,
     `${row.inputTokens} in`,
     `${row.outputTokens} out`,
     `server ${row.latencyMs} ms`,
@@ -137,7 +141,7 @@ function text(row: ChatDebugExchange, index: number): string {
   ];
   const parts = [
     `##### ${index} · ${row.id} · ${row.rating ?? 'unrated'} · ${row.createdAt.toISOString()}`,
-    `Model ${row.model}, prompt version ${row.promptVersion}; ${facts.join(', ')}`,
+    `Model ${row.model}, prompt version ${row.promptVersion}, locale ${row.locale}; ${facts.join(', ')}`,
     ...(row.comment === null ? [] : [`Reason: ${row.comment}`]),
     `=== Question ===\n${request.message}`,
     `=== Answer ===\n${row.answer}`,
@@ -154,17 +158,17 @@ if (args.help) {
   console.log(USAGE);
   process.exit(0);
 }
-/** The number of exchanges per model and prompt version. */
+/** The number of exchanges per model, prompt version and locale. */
 async function printStats(store: ChatDebugStore): Promise<void> {
   const stats = await store.stats();
   if (args.json) {
     console.log(JSON.stringify(stats));
     return;
   }
-  console.log('model · prompt version: up, down, unrated, with reason');
+  console.log('model · prompt version · locale: up, down, unrated, with reason');
   for (const s of stats) {
     console.log(
-      `${s.model} · ${s.promptVersion}: ${s.up}, ${s.down}, ${s.unrated}, ${s.withReason}`,
+      `${s.model} · ${s.promptVersion} · ${s.locale}: ${s.up}, ${s.down}, ${s.unrated}, ${s.withReason}`,
     );
   }
 }
