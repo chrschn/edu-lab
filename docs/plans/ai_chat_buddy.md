@@ -99,7 +99,7 @@ New `apps/api/src/chat/`.
 1. Count tokens for typical programs per visible platform (small, medium, large), with an empty and a
    full history. Use the tokenizer of each candidate model, or the provider's usage report.
 2. Research EU-hosted prices and terms for Mistral, Azure OpenAI EU, Bedrock EU, Vertex EU, IONOS,
-   STACKIT and self-hosted open weights. For each, check the DPA, zero retention, no training,
+   STACKIT, Melious and self-hosted open weights. For each, check the DPA, zero retention, no training,
    prompt caching and the model sizes on offer.
 3. Write the cost table: 1k/10k/100k MAU × low/mid/high (30% of MAU chat, 3 sessions a month,
    4/8/15 turns).
@@ -138,6 +138,8 @@ re-asks after unreadable snippets not included.
 | Model (host)                                           | Price in / out per 1M | Per turn | 1k MAU (low–high) | 10k MAU  | 100k MAU     |
 | ------------------------------------------------------ | --------------------- | -------- | ----------------- | -------- | ------------ |
 | Mistral Small 24B (IONOS, DE)                          | €0.10 / €0.30         | €0.00058 | €2–8              | €21–78   | €207–776     |
+| Gemma 4 31B (Melious, EU), thinking off                | €0.10 / €0.30         | €0.00058 | €2–8              | €21–78   | €207–776     |
+| Mistral Small 3.2 24B (Melious, EU)                    | €0.15 / €0.35         | €0.00084 | €3–11             | €30–113  | €302–1,131   |
 | Mistral Small 4 (Mistral API, EU)                      | $0.15 / $0.60         | $0.0009  | $3–12             | $32–122  | $324–1,215   |
 | GPT-4.1 mini (Azure Data Zone EU)                      | $0.44 / $1.76         | $0.0026  | $10–36            | $95–356  | $950–3,564   |
 | GPT-5 mini (Azure Data Zone EU, +500 reasoning tokens) | $0.275 / $2.20        | $0.0030  | $11–41            | $108–405 | $1,080–4,050 |
@@ -148,14 +150,47 @@ Sources: [IONOS AI Model Hub](https://cloud.ionos.com/managed/ai-model-hub),
 [Mistral pricing](https://mistral.ai/pricing),
 [Mistral Small 3.2 retirement](https://tokencost.app/models/mistral-small),
 [Azure EU GPT-5 mini](https://mytokentracker.io/models/azure/eu/gpt-5-mini),
-[Azure OpenAI EU prices](https://futureagi.com/llm-cost-calculator/azure-openai/). Bedrock EU,
-Vertex EU and STACKIT were not priced yet. Check the DPA, zero retention and no-training terms with
-each provider before signing.
+[Azure OpenAI EU prices](https://futureagi.com/llm-cost-calculator/azure-openai/),
+[Melious pricing](https://melious.ai/pricing),
+[Melious Gemma 4 31B](https://melious.ai/hub/models/gemma-4-31b),
+[Melious Mistral Small 3.2 24B](https://melious.ai/hub/models/mistral-small-3.2-24b-instruct).
+Bedrock EU, Vertex EU and STACKIT were not priced yet. Check the DPA, zero retention and
+no-training terms with each provider before signing.
+
+**Melious** (checked 2026-11-27) is a broker that routes each request to one of 8 EU providers
+(Infercom, IONOS, OVHcloud, Scaleway, Regolo, Tensorix, Berget AI, Verda) or to its own capacity.
+It uses an OpenAI-compatible API, bills in EUR net of VAT, and has no minimum spend.
+
+- Gemma 4 31B: 256K context, 4 providers, cached input €0.02 per 1M. Its thinking mode is on by
+  default; turn it off for the chat (the parameter is still to be checked), or add about 500
+  reasoning tokens a turn (€0.00073 a turn). Caching the stable ~3,000-token system prompt brings
+  a turn down to about €0.00034.
+- Mistral Small 3.2 24B: 128K context, 4 providers, no cache price. Mistral retired it on its own
+  API, so ask Melious how long they will keep hosting it.
+
+What their [privacy page](https://melious.ai/docs/concepts/privacy) covers: everything is processed
+in the EU with no fallback outside it, no provider trains on the traffic, and Melious logs only
+metadata (request ID, tokens, model, provider, cost), never content. What still doesn't fit the
+DPIA, and needs answers from Melious before signing:
+
+1. There's no DPA yet; the page says it isn't one and asks customers to request one by email.
+2. Zero retention isn't promised: providers "may keep short-lived operational logs" with no stated
+   duration and no statement that they hold no content.
+3. No-training is a policy on a docs page; it must be in the DPA and passed on to the providers.
+4. The sub-processors change per request: we need their list, a notice of changes (Art. 28(2) and
+   (4)), and ideally requests pinned to one country or to named providers (offered on request).
+   Check who owns the smaller providers (non-EU parents, CLOUD Act).
+5. Whether anyone ever reviews content by hand, e.g. for abuse monitoring.
+6. How long Melious keeps the metadata.
 
 **Recommendation, for the user to decide.** Start with Mistral Small 24B on the IONOS AI Model Hub:
 it's hosted in Germany, uses the OpenAI-compatible API, and is the cheapest option. Run the eval
 suite (Phase 7) on it first. If its snippets fail to parse too often, try Llama 3.3 70B (IONOS) or
 GPT-4.1 mini (Azure EU) next. All three use the same client, and switching is a config change.
+
+**Under test (user, 2026-11-27):** Gemma 4 31B and Mistral Small 3.2 24B on Melious. Run the eval
+suite on both, compare the snippet parse failure rate, and get the answers to the Melious questions
+above before choosing.
 
 **Defaults (D4, D5)**, all in `config/chat.json`:
 
