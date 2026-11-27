@@ -2,6 +2,22 @@ CREATE TYPE "public"."group_access_right" AS ENUM('NO_OTHER_READ', 'ADMIN_READ',
 CREATE TYPE "public"."password_hash_algorithm" AS ENUM('scrypt', 'scrypt-over-sha1');--> statement-breakpoint
 CREATE TYPE "public"."share_relation" AS ENUM('READ', 'WRITE', 'X_WRITE');--> statement-breakpoint
 CREATE TYPE "public"."user_role" AS ENUM('STUDENT', 'TEACHER', 'ADMIN');--> statement-breakpoint
+CREATE TABLE "chat_feedback" (
+	"day" text NOT NULL,
+	"model" text NOT NULL,
+	"prompt_version" text NOT NULL,
+	"up" integer DEFAULT 0 NOT NULL,
+	"down" integer DEFAULT 0 NOT NULL,
+	CONSTRAINT "chat_feedback_day_model_prompt_version_pk" PRIMARY KEY("day","model","prompt_version")
+);
+--> statement-breakpoint
+CREATE TABLE "chat_usage" (
+	"day" text PRIMARY KEY NOT NULL,
+	"input_tokens" integer DEFAULT 0 NOT NULL,
+	"output_tokens" integer DEFAULT 0 NOT NULL,
+	"requests" integer DEFAULT 0 NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "configurations" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"name" text NOT NULL,

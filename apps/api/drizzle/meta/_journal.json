@@ -5,15 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1794846723124,
-      "tag": "0000_late_proudstar",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1795705243226,
-      "tag": "0001_right_pepper_potts",
+      "when": 1795800446841,
+      "tag": "0000_curly_madelyne_pryor",
       "breakpoints": true
     }
   ]
