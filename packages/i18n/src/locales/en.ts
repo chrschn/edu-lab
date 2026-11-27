@@ -931,6 +931,9 @@ export const EN_MESSAGES = {
   CHAT_DEBUG_PROMPT: 'Show the prompt',
   CHAT_DEBUG_COPY_PROMPT: 'Copy the prompt',
   CHAT_DEBUG_STATS: 'Input tokens, output tokens and round trip time',
+  CHAT_DEBUG_REASON: 'Why this rating? (optional)',
+  CHAT_DEBUG_REASON_SEND: 'Send the rating',
+  CHAT_DEBUG_REASON_FAILED: 'The server did not store the rating.',
 } satisfies Record<string, string>;
 
 /** The key of a translated message. */

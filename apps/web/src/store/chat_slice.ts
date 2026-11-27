@@ -1,7 +1,8 @@
 /** The chat with the AI buddy: kept in memory only, so a reload starts a new chat. */
 import type { ChatResponse, ChatTurn } from '@edulab/protocol';
 import { CHAT_HISTORY_MAX_TURNS, CHAT_TURN_MAX_LENGTH } from '@edulab/protocol';
-import { postChatFeedback, postChatMessage } from '../chat/chat_api.js';
+import { postChatDebugFeedback, postChatFeedback, postChatMessage } from '../chat/chat_api.js';
+import { chatDebugOf, chatTranscript } from '../chat/chat_debug.js';
 import { chatSessionId } from '../chat/chat_session.js';
 import type { LabSlice } from './lab_state.js';
 
@@ -15,6 +16,8 @@ export interface ChatEntry {
   rating?: 'up' | 'down';
   /** Milliseconds from sending the message to the server's answer. */
   rttMs?: number;
+  /** The reason given for the rating (dev only). */
+  ratingComment?: string;
 }
 
 export interface ChatSlice {
@@ -27,7 +30,13 @@ export interface ChatSlice {
   sendChatMessage: (text: string) => Promise<void>;
   /** Clears the chat and drops any answer still on its way. */
   startNewChat: () => void;
+  /** Counts a rating; an answer is rated once. */
   rateChatAnswer: (id: number, rating: 'up' | 'down') => void;
+  /**
+   * Stores a rating and its reason with the exchange on a dev server, then counts it; whether it
+   * was stored. Only a stored rating counts, so it can be changed until then.
+   */
+  sendChatDebugRating: (id: number, rating: 'up' | 'down', comment: string) => Promise<boolean>;
 }
 
 let nextEntryId = 1;
@@ -104,5 +113,29 @@ export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
       chatEntries: state.chatEntries.map((e) => (e.id === id ? { ...e, rating } : e)),
     }));
     void postChatFeedback({ sessionId: chatSessionId(), rating });
+  },
+
+  sendChatDebugRating: async (id, rating, comment) => {
+    const { chatEntries, configuration, tier, locale } = get();
+    const entry = chatEntries.find((e) => e.id === id);
+    const exchangeId = chatDebugOf(entry)?.exchangeId;
+    if (!entry || entry.rating || !exchangeId) return false;
+    const reason = comment.trim() || undefined;
+    const rated = { ...entry, rating, ratingComment: reason };
+    // The copied chat has the rating and the reason, as it will show once they're stored.
+    const withRating = chatEntries.map((e) => (e.id === id ? rated : e));
+    const stored = await postChatDebugFeedback({
+      exchangeId,
+      rating,
+      comment: reason,
+      transcript: chatTranscript(withRating, id, { robot: configuration.robot, tier, locale }),
+      rttMs: entry.rttMs,
+    });
+    if (!stored || get().chatEntries.find((e) => e.id === id)?.rating) return stored;
+    set((state) => ({
+      chatEntries: state.chatEntries.map((e) => (e.id === id ? rated : e)),
+    }));
+    void postChatFeedback({ sessionId: chatSessionId(), rating });
+    return true;
   },
 });

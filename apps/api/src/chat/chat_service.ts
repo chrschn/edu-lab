@@ -1,6 +1,6 @@
 /** Answers chat requests: limits, prompt, model, block snippets and the budget. */
 import * as crypto from 'node:crypto';
-import type { ChatFeedback, ChatRequest, ChatResponse } from '@edulab/protocol';
+import type { ChatDebugFeedback, ChatFeedback, ChatRequest, ChatResponse } from '@edulab/protocol';
 import { redactPersonalData } from '@edulab/protocol';
 import { sql } from 'drizzle-orm';
 import type { AppDatabase } from '../db/client.js';
@@ -8,6 +8,8 @@ import { chatFeedback } from '../db/schema.js';
 import { parseAnswer, reaskMessage } from './answer_parser.js';
 import { ChatBudget } from './budget.js';
 import type { ChatConfig } from './chat_config.js';
+import type { ChatDebugExchange } from './chat_debug_store.js';
+import { ChatDebugStore } from './chat_debug_store.js';
 import type { ChatLog, ChatRequestLogEntry } from './chat_log.js';
 import { consoleChatLog } from './chat_log.js';
 import type { ChatModel } from './llm_client.js';
@@ -34,12 +36,19 @@ export class ChatService {
   private readonly budget: ChatBudget;
   private readonly log: ChatLog;
   private readonly clock: () => number;
+  private readonly debugStore: ChatDebugStore | undefined;
 
   constructor(private readonly options: ChatServiceOptions) {
     this.clock = options.clock ?? Date.now;
     this.log = options.log ?? consoleChatLog;
     this.limiter = new ChatRateLimiter(options.config.limits, this.clock);
     this.budget = new ChatBudget(options.db, options.config.budget, this.log, this.clock);
+    this.debugStore = options.debug ? new ChatDebugStore(options.db) : undefined;
+  }
+
+  /** Whether the server is a dev server with the chat's debug tools. */
+  get debug(): boolean {
+    return this.debugStore !== undefined;
   }
 
   get access(): ChatConfig['access'] {
@@ -111,14 +120,23 @@ export class ChatService {
         entry.droppedSnippet = parsed.invalid.length > 0;
       }
       await this.budget.record(entry.inputTokens, entry.outputTokens);
+      // Dev only: keep the exchange and append the prompt and the tokens.
+      const { event: _event, ...metadata } = entry;
+      const exchangeId = await this.debugStore?.record({
+        ...metadata,
+        latencyMs: this.clock() - started,
+        request,
+        prompt: messages,
+        answer: completion.text,
+      });
       return done('answer', {
         kind: 'answer',
         segments: parsed.segments,
         raw: completion.text,
         droppedSnippet: entry.droppedSnippet,
-        // Dev only: append debugging information about LLM calls.
-        ...(this.options.debug && {
+        ...(exchangeId && {
           debug: {
+            exchangeId,
             model: entry.model,
             promptVersion: entry.promptVersion,
             messages,
@@ -158,5 +176,15 @@ export class ChatService {
           down: sql`${chatFeedback.down} + ${1 - up}`,
         },
       });
+  }
+
+  /** Adds a rating with its reason to a kept, unrated exchange (dev only); false if it can't. */
+  async rateExchange(feedback: ChatDebugFeedback): Promise<boolean> {
+    return (await this.debugStore?.rate(feedback, new Date(this.clock()))) ?? false;
+  }
+
+  /** The rated exchanges, newest first (dev only). */
+  async ratedExchanges(): Promise<ChatDebugExchange[]> {
+    return (await this.debugStore?.rated()) ?? [];
   }
 }

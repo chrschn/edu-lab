@@ -1,6 +1,6 @@
 import { getPlatformManifest } from '@edulab/platforms';
 import type { ChatResponse } from '@edulab/protocol';
-import { ChatFeedbackSchema, ChatRequestSchema } from '@edulab/protocol';
+import { ChatDebugFeedbackSchema, ChatFeedbackSchema, ChatRequestSchema } from '@edulab/protocol';
 import type { FastifyInstance } from 'fastify';
 import type { ChatService } from '../chat/chat_service.js';
 
@@ -25,4 +25,15 @@ export function registerChatRoutes(app: FastifyInstance, chat: ChatService | und
     await chat.rate(ChatFeedbackSchema.parse(request.body));
     return reply.status(204).send();
   });
+
+  // Dev only: the exchanges with their ratings and reasons, to sort out where the prompt fails.
+  if (!chat?.debug) return;
+  app.post('/api/chat/debug/feedback', async (request, reply) => {
+    const parsed = ChatDebugFeedbackSchema.safeParse(request.body);
+    if (!parsed.success)
+      return reply.status(400).send({ rc: 'error', message: 'Invalid feedback' });
+    const found = await chat.rateExchange(parsed.data);
+    return reply.status(found ? 204 : 404).send();
+  });
+  app.get('/api/chat/debug/feedback', () => chat.ratedExchanges());
 }

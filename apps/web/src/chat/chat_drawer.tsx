@@ -263,10 +263,73 @@ function transcriptUpTo(entry: ChatEntry): string {
   return chatTranscript(chatEntries, entry.id, { robot: configuration.robot, tier, locale });
 }
 
+/** The reason for a chosen rating; sending stores both with the exchange on a dev server. */
+function RatingReason({
+  entry,
+  rating,
+  sending,
+  onSending,
+}: {
+  entry: ChatEntry;
+  rating: 'up' | 'down';
+  sending: boolean;
+  onSending: (sending: boolean) => void;
+}): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const [comment, setComment] = useState('');
+  const [failed, setFailed] = useState(false);
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (sending) return;
+    onSending(true);
+    setFailed(false);
+    void useLabStore
+      .getState()
+      .sendChatDebugRating(entry.id, rating, comment)
+      .then((stored) => {
+        onSending(false);
+        setFailed(!stored);
+      });
+  };
+  const placeholder = t('CHAT_DEBUG_REASON', undefined, locale);
+  const send = t('CHAT_DEBUG_REASON_SEND', undefined, locale);
+  return (
+    <form className="edu-chat-debug-reason-form" onSubmit={onSubmit}>
+      <input
+        className="edu-input"
+        value={comment}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        autoFocus
+        maxLength={4000}
+        disabled={sending}
+        onChange={(e) => setComment(e.target.value)}
+      />
+      <button
+        type="submit"
+        className="edu-icon-btn"
+        title={send}
+        aria-label={send}
+        disabled={sending}
+      >
+        <Icon name="send" />
+      </button>
+      {failed && (
+        <p className="edu-chat-debug-reason-failed" role="alert">
+          {t('CHAT_DEBUG_REASON_FAILED', undefined, locale)}
+        </p>
+      )}
+    </form>
+  );
+}
+
 /** The buddy's bubble: an answer, or why there is none. */
 function AssistantMessage({ entry }: { entry: ChatEntry }): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const [showRaw, setShowRaw] = useState(false);
+  // In the dev instance, a thumb only chooses the rating, which is sent with its reason.
+  const [chosen, setChosen] = useState<'up' | 'down'>();
+  const [sending, setSending] = useState(false);
   const response = entry.response;
   let body: ReactNode;
   if (!response || response.kind === 'error') {
@@ -288,7 +351,13 @@ function AssistantMessage({ entry }: { entry: ChatEntry }): ReactElement {
   } else {
     body = <AnswerSegments response={response} />;
   }
-  const rate = (rating: 'up' | 'down') => useLabStore.getState().rateChatAnswer(entry.id, rating);
+  const withReason = CHAT_DEBUG && chatDebugOf(entry) !== undefined;
+  const rating = entry.rating ?? chosen;
+  const rate = (clicked: 'up' | 'down') => {
+    // The same thumb again drops the choice.
+    if (withReason) setChosen(chosen === clicked ? undefined : clicked);
+    else useLabStore.getState().rateChatAnswer(entry.id, clicked);
+  };
   return (
     <div className="edu-chat-row edu-chat-row-bot">
       <BotAvatar />
@@ -318,23 +387,29 @@ function AssistantMessage({ entry }: { entry: ChatEntry }): ReactElement {
               </>
             )}
             {response?.kind === 'answer' &&
-              (['up', 'down'] as const).map((rating) => (
+              (['up', 'down'] as const).map((thumb) => (
                 <button
-                  key={rating}
-                  className={`edu-icon-btn ${entry.rating === rating ? 'active' : ''}`}
-                  disabled={entry.rating !== undefined}
-                  aria-pressed={entry.rating === rating}
+                  key={thumb}
+                  className={`edu-icon-btn ${rating === thumb ? 'active' : ''}`}
+                  disabled={entry.rating !== undefined || sending}
+                  aria-pressed={rating === thumb}
                   title={t(
-                    rating === 'up' ? 'CHAT_THUMBS_UP' : 'CHAT_THUMBS_DOWN',
+                    thumb === 'up' ? 'CHAT_THUMBS_UP' : 'CHAT_THUMBS_DOWN',
                     undefined,
                     locale,
                   )}
-                  onClick={() => rate(rating)}
+                  onClick={() => rate(thumb)}
                 >
-                  <Icon name={rating === 'up' ? 'thumbUp' : 'thumbDown'} />
+                  <Icon name={thumb === 'up' ? 'thumbUp' : 'thumbDown'} />
                 </button>
               ))}
           </div>
+        )}
+        {withReason && entry.ratingComment && (
+          <p className="edu-chat-debug-reason">{entry.ratingComment}</p>
+        )}
+        {withReason && !entry.rating && chosen && (
+          <RatingReason entry={entry} rating={chosen} sending={sending} onSending={setSending} />
         )}
       </div>
     </div>

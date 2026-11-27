@@ -953,4 +953,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CHAT_DEBUG_PROMPT: 'Prompt zeigen',
   CHAT_DEBUG_COPY_PROMPT: 'Prompt kopieren',
   CHAT_DEBUG_STATS: 'Eingabe-Tokens, Ausgabe-Tokens und Antwortzeit',
+  CHAT_DEBUG_REASON: 'Warum diese Bewertung? (optional)',
+  CHAT_DEBUG_REASON_SEND: 'Bewertung senden',
+  CHAT_DEBUG_REASON_FAILED: 'Der Server hat die Bewertung nicht gespeichert.',
 };

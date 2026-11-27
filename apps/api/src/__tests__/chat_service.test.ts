@@ -1,6 +1,7 @@
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import type { ChatRequest, ChatResponse } from '@edulab/protocol';
 import { ChatRequestSchema } from '@edulab/protocol';
+import { sql } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatCompletionMessage } from '../chat/prompt_builder.js';
 import type { ChatConfig, ChatModel } from '../index.js';
@@ -179,6 +180,57 @@ describe('chat service', () => {
         reasked: true,
       },
     });
+    await conn.close();
+  });
+
+  it('keeps each exchange in debug mode and adds the rating with its reason', async () => {
+    const model = new StubModel(['Gut.']);
+    const { chat, conn } = await service(model, CONFIG, undefined, true);
+    const response = await chat.answer(request(), '192.0.2.1');
+    const exchangeId = response.kind === 'answer' ? response.debug?.exchangeId : undefined;
+    if (!exchangeId) throw new Error('no exchange ID');
+    // Only rated exchanges are listed.
+    expect(await chat.ratedExchanges()).toEqual([]);
+    const feedback = {
+      exchangeId,
+      rating: 'down',
+      comment: ' Too short. ',
+      transcript: '=== User ===\nWie fahre ich vorwärts?\n\n=== Eddi ===\nGut.',
+      rttMs: 1200,
+    } as const;
+    expect(await chat.rateExchange(feedback)).toBe(true);
+    expect(await chat.ratedExchanges()).toMatchObject([
+      {
+        id: exchangeId,
+        model: 'test-model',
+        request: { message: 'Wie fahre ich vorwärts?' },
+        prompt: model.calls[0],
+        answer: 'Gut.',
+        inputTokens: 1000,
+        rating: 'down',
+        comment: 'Too short.',
+        transcript: feedback.transcript,
+        rttMs: 1200,
+      },
+    ]);
+    // A stored rating is final.
+    expect(await chat.rateExchange({ ...feedback, rating: 'up' })).toBe(false);
+    expect(await chat.ratedExchanges()).toMatchObject([{ rating: 'down' }]);
+    expect(await chat.rateExchange({ ...feedback, exchangeId: crypto.randomUUID() })).toBe(false);
+    await conn.close();
+  });
+
+  it('keeps no exchanges and offers no debug routes without debug mode', async () => {
+    const { chat, conn } = await service(new StubModel(['Gut.']));
+    await chat.answer(request(), '192.0.2.1');
+    const rows = await conn.db.execute(
+      sql`SELECT to_regclass('chat_debug_feedback') IS NULL AS missing`,
+    );
+    expect(rows.rows).toEqual([{ missing: true }]);
+    const app = await buildFastifyApp({ db: conn.db, chat });
+    const reply = await app.inject({ method: 'GET', url: '/api/chat/debug/feedback' });
+    expect(reply.statusCode).toBe(404);
+    await app.close();
     await conn.close();
   });
 

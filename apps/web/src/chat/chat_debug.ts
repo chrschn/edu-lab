@@ -66,6 +66,7 @@ export function chatTranscript(
       chatStats(entry),
       chatDebugOf(entry)?.reasked ? 're-asked' : '',
       entry.rating ? `rated ${entry.rating}` : '',
+      entry.ratingComment ? `reason: ${entry.ratingComment}` : '',
     ]
       .filter(Boolean)
       .join(', ');

@@ -204,6 +204,35 @@
   overflow-y: auto;
 }
 
+/* The reason for a rating, stored with the exchange. */
+.edu-chat-debug-reason-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.edu-chat-debug-reason-form .edu-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.edu-chat-debug-reason,
+.edu-chat-debug-reason-failed {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--edu-muted);
+}
+
+.edu-chat-debug-reason-failed {
+  font-style: normal;
+  color: var(--edu-danger);
+}
+
 .edu-chat-debug-tools .edu-icon-btn.active,
 .edu-chat-rating .edu-icon-btn.active {
   color: var(--edu-teal);

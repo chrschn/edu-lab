@@ -16,6 +16,8 @@ let root: Root;
 let requests: ChatRequest[];
 let answers: ChatResponse[];
 
+const EXCHANGE_ID = '0b7e4c3a-5d2f-4e1a-9c8b-7a6f5e4d3c2b';
+
 function render(): void {
   act(() => root.render(<ChatDrawer />));
 }
@@ -138,6 +140,7 @@ describe('chat drawer', () => {
         { kind: 'ui', id: 'share_program' },
       ],
       debug: {
+        exchangeId: EXCHANGE_ID,
         model: 'test-model',
         promptVersion: 'v1',
         messages: [
@@ -172,6 +175,75 @@ describe('chat drawer', () => {
     expect(copied[0]).toMatch(
       /^EDU Lab chat: robot \S+, tier \w+, locale en, model test-model, prompt version v1\n\n=== User ===\nHow do I share\?\n\n=== Eddi ===\nUse \[\[ui:share_program\]\]\n\[1234 in · 56 out · \d+ ms\]$/,
     );
+  });
+
+  it('sends a chosen rating with its reason, then keeps it', async () => {
+    await onboard();
+    answers.push({
+      kind: 'answer',
+      raw: 'Hi',
+      droppedSnippet: false,
+      segments: [{ kind: 'text', text: 'Hi' }],
+      debug: {
+        exchangeId: EXCHANGE_ID,
+        model: 'test-model',
+        promptVersion: 'v1',
+        messages: [],
+        inputTokens: 1,
+        outputTokens: 1,
+        reasked: false,
+      },
+    });
+    await type('Hello');
+    const posted: Array<{ url: string; body: unknown }> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        posted.push({ url, body: JSON.parse(typeof init?.body === 'string' ? init.body : '{}') });
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }),
+    );
+    const form = () => container.querySelector('.edu-chat-debug-reason-form');
+    const thumb = (title: string) => {
+      const found = container.querySelector<HTMLButtonElement>(`button[title="${title}"]`);
+      if (!found) throw new Error(`No button "${title}"`);
+      return found;
+    };
+    expect(form()).toBeNull();
+    // A thumb only chooses the rating: the same one again drops it, the other one changes it.
+    await click(thumb('Not helpful'));
+    expect(form()).not.toBeNull();
+    await click(thumb('Not helpful'));
+    expect(form()).toBeNull();
+    await click(thumb('Helpful'));
+    await click(thumb('Not helpful'));
+    expect(thumb('Not helpful').getAttribute('aria-pressed')).toBe('true');
+    expect(thumb('Helpful').getAttribute('aria-pressed')).toBe('false');
+    expect(posted).toEqual([]);
+
+    const field = container.querySelector<HTMLInputElement>('.edu-chat-debug-reason-form input');
+    if (!field) throw new Error('No reason field');
+    await act(async () => {
+      Reflect.set(HTMLInputElement.prototype, 'value', 'Too short', field);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await click(thumb('Send the rating'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(posted.map((p) => p.url)).toEqual(['/api/chat/debug/feedback', '/api/chat/feedback']);
+    expect(posted[0]?.body).toMatchObject({
+      exchangeId: EXCHANGE_ID,
+      rating: 'down',
+      comment: 'Too short',
+    });
+    expect(JSON.stringify(posted[0]?.body)).toContain(
+      '=== User ===\\nHello\\n\\n=== Eddi ===\\nHi\\n[1 in · 1 out · ',
+    );
+    expect(JSON.stringify(posted[0]?.body)).toContain('rated down, reason: Too short]');
+    expect(container.querySelector('.edu-chat-debug-reason')?.textContent).toBe('Too short');
+    expect(form()).toBeNull();
+    // A sent rating is final.
+    expect(thumb('Not helpful').disabled).toBe(true);
+    expect(thumb('Helpful').disabled).toBe(true);
   });
 
   it('shows UI elements and block references inside bold and code', async () => {

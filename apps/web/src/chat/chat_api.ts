@@ -1,5 +1,5 @@
 /** Requests to the chat buddy's API. */
-import type { ChatFeedback, ChatRequest, ChatResponse } from '@edulab/protocol';
+import type { ChatDebugFeedback, ChatFeedback, ChatRequest, ChatResponse } from '@edulab/protocol';
 import { ChatResponseSchema } from '@edulab/protocol';
 import { postJson } from '../hardware/lab_server.js';
 
@@ -22,6 +22,15 @@ export async function postChatFeedback(feedback: ChatFeedback): Promise<void> {
     await postJson('/api/chat/feedback', feedback);
   } catch {
     // A lost rating doesn't matter.
+  }
+}
+
+/** Stores a rating with its reason on a dev server; whether it was stored. */
+export async function postChatDebugFeedback(feedback: ChatDebugFeedback): Promise<boolean> {
+  try {
+    return (await postJson('/api/chat/debug/feedback', feedback)).ok;
+  } catch {
+    return false;
   }
 }
 

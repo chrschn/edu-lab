@@ -105,9 +105,11 @@ export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
 /**
  * What a dev server adds to an answer, to inspect the prompt and the model's answer.
- * Only fordevelopment, never used in production.
+ * Only for development, never used in production.
  */
 export const ChatDebugSchema = z.object({
+  /** The server's record of the exchange, which a rating with a comment is added to. */
+  exchangeId: z.uuid(),
   model: z.string(),
   promptVersion: z.string(),
   /** The messages of the last model call; after a re-ask, they include the first answer. */
@@ -170,6 +172,17 @@ export const ChatFeedbackSchema = z.object({
   rating: z.enum(['up', 'down']),
 });
 export type ChatFeedback = z.infer<typeof ChatFeedbackSchema>;
+
+/** A dev server's rating of an exchange, with the reason and the chat up to it. */
+export const ChatDebugFeedbackSchema = z.object({
+  exchangeId: z.uuid(),
+  rating: z.enum(['up', 'down']),
+  comment: z.string().max(4000).optional(),
+  /** The chat up to the answer, as the debug tools copy it. */
+  transcript: z.string().max(200_000),
+  rttMs: z.number().int().nonnegative().optional(),
+});
+export type ChatDebugFeedback = z.infer<typeof ChatDebugFeedbackSchema>;
 
 /** Matches obvious personal data: email addresses, phone numbers and street addresses. */
 export const PERSONAL_DATA_PATTERNS: readonly RegExp[] = [
