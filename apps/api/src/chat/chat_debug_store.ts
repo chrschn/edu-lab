@@ -4,7 +4,8 @@
  * creates and writes the table; it is not in the migrations and never in a production database.
  */
 import type { ChatDebugFeedback, ChatRequest } from '@edulab/protocol';
-import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
+import { and, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { boolean, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import type { AppDatabase } from '../db/client.js';
 import type { ChatCompletionMessage } from './prompt_builder.js';
@@ -38,8 +39,31 @@ export const chatDebugFeedback = pgTable('chat_debug_feedback', {
 export type ChatDebugExchange = typeof chatDebugFeedback.$inferSelect;
 export type NewChatDebugExchange = Omit<
   typeof chatDebugFeedback.$inferInsert,
-  'id' | 'createdAt' | 'rating' | 'comment' | 'transcript' | 'rttMs' | 'ratedAt'
+  'id' | 'rating' | 'comment' | 'transcript' | 'rttMs' | 'ratedAt'
 >;
+
+export const CHAT_DEBUG_RATINGS = ['up', 'down', 'rated', 'unrated', 'all'] as const;
+
+export interface ChatDebugFilter {
+  /** `rated` (the default) is up or down. */
+  rating?: (typeof CHAT_DEBUG_RATINGS)[number];
+  /** Only exchanges with a reason (true) or without one (false). */
+  reason?: boolean;
+  model?: string;
+  promptVersion?: string;
+  id?: string;
+  limit: number;
+  offset: number;
+}
+
+export interface ChatDebugStats {
+  model: string;
+  promptVersion: string;
+  up: number;
+  down: number;
+  unrated: number;
+  withReason: number;
+}
 
 // Kept in step with the table above by hand, since drizzle-kit only generates the migrations.
 const CREATE_TABLE = sql`
@@ -98,14 +122,52 @@ export class ChatDebugStore {
     return rows.length > 0;
   }
 
-  /** The rated exchanges, newest first. */
-  async rated(): Promise<ChatDebugExchange[]> {
+  /** A page of the exchanges that match, newest first, and how many match in all. */
+  async find(filter: ChatDebugFilter): Promise<{ total: number; rows: ChatDebugExchange[] }> {
     await this.createTable();
-    return this.db
+    const t = chatDebugFeedback;
+    const rating = filter.rating ?? 'rated';
+    const conditions: Array<SQL | undefined> = [
+      rating === 'up' || rating === 'down' ? eq(t.rating, rating) : undefined,
+      rating === 'rated' ? isNotNull(t.rating) : undefined,
+      rating === 'unrated' ? isNull(t.rating) : undefined,
+      filter.reason === undefined
+        ? undefined
+        : filter.reason
+          ? isNotNull(t.comment)
+          : isNull(t.comment),
+      filter.model === undefined ? undefined : eq(t.model, filter.model),
+      filter.promptVersion === undefined ? undefined : eq(t.promptVersion, filter.promptVersion),
+      filter.id === undefined ? undefined : eq(t.id, filter.id),
+    ];
+    const where = and(...conditions);
+    const [counted] = await this.db.select({ total: count() }).from(t).where(where);
+    const rows = await this.db
       .select()
-      .from(chatDebugFeedback)
-      .where(isNotNull(chatDebugFeedback.rating))
-      .orderBy(desc(chatDebugFeedback.ratedAt));
+      .from(t)
+      .where(where)
+      .orderBy(desc(t.createdAt), desc(t.id))
+      .limit(filter.limit)
+      .offset(filter.offset);
+    return { total: counted?.total ?? 0, rows };
+  }
+
+  /** The number of exchanges per model and prompt version, by rating and reason. */
+  async stats(): Promise<ChatDebugStats[]> {
+    await this.createTable();
+    const t = chatDebugFeedback;
+    return this.db
+      .select({
+        model: t.model,
+        promptVersion: t.promptVersion,
+        up: count(sql`CASE WHEN ${t.rating} = 'up' THEN 1 END`),
+        down: count(sql`CASE WHEN ${t.rating} = 'down' THEN 1 END`),
+        unrated: count(sql`CASE WHEN ${t.rating} IS NULL THEN 1 END`),
+        withReason: count(t.comment),
+      })
+      .from(t)
+      .groupBy(t.model, t.promptVersion)
+      .orderBy(t.model, desc(t.promptVersion));
   }
 
   private createTable(): Promise<unknown> {

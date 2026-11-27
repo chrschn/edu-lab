@@ -1,0 +1,114 @@
+# Chat Debug Tools and the `chat_debug_feedback` Table
+
+The dev instance records every chat answer, together with the developer's rating of it and the
+reason, so that failures of the prompt can be read back, grouped into categories and fixed one by
+one. None of this exists in production.
+
+## Enabling
+
+- **API**: `pnpm run dev` starts the API with `--dev` (`apps/api/package.json`). `server.ts` then
+  passes `debug: true` to `ChatService` and logs that the chat debug tools are on. `tsx watch`
+  doesn't reread its command line on a reload, so after changing the dev script, restart
+  `pnpm run dev`.
+- **Web**: the debug UI shows only in Vite's dev server (`CHAT_DEBUG = import.meta.env.DEV` in
+  `apps/web/src/chat/chat_debug.ts`), and the rating flow below only for answers that carry
+  `debug`, which only a `--dev` API sends.
+
+## What the drawer shows
+
+- Under each answer: input and output tokens (summed over a re-ask) and the round trip time
+  measured in the browser, a toggle for the raw answer, and a button that copies the chat up to that
+  answer. The copied chat starts with a line naming the robot, tier, locale, model and prompt
+  version. Each message comes under `=== User ===` or `=== Eddi ===`, and each answer is followed by
+  a line like `[stats, re-asked, rated down, reason: …]`.
+- Next to each question: a toggle and a copy button for the prompt its answer was given: the
+  messages of the last model call, each under `=== system|user|assistant ===`. These marks exist
+  only in this view. The model gets a list of messages with roles.
+- Rating: a thumb only chooses the rating. The same thumb again drops the choice, and the other
+  one changes it. While a rating is chosen, an optional reason field shows. Sending stores the
+  rating with the exchange and only then counts it in `chat_feedback`. After that, the rating is
+  final, in the drawer and on the server.
+
+## The table
+
+`chat_debug_feedback` is defined in `apps/api/src/chat/chat_debug_store.ts` (`ChatDebugStore`).
+It holds the users' messages, so it is **deliberately not in `apps/api/src/db/schema.ts` or the
+drizzle migrations**: only a `--dev` server creates it, with `CREATE TABLE IF NOT EXISTS` on first
+use, and a production database never has it. When you change a column, change both the
+`pgTable` definition and the `CREATE TABLE` statement in that file. An existing dev table isn't
+altered, so add the column by hand or drop the table (it's dev data; ask first).
+
+Each answer adds one row when it's sent, so rows survive API restarts. Errors, rate limits and
+resting answers are not recorded.
+
+| Column                          | Content                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                            | UUID, sent to the web app as `debug.exchangeId`                                                                                                                     |
+| `created_at`                    | When the answer was recorded                                                                                                                                        |
+| `session`                       | Hash of the browser tab's session ID, to tell chats apart                                                                                                           |
+| `model`, `prompt_version`       | The model and `CHAT_PROMPT_VERSION` that answered                                                                                                                   |
+| `request`                       | The `ChatRequest` as the web app sent it (not redacted): robot configuration, program as Blockly JSON, active extensions, tier, locale, the message and the history |
+| `prompt`                        | The messages of the last model call (`[{role, content}]`); after a re-ask, these end with the first answer and the re-ask request                                   |
+| `answer`                        | The final answer as the model wrote it                                                                                                                              |
+| `input_tokens`, `output_tokens` | Summed over all model calls of the answer                                                                                                                           |
+| `latency_ms`                    | Server time from request to answer                                                                                                                                  |
+| `reasked`, `dropped_snippet`    | Whether a block snippet needed a second call, and whether one was still unreadable and dropped                                                                      |
+| `rating`                        | `up`, `down`, or null if not rated                                                                                                                                  |
+| `comment`                       | The developer's reason, or null                                                                                                                                     |
+| `transcript`                    | The chat up to this answer in the copy format above, including its rating and reason                                                                                |
+| `rtt_ms`                        | Round trip time measured in the browser                                                                                                                             |
+| `rated_at`                      | When the rating was stored                                                                                                                                          |
+
+## Endpoint (only on a `--dev` server)
+
+`POST /api/chat/debug/feedback` (`ChatDebugFeedbackSchema`: `exchangeId`, `rating`, optional
+`comment`, `transcript`, optional `rttMs`) rates an unrated exchange. It answers 204, or 404 if the
+exchange doesn't exist or already has a rating.
+
+## Reading the feedback: `chat:feedback`
+
+```sh
+pnpm --filter @edulab/api run chat:feedback --rating down --with-reason --limit 10
+pnpm --filter @edulab/api run chat:feedback --id <uuid> --full
+```
+
+`apps/api/src/cli/chat_feedback.ts` prints the exchanges newest first, with how many match in all
+and the `--offset` of the next chunk. It works in the sandbox and while `pnpm run dev` runs: the
+dev server holds the PGlite directory (`apps/api/.local-data/pgdata`) open, so the tool copies it
+to a temporary directory and reads the copy, which never touches the live database. With a
+`postgres://` `DATABASE_URL`, it connects directly.
+
+| Option                        | Effect                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| `--rating <r>`                | `up`, `down`, `rated` (the default: up or down), `unrated` or `all`                               |
+| `--with-reason`               | Only exchanges with a reason                                                                      |
+| `--without-reason`            | Only exchanges without one                                                                        |
+| `--model <name>`              | Only answers of this model, e.g. `mistral-small-latest`                                           |
+| `--prompt-version <v>`        | Only answers of this prompt version; `current` is the code's                                      |
+| `--id <uuid>`                 | Only this exchange                                                                                |
+| `--limit <n>`, `--offset <n>` | A chunk of at most n exchanges (default 20), after skipping n                                     |
+| `--full`                      | Adds the prompt's messages, the program and the copied chat                                       |
+| `--stats`                     | Instead of exchanges, their number per model and prompt version: up, down, unrated, with a reason |
+| `--json`                      | JSON: `{total, offset, next, rows}`, `next` null on the last chunk                                |
+
+Without `--full`, a record has the rating, reason, model, prompt version, robot, tier, locale,
+tokens, times, the re-ask flags, the question and the answer, which is enough to sort many
+records. Then read `--full` only for the ones you look into, since each prompt is several
+thousand tokens.
+
+To compare models, switch `provider.model` (and `baseUrl` if needed) in `config/chat.json`, restart
+`pnpm run dev`, rate a few chats, then see `--stats` and filter with `--model`. Every exchange
+keeps the name of the model that answered.
+
+To group failures:
+
+- Only compare rows of the current `prompt_version`, unless you're checking whether a fix helped.
+- Start from `comment` and `rating`, then check `answer` against `prompt`: whether the system
+  prompt lacked the information, the model ignored it, or the parser dropped a snippet
+  (`reasked`, `dropped_snippet`).
+- `transcript` shows the chat as the developer saw it. `request.history` is what was sent, and
+  the prompt's history may be shorter, because `historyTokenBudget` limits it.
+- A failure worth keeping fixed can become a case in `apps/api/src/chat/eval_cases.ts`. Take the
+  robot from `request.configuration.robot`, `locale`, `tier` and `message` from the request, and
+  the statements below the start block of `request.program` as `program`. Then run it with
+  `pnpm --filter @edulab/api run chat:eval`.

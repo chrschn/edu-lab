@@ -8,7 +8,6 @@ import { chatFeedback } from '../db/schema.js';
 import { parseAnswer, reaskMessage } from './answer_parser.js';
 import { ChatBudget } from './budget.js';
 import type { ChatConfig } from './chat_config.js';
-import type { ChatDebugExchange } from './chat_debug_store.js';
 import { ChatDebugStore } from './chat_debug_store.js';
 import type { ChatLog, ChatRequestLogEntry } from './chat_log.js';
 import { consoleChatLog } from './chat_log.js';
@@ -124,6 +123,7 @@ export class ChatService {
       const { event: _event, ...metadata } = entry;
       const exchangeId = await this.debugStore?.record({
         ...metadata,
+        createdAt: new Date(this.clock()),
         latencyMs: this.clock() - started,
         request,
         prompt: messages,
@@ -181,10 +181,5 @@ export class ChatService {
   /** Adds a rating with its reason to a kept, unrated exchange (dev only); false if it can't. */
   async rateExchange(feedback: ChatDebugFeedback): Promise<boolean> {
     return (await this.debugStore?.rate(feedback, new Date(this.clock()))) ?? false;
-  }
-
-  /** The rated exchanges, newest first (dev only). */
-  async ratedExchanges(): Promise<ChatDebugExchange[]> {
-    return (await this.debugStore?.rated()) ?? [];
   }
 }

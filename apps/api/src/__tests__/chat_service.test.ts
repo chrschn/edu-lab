@@ -15,7 +15,10 @@ import {
   OpenAiCompatibleModel,
   parseTrustProxy,
 } from '../index.js';
+import type { ChatDebugFilter } from '../chat/chat_debug_store.js';
+import { ChatDebugStore } from '../chat/chat_debug_store.js';
 import type { ChatLogEntry } from '../chat/chat_log.js';
+import { CHAT_PROMPT_VERSION } from '../chat/prompt_version.js';
 import { ChatRateLimiter, networkOf } from '../chat/rate_limiter.js';
 
 const CONFIG: ChatConfig = {
@@ -189,8 +192,12 @@ describe('chat service', () => {
     const response = await chat.answer(request(), '192.0.2.1');
     const exchangeId = response.kind === 'answer' ? response.debug?.exchangeId : undefined;
     if (!exchangeId) throw new Error('no exchange ID');
-    // Only rated exchanges are listed.
-    expect(await chat.ratedExchanges()).toEqual([]);
+    const store = new ChatDebugStore(conn.db);
+    const find = async (filter: Partial<ChatDebugFilter> = {}) =>
+      (await store.find({ limit: 10, offset: 0, ...filter })).rows;
+    // Only rated exchanges are listed by default.
+    expect(await find()).toEqual([]);
+    expect(await find({ rating: 'unrated' })).toMatchObject([{ id: exchangeId }]);
     const feedback = {
       exchangeId,
       rating: 'down',
@@ -199,7 +206,7 @@ describe('chat service', () => {
       rttMs: 1200,
     } as const;
     expect(await chat.rateExchange(feedback)).toBe(true);
-    expect(await chat.ratedExchanges()).toMatchObject([
+    expect(await find({ rating: 'down', reason: true })).toMatchObject([
       {
         id: exchangeId,
         model: 'test-model',
@@ -215,8 +222,37 @@ describe('chat service', () => {
     ]);
     // A stored rating is final.
     expect(await chat.rateExchange({ ...feedback, rating: 'up' })).toBe(false);
-    expect(await chat.ratedExchanges()).toMatchObject([{ rating: 'down' }]);
+    expect(await find()).toMatchObject([{ rating: 'down' }]);
+    expect(await find({ rating: 'up' })).toEqual([]);
+    expect(await find({ reason: false })).toEqual([]);
+    expect(await find({ model: 'test-model' })).toHaveLength(1);
+    expect(await find({ model: 'other-model' })).toEqual([]);
+    expect(await store.stats()).toEqual([
+      {
+        model: 'test-model',
+        promptVersion: CHAT_PROMPT_VERSION,
+        up: 0,
+        down: 1,
+        unrated: 0,
+        withReason: 1,
+      },
+    ]);
     expect(await chat.rateExchange({ ...feedback, exchangeId: crypto.randomUUID() })).toBe(false);
+    await conn.close();
+  });
+
+  it('pages through the kept exchanges, newest first', async () => {
+    let now = Date.UTC(2026, 10, 26, 12);
+    const { chat, conn } = await service(new StubModel(['Gut.']), CONFIG, () => now, true);
+    for (const message of ['Eins', 'Zwei', 'Drei']) {
+      await chat.answer(request(message), '192.0.2.1');
+      // The rate limit allows two messages per minute.
+      now += 60_000;
+    }
+    const store = new ChatDebugStore(conn.db);
+    const page = await store.find({ rating: 'all', limit: 2, offset: 1 });
+    expect(page.total).toBe(3);
+    expect(page.rows.map((r) => r.request.message)).toEqual(['Zwei', 'Eins']);
     await conn.close();
   });
 
@@ -228,8 +264,12 @@ describe('chat service', () => {
     );
     expect(rows.rows).toEqual([{ missing: true }]);
     const app = await buildFastifyApp({ db: conn.db, chat });
-    const reply = await app.inject({ method: 'GET', url: '/api/chat/debug/feedback' });
-    expect(reply.statusCode).toBe(404);
+    const reply = await app.inject({
+      method: 'POST',
+      url: '/api/chat/debug/feedback',
+      payload: { exchangeId: crypto.randomUUID(), rating: 'up', transcript: '' },
+    });
+    expect(reply.body).toContain('not found');
     await app.close();
     await conn.close();
   });

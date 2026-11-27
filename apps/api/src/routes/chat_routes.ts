@@ -26,7 +26,7 @@ export function registerChatRoutes(app: FastifyInstance, chat: ChatService | und
     return reply.status(204).send();
   });
 
-  // Dev only: the exchanges with their ratings and reasons, to sort out where the prompt fails.
+  // Dev only: a rating with its reason, stored with the exchange; `chat:feedback` reads them.
   if (!chat?.debug) return;
   app.post('/api/chat/debug/feedback', async (request, reply) => {
     const parsed = ChatDebugFeedbackSchema.safeParse(request.body);
@@ -35,5 +35,4 @@ export function registerChatRoutes(app: FastifyInstance, chat: ChatService | und
     const found = await chat.rateExchange(parsed.data);
     return reply.status(found ? 204 : 404).send();
   });
-  app.get('/api/chat/debug/feedback', () => chat.ratedExchanges());
 }
