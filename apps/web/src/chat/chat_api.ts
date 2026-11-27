@@ -25,11 +25,37 @@ export async function postChatFeedback(feedback: ChatFeedback): Promise<void> {
   }
 }
 
+/** How often `/api/init` is asked again while the server is unreachable. */
+const INIT_RETRIES = 5;
+
+/** The wait before the first retry; it doubles with each further one. */
+const INIT_FIRST_RETRY_DELAY_MS = 500;
+
+/** Statuses a proxy answers with while the API is down or restarting. */
+const UNREACHABLE_STATUSES = new Set([502, 503, 504]);
+
 /** Whether the server offers the chat buddy. */
 export async function fetchChatAvailable(): Promise<boolean> {
+  for (let attempt = 0; ; attempt++) {
+    const available = await fetchChatAvailableOnce();
+    // Only an unreachable server is worth asking again; its answer counts at once.
+    if (available !== 'unreachable') return available;
+    if (attempt >= INIT_RETRIES) return false;
+    const delay = INIT_FIRST_RETRY_DELAY_MS * 2 ** attempt;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+}
+
+async function fetchChatAvailableOnce(): Promise<boolean | 'unreachable'> {
+  let response: Response;
   try {
-    const response = await fetch('/api/init');
-    if (!response.ok) return false;
+    response = await fetch('/api/init');
+  } catch {
+    return 'unreachable';
+  }
+  if (UNREACHABLE_STATUSES.has(response.status)) return 'unreachable';
+  if (!response.ok) return false;
+  try {
     const init: unknown = await response.json();
     if (typeof init !== 'object' || init === null || !('chat' in init)) return false;
     const chat = init.chat;
