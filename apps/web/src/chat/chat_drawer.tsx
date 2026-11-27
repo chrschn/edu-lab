@@ -1,6 +1,6 @@
 /** The chat drawer: onboarding, then the chat with the AI buddy. */
 import { t } from '@edulab/i18n';
-import type { ChatResponse, ChatUiId } from '@edulab/protocol';
+import type { ChatDebug, ChatResponse, ChatUiId } from '@edulab/protocol';
 import { CHAT_BOT_NAME, CHAT_MESSAGE_MAX_LENGTH, containsPersonalData } from '@edulab/protocol';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactElement, ReactNode } from 'react';
@@ -11,6 +11,7 @@ import { Icon } from '../icons/icon.js';
 import type { ChatEntry } from '../store/use_lab_store.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import type { BlocksSegment } from './chat_blocks.js';
+import { CHAT_DEBUG, chatDebugOf, chatStats, chatTranscript, promptText } from './chat_debug.js';
 import {
   addSnippetToWorkspace,
   renderSnippetPreview,
@@ -208,9 +209,64 @@ function ChatUiRef({ id }: { id: ChatUiId }): ReactElement {
   );
 }
 
+/** Copies `text()` to the clipboard and shows a check for a moment. */
+function CopyButton({ title, text }: { title: string; text: () => string }): ReactElement {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return undefined;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <button
+      className="edu-icon-btn"
+      title={title}
+      aria-label={title}
+      onClick={() => {
+        navigator.clipboard.writeText(text()).then(
+          () => setCopied(true),
+          (error: unknown) => console.error(error),
+        );
+      }}
+    >
+      <Icon name={copied ? 'statusSuccess' : 'copy'} />
+    </button>
+  );
+}
+
+/** A button that shows or hides a debug panel. */
+function DebugToggle({
+  title,
+  shown,
+  onToggle,
+}: {
+  title: string;
+  shown: boolean;
+  onToggle: () => void;
+}): ReactElement {
+  return (
+    <button
+      className={`edu-icon-btn ${shown ? 'active' : ''}`}
+      title={title}
+      aria-label={title}
+      aria-pressed={shown}
+      onClick={onToggle}
+    >
+      <Icon name={shown ? 'close' : 'codeBlocks'} />
+    </button>
+  );
+}
+
+/** The chat up to `entry`, to paste into a conversation about the prompt. */
+function transcriptUpTo(entry: ChatEntry): string {
+  const { chatEntries, configuration, tier, locale } = useLabStore.getState();
+  return chatTranscript(chatEntries, entry.id, { robot: configuration.robot, tier, locale });
+}
+
 /** The buddy's bubble: an answer, or why there is none. */
 function AssistantMessage({ entry }: { entry: ChatEntry }): ReactElement {
   const locale = useLabStore((s) => s.locale);
+  const [showRaw, setShowRaw] = useState(false);
   const response = entry.response;
   let body: ReactNode;
   if (!response || response.kind === 'error') {
@@ -227,6 +283,8 @@ function AssistantMessage({ entry }: { entry: ChatEntry }): ReactElement {
   } else if (response.kind === 'resting') {
     const key = response.until === 'tomorrow' ? 'CHAT_RESTING_TOMORROW' : 'CHAT_RESTING_MONTH';
     body = <p>{t(key, NAME, locale)}</p>;
+  } else if (showRaw) {
+    body = <pre className="edu-chat-code edu-chat-debug-text">{response.raw}</pre>;
   } else {
     body = <AnswerSegments response={response} />;
   }
@@ -236,28 +294,92 @@ function AssistantMessage({ entry }: { entry: ChatEntry }): ReactElement {
       <BotAvatar />
       <div className="edu-chat-bubble">
         {body}
-        {response?.kind === 'answer' && (
+        {(CHAT_DEBUG || response?.kind === 'answer') && (
           <div className="edu-chat-rating">
-            {(['up', 'down'] as const).map((rating) => (
-              <button
-                key={rating}
-                className={`edu-icon-btn ${entry.rating === rating ? 'active' : ''}`}
-                disabled={entry.rating !== undefined}
-                aria-pressed={entry.rating === rating}
-                title={t(
-                  rating === 'up' ? 'CHAT_THUMBS_UP' : 'CHAT_THUMBS_DOWN',
-                  undefined,
-                  locale,
+            {CHAT_DEBUG && (
+              <>
+                <span
+                  className="edu-chat-debug-stats"
+                  title={t('CHAT_DEBUG_STATS', undefined, locale)}
+                >
+                  {chatStats(entry)}
+                </span>
+                {response?.kind === 'answer' && (
+                  <DebugToggle
+                    title={t('CHAT_DEBUG_RAW', undefined, locale)}
+                    shown={showRaw}
+                    onToggle={() => setShowRaw(!showRaw)}
+                  />
                 )}
-                onClick={() => rate(rating)}
-              >
-                <Icon name={rating === 'up' ? 'thumbUp' : 'thumbDown'} />
-              </button>
-            ))}
+                <CopyButton
+                  title={t('CHAT_DEBUG_COPY_CHAT', undefined, locale)}
+                  text={() => transcriptUpTo(entry)}
+                />
+              </>
+            )}
+            {response?.kind === 'answer' &&
+              (['up', 'down'] as const).map((rating) => (
+                <button
+                  key={rating}
+                  className={`edu-icon-btn ${entry.rating === rating ? 'active' : ''}`}
+                  disabled={entry.rating !== undefined}
+                  aria-pressed={entry.rating === rating}
+                  title={t(
+                    rating === 'up' ? 'CHAT_THUMBS_UP' : 'CHAT_THUMBS_DOWN',
+                    undefined,
+                    locale,
+                  )}
+                  onClick={() => rate(rating)}
+                >
+                  <Icon name={rating === 'up' ? 'thumbUp' : 'thumbDown'} />
+                </button>
+              ))}
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+/** The user's bubble; in the dev instance, with the prompt that the answer was given to. */
+function UserMessage({
+  entry,
+  avatar,
+  debug,
+}: {
+  entry: ChatEntry;
+  avatar: ChatAvatar;
+  debug: ChatDebug | undefined;
+}): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const [showPrompt, setShowPrompt] = useState(false);
+  return (
+    <>
+      <div className="edu-chat-row edu-chat-row-user">
+        {CHAT_DEBUG && debug && (
+          <div className="edu-chat-debug-tools">
+            <DebugToggle
+              title={t('CHAT_DEBUG_PROMPT', undefined, locale)}
+              shown={showPrompt}
+              onToggle={() => setShowPrompt(!showPrompt)}
+            />
+            <CopyButton
+              title={t('CHAT_DEBUG_COPY_PROMPT', undefined, locale)}
+              text={() => promptText(debug)}
+            />
+          </div>
+        )}
+        <div className="edu-chat-bubble">{entry.text}</div>
+        <span className="edu-chat-avatar" role="img" aria-label={t('CHAT_YOU', undefined, locale)}>
+          {avatar}
+        </span>
+      </div>
+      {showPrompt && debug && (
+        <pre className="edu-chat-code edu-chat-debug-text edu-chat-debug-prompt">
+          {promptText(debug)}
+        </pre>
+      )}
+    </>
   );
 }
 
@@ -328,18 +450,14 @@ function ChatView({ avatar }: { avatar: ChatAvatar }): ReactElement {
             ))}
           </div>
         )}
-        {entries.map((entry) =>
+        {entries.map((entry, i) =>
           entry.role === 'user' ? (
-            <div key={entry.id} className="edu-chat-row edu-chat-row-user">
-              <div className="edu-chat-bubble">{entry.text}</div>
-              <span
-                className="edu-chat-avatar"
-                role="img"
-                aria-label={t('CHAT_YOU', undefined, locale)}
-              >
-                {avatar}
-              </span>
-            </div>
+            <UserMessage
+              key={entry.id}
+              entry={entry}
+              avatar={avatar}
+              debug={chatDebugOf(entries[i + 1])}
+            />
           ) : (
             <AssistantMessage key={entry.id} entry={entry} />
           ),

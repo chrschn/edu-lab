@@ -123,6 +123,57 @@ describe('chat drawer', () => {
     expect(container.textContent).toContain('I need a short break. Try again in 2 min!');
   });
 
+  it('shows the raw answer, the prompt and the token counts, and copies the chat', async () => {
+    const copied: string[] = [];
+    vi.stubGlobal('navigator', {
+      clipboard: { writeText: (text: string) => Promise.resolve(void copied.push(text)) },
+    });
+    await onboard();
+    answers.push({
+      kind: 'answer',
+      raw: 'Use [[ui:share_program]]',
+      droppedSnippet: false,
+      segments: [
+        { kind: 'text', text: 'Use ' },
+        { kind: 'ui', id: 'share_program' },
+      ],
+      debug: {
+        model: 'test-model',
+        promptVersion: 'v1',
+        messages: [
+          { role: 'system', content: 'You are Eddi.' },
+          { role: 'user', content: 'How do I share?' },
+        ],
+        inputTokens: 1234,
+        outputTokens: 56,
+        reasked: false,
+      },
+    });
+    await type('How do I share?');
+    expect(container.querySelector('.edu-chat-debug-stats')?.textContent).toMatch(
+      /^1234 in · 56 out · \d+ ms$/,
+    );
+
+    const titled = (title: string) => {
+      const found = container.querySelector<HTMLButtonElement>(`button[title="${title}"]`);
+      if (!found) throw new Error(`No button "${title}"`);
+      return found;
+    };
+    await click(titled('Show the raw answer'));
+    expect(container.querySelector('.edu-chat-row-bot pre')?.textContent).toBe(
+      'Use [[ui:share_program]]',
+    );
+    await click(titled('Show the prompt'));
+    expect(container.querySelector('.edu-chat-debug-prompt')?.textContent).toBe(
+      '=== system ===\nYou are Eddi.\n\n=== user ===\nHow do I share?',
+    );
+
+    await click(titled('Copy the chat up to here'));
+    expect(copied[0]).toMatch(
+      /^EDU Lab chat: robot \S+, tier \w+, locale en, model test-model, prompt version v1\n\n=== User ===\nHow do I share\?\n\n=== Eddi ===\nUse \[\[ui:share_program\]\]\n\[1234 in · 56 out · \d+ ms\]$/,
+    );
+  });
+
   it('shows UI elements and block references inside bold and code', async () => {
     await onboard();
     answers.push({

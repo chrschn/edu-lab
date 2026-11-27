@@ -103,6 +103,24 @@ export const ChatRequestSchema = z.object({
 });
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
+/**
+ * What a dev server adds to an answer, to inspect the prompt and the model's answer.
+ * Only fordevelopment, never used in production.
+ */
+export const ChatDebugSchema = z.object({
+  model: z.string(),
+  promptVersion: z.string(),
+  /** The messages of the last model call; after a re-ask, they include the first answer. */
+  messages: z.array(
+    z.object({ role: z.enum(['system', 'user', 'assistant']), content: z.string() }),
+  ),
+  /** The tokens of all model calls of the answer. */
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  reasked: z.boolean(),
+});
+export type ChatDebug = z.infer<typeof ChatDebugSchema>;
+
 /** A part of an answer, in the order shown. */
 export const ChatSegmentSchema = z.discriminatedUnion('kind', [
   /** Plain text with simple markdown: bold, italic, inline code and lists. */
@@ -134,6 +152,8 @@ export const ChatResponseSchema = z.discriminatedUnion('kind', [
     raw: z.string(),
     /** A block snippet was dropped because it couldn't be read. */
     droppedSnippet: z.boolean(),
+    /** Only from a dev server. */
+    debug: ChatDebugSchema.optional(),
   }),
   z.object({ kind: z.literal('rate_limited'), retryAfterSeconds: z.number().int().nonnegative() }),
   /** The daily or monthly budget is used up. */

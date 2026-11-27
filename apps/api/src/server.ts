@@ -27,10 +27,13 @@ function chatService(): ChatService | undefined {
     console.warn(`The chat is disabled: ${config.provider.apiKeyEnv} is not set.`);
     return undefined;
   }
+  const debug = process.argv.includes('--dev');
+  if (debug) console.log('🐞 Chat debug tools are on: answers carry the prompt and token counts.');
   return new ChatService({
     config,
     model: new OpenAiCompatibleModel(config.provider, apiKey),
     db: conn.db,
+    debug,
   });
 }
 

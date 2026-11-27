@@ -181,6 +181,30 @@
   color: var(--edu-muted);
 }
 
+.edu-chat-debug-stats {
+  margin-right: auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.edu-chat-debug-tools {
+  display: flex;
+  flex-direction: column;
+  color: var(--edu-muted);
+}
+
+/* The raw answer or prompt: wrapped, since the drawer is narrow. */
+.edu-chat-debug-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.edu-chat-debug-prompt {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.edu-chat-debug-tools .edu-icon-btn.active,
 .edu-chat-rating .edu-icon-btn.active {
   color: var(--edu-teal);
 }

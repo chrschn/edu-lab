@@ -947,4 +947,10 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CHAT_ADD_BLOCKS: 'Zur Arbeitsfläche hinzufügen',
   CHAT_SNIPPET_DRAG: 'Zieh die Blöcke auf deine Arbeitsfläche',
   CHAT_BLOCK_REF: 'Diesen Block zeigen',
+  // Only used in the dev instance, not in production.
+  CHAT_DEBUG_RAW: 'Rohe Antwort zeigen',
+  CHAT_DEBUG_COPY_CHAT: 'Chat bis hier kopieren',
+  CHAT_DEBUG_PROMPT: 'Prompt zeigen',
+  CHAT_DEBUG_COPY_PROMPT: 'Prompt kopieren',
+  CHAT_DEBUG_STATS: 'Eingabe-Tokens, Ausgabe-Tokens und Antwortzeit',
 };

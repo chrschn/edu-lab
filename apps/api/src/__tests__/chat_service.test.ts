@@ -81,11 +81,12 @@ async function service(
   model: ChatModel,
   config: ChatConfig = CONFIG,
   clock: () => number = () => Date.UTC(2026, 10, 26, 12),
+  debug = false,
 ) {
   const conn = await createDatabaseClient('memory://');
   const log: ChatLogEntry[] = [];
   return {
-    chat: new ChatService({ config, model, db: conn.db, log: (e) => log.push(e), clock }),
+    chat: new ChatService({ config, model, db: conn.db, log: (e) => log.push(e), clock, debug }),
     log,
     conn,
   };
@@ -159,6 +160,25 @@ describe('chat service', () => {
     expect(response).toMatchObject({ kind: 'answer', droppedSnippet: true });
     expect(segmentsOf(response)).toEqual([{ kind: 'text', text: 'Nochmal:\n' }]);
     expect(log[0]).toMatchObject({ reasked: true, inputTokens: 2000, outputTokens: 200 });
+    // Without debug, the answer carries no prompt.
+    expect(response).not.toHaveProperty('debug');
+    await conn.close();
+  });
+
+  it('adds the prompt of the last call and all tokens to the answer in debug mode', async () => {
+    const model = new StubModel(['```blocks\nfly_away()\n```', 'Gut.']);
+    const { chat, conn } = await service(model, CONFIG, undefined, true);
+    const response = await chat.answer(request(), '192.0.2.1');
+    expect(response).toMatchObject({
+      kind: 'answer',
+      debug: {
+        model: 'test-model',
+        messages: model.calls[1],
+        inputTokens: 2000,
+        outputTokens: 200,
+        reasked: true,
+      },
+    });
     await conn.close();
   });
 

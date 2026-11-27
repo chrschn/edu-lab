@@ -13,6 +13,8 @@ export interface ChatEntry {
   /** The server's answer. */
   response?: ChatResponse;
   rating?: 'up' | 'down';
+  /** Milliseconds from sending the message to the server's answer. */
+  rttMs?: number;
 }
 
 export interface ChatSlice {
@@ -68,6 +70,7 @@ export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
       chatEntries: [...chatEntries, { id: nextEntryId++, role: 'user', text }],
       chatPending: true,
     });
+    const sent = performance.now();
     const response = await postChatMessage({
       sessionId: chatSessionId(),
       configuration,
@@ -79,8 +82,12 @@ export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
       history,
     });
     if (generation !== chatGeneration) return;
+    const rttMs = Math.round(performance.now() - sent);
     set((state) => ({
-      chatEntries: [...state.chatEntries, { id: nextEntryId++, role: 'assistant', response }],
+      chatEntries: [
+        ...state.chatEntries,
+        { id: nextEntryId++, role: 'assistant', response, rttMs },
+      ],
       chatPending: false,
     }));
   },

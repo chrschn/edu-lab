@@ -23,6 +23,7 @@ export interface ChatServiceOptions {
   db: AppDatabase;
   log?: ChatLog;
   clock?: () => number;
+  debug?: boolean;
 }
 
 const sessionHash = (sessionId: string) =>
@@ -89,19 +90,21 @@ export class ChatService {
       symbols: prompt.symbols,
       locale: request.locale,
     };
+    let messages = prompt.messages;
     try {
-      let completion = await this.options.model.complete(prompt.messages);
+      let completion = await this.options.model.complete(messages);
       entry.inputTokens += completion.inputTokens;
       entry.outputTokens += completion.outputTokens;
       let parsed = parseAnswer(completion.text, answerContext);
       if (parsed.invalid.length > 0) {
         // One more try with the parser's errors; snippets still unreadable then are dropped.
         entry.reasked = true;
-        completion = await this.options.model.complete([
+        messages = [
           ...prompt.messages,
           { role: 'assistant', content: completion.text },
           { role: 'user', content: reaskMessage(parsed.invalid) },
-        ]);
+        ];
+        completion = await this.options.model.complete(messages);
         entry.inputTokens += completion.inputTokens;
         entry.outputTokens += completion.outputTokens;
         parsed = parseAnswer(completion.text, answerContext);
@@ -113,6 +116,17 @@ export class ChatService {
         segments: parsed.segments,
         raw: completion.text,
         droppedSnippet: entry.droppedSnippet,
+        // Dev only: append debugging information about LLM calls.
+        ...(this.options.debug && {
+          debug: {
+            model: entry.model,
+            promptVersion: entry.promptVersion,
+            messages,
+            inputTokens: entry.inputTokens,
+            outputTokens: entry.outputTokens,
+            reasked: entry.reasked,
+          },
+        }),
       });
     } catch (error) {
       if (!(error instanceof ChatModelError)) throw error;

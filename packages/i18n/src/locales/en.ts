@@ -925,6 +925,12 @@ export const EN_MESSAGES = {
   CHAT_ADD_BLOCKS: 'Add to workspace',
   CHAT_SNIPPET_DRAG: 'Drag the blocks onto your workspace',
   CHAT_BLOCK_REF: 'Show this block',
+  // Only used in the dev instance, not in production.
+  CHAT_DEBUG_RAW: 'Show the raw answer',
+  CHAT_DEBUG_COPY_CHAT: 'Copy the chat up to here',
+  CHAT_DEBUG_PROMPT: 'Show the prompt',
+  CHAT_DEBUG_COPY_PROMPT: 'Copy the prompt',
+  CHAT_DEBUG_STATS: 'Input tokens, output tokens and round trip time',
 } satisfies Record<string, string>;
 
 /** The key of a translated message. */
