@@ -1,6 +1,6 @@
 /** A minimal client of the OpenAI-compatible chat completions API. */
 import { z } from 'zod';
-import type { ChatConfig } from './chat_config.js';
+import type { ChatProvider } from './chat_config.js';
 import type { ChatCompletionMessage } from './prompt_builder.js';
 import { estimateTokens } from './prompt_builder.js';
 
@@ -29,7 +29,7 @@ export class OpenAiCompatibleModel implements ChatModel {
   readonly name: string;
 
   constructor(
-    private readonly provider: ChatConfig['provider'],
+    private readonly provider: ChatProvider,
     private readonly apiKey: string,
   ) {
     this.name = provider.model;

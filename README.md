@@ -170,7 +170,7 @@ pnpm run migrate:legacy /path/to/openroberta-db.script
 
 `config/platforms.json` sets each robot platform to `visible` (shown in the robot selector), `hidden` (loadable only with `?loadSystem=<robotId>`), or `disabled` (neither shown nor loadable). The file in this repository shows only some of the platforms. The API reads it at startup. The web build copies it to `dist/platforms.json`, which the app fetches on every load, so a deployment can replace that file without rebuilding. Set `EDU_LAB_PLATFORMS_CONFIG` to use a different file for both the API and the web build or dev server. See the [architecture](docs/architecture.md#per-deployment-platform-availability) for details.
 
-`config/chat.json` configures the AI chat buddy: whether it is on, the OpenAI-compatible model endpoint and model, the environment variable that holds the API key, rate limits and token budgets. It is off in this repository; set `"enabled": true`, the provider and the key's variable to turn it on. See the [architecture](docs/architecture.md#ai-chat-buddy-eddi-appsapisrcchat-appswebsrcchat) for details.
+`config/chat.json` configures the AI chat buddy: whether it is on, the OpenAI-compatible providers to choose from (endpoint, model and the environment variable that holds each API key) and the one in use, rate limits and token budgets. It is off in this repository; set `"enabled": true`, pick a provider and set its key's variable to turn it on. See the [architecture](docs/architecture.md#ai-chat-buddy-eddi-appsapisrcchat-appswebsrcchat) for details.
 
 ## Code Style
 

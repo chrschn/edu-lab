@@ -1,7 +1,7 @@
 import * as os from 'node:os';
 import { CloudHttpCompilerRunner, LocalProcessCompilerRunner } from '@edulab/compiler-workers';
 import { buildFastifyApp, parseTrustProxy } from './app.js';
-import { loadChatConfig } from './chat/chat_config.js';
+import { chatProvider, loadChatConfig, providerArgument } from './chat/chat_config.js';
 import { ChatService } from './chat/chat_service.js';
 import { OpenAiCompatibleModel } from './chat/llm_client.js';
 import { createDatabaseClient } from './db/client.js';
@@ -18,20 +18,26 @@ const compilerRunner = process.env.COMPILER_WORKER_URL
 
 const conn = await createDatabaseClient(process.env.DATABASE_URL || './.local-data/pgdata');
 
-/** The chat buddy, if the deployment enables it and provides the model's API key. */
+/**
+ * The chat buddy, if the deployment enables it and provides the model's API key; `--provider` or
+ * `EDU_LAB_CHAT_PROVIDER` picks another provider than the configuration's default.
+ */
 function chatService(): ChatService | undefined {
   const config = loadChatConfig();
   if (!config?.enabled) return undefined;
-  const apiKey = process.env[config.provider.apiKeyEnv];
+  const name = providerArgument() ?? (process.env.EDU_LAB_CHAT_PROVIDER || config.provider);
+  const provider = chatProvider(config, name);
+  const apiKey = process.env[provider.apiKeyEnv];
   if (!apiKey) {
-    console.warn(`The chat is disabled: ${config.provider.apiKeyEnv} is not set.`);
+    console.warn(`The chat is disabled: ${provider.apiKeyEnv} is not set.`);
     return undefined;
   }
+  console.log(`The chat uses the LLM ${name}/${provider.model}.`);
   const debug = process.argv.includes('--dev');
   if (debug) console.log('🐞 Chat debug tools are on: answers carry the prompt and token counts.');
   return new ChatService({
     config,
-    model: new OpenAiCompatibleModel(config.provider, apiKey),
+    model: new OpenAiCompatibleModel(provider, apiKey),
     db: conn.db,
     debug,
   });

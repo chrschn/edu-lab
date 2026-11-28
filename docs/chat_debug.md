@@ -99,10 +99,13 @@ tokens, times, the re-ask flags, the question and the answer, which is enough to
 records. Then read `--full` only for the ones you look into, since each prompt is several
 thousand tokens.
 
-To compare models, switch `provider.model` (and `baseUrl` if needed) in `config/chat.json`, restart
-`pnpm run dev`, rate a few chats, then see `--stats` and filter with `--model`, and with `--locale` to see how a model does in each
-language. Every exchange
-keeps the name of the model that answered.
+To compare models, add each one to `providers` in `config/chat.json`, with the environment
+variable of its key, and start the dev server with one of them:
+`EDU_LAB_CHAT_PROVIDER=melious-gemma pnpm run dev`. Rate a few chats with each, then see `--stats`
+and filter with `--model`, and with `--locale` to see how a model does in each language. Every
+exchange keeps the name of the model that answered. For the eval cases, run
+`pnpm --filter @edulab/api run chat:eval --provider mistral,melious-gemma`, which ends with a
+comparison of the providers.
 
 To group failures:
 

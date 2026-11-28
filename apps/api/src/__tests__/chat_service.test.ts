@@ -5,6 +5,7 @@ import { sql } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatCompletionMessage } from '../chat/prompt_builder.js';
 import type { ChatConfig, ChatModel } from '../index.js';
+import { ChatConfigSchema, chatProvider, providerArgument } from '../chat/chat_config.js';
 import {
   buildFastifyApp,
   chatFeedback,
@@ -24,13 +25,16 @@ import { ChatRateLimiter, networkOf } from '../chat/rate_limiter.js';
 const CONFIG: ChatConfig = {
   enabled: true,
   access: 'anonymous',
-  provider: {
-    baseUrl: 'https://llm.example.eu/v1',
-    model: 'test-model',
-    apiKeyEnv: 'TEST_KEY',
-    timeoutMs: 1000,
-    temperature: 0.3,
-    maxOutputTokens: 800,
+  provider: 'test',
+  providers: {
+    test: {
+      baseUrl: 'https://llm.example.eu/v1',
+      model: 'test-model',
+      apiKeyEnv: 'TEST_KEY',
+      timeoutMs: 1000,
+      temperature: 0.3,
+      maxOutputTokens: 800,
+    },
   },
   historyTokenBudget: 2000,
   limits: { session: { perMinute: 2, perHour: 10 }, ip: { perMinute: 30, perHour: 300 } },
@@ -391,6 +395,22 @@ describe('chat service', () => {
   });
 });
 
+describe('chat providers', () => {
+  it('picks the default provider or the named one', () => {
+    const other = { ...chatProvider(CONFIG), model: 'other-model' };
+    const config: ChatConfig = { ...CONFIG, providers: { ...CONFIG.providers, other } };
+    expect(chatProvider(config).model).toBe('test-model');
+    expect(chatProvider(config, 'other').model).toBe('other-model');
+    expect(() => chatProvider(config, 'missing')).toThrow(/test, other/);
+    expect(providerArgument(['node', 'eval.ts', '--provider', 'other'])).toBe('other');
+    expect(providerArgument(['node', 'eval.ts'])).toBeUndefined();
+  });
+
+  it('rejects a default that names no provider', () => {
+    expect(ChatConfigSchema.safeParse({ ...CONFIG, provider: 'missing' }).success).toBe(false);
+  });
+});
+
 describe('chat rate limiter', () => {
   it('counts a whole network under one key that changes every day', () => {
     let now = Date.UTC(2026, 10, 26, 12);
@@ -447,7 +467,7 @@ describe('trusted proxies', () => {
 describe('OpenAI-compatible model', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  const model = () => new OpenAiCompatibleModel(CONFIG.provider, 'key');
+  const model = () => new OpenAiCompatibleModel(chatProvider(CONFIG), 'key');
   const replyWith = (body: string, status = 200) =>
     vi.stubGlobal(
       'fetch',
