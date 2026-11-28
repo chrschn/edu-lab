@@ -17,6 +17,7 @@ export const ChatProviderSchema = z.object({
   timeoutMs: z.number().int().positive().default(30000),
   temperature: z.number().min(0).max(2).default(0.3),
   maxOutputTokens: z.number().int().positive().default(800),
+  reasoningEffort: z.enum(['none', 'low', 'medium', 'high']).optional(),
 });
 export type ChatProvider = z.infer<typeof ChatProviderSchema>;
 

@@ -101,10 +101,10 @@ thousand tokens.
 
 To compare models, add each one to `providers` in `config/chat.json`, with the environment
 variable of its key, and start the dev server with one of them:
-`EDU_LAB_CHAT_PROVIDER=melious-gemma pnpm run dev`. Rate a few chats with each, then see `--stats`
+`EDU_LAB_CHAT_PROVIDER=melious-gemma-4-26b pnpm run dev`. Rate a few chats with each, then see `--stats`
 and filter with `--model`, and with `--locale` to see how a model does in each language. Every
 exchange keeps the name of the model that answered. For the eval cases, run
-`pnpm --filter @edulab/api run chat:eval --provider mistral,melious-gemma`, which ends with a
+`pnpm --filter @edulab/api run chat:eval --provider mistral-small-latest,melious-gemma-4-26b`, which ends with a
 comparison of the providers.
 
 To group failures:

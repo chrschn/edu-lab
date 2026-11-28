@@ -32,7 +32,7 @@ function chatService(): ChatService | undefined {
     console.warn(`The chat is disabled: ${provider.apiKeyEnv} is not set.`);
     return undefined;
   }
-  console.log(`The chat uses the LLM ${name}/${provider.model}.`);
+  console.log(`The chat uses the LLM provider ${name}.`);
   const debug = process.argv.includes('--dev');
   if (debug) console.log('🐞 Chat debug tools are on: answers carry the prompt and token counts.');
   return new ChatService({

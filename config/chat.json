@@ -1,9 +1,9 @@
 {
   "enabled": true,
   "access": "anonymous",
-  "provider": "mistral",
+  "provider": "mistral-small-latest",
   "providers": {
-    "mistral": {
+    "mistral-small-latest": {
       "baseUrl": "https://api.mistral.ai/v1",
       "model": "mistral-small-latest",
       "apiKeyEnv": "EDU_LAB_MISTRAL_API_KEY",
@@ -11,13 +11,23 @@
       "temperature": 0.3,
       "maxOutputTokens": 800
     },
-    "melious-gemma": {
+    "melious-gemma-4-26b": {
       "baseUrl": "https://api.melious.ai/v1",
       "model": "gemma-4-26b-a4b",
       "apiKeyEnv": "EDU_LAB_MELIOUS_API_KEY",
       "timeoutMs": 30000,
       "temperature": 0.3,
-      "maxOutputTokens": 800
+      "maxOutputTokens": 800,
+      "reasoningEffort": "none"
+    },
+    "melious-gemma-4-31b": {
+      "baseUrl": "https://api.melious.ai/v1",
+      "model": "gemma-4-31b",
+      "apiKeyEnv": "EDU_LAB_MELIOUS_API_KEY",
+      "timeoutMs": 30000,
+      "temperature": 0.3,
+      "maxOutputTokens": 800,
+      "reasoningEffort": "none"
     }
   },
   "historyTokenBudget": 2000,

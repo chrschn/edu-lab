@@ -73,6 +73,9 @@ export class OpenAiCompatibleModel implements ChatModel {
           messages,
           temperature: this.provider.temperature,
           max_tokens: this.provider.maxOutputTokens,
+          ...(this.provider.reasoningEffort && {
+            reasoning_effort: this.provider.reasoningEffort,
+          }),
           stream: false,
         }),
         signal: AbortSignal.timeout(this.provider.timeoutMs),
