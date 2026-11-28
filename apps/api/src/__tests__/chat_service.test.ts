@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatCompletionMessage } from '../chat/prompt_builder.js';
 import type { ChatConfig, ChatModel } from '../index.js';
-import { ChatConfigSchema, chatProvider, providerArgument } from '../chat/chat_config.js';
+import { ChatConfigSchema, chatEndpoint, commandLineArgument } from '../chat/chat_config.js';
 import {
   buildFastifyApp,
   chatFeedback,
@@ -26,14 +26,15 @@ const CONFIG: ChatConfig = {
   enabled: true,
   access: 'anonymous',
   provider: 'test',
+  model: 'test-model',
   providers: {
     test: {
       baseUrl: 'https://llm.example.eu/v1',
-      model: 'test-model',
       apiKeyEnv: 'TEST_KEY',
       timeoutMs: 1000,
       temperature: 0.3,
       maxOutputTokens: 800,
+      models: { 'test-model': {} },
     },
   },
   historyTokenBudget: 2000,
@@ -396,18 +397,24 @@ describe('chat service', () => {
 });
 
 describe('chat providers', () => {
-  it('picks the default provider or the named one', () => {
-    const other = { ...chatProvider(CONFIG), model: 'other-model' };
+  it('picks the default model or the named one', () => {
+    const test = CONFIG.providers.test;
+    if (!test) throw new Error('no test provider');
+    const other = { ...test, models: { first: {}, second: { reasoningEffort: 'none' as const } } };
     const config: ChatConfig = { ...CONFIG, providers: { ...CONFIG.providers, other } };
-    expect(chatProvider(config).model).toBe('test-model');
-    expect(chatProvider(config, 'other').model).toBe('other-model');
-    expect(() => chatProvider(config, 'missing')).toThrow(/test, other/);
-    expect(providerArgument(['node', 'eval.ts', '--provider', 'other'])).toBe('other');
-    expect(providerArgument(['node', 'eval.ts'])).toBeUndefined();
+    expect(chatEndpoint(config)).toMatchObject({ provider: 'test', model: 'test-model' });
+    expect(chatEndpoint(config, 'other').model).toBe('first');
+    expect(chatEndpoint(config, 'other', 'second').reasoningEffort).toBe('none');
+    expect(chatEndpoint(config, 'test', 'other/second')).toMatchObject({ provider: 'other' });
+    expect(() => chatEndpoint(config, 'missing')).toThrow(/test, other/);
+    expect(() => chatEndpoint(config, 'other', 'third')).toThrow(/first, second/);
+    expect(commandLineArgument('model', ['node', 'eval.ts', '--model', 'a/b'])).toBe('a/b');
+    expect(commandLineArgument('model', ['node', 'eval.ts'])).toBeUndefined();
   });
 
-  it('rejects a default that names no provider', () => {
+  it('rejects a default that names no provider or none of its models', () => {
     expect(ChatConfigSchema.safeParse({ ...CONFIG, provider: 'missing' }).success).toBe(false);
+    expect(ChatConfigSchema.safeParse({ ...CONFIG, model: 'missing' }).success).toBe(false);
   });
 });
 
@@ -467,7 +474,7 @@ describe('trusted proxies', () => {
 describe('OpenAI-compatible model', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  const model = () => new OpenAiCompatibleModel(chatProvider(CONFIG), 'key');
+  const model = () => new OpenAiCompatibleModel(chatEndpoint(CONFIG), 'key');
   const replyWith = (body: string, status = 200) =>
     vi.stubGlobal(
       'fetch',

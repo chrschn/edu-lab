@@ -1,33 +1,32 @@
 {
   "enabled": true,
   "access": "anonymous",
-  "provider": "mistral-small-latest",
+  "provider": "mistral",
+  "model": "mistral-small-latest",
   "providers": {
-    "mistral-small-latest": {
+    "mistral": {
       "baseUrl": "https://api.mistral.ai/v1",
-      "model": "mistral-small-latest",
       "apiKeyEnv": "EDU_LAB_MISTRAL_API_KEY",
       "timeoutMs": 30000,
       "temperature": 0.3,
-      "maxOutputTokens": 800
+      "maxOutputTokens": 800,
+      "models": {
+        "mistral-small-latest": {}
+      }
     },
-    "melious-gemma-4-26b": {
+    "melious": {
       "baseUrl": "https://api.melious.ai/v1",
-      "model": "gemma-4-26b-a4b",
       "apiKeyEnv": "EDU_LAB_MELIOUS_API_KEY",
       "timeoutMs": 30000,
       "temperature": 0.3,
       "maxOutputTokens": 800,
-      "reasoningEffort": "none"
-    },
-    "melious-gemma-4-31b": {
-      "baseUrl": "https://api.melious.ai/v1",
-      "model": "gemma-4-31b",
-      "apiKeyEnv": "EDU_LAB_MELIOUS_API_KEY",
-      "timeoutMs": 30000,
-      "temperature": 0.3,
-      "maxOutputTokens": 800,
-      "reasoningEffort": "none"
+      "models": {
+        "gemma-4-26b-a4b": { "reasoningEffort": "none" },
+        "gemma-4-31b": { "reasoningEffort": "none" },
+        "gemma-4-31b-low": { "reasoningEffort": "low" },
+        "gemma-4-31b-medium": { "reasoningEffort": "medium" },
+        "gemma-4-31b-high": { "reasoningEffort": "high" }
+      }
     }
   },
   "historyTokenBudget": 2000,

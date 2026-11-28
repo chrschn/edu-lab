@@ -1,6 +1,6 @@
 /** A minimal client of the OpenAI-compatible chat completions API. */
 import { z } from 'zod';
-import type { ChatProvider } from './chat_config.js';
+import type { ChatEndpoint } from './chat_config.js';
 import type { ChatCompletionMessage } from './prompt_builder.js';
 import { estimateTokens } from './prompt_builder.js';
 
@@ -29,10 +29,10 @@ export class OpenAiCompatibleModel implements ChatModel {
   readonly name: string;
 
   constructor(
-    private readonly provider: ChatProvider,
+    private readonly endpoint: ChatEndpoint,
     private readonly apiKey: string,
   ) {
-    this.name = provider.model;
+    this.name = endpoint.model;
   }
 
   async complete(messages: readonly ChatCompletionMessage[]): Promise<ChatCompletion> {
@@ -65,20 +65,20 @@ export class OpenAiCompatibleModel implements ChatModel {
 
   private async post(messages: readonly ChatCompletionMessage[]): Promise<Response> {
     try {
-      return await fetch(`${this.provider.baseUrl.replace(/\/$/, '')}/chat/completions`, {
+      return await fetch(`${this.endpoint.baseUrl.replace(/\/$/, '')}/chat/completions`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${this.apiKey}` },
         body: JSON.stringify({
-          model: this.provider.model,
+          model: this.endpoint.model,
           messages,
-          temperature: this.provider.temperature,
-          max_tokens: this.provider.maxOutputTokens,
-          ...(this.provider.reasoningEffort && {
-            reasoning_effort: this.provider.reasoningEffort,
+          temperature: this.endpoint.temperature,
+          max_tokens: this.endpoint.maxOutputTokens,
+          ...(this.endpoint.reasoningEffort && {
+            reasoning_effort: this.endpoint.reasoningEffort,
           }),
           stream: false,
         }),
-        signal: AbortSignal.timeout(this.provider.timeoutMs),
+        signal: AbortSignal.timeout(this.endpoint.timeoutMs),
       });
     } catch (error) {
       throw new ChatModelError(`The model could not be reached: ${String(error)}`);
