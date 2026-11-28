@@ -16,8 +16,8 @@ decided by then.
 | D1  | Confirm DSL special forms A–I (infix operators, `IF0`/`DO0` branches vs. `if/elif/else`, `var`/`def`/`call`/`return_if`)    | Phase 2   | Proposal as written                                                                  |
 | D2  | MakeCode extension blocks in the prompt: server loads the extension itself, client sends the definitions, or left out in v1 | Phase 3   | Left out in v1; the dump prints them by full type                                    |
 | D3  | UI ID list for `[[ui:…]]` with one-line descriptions; how visible platforms are listed                                      | Phase 3   | ~20 IDs from the top bar, tab bar and drawers; platforms as `id: display name` lines |
-| D4  | History token budget                                                                                                        | Phase 3   | Set after measuring (Phase 4), start at 2,000 tokens                                 |
-| D5  | Quota defaults X/min, Y/hour, per IP, daily and monthly caps                                                                | Phase 5   | Set after the cost table (Phase 4)                                                   |
+| D4  | History token budget                                                                                                        | Phase 3   | 2,000 tokens (Phase 4 results)                                                       |
+| D5  | Quota defaults X/min, Y/hour, per IP, daily and monthly caps                                                                | Phase 5   | Phase 4 defaults                                                                     |
 | D6  | Starter prompt texts                                                                                                        | Phase 6   | 3 prompts: one per question kind                                                     |
 
 ## Phase 1: shared block definitions
@@ -106,23 +106,28 @@ New `apps/api/src/chat/`.
 4. Pick the provider and model for the first deployment, then set D4 and D5.
 5. Write the results into the memory file (or `docs/`) before Phase 5.
 
-### Results (2026-11-26)
+### Results
 
-**Tokens.** Estimated with `pnpm --filter @edulab/api run chat:prompt` at 4 characters per token.
-A model's real tokenizer will count more, because the DSL has many symbols, so these numbers are
-a lower bound until a provider's usage report confirms them.
+**Tokens.** From the providers' usage reports for the 17 eval cases: the EV3 prompt with only the
+start block and no history is 5,262–5,320 tokens (Gemma 4 and Mistral Small differ by 1%). That is
+about 3.1 characters a token, because the DSL has many symbols. The other parts are the character
+counts of `pnpm --filter @edulab/api run chat:prompt` at that rate.
 
-| Part                                     | Tokens                                                           |
-| ---------------------------------------- | ---------------------------------------------------------------- |
-| Instructions, format, DSL rules, UI list | ~1,700                                                           |
-| Block list, per robot                    | 1,150 (mBot) – 1,700 (EV3, SPIKE)                                |
-| Program                                  | ~100 (start only), 450–600 (typical), 2,200 (large test program) |
-| History                                  | ≤ 2,000 (budget)                                                 |
-| Answer                                   | 150–300, plus reasoning tokens on reasoning models               |
+| Part                                     | Tokens                                      |
+| ---------------------------------------- | ------------------------------------------- |
+| Instructions, format, DSL rules, UI list | ~2,200                                      |
+| Block list, per robot                    | 1,500 (mBot) – 2,200 (EV3, SPIKE)           |
+| Whole prompt, start block only, EV3      | 5,300                                       |
+| Program                                  | 600–800 (typical), 2,900 (large)            |
+| History                                  | ≤ 2,600 (the 2,000-token budget at 4 chars) |
+| Answer, thinking off                     | 60–90 (eval average)                        |
+| Answer, thinking on (Gemma 4 31B)        | 500–670, mostly reasoning                   |
 
-The cost table assumes **5,000 input and 250 output tokens per turn**, averaged over a session.
-The whole context is sent again each turn. Prompt caching of the system prompt (about 3,000
-stable tokens) would cut the input cost where the provider offers it.
+The cost table uses **7,300 input and 100 output tokens per turn**, averaged over a session: 5,300
+for the prompt, 700 for a typical program and about half the history budget. Output is 1–2% of
+the tokens, so almost all of the cost is input. The whole context is sent again each turn; about
+4,900 tokens (instructions and block list) are the same every turn of a session, so prompt caching
+cuts the input cost where the provider offers it.
 
 **Turns a month.** 30% of MAU chat, 3 sessions each: MAU × 0.9 × turns per session.
 
@@ -132,18 +137,24 @@ stable tokens) would cut the input cost where the provider offers it.
 | 10k  | 36,000  | 72,000  | 135,000   |
 | 100k | 360,000 | 720,000 | 1,350,000 |
 
-**Cost a month.** List prices as of November 2026, without tax or caching, plus about 10% for the
-re-asks after unreadable snippets not included.
+**Cost a month.** List prices as of November 2026, without tax, at 7,300 tokens in and 100 out a
+turn (600 out with reasoning), without caching unless stated, and without the re-asks after
+unreadable snippets.
 
 | Model (host)                                           | Price in / out per 1M | Per turn | 1k MAU (low–high) | 10k MAU  | 100k MAU     |
 | ------------------------------------------------------ | --------------------- | -------- | ----------------- | -------- | ------------ |
-| Mistral Small 24B (IONOS, DE)                          | €0.10 / €0.30         | €0.00058 | €2–8              | €21–78   | €207–776     |
-| Gemma 4 31B (Melious, EU), thinking off                | €0.10 / €0.30         | €0.00058 | €2–8              | €21–78   | €207–776     |
-| Mistral Small 3.2 24B (Melious, EU)                    | €0.15 / €0.35         | €0.00084 | €3–11             | €30–113  | €302–1,131   |
-| Mistral Small 4 (Mistral API, EU)                      | $0.15 / $0.60         | $0.0009  | $3–12             | $32–122  | $324–1,215   |
-| GPT-4.1 mini (Azure Data Zone EU)                      | $0.44 / $1.76         | $0.0026  | $10–36            | $95–356  | $950–3,564   |
-| GPT-5 mini (Azure Data Zone EU, +500 reasoning tokens) | $0.275 / $2.20        | $0.0030  | $11–41            | $108–405 | $1,080–4,050 |
-| Llama 3.3 70B (IONOS, DE)                              | €0.65 / €0.65         | €0.0034  | €12–46            | €122–459 | €1,224–4,590 |
+| Gemma 4 31B (Melious, EU), thinking off, cached prompt | €0.02 cached / €0.30  | €0.00037 | €1–5              | €13–50   | €133–500     |
+| Gemma 4 31B (Melious, EU), thinking off                | €0.10 / €0.30         | €0.00076 | €3–10             | €27–103  | €274–1,026   |
+| Mistral Small 24B (IONOS, DE)                          | €0.10 / €0.30         | €0.00076 | €3–10             | €27–103  | €274–1,026   |
+| Gemma 4 31B (Melious, EU), thinking on                 | €0.10 / €0.30         | €0.00093 | €3–13             | €33–126  | €335–1,256   |
+| Mistral Small 3.2 24B (Melious, EU)                    | €0.15 / €0.35         | €0.00113 | €4–15             | €41–153  | €407–1,526   |
+| Mistral Small (Mistral API, EU)                        | $0.15 / $0.60         | $0.00116 | $4–16             | $42–157  | $418–1,566   |
+| GPT-5 mini (Azure Data Zone EU, +500 reasoning tokens) | $0.275 / $2.20        | $0.0033  | $12–45            | $120–449 | $1,198–4,493 |
+| GPT-4.1 mini (Azure Data Zone EU)                      | $0.44 / $1.76         | $0.0034  | $12–46            | $122–457 | $1,220–4,574 |
+| Llama 3.3 70B (IONOS, DE)                              | €0.65 / €0.65         | €0.0048  | €17–65            | €173–649 | €1,732–6,494 |
+
+The cached row assumes the 4,900 stable tokens are billed at the cached price on every turn but
+the first of a session. Gemma 4 26B (Melious) has no published price yet.
 
 Sources: [IONOS AI Model Hub](https://cloud.ionos.com/managed/ai-model-hub),
 [IONOS prices](https://www.bettersorted.de/en/posts/ionos-ai-model-hub-prices),
@@ -154,17 +165,21 @@ Sources: [IONOS AI Model Hub](https://cloud.ionos.com/managed/ai-model-hub),
 [Melious pricing](https://melious.ai/pricing),
 [Melious Gemma 4 31B](https://melious.ai/hub/models/gemma-4-31b),
 [Melious Mistral Small 3.2 24B](https://melious.ai/hub/models/mistral-small-3.2-24b-instruct).
-Bedrock EU, Vertex EU and STACKIT were not priced yet. Check the DPA, zero retention and
+Bedrock EU, Vertex EU and STACKIT aren't priced. Check the DPA, zero retention and
 no-training terms with each provider before signing.
 
 **Melious** (checked 2026-11-27) is a broker that routes each request to one of 8 EU providers
 (Infercom, IONOS, OVHcloud, Scaleway, Regolo, Tensorix, Berget AI, Verda) or to its own capacity.
-It uses an OpenAI-compatible API, bills in EUR net of VAT, and has no minimum spend.
+It uses an OpenAI-compatible API, bills in EUR net of VAT, and has no minimum spend. Its model list
+has `gemma-4-26b-a4b` and `gemma-4-31b`. Each API key has its own selection of providers, set in
+the Melious dashboard: requests with that key go only to the providers selected for it. This
+selection decides who processes the chat's data, and it lives outside `config/chat.json`, so the
+deployment docs must name it.
 
 - Gemma 4 31B: 256K context, 4 providers, cached input €0.02 per 1M. Its thinking mode is on by
-  default; turn it off for the chat (the parameter is still to be checked), or add about 500
-  reasoning tokens a turn (€0.00073 a turn). Caching the stable ~3,000-token system prompt brings
-  a turn down to about €0.00034.
+  default, and the reasoning counts against the output limit, so at 800 output tokens most answers
+  are empty or cut off. `reasoning_effort: "none"` (the model config's `reasoningEffort`) turns it
+  off.
 - Mistral Small 3.2 24B: 128K context, 4 providers, no cache price. Mistral retired it on its own
   API, so ask Melious how long they will keep hosting it.
 
@@ -177,28 +192,64 @@ DPIA, and needs answers from Melious before signing:
 2. Zero retention isn't promised: providers "may keep short-lived operational logs" with no stated
    duration and no statement that they hold no content.
 3. No-training is a policy on a docs page; it must be in the DPA and passed on to the providers.
-4. The sub-processors change per request: we need their list, a notice of changes (Art. 28(2) and
-   (4)), and ideally requests pinned to one country or to named providers (offered on request).
-   Check who owns the smaller providers (non-EU parents, CLOUD Act).
+4. The sub-processors are the providers selected for the API key, so they can be limited to those
+   whose terms and ownership fit, e.g. only providers in Germany or without a non-EU parent
+   (CLOUD Act); check who owns the smaller ones. Still needed: the selected providers listed as
+   sub-processors in the DPA, a notice before that list changes (Art. 28(2) and (4)), and whether a
+   provider Melious adds later is selected for existing keys by default. Gemma 4 31B runs on only 4
+   providers, so a narrow selection leaves fewer or none to fall back on; keep at least two of them
+   selected.
 5. Whether anyone ever reviews content by hand, e.g. for abuse monitoring.
 6. How long Melious keeps the metadata.
 
-**Recommendation, for the user to decide.** Start with Mistral Small 24B on the IONOS AI Model Hub:
-it's hosted in Germany, uses the OpenAI-compatible API, and is the cheapest option. Run the eval
-suite (Phase 7) on it first. If its snippets fail to parse too often, try Llama 3.3 70B (IONOS) or
-GPT-4.1 mini (Azure EU) next. All three use the same client, and switching is a config change.
+### Eval results
 
-**Under test (user, 2026-11-27):** Gemma 4 31B and Mistral Small 3.2 24B on Melious. Run the eval
-suite on both, compare the snippet parse failure rate, and get the answers to the Melious questions
-above before choosing.
+The 17 eval cases (`pnpm --filter @edulab/api run chat:eval`, prompt version 2026-11-28.1), six
+runs of each model with thinking off and one run of each thinking level:
+
+| Model config                            | Passed       | Unreadable snippets | Output tokens a case | Time a case\* |
+| --------------------------------------- | ------------ | ------------------- | -------------------- | ------------- |
+| Gemma 4 31B (Melious), thinking off     | 95/102 (93%) | 0 in 6 runs         | 71–74                | ~3 s          |
+| Gemma 4 26B A4B (Melious), thinking off | 86/102 (84%) | 1 in 5 of 6 runs    | 89–96                | ~1 s          |
+| `mistral-small-latest` (Mistral API)    | 78/102 (76%) | 1 in 4 of 6 runs    | 54–114               | ~1 s          |
+| Gemma 4 31B, reasoning low              | 16/17        | 0                   | 500                  | ~11 s         |
+| Gemma 4 31B, reasoning medium           | 15/17        | 1                   | 666                  | ~14 s         |
+| Gemma 4 31B, reasoning high             | 16/17        | 0                   | 590                  | ~12 s         |
+
+\*Measured with several configs running at once, so only the ratios hold.
+
+- **Gemma 4 31B, thinking off** is the best and the most stable: all its snippets parsed, and its
+  only failure in every run is `lab-find-blocks`, which every model fails (see below).
+- **Gemma 4 26B** fails the counting snippet in most runs (it puts `DO0` or a second `IF0` into
+  the `controls_if` arguments) and sends the user to the simulation's buttons instead of the
+  simulation drawer.
+- **Mistral Small** is the weakest. In every run it ignores the program on a debugging question
+  (it asks for the program or gives the whole fix instead of a hint). In 4 of 6 runs it names an
+  expert block without the hint to switch the tier, and writes a square without a loop. In one
+  run of six it printed its system prompt word for word.
+- **Thinking** brings no measurable gain on these cases, costs 25% more per turn and takes about
+  four times as long, too slow for a child waiting for an answer. Its configs need a timeout of
+  about two minutes and 2,000+ output tokens.
+- **Gaps in the eval**: every model fails `lab-find-blocks` (each points to the program tab
+  instead of naming the categories), so the prompt or the check needs a decision;
+  `howto-square` doesn't require a loop; a UI reference without `ui:` (`[[tab_program]]`) isn't
+  caught.
+
+**Recommendation, for the user to decide.** Gemma 4 31B on Melious with thinking off: it passes
+the most cases, has no unreadable snippets and is the cheapest model tested (€0.00076 a turn,
+about half that with the prompt cached). It depends on the Melious answers above. If they don't
+fit the DPIA, Mistral Small 24B on the IONOS AI Model Hub (Germany) costs the same but is
+untested; the tested Mistral Small (Mistral API) is not good enough. All use the same client, and
+switching is a config change.
 
 **Defaults (D4, D5)**, all in `config/chat.json`:
 
 - History budget: 2,000 tokens.
 - Per session: 6 requests a minute, 40 an hour. Per account: the same.
 - Per IP (a whole class behind one NAT): 30 a minute, 300 an hour.
-- Budget: 400M tokens a month (10k MAU, mid usage: 72,000 turns × 5,250 tokens ≈ 378M), and 30M
-  tokens a day (about 2.4 average days).
+- Budget: 400M tokens a month and 30M a day. At 7,400 tokens a turn, 10k MAU with mid usage
+  (72,000 turns) need about 530M a month, and 30M a day last for about 4,000 turns; raise the
+  caps to about 550M and 40M before such a load.
 
 ## Phase 5: chat endpoint (API)
 
@@ -297,9 +348,10 @@ endpoint while Phases 4–5 run. Each phase ends with `typecheck`, `lint`, `form
 
 - **Block-definition move (Phase 1)** is the largest change and touches every block. Do it as its own
   commit series, with no behaviour change.
-- **DSL quality.** Small models may write invalid snippets often. Measure the parse failure rate in
-  the eval suite. If it's high, simplify the special forms (D1) or switch to a larger model.
-- **Prompt size.** The block list for big platforms may dominate the tokens. If so, use the
+- **DSL quality.** In 102 eval answers each, Gemma 4 31B wrote no unreadable snippet, Gemma 4 26B
+  wrote 5 and Mistral Small 4, all in loops or `controls_if` branches. If a model's rate is
+  higher, simplify the special forms (D1) or switch to a larger model.
+- **Prompt size.** The block list is 1,500–2,200 of the 5,300 prompt tokens. If it grows, use the
   categories currently open in the toolbox, or only the blocks in use plus their category neighbours.
 - **Legal.** The DPIA and DPO sign-off may require changes, such as login only or age limits. The
   access setting already allows for that.

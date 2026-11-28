@@ -1,8 +1,8 @@
 {
   "enabled": true,
   "access": "anonymous",
-  "provider": "mistral",
-  "config": "mistral-small-latest",
+  "provider": "melious",
+  "config": "gemma-4-31b",
   "providers": {
     "mistral": {
       "baseUrl": "https://api.mistral.ai/v1",
