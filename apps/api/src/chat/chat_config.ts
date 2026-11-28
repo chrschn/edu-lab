@@ -8,31 +8,36 @@ const WindowLimitSchema = z.object({
   perHour: z.number().int().positive(),
 });
 
-const ChatModelSettingsSchema = z.object({
+/** A model with the settings to run it with. */
+const ModelConfigSettingsSchema = z.object({
+  /** The model's ID in the provider's API. */
+  model: z.string().min(1),
+  maxOutputTokens: z.number().int().positive().default(800),
   /** For a reasoning model; `none` keeps its thinking from using up the output tokens. */
   reasoningEffort: z.enum(['none', 'low', 'medium', 'high']).optional(),
 });
 
-export const ChatProviderSchema = z.object({
+export const ModelProviderSchema = z.object({
   /** An OpenAI-compatible API, up to and including `/v1`. */
   baseUrl: z.url(),
   /** The environment variable that holds the API key, so the key stays out of the file. */
   apiKeyEnv: z.string().min(1),
   timeoutMs: z.number().int().positive().default(30000),
   temperature: z.number().min(0).max(2).default(0.3),
-  maxOutputTokens: z.number().int().positive().default(800),
-  /** The provider's models to choose from, by their ID in the API. */
-  models: z
-    .record(z.string().min(1), ChatModelSettingsSchema)
-    .refine((m) => Object.keys(m).length > 0, 'a provider needs a model'),
+  /** The provider's model configurations to choose from, by a name of the deployment's choice. */
+  configs: z
+    .record(z.string().min(1), ModelConfigSettingsSchema)
+    .refine((p) => Object.keys(p).length > 0, 'a provider needs a model configuration'),
 });
-export type ChatProvider = z.infer<typeof ChatProviderSchema>;
+export type ModelProvider = z.infer<typeof ModelProviderSchema>;
 
-/** One model of one provider, with the settings of both. */
-export interface ChatEndpoint extends Omit<ChatProvider, 'models'> {
+/** One model configuration of one provider, with the settings of both. */
+export interface ModelConfig
+  extends Omit<ModelProvider, 'configs'>,
+    z.infer<typeof ModelConfigSettingsSchema> {
   provider: string;
-  model: string;
-  reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
+  /** The model configuration's name. */
+  name: string;
 }
 
 export const ChatConfigSchema = z
@@ -40,11 +45,11 @@ export const ChatConfigSchema = z
     enabled: z.boolean(),
     /** Whether anonymous users may chat, or only logged-in ones. */
     access: z.enum(['anonymous', 'login']),
-    /** The provider and model used unless `--provider` or `--model` picks others. */
+    /** The provider and model configuration used unless `--provider` or `--model-config` picks others. */
     provider: z.string().min(1),
-    model: z.string().min(1),
+    config: z.string().min(1),
     /** The model APIs to choose from, by a name of the deployment's choice. */
-    providers: z.record(z.string().min(1), ChatProviderSchema),
+    providers: z.record(z.string().min(1), ModelProviderSchema),
     historyTokenBudget: z.number().int().positive().default(2000),
     limits: z.object({ session: WindowLimitSchema, ip: WindowLimitSchema }),
     /** Tokens in and out of all requests together. */
@@ -57,9 +62,9 @@ export const ChatConfigSchema = z
     message: 'provider must name one of the providers',
     path: ['provider'],
   })
-  .refine((c) => c.model in (c.providers[c.provider]?.models ?? {}), {
-    message: "model must name one of the provider's models",
-    path: ['model'],
+  .refine((c) => c.config in (c.providers[c.provider]?.configs ?? {}), {
+    message: "config must name one of the provider's configs",
+    path: ['config'],
   });
 export type ChatConfig = z.infer<typeof ChatConfigSchema>;
 
@@ -78,29 +83,29 @@ export function loadChatConfig(
 }
 
 /**
- * The model to use: `model` may name its provider as `<provider>/<model>`. Without a model, the
- * configuration's default provider uses its default model, and another provider its first one.
+ * The model configuration of that name, which may name its provider as `<provider>/<name>`.
+ * Without a name, the default provider uses the default configuration, and another its first one.
  */
-export function chatEndpoint(
+export function modelConfig(
   config: ChatConfig,
   provider: string = config.provider,
-  model?: string,
-): ChatEndpoint {
-  const slash = model?.indexOf('/') ?? -1;
-  if (model && slash > 0) [provider, model] = [model.slice(0, slash), model.slice(slash + 1)];
+  name?: string,
+): ModelConfig {
+  const slash = name?.indexOf('/') ?? -1;
+  if (name && slash > 0) [provider, name] = [name.slice(0, slash), name.slice(slash + 1)];
   const settings = config.providers[provider];
   if (!settings) {
     const known = Object.keys(config.providers).join(', ');
     throw new Error(`Unknown chat provider "${provider}"; the configuration has ${known}.`);
   }
-  const { models, ...rest } = settings;
-  model ||= provider === config.provider ? config.model : Object.keys(models)[0];
-  const modelSettings = model === undefined ? undefined : models[model];
-  if (model === undefined || !modelSettings) {
-    const known = Object.keys(models).join(', ');
-    throw new Error(`Unknown model "${model}" of provider ${provider}; it has ${known}.`);
+  const { configs, ...rest } = settings;
+  name ||= provider === config.provider ? config.config : Object.keys(configs)[0];
+  const modelSettings = name === undefined ? undefined : configs[name];
+  if (name === undefined || !modelSettings) {
+    const known = Object.keys(configs).join(', ');
+    throw new Error(`Unknown model config "${name}" of provider ${provider}; it has ${known}.`);
   }
-  return { ...rest, ...modelSettings, provider, model };
+  return { ...rest, ...modelSettings, provider, name };
 }
 
 /** The value of `--<flag> <value>` on the command line, if given. */

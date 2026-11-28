@@ -1,7 +1,7 @@
 import * as os from 'node:os';
 import { CloudHttpCompilerRunner, LocalProcessCompilerRunner } from '@edulab/compiler-workers';
 import { buildFastifyApp, parseTrustProxy } from './app.js';
-import { chatEndpoint, commandLineArgument, loadChatConfig } from './chat/chat_config.js';
+import { modelConfig, commandLineArgument, loadChatConfig } from './chat/chat_config.js';
 import { ChatService } from './chat/chat_service.js';
 import { OpenAiCompatibleModel } from './chat/llm_client.js';
 import { createDatabaseClient } from './db/client.js';
@@ -20,27 +20,27 @@ const conn = await createDatabaseClient(process.env.DATABASE_URL || './.local-da
 
 /**
  * The chat buddy, if the deployment enables it and provides the model's API key; `--provider` and
- * `--model`, or `EDU_LAB_CHAT_PROVIDER` and `EDU_LAB_CHAT_MODEL`, pick another than the default.
+ * `--model-config`, or `EDU_LAB_CHAT_PROVIDER` and `EDU_LAB_CHAT_MODEL_CONFIG`, pick another than the default.
  */
 function chatService(): ChatService | undefined {
-  const config = loadChatConfig();
-  if (!config?.enabled) return undefined;
-  const endpoint = chatEndpoint(
-    config,
-    commandLineArgument('provider') ?? (process.env.EDU_LAB_CHAT_PROVIDER || config.provider),
-    commandLineArgument('model') ?? process.env.EDU_LAB_CHAT_MODEL,
+  const chatConfig = loadChatConfig();
+  if (!chatConfig?.enabled) return undefined;
+  const mdlConfig = modelConfig(
+    chatConfig,
+    commandLineArgument('provider') ?? (process.env.EDU_LAB_CHAT_PROVIDER || chatConfig.provider),
+    commandLineArgument('model-config') ?? process.env.EDU_LAB_CHAT_MODEL_CONFIG,
   );
-  const apiKey = process.env[endpoint.apiKeyEnv];
+  const apiKey = process.env[mdlConfig.apiKeyEnv];
   if (!apiKey) {
-    console.warn(`The chat is disabled: ${endpoint.apiKeyEnv} is not set.`);
+    console.warn(`The chat is disabled: ${mdlConfig.apiKeyEnv} is not set.`);
     return undefined;
   }
-  console.log(`The chat uses the LLM ${endpoint.provider}/${endpoint.model}.`);
+  console.log(`The chat uses the LLM ${mdlConfig.provider}/${mdlConfig.name}.`);
   const debug = process.argv.includes('--dev');
   if (debug) console.log('🐞 Chat debug tools are on: answers carry the prompt and token counts.');
   return new ChatService({
-    config,
-    model: new OpenAiCompatibleModel(endpoint, apiKey),
+    config: chatConfig,
+    model: new OpenAiCompatibleModel(mdlConfig, apiKey),
     db: conn.db,
     debug,
   });

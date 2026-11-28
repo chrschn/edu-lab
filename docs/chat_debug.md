@@ -85,7 +85,7 @@ to a temporary directory and reads the copy, which never touches the live databa
 | `--rating <r>`                | `up`, `down`, `rated` (the default: up or down), `unrated` or `all`                                       |
 | `--with-reason`               | Only exchanges with a reason                                                                              |
 | `--without-reason`            | Only exchanges without one                                                                                |
-| `--model <name>`              | Only answers of this model, e.g. `mistral-small-latest`                                                   |
+| `--model <name>`              | Only answers of this model config, e.g. `mistral-small-latest`                                            |
 | `--prompt-version <v>`        | Only answers of this prompt version; `current` is the code's                                              |
 | `--locale <l>`                | Only chats in this language: `en` or `de`                                                                 |
 | `--id <uuid>`                 | Only this exchange                                                                                        |
@@ -99,13 +99,16 @@ tokens, times, the re-ask flags, the question and the answer, which is enough to
 records. Then read `--full` only for the ones you look into, since each prompt is several
 thousand tokens.
 
-To compare models, add each one to the `models` of its provider in `config/chat.json` (a new
-provider names the environment variable of its key), and start the dev server with one of them:
-`EDU_LAB_CHAT_PROVIDER=melious EDU_LAB_CHAT_MODEL=gemma-4-31b pnpm run dev`. Rate a few chats with
-each, then see `--stats` and filter with `--model`, and with `--locale` to see how a model does in
-each language. Every exchange keeps the name of the model that answered. For the eval cases, run
-`pnpm --filter @edulab/api run chat:eval --model mistral/mistral-small-latest,melious/gemma-4-26b-a4b`,
-which ends with a comparison of the models.
+To compare models, add a model config for each one to its provider in `config/chat.json`: a name of
+your choice with the API's model ID and its settings (a new provider names the environment
+variable of its key). One model can have several configs, e.g. with different reasoning efforts.
+Start the dev server with one of them:
+`EDU_LAB_CHAT_PROVIDER=melious EDU_LAB_CHAT_MODEL_CONFIG=gemma-4-31b pnpm run dev`. Rate a few chats
+with each, then see `--stats` and filter with `--model`, and with `--locale` to see how a config
+does in each language. Every exchange keeps the name of the config that answered. For the eval
+cases, run
+`pnpm --filter @edulab/api run chat:eval --model-config mistral/mistral-small-latest,melious/gemma-4-31b`,
+which ends with a comparison of the configs.
 
 To group failures:
 

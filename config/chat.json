@@ -2,16 +2,15 @@
   "enabled": true,
   "access": "anonymous",
   "provider": "mistral",
-  "model": "mistral-small-latest",
+  "config": "mistral-small-latest",
   "providers": {
     "mistral": {
       "baseUrl": "https://api.mistral.ai/v1",
       "apiKeyEnv": "EDU_LAB_MISTRAL_API_KEY",
       "timeoutMs": 30000,
       "temperature": 0.3,
-      "maxOutputTokens": 800,
-      "models": {
-        "mistral-small-latest": {}
+      "configs": {
+        "mistral-small-latest": { "model": "mistral-small-latest", "maxOutputTokens": 800 }
       }
     },
     "melious": {
@@ -19,13 +18,32 @@
       "apiKeyEnv": "EDU_LAB_MELIOUS_API_KEY",
       "timeoutMs": 30000,
       "temperature": 0.3,
-      "maxOutputTokens": 800,
-      "models": {
-        "gemma-4-26b-a4b": { "reasoningEffort": "none" },
-        "gemma-4-31b": { "reasoningEffort": "none" },
-        "gemma-4-31b-low": { "reasoningEffort": "low" },
-        "gemma-4-31b-medium": { "reasoningEffort": "medium" },
-        "gemma-4-31b-high": { "reasoningEffort": "high" }
+      "configs": {
+        "gemma-4-26b-a4b": {
+          "model": "gemma-4-26b-a4b",
+          "maxOutputTokens": 800,
+          "reasoningEffort": "none"
+        },
+        "gemma-4-31b": {
+          "model": "gemma-4-31b",
+          "maxOutputTokens": 800,
+          "reasoningEffort": "none"
+        },
+        "gemma-4-31b-low": {
+          "model": "gemma-4-31b",
+          "maxOutputTokens": 2000,
+          "reasoningEffort": "low"
+        },
+        "gemma-4-31b-medium": {
+          "model": "gemma-4-31b",
+          "maxOutputTokens": 4000,
+          "reasoningEffort": "medium"
+        },
+        "gemma-4-31b-high": {
+          "model": "gemma-4-31b",
+          "maxOutputTokens": 8000,
+          "reasoningEffort": "high"
+        }
       }
     }
   },

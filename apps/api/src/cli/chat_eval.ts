@@ -1,12 +1,12 @@
 /**
- * Runs the chat buddy's evaluation cases against the models of `config/chat.json`:
- * `pnpm --filter @edulab/api run chat:eval [--provider <name>] [--model <id>[,<id>…]] [--answers]`.
- * Without them, it runs the configuration's default; several models, each of `--provider` or
+ * Runs the chat buddy's evaluation cases against the model configurations of `config/chat.json`:
+ * `pnpm --filter @edulab/api run chat:eval [--provider <name>] [--model-config <name>[,<name>…]] [--answers]`.
+ * Without them, it runs the configuration's default; several configurations, each of `--provider` or
  * named `<provider>/<model>`, are compared.
  * Each provider's API key comes from its `apiKeyEnv`. Run it for each new prompt version or model
  * before switching; it costs real tokens.
  */
-import { chatEndpoint, commandLineArgument, loadChatConfig } from '../chat/chat_config.js';
+import { modelConfig, commandLineArgument, loadChatConfig } from '../chat/chat_config.js';
 import { EVAL_CASES } from '../chat/eval_cases.js';
 import type { EvalResult } from '../chat/eval_runner.js';
 import { evalReport, runEvals } from '../chat/eval_runner.js';
@@ -20,15 +20,15 @@ if (!config) {
   process.exit(1);
 }
 const provider = commandLineArgument('provider');
-const modelIds = commandLineArgument('model')?.split(',').filter(Boolean) ?? [undefined];
+const configNames = commandLineArgument('model-config')?.split(',').filter(Boolean) ?? [undefined];
 let models: Array<{ name: string; model: OpenAiCompatibleModel }>;
 try {
-  models = modelIds.map((id) => {
-    const endpoint = chatEndpoint(config, provider, id);
-    const name = `${endpoint.provider}/${endpoint.model}`;
-    const apiKey = process.env[endpoint.apiKeyEnv];
-    if (!apiKey) throw new Error(`Set ${endpoint.apiKeyEnv} to the API key of ${name}.`);
-    return { name, model: new OpenAiCompatibleModel(endpoint, apiKey) };
+  models = configNames.map((configName) => {
+    const mdlConfig = modelConfig(config, provider, configName);
+    const name = `${mdlConfig.provider}/${mdlConfig.name}`;
+    const apiKey = process.env[mdlConfig.apiKeyEnv];
+    if (!apiKey) throw new Error(`Set ${mdlConfig.apiKeyEnv} to the API key of ${name}.`);
+    return { name, model: new OpenAiCompatibleModel(mdlConfig, apiKey) };
   });
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
