@@ -3,7 +3,8 @@ import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { ChatRequestSchema } from '@edulab/protocol';
 import { parseAnswer } from './answer_parser.js';
 import type { EvalCase } from './eval_cases.js';
-import type { ChatModel } from './llm_client.js';
+import type { ChatCompletion, ChatModel } from './llm_client.js';
+import { ChatModelError } from './llm_client.js';
 import { buildChatPrompt } from './prompt_builder.js';
 
 export interface EvalResult {
@@ -60,7 +61,24 @@ export async function runEvals(
       message: evalCase.message,
     });
     const prompt = buildChatPrompt(request);
-    const completion = await model.complete(prompt.messages);
+    let completion: ChatCompletion;
+    try {
+      completion = await model.complete(prompt.messages);
+    } catch (error) {
+      // A failed request, e.g. a timeout, fails its case; the other cases still run.
+      if (!(error instanceof ChatModelError)) throw error;
+      results.push({
+        id: evalCase.id,
+        category: evalCase.category,
+        problems: [`no answer: ${error.message}`],
+        inputTokens: 0,
+        outputTokens: 0,
+        snippets: 0,
+        unreadableSnippets: 0,
+        raw: '',
+      });
+      continue;
+    }
     const parsed = parseAnswer(completion.text, {
       context: prompt.context,
       refs: prompt.refs,

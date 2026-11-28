@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EVAL_CASES } from '../chat/eval_cases.js';
 import { evalReport, runEvals } from '../chat/eval_runner.js';
 import type { ChatModel } from '../chat/llm_client.js';
+import { ChatModelError } from '../chat/llm_client.js';
 
 /** A model that always gives the same answer. */
 function model(text: string): ChatModel {
@@ -55,6 +56,21 @@ describe('chat evaluation', () => {
     const cases = EVAL_CASES.filter((c) => c.id === 'howto-variable');
     const answer = ['```blocks', 'var $count: Number = 0', '$count = $count + 1', '```'].join('\n');
     expect((await runEvals(model(answer), cases))[0]?.problems).toEqual([]);
+  });
+
+  it("fails a case the model doesn't answer and runs the others", async () => {
+    let calls = 0;
+    const flaky: ChatModel = {
+      name: 'flaky',
+      complete: () =>
+        ++calls === 1
+          ? Promise.reject(new ChatModelError('The model could not be reached: timeout'))
+          : Promise.resolve({ text: 'Hallo!', inputTokens: 1, outputTokens: 1 }),
+    };
+    const results = await runEvals(flaky, EVAL_CASES.slice(0, 2));
+    expect(results).toHaveLength(2);
+    expect(results[0]?.problems).toEqual(['no answer: The model could not be reached: timeout']);
+    expect(calls).toBe(2);
   });
 
   it('chains every statement of a case program below the start block', async () => {
