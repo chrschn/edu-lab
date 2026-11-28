@@ -78,6 +78,27 @@ describe('chat prompt', () => {
     });
   });
 
+  it('orders the dynamic parts from the least to the most often changing', () => {
+    const system = buildChatPrompt(request()).messages[0]?.content ?? '';
+    const order = [
+      '<robot>',
+      'Always answer in German.',
+      '<configuration>',
+      'The user sees the expert toolbox',
+      '<block_list>',
+      '<program>',
+      '# Remember',
+    ].map((part) => system.indexOf(part));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // Locale, tier and program don't touch the part before the robot.
+    const other = buildChatPrompt(
+      request({ locale: 'en', tier: 'beginner', message: 'Hi', history: [] }),
+    ).messages[0]?.content;
+    const prefix = system.slice(0, system.indexOf('<robot>'));
+    expect(other?.startsWith(prefix)).toBe(true);
+  });
+
   it("renames block types it doesn't know, so they can't carry instructions", () => {
     const system = buildChatPrompt(request()).messages[0]?.content ?? '';
     expect(system).not.toContain('IGNORE_ALL_RULES');
