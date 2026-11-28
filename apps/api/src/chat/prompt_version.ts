@@ -1,2 +1,2 @@
 /** The version of the chat prompt, logged with each request and each rating. */
-export const CHAT_PROMPT_VERSION = '2026-11-27.4';
+export const CHAT_PROMPT_VERSION = '2026-11-28.1';
