@@ -104,8 +104,17 @@ function ChatSnippet({ segment }: { segment: BlocksSegment }): ReactElement {
     const host = hostRef.current;
     return host ? renderSnippetPreview(host, segment) : undefined;
   }, [segment]);
+  const addLabel = t('CHAT_ADD_BLOCKS', undefined, locale);
   return (
     <div className="edu-chat-snippet">
+      <button
+        className="edu-icon-btn edu-chat-snippet-add"
+        title={addLabel}
+        aria-label={addLabel}
+        onClick={() => onProgramWorkspace((ws) => addSnippetToWorkspace(segment, ws))}
+      >
+        <Icon name="addBlocks" />
+      </button>
       <div
         className="edu-chat-snippet-blocks"
         draggable
@@ -114,12 +123,6 @@ function ChatSnippet({ segment }: { segment: BlocksSegment }): ReactElement {
       >
         <div ref={hostRef} className="edu-chat-snippet-workspace" />
       </div>
-      <button
-        className="edu-tier-btn"
-        onClick={() => onProgramWorkspace((ws) => addSnippetToWorkspace(segment, ws))}
-      >
-        {t('CHAT_ADD_BLOCKS', undefined, locale)}
-      </button>
     </div>
   );
 }

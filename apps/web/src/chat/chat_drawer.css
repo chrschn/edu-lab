@@ -149,24 +149,36 @@
 
 .edu-chat-snippet {
   display: flex;
-  flex-direction: column;
   align-items: flex-start;
   gap: var(--edu-space-1);
   margin: var(--edu-space-2) 0;
 }
 
+.edu-chat-snippet-add {
+  flex: none;
+  font-size: 20px;
+}
+
 .edu-chat-snippet-blocks {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   cursor: grab;
-  border: 1px dashed var(--edu-border);
-  border-radius: var(--edu-radius-md);
-  background: var(--edu-surface);
 }
 
 /* The workspace of the snippet's blocks, as high as the blocks; read-only, so it never takes clicks. */
 .edu-chat-snippet-workspace {
   height: var(--edu-chat-snippet-height, 80px);
   pointer-events: none;
+}
+
+/* No workspace background, so the blocks sit directly in the message. */
+.edu-chat-snippet-workspace .blocklySvg {
+  background-color: transparent;
+}
+
+.edu-chat-snippet-workspace .blocklyMainBackground {
+  fill: transparent;
+  stroke: none;
 }
 
 .edu-chat-note {
