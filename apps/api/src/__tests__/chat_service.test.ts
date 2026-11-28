@@ -400,7 +400,12 @@ describe('chat providers', () => {
     const test = CONFIG.providers.test;
     if (!test) throw new Error('no test provider');
     const first = { model: 'api-first', maxOutputTokens: 800 };
-    const second = { model: 'api-second', maxOutputTokens: 4000, reasoningEffort: 'low' as const };
+    const second = {
+      model: 'api-second',
+      maxOutputTokens: 4000,
+      reasoningEffort: 'low' as const,
+      timeoutMs: 5000,
+    };
     const other = { ...test, configs: { first, second } };
     const config: ChatConfig = { ...CONFIG, providers: { ...CONFIG.providers, other } };
     expect(modelConfig(config)).toMatchObject({ provider: 'test', name: 'test-model' });
@@ -409,7 +414,9 @@ describe('chat providers', () => {
       model: 'api-second',
       maxOutputTokens: 4000,
       reasoningEffort: 'low',
+      timeoutMs: 5000,
     });
+    expect(modelConfig(config, 'other').timeoutMs).toBe(1000);
     expect(modelConfig(config, 'test', 'other/second')).toMatchObject({ provider: 'other' });
     expect(() => modelConfig(config, 'missing')).toThrow(/test, other/);
     expect(() => modelConfig(config, 'other', 'third')).toThrow(/first, second/);

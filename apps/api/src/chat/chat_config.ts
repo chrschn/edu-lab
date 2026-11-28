@@ -15,6 +15,8 @@ const ModelConfigSettingsSchema = z.object({
   maxOutputTokens: z.number().int().positive().default(800),
   /** For a reasoning model; `none` keeps its thinking from using up the output tokens. */
   reasoningEffort: z.enum(['none', 'low', 'medium', 'high']).optional(),
+  /** Replaces the provider's timeout, e.g. for a model that thinks before it answers. */
+  timeoutMs: z.number().int().positive().optional(),
 });
 
 export const ModelProviderSchema = z.object({
@@ -34,7 +36,7 @@ export type ModelProvider = z.infer<typeof ModelProviderSchema>;
 /** One model configuration of one provider, with the settings of both. */
 export interface ModelConfig
   extends Omit<ModelProvider, 'configs'>,
-    z.infer<typeof ModelConfigSettingsSchema> {
+    Omit<z.infer<typeof ModelConfigSettingsSchema>, 'timeoutMs'> {
   provider: string;
   /** The model configuration's name. */
   name: string;
@@ -105,7 +107,8 @@ export function modelConfig(
     const known = Object.keys(configs).join(', ');
     throw new Error(`Unknown model config "${name}" of provider ${provider}; it has ${known}.`);
   }
-  return { ...rest, ...modelSettings, provider, name };
+  const timeoutMs = modelSettings.timeoutMs ?? rest.timeoutMs;
+  return { ...rest, ...modelSettings, timeoutMs, provider, name };
 }
 
 /** The value of `--<flag> <value>` on the command line, if given. */

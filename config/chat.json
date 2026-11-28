@@ -32,17 +32,20 @@
         "gemma-4-31b-low": {
           "model": "gemma-4-31b",
           "maxOutputTokens": 2000,
-          "reasoningEffort": "low"
+          "reasoningEffort": "low",
+          "timeoutMs": 120000
         },
         "gemma-4-31b-medium": {
           "model": "gemma-4-31b",
           "maxOutputTokens": 4000,
-          "reasoningEffort": "medium"
+          "reasoningEffort": "medium",
+          "timeoutMs": 120000
         },
         "gemma-4-31b-high": {
           "model": "gemma-4-31b",
           "maxOutputTokens": 8000,
-          "reasoningEffort": "high"
+          "reasoningEffort": "high",
+          "timeoutMs": 120000
         }
       }
     }
