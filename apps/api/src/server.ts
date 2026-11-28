@@ -32,7 +32,7 @@ function chatService(): ChatService | undefined {
   );
   const apiKey = process.env[mdlConfig.apiKeyEnv];
   if (!apiKey) {
-    console.warn(`The chat is disabled: ${mdlConfig.apiKeyEnv} is not set.`);
+    console.warn(`⚠️ The chat is disabled: ${mdlConfig.apiKeyEnv} is not set.`);
     return undefined;
   }
   console.log(`The chat uses the LLM ${mdlConfig.provider}/${mdlConfig.name}.`);
