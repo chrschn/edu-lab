@@ -150,13 +150,16 @@ describe('chat drawer', () => {
           { role: 'user', content: 'How do I share?' },
         ],
         inputTokens: 1234,
+        cachedInputTokens: 800,
         outputTokens: 56,
+        cost: 0.00014,
+        currency: 'EUR',
         reasked: false,
       },
     });
     await type('How do I share?');
     expect(container.querySelector('.edu-chat-debug-stats')?.textContent).toMatch(
-      /^1234 in · 56 out · \d+ ms$/,
+      /^1234 in \(800 cached\) · 56 out · 0.00014€ · \d+ ms$/,
     );
 
     const titled = (title: string) => {
@@ -175,7 +178,7 @@ describe('chat drawer', () => {
 
     await click(titled('Copy the chat up to here'));
     expect(copied[0]).toMatch(
-      /^EDU Lab chat: robot \S+, tier \w+, locale en, model test-model, prompt version v1\n\n=== User ===\nHow do I share\?\n\n=== Eddi ===\nUse \[\[ui:share_program\]\]\n\[1234 in · 56 out · \d+ ms\]$/,
+      /^EDU Lab chat: robot \S+, tier \w+, locale en, model test-model, prompt version v1\n\n=== User ===\nHow do I share\?\n\n=== Eddi ===\nUse \[\[ui:share_program\]\]\n\[1234 in \(800 cached\) · 56 out · 0.00014€ · \d+ ms\]$/,
     );
   });
 
@@ -192,7 +195,10 @@ describe('chat drawer', () => {
         promptVersion: 'v1',
         messages: [],
         inputTokens: 1,
+        cachedInputTokens: 0,
         outputTokens: 1,
+        cost: 0,
+        currency: 'EUR',
         reasked: false,
       },
     });

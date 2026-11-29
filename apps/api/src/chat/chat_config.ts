@@ -1,6 +1,8 @@
 /** The chat buddy's deployment settings, from `config/chat.json`. */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import type { ChatCurrency } from '@edulab/protocol';
+import { ChatCurrencySchema } from '@edulab/protocol';
 import { z } from 'zod';
 
 /** The `judgeModel` that turns the eval's judge off. */
@@ -31,6 +33,12 @@ const ModelConfigSettingsSchema = z.object({
   timeoutMs: z.number().int().positive().optional(),
   /** Replaces the provider's temperature, e.g. 0 for the eval's judge. */
   temperature: z.number().min(0).max(2).optional(),
+  /** The price of a million input tokens, in the provider's currency. */
+  inputCostPerMillion: z.number().nonnegative(),
+  /** The price of a million output tokens, in the provider's currency. */
+  outputCostPerMillion: z.number().nonnegative(),
+  /** The price of a million input tokens read from the provider's cache, if lower. */
+  cachedInputCostPerMillion: z.number().nonnegative().optional(),
 });
 
 export const ModelProviderSchema = z.object({
@@ -40,12 +48,43 @@ export const ModelProviderSchema = z.object({
   apiKeyEnv: z.string().min(1),
   timeoutMs: z.number().int().positive().default(30000),
   temperature: z.number().min(0).max(2).default(0.3),
+  /** The currency of the model configurations' prices. */
+  currency: ChatCurrencySchema,
   /** The provider's model configurations to choose from, by a name of the deployment's choice. */
   configs: z
     .record(z.string().min(1), ModelConfigSettingsSchema)
     .refine((p) => Object.keys(p).length > 0, 'a provider needs a model configuration'),
 });
 export type ModelProvider = z.infer<typeof ModelProviderSchema>;
+
+/** The price of a model's tokens. */
+export interface ModelPrice {
+  currency: ChatCurrency;
+  inputCostPerMillion: number;
+  outputCostPerMillion: number;
+  cachedInputCostPerMillion?: number;
+}
+
+/** The tokens of a request. */
+export interface TokenUsage {
+  inputTokens: number;
+  /** The input tokens read from the provider's cache, a part of `inputTokens`. */
+  cachedInputTokens: number;
+  outputTokens: number;
+}
+
+/** The price of the tokens of a request. */
+export function tokenCost(price: ModelPrice, usage: TokenUsage): number {
+  // Without a cache price, cached tokens cost as much as the others.
+  const cachedPrice = price.cachedInputCostPerMillion ?? price.inputCostPerMillion;
+  const cached = Math.min(usage.cachedInputTokens, usage.inputTokens);
+  return (
+    ((usage.inputTokens - cached) * price.inputCostPerMillion +
+      cached * cachedPrice +
+      usage.outputTokens * price.outputCostPerMillion) /
+    1e6
+  );
+}
 
 /** One model configuration of one provider, with the settings of both. */
 export interface ModelConfig

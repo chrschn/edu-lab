@@ -103,6 +103,10 @@ export const ChatRequestSchema = z.object({
 });
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
+/** The currency a model provider bills in. */
+export const ChatCurrencySchema = z.enum(['EUR', 'USD']);
+export type ChatCurrency = z.infer<typeof ChatCurrencySchema>;
+
 /**
  * What a dev server adds to an answer, to inspect the prompt and the model's answer.
  * Only for development, never used in production.
@@ -118,7 +122,12 @@ export const ChatDebugSchema = z.object({
   ),
   /** The tokens of all model calls of the answer. */
   inputTokens: z.number().int().nonnegative(),
+  /** The input tokens read from the provider's cache, a part of `inputTokens`. */
+  cachedInputTokens: z.number().int().nonnegative(),
   outputTokens: z.number().int().nonnegative(),
+  /** The price of those tokens. */
+  cost: z.number().nonnegative(),
+  currency: ChatCurrencySchema,
   reasked: z.boolean(),
 });
 export type ChatDebug = z.infer<typeof ChatDebugSchema>;

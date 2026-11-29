@@ -4,8 +4,13 @@ import { ChatRequestSchema } from '@edulab/protocol';
 import { sql } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatCompletionMessage } from '../chat/prompt_builder.js';
-import type { ChatConfig, ChatModel } from '../index.js';
-import { ChatConfigSchema, modelConfig, commandLineArgument } from '../chat/chat_config.js';
+import type { ChatConfig, ChatModel, ModelPrice } from '../index.js';
+import {
+  ChatConfigSchema,
+  commandLineArgument,
+  modelConfig,
+  tokenCost,
+} from '../chat/chat_config.js';
 import {
   buildFastifyApp,
   chatFeedback,
@@ -31,15 +36,25 @@ const CONFIG: ChatConfig = {
     test: {
       baseUrl: 'https://llm.example.eu/v1',
       apiKeyEnv: 'TEST_KEY',
+      currency: 'EUR',
       timeoutMs: 1000,
       temperature: 0.3,
-      configs: { 'test-model': { model: 'test-api-model', maxOutputTokens: 800 } },
+      configs: {
+        'test-model': {
+          model: 'test-api-model',
+          maxOutputTokens: 800,
+          inputCostPerMillion: 0.1,
+          outputCostPerMillion: 0.3,
+        },
+      },
     },
   },
   historyTokenBudget: 2000,
   limits: { session: { perMinute: 2, perHour: 10 }, ip: { perMinute: 30, perHour: 300 } },
   budget: { dailyTokens: 1_000_000, monthlyTokens: 10_000_000 },
 };
+
+const PRICE: ModelPrice = { currency: 'EUR', inputCostPerMillion: 0.1, outputCostPerMillion: 0.3 };
 
 /** A model that gives the answers in turn and remembers what it was sent. */
 class StubModel implements ChatModel {
@@ -48,7 +63,11 @@ class StubModel implements ChatModel {
 
   constructor(
     private readonly answers: string[],
-    private readonly tokens = { input: 1000, output: 100 },
+    private readonly tokens: { input: number; output: number; cached?: number } = {
+      input: 1000,
+      output: 100,
+    },
+    readonly price: ModelPrice = PRICE,
   ) {}
 
   complete(messages: readonly ChatCompletionMessage[]) {
@@ -57,6 +76,7 @@ class StubModel implements ChatModel {
     return Promise.resolve({
       text,
       inputTokens: this.tokens.input,
+      ...(this.tokens.cached !== undefined && { cachedInputTokens: this.tokens.cached }),
       outputTokens: this.tokens.output,
     });
   }
@@ -168,8 +188,24 @@ describe('chat service', () => {
     expect(response).toMatchObject({ kind: 'answer', droppedSnippet: true });
     expect(segmentsOf(response)).toEqual([{ kind: 'text', text: 'Nochmal:\n' }]);
     expect(log[0]).toMatchObject({ reasked: true, inputTokens: 2000, outputTokens: 200 });
+    expect(log[0]).toMatchObject({
+      currency: 'EUR',
+      cost: tokenCost(PRICE, { inputTokens: 2000, cachedInputTokens: 0, outputTokens: 200 }),
+    });
     // Without debug, the answer carries no prompt.
     expect(response).not.toHaveProperty('debug');
+    await conn.close();
+  });
+
+  it('adds up the cache hits of all calls and prices them lower', async () => {
+    const price = { ...PRICE, cachedInputCostPerMillion: 0.02 };
+    const tokens = { input: 1000, output: 100, cached: 600 };
+    const model = new StubModel(['```blocks\nfly_away()\n```', 'Gut.'], tokens, price);
+    const { chat, log, conn } = await service(model);
+    await chat.answer(request(), '192.0.2.1');
+    const usage = { inputTokens: 2000, cachedInputTokens: 1200, outputTokens: 200 };
+    expect(log[0]).toMatchObject({ ...usage, cost: tokenCost(price, usage) });
+    expect(tokenCost(price, usage)).toBeLessThan(tokenCost(PRICE, usage));
     await conn.close();
   });
 
@@ -184,6 +220,8 @@ describe('chat service', () => {
         messages: model.calls[1],
         inputTokens: 2000,
         outputTokens: 200,
+        cost: tokenCost(PRICE, { inputTokens: 2000, cachedInputTokens: 0, outputTokens: 200 }),
+        currency: 'EUR',
         reasked: true,
       },
     });
@@ -218,6 +256,8 @@ describe('chat service', () => {
         prompt: model.calls[0],
         answer: 'Gut.',
         inputTokens: 1000,
+        cost: tokenCost(PRICE, { inputTokens: 1000, cachedInputTokens: 0, outputTokens: 100 }),
+        currency: 'EUR',
         rating: 'down',
         comment: 'Too short.',
         transcript: feedback.transcript,
@@ -360,6 +400,7 @@ describe('chat service', () => {
   it("doesn't count a request whose model call failed", async () => {
     const failing: ChatModel = {
       name: 'test-model',
+      price: PRICE,
       complete: () => Promise.reject(new ChatModelError('down')),
     };
     const { chat, conn } = await service(failing);
@@ -396,15 +437,31 @@ describe('chat service', () => {
 });
 
 describe('chat providers', () => {
+  it('prices the input and output tokens per million', () => {
+    // 2000 input tokens at €0.10 and 200 output tokens at €0.30 per million.
+    const usage = { inputTokens: 2000, cachedInputTokens: 0, outputTokens: 200 };
+    expect(tokenCost(PRICE, usage)).toBeCloseTo(0.00026, 10);
+    // 1500 of them from the cache at €0.02: 500 × 0.1 + 1500 × 0.02 + 200 × 0.3.
+    const cached = { ...usage, cachedInputTokens: 1500 };
+    expect(tokenCost({ ...PRICE, cachedInputCostPerMillion: 0.02 }, cached)).toBeCloseTo(
+      0.00014,
+      10,
+    );
+    // Without a cache price, cached tokens cost as much as the others.
+    expect(tokenCost(PRICE, cached)).toBeCloseTo(0.00026, 10);
+  });
+
   it('picks the default model config or the named one', () => {
     const test = CONFIG.providers.test;
     if (!test) throw new Error('no test provider');
-    const first = { model: 'api-first', maxOutputTokens: 800 };
+    const costs = { inputCostPerMillion: 1, outputCostPerMillion: 2 };
+    const first = { model: 'api-first', maxOutputTokens: 800, ...costs };
     const second = {
       model: 'api-second',
       maxOutputTokens: 4000,
       reasoningEffort: 'low' as const,
       timeoutMs: 5000,
+      ...costs,
     };
     const other = { ...test, configs: { first, second } };
     const config: ChatConfig = { ...CONFIG, providers: { ...CONFIG.providers, other } };
@@ -517,6 +574,28 @@ describe('OpenAI-compatible model', () => {
     );
     await expect(model().complete([{ role: 'user', content: 'Hi' }])).rejects.toThrow(
       'The model answered 503: The model provider encountered an error.',
+    );
+  });
+
+  it('reads the cache hits from the usage details or from the usage', async () => {
+    const usage = { prompt_tokens: 100, completion_tokens: 3 };
+    const answer = (extra: Record<string, unknown>) =>
+      JSON.stringify({
+        choices: [{ message: { content: 'Hi' } }],
+        usage: { ...usage, ...extra },
+      });
+    replyWith(answer({ prompt_tokens_details: { cached_tokens: 80 }, cached_tokens: 70 }));
+    expect(await model().complete([{ role: 'user', content: 'Hi' }])).toMatchObject({
+      inputTokens: 100,
+      cachedInputTokens: 80,
+    });
+    replyWith(answer({ prompt_tokens_details: null, cached_tokens: 70 }));
+    expect(await model().complete([{ role: 'user', content: 'Hi' }])).toMatchObject({
+      cachedInputTokens: 70,
+    });
+    replyWith(answer({}));
+    expect(await model().complete([{ role: 'user', content: 'Hi' }])).not.toHaveProperty(
+      'cachedInputTokens',
     );
   });
 

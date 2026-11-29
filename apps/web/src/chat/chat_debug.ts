@@ -1,5 +1,5 @@
 /** The chat's debug tools of the dev instance: the raw answers, the prompt and the token counts. */
-import type { ChatDebug, ChatResponse, Tier } from '@edulab/protocol';
+import type { ChatCurrency, ChatDebug, ChatResponse, Tier } from '@edulab/protocol';
 import { CHAT_BOT_NAME } from '@edulab/protocol';
 import type { ChatEntry } from '../store/use_lab_store.js';
 
@@ -31,11 +31,30 @@ function answerText(response: ChatResponse | undefined): string {
 export const chatDebugOf = (entry: ChatEntry | undefined): ChatDebug | undefined =>
   entry?.response?.kind === 'answer' ? entry.response.debug : undefined;
 
-/** The answer's token counts and round trip time, e.g. `1234 in · 210 out · 1530 ms`. */
+const CURRENCY_SYMBOLS: Record<ChatCurrency, string> = { EUR: '€', USD: '$' };
+
+/** A request's cost to two significant digits, the symbol after it, e.g. `0.00018€`. */
+export function formatCost(cost: number, currency: ChatCurrency): string {
+  const value = new Intl.NumberFormat('en', { maximumSignificantDigits: 2 }).format(cost);
+  return `${value}${CURRENCY_SYMBOLS[currency]}`;
+}
+
+/**
+ * The answer's tokens, cost and round trip time, e.g.
+ * `1234 in (800 cached) · 210 out · 0.00018€ · 1530 ms`.
+ */
 export function chatStats(entry: ChatEntry): string {
   const debug = chatDebugOf(entry);
   return [
-    ...(debug ? [`${debug.inputTokens} in`, `${debug.outputTokens} out`] : []),
+    ...(debug
+      ? [
+          debug.cachedInputTokens > 0
+            ? `${debug.inputTokens} in (${debug.cachedInputTokens} cached)`
+            : `${debug.inputTokens} in`,
+          `${debug.outputTokens} out`,
+          formatCost(debug.cost, debug.currency),
+        ]
+      : []),
     ...(entry.rttMs === undefined ? [] : [`${entry.rttMs} ms`]),
   ].join(' · ');
 }

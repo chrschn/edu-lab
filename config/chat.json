@@ -7,55 +7,82 @@
     "mistral": {
       "baseUrl": "https://api.mistral.ai/v1",
       "apiKeyEnv": "EDU_LAB_MISTRAL_API_KEY",
+      "currency": "USD",
       "timeoutMs": 30000,
       "temperature": 0.3,
       "configs": {
-        "mistral-small-latest": { "model": "mistral-small-latest", "maxOutputTokens": 800 }
+        "mistral-small-latest": {
+          "model": "mistral-small-latest",
+          "maxOutputTokens": 800,
+          "inputCostPerMillion": 0.15,
+          "outputCostPerMillion": 0.6
+        }
       }
     },
     "melious": {
       "baseUrl": "https://api.melious.ai/v1",
       "apiKeyEnv": "EDU_LAB_MELIOUS_API_KEY",
+      "currency": "EUR",
       "timeoutMs": 30000,
       "temperature": 0.3,
       "configs": {
         "glm-5.3": {
           "model": "glm-5.3",
           "maxOutputTokens": 1000,
-          "temperature": 0
+          "temperature": 0,
+          "inputCostPerMillion": 1,
+          "outputCostPerMillion": 3,
+          "cachedInputCostPerMillion": 0.2
         },
         "qwen3.8-max": {
           "model": "qwen3.8-max",
           "maxOutputTokens": 1000,
-          "temperature": 0
+          "temperature": 0,
+          "inputCostPerMillion": 2.4,
+          "outputCostPerMillion": 5.75,
+          "cachedInputCostPerMillion": 0.6
         },
         "gemma-4-26b-a4b": {
           "model": "gemma-4-26b-a4b",
           "maxOutputTokens": 800,
-          "reasoningEffort": "none"
+          "reasoningEffort": "none",
+          "inputCostPerMillion": 0.25,
+          "outputCostPerMillion": 0.5
         },
         "gemma-4-31b": {
           "model": "gemma-4-31b",
           "maxOutputTokens": 800,
-          "reasoningEffort": "none"
+          "reasoningEffort": "none",
+          "inputCostPerMillion": 0.1,
+          "outputCostPerMillion": 0.3,
+          "cachedInputCostPerMillion": 0.02
         },
         "gemma-4-31b-low": {
           "model": "gemma-4-31b",
           "maxOutputTokens": 2000,
           "reasoningEffort": "low",
-          "timeoutMs": 120000
+          "timeoutMs": 120000,
+          "inputCostPerMillion": 0.1,
+          "outputCostPerMillion": 0.3,
+          "cachedInputCostPerMillion": 0.02
         },
         "gemma-4-31b-medium": {
           "model": "gemma-4-31b",
           "maxOutputTokens": 4000,
           "reasoningEffort": "medium",
-          "timeoutMs": 120000
+          "timeoutMs": 120000,
+          "inputCostPerMillion": 0.1,
+          "outputCostPerMillion": 0.3,
+          "cachedInputCostPerMillion": 0.02
         },
         "gemma-4-31b-high": {
           "model": "gemma-4-31b",
           "maxOutputTokens": 8000,
           "reasoningEffort": "high",
-          "timeoutMs": 120000
+          "timeoutMs": 120000,
+          "inputCostPerMillion": 0.1,
+          "outputCostPerMillion": 0.3,
+          "cachedInputCostPerMillion": 0.02
         }
       }
     }

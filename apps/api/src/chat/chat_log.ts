@@ -1,4 +1,5 @@
 /** The chat's log lines: metadata only, never the content of messages. */
+import type { ChatCurrency } from '@edulab/protocol';
 
 export type ChatLogEntry =
   | {
@@ -9,7 +10,12 @@ export type ChatLogEntry =
       /** A hash of the session ID, to tell sessions apart in the logs. */
       session: string;
       inputTokens: number;
+      /** The input tokens read from the provider's cache, a part of `inputTokens`. */
+      cachedInputTokens: number;
       outputTokens: number;
+      /** The price of the tokens at the time of the request. */
+      cost: number;
+      currency: ChatCurrency;
       latencyMs: number;
       reasked: boolean;
       droppedSnippet: boolean;

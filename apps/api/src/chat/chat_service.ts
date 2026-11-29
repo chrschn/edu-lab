@@ -7,7 +7,8 @@ import type { AppDatabase } from '../db/client.js';
 import { chatFeedback } from '../db/schema.js';
 import { parseAnswer, reaskMessage } from './answer_parser.js';
 import { ChatBudget } from './budget.js';
-import type { ChatConfig } from './chat_config.js';
+import type { ChatConfig, TokenUsage } from './chat_config.js';
+import { tokenCost } from './chat_config.js';
 import { ChatDebugStore } from './chat_debug_store.js';
 import type { ChatLog, ChatRequestLogEntry } from './chat_log.js';
 import { consoleChatLog } from './chat_log.js';
@@ -62,13 +63,16 @@ export class ChatService {
       promptVersion: CHAT_PROMPT_VERSION,
       session: sessionHash(request.sessionId),
       inputTokens: 0,
+      cachedInputTokens: 0,
       outputTokens: 0,
+      cost: 0,
+      currency: this.options.model.price.currency,
       latencyMs: 0,
       reasked: false,
       droppedSnippet: false,
     };
     const done = (outcome: ChatRequestLogEntry['outcome'], response: ChatResponse) => {
-      this.log({ ...entry, outcome, latencyMs: this.clock() - started });
+      this.log({ ...entry, outcome, cost: this.cost(entry), latencyMs: this.clock() - started });
       return response;
     };
 
@@ -102,6 +106,7 @@ export class ChatService {
     try {
       let completion = await this.options.model.complete(messages);
       entry.inputTokens += completion.inputTokens;
+      entry.cachedInputTokens += completion.cachedInputTokens ?? 0;
       entry.outputTokens += completion.outputTokens;
       let parsed = parseAnswer(completion.text, answerContext);
       if (parsed.invalid.length > 0) {
@@ -114,6 +119,7 @@ export class ChatService {
         ];
         completion = await this.options.model.complete(messages);
         entry.inputTokens += completion.inputTokens;
+        entry.cachedInputTokens += completion.cachedInputTokens ?? 0;
         entry.outputTokens += completion.outputTokens;
         parsed = parseAnswer(completion.text, answerContext);
         entry.droppedSnippet = parsed.invalid.length > 0;
@@ -123,6 +129,7 @@ export class ChatService {
       const { event: _event, ...metadata } = entry;
       const exchangeId = await this.debugStore?.record({
         ...metadata,
+        cost: this.cost(entry),
         createdAt: new Date(this.clock()),
         locale: request.locale,
         latencyMs: this.clock() - started,
@@ -142,7 +149,10 @@ export class ChatService {
             promptVersion: entry.promptVersion,
             messages,
             inputTokens: entry.inputTokens,
+            cachedInputTokens: entry.cachedInputTokens,
             outputTokens: entry.outputTokens,
+            cost: this.cost(entry),
+            currency: entry.currency,
             reasked: entry.reasked,
           },
         }),
@@ -156,6 +166,11 @@ export class ChatService {
       }
       return done('unavailable', { kind: 'error', code: 'unavailable' });
     }
+  }
+
+  /** The price of a request's tokens with the model's current price. */
+  private cost(usage: TokenUsage): number {
+    return tokenCost(this.options.model.price, usage);
   }
 
   /** Counts a rating for today's model and prompt version; nothing else is stored. */

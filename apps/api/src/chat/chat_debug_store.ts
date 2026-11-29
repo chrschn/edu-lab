@@ -3,10 +3,19 @@
  * out where the prompt fails. It holds the users' messages, so only a server started with `--dev`
  * creates and writes the table; it is not in the migrations and never in a production database.
  */
-import type { ChatDebugFeedback, ChatRequest, LocaleCode } from '@edulab/protocol';
+import type { ChatCurrency, ChatDebugFeedback, ChatRequest, LocaleCode } from '@edulab/protocol';
 import type { SQL } from 'drizzle-orm';
 import { and, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
-import { boolean, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  doublePrecision,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import type { AppDatabase } from '../db/client.js';
 import type { ChatCompletionMessage } from './prompt_builder.js';
 
@@ -26,7 +35,12 @@ export const chatDebugFeedback = pgTable('chat_debug_feedback', {
   /** The answer as the model wrote it. */
   answer: text('answer').notNull(),
   inputTokens: integer('input_tokens').notNull(),
+  /** The input tokens read from the provider's cache; null for exchanges kept before. */
+  cachedInputTokens: integer('cached_input_tokens'),
   outputTokens: integer('output_tokens').notNull(),
+  /** The price of the tokens at the time of the request; null for exchanges kept before. */
+  cost: doublePrecision('cost'),
+  currency: text('currency').$type<ChatCurrency>(),
   latencyMs: integer('latency_ms').notNull(),
   reasked: boolean('reasked').notNull(),
   droppedSnippet: boolean('dropped_snippet').notNull(),
@@ -82,7 +96,10 @@ const CREATE_TABLE = sql`
     prompt jsonb NOT NULL,
     answer text NOT NULL,
     input_tokens integer NOT NULL,
+    cached_input_tokens integer,
     output_tokens integer NOT NULL,
+    cost double precision,
+    currency text,
     latency_ms integer NOT NULL,
     reasked boolean NOT NULL,
     dropped_snippet boolean NOT NULL,
@@ -98,6 +115,9 @@ const UPGRADE_TABLE = [
   sql`ALTER TABLE chat_debug_feedback ADD COLUMN IF NOT EXISTS locale text`,
   sql`UPDATE chat_debug_feedback SET locale = request->>'locale' WHERE locale IS NULL`,
   sql`ALTER TABLE chat_debug_feedback ALTER COLUMN locale SET NOT NULL`,
+  sql`ALTER TABLE chat_debug_feedback ADD COLUMN IF NOT EXISTS cost double precision`,
+  sql`ALTER TABLE chat_debug_feedback ADD COLUMN IF NOT EXISTS currency text`,
+  sql`ALTER TABLE chat_debug_feedback ADD COLUMN IF NOT EXISTS cached_input_tokens integer`,
 ];
 
 export class ChatDebugStore {

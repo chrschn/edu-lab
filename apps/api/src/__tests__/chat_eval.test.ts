@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import type { ModelPrice } from '../chat/chat_config.js';
 import { NO_JUDGE, loadChatConfig, modelConfig } from '../chat/chat_config.js';
 import { EVAL_CASES } from '../chat/eval_cases.js';
 import { evalReport, runEvals } from '../chat/eval_runner.js';
 import type { ChatModel } from '../chat/llm_client.js';
 import { ChatModelError } from '../chat/llm_client.js';
 
+const PRICE: ModelPrice = { currency: 'EUR', inputCostPerMillion: 0, outputCostPerMillion: 0 };
+
 /** A model that always gives the same answer. */
 function model(text: string): ChatModel {
   return {
     name: 'stub',
+    price: PRICE,
     complete: () => Promise.resolve({ text, inputTokens: 100, outputTokens: 10 }),
   };
 }
@@ -63,6 +67,7 @@ describe('chat evaluation', () => {
     let calls = 0;
     const flaky: ChatModel = {
       name: 'flaky',
+      price: PRICE,
       complete: () =>
         ++calls === 1
           ? Promise.reject(new ChatModelError('The model could not be reached: timeout'))
@@ -80,6 +85,7 @@ describe('chat evaluation', () => {
     let most = 0;
     const slow: ChatModel = {
       name: 'slow',
+      price: PRICE,
       complete: async () => {
         most = Math.max(most, ++running);
         // Later cases answer sooner, so the answers arrive out of order.
@@ -98,6 +104,7 @@ describe('chat evaluation', () => {
     let prompt = '';
     const recorder: ChatModel = {
       name: 'recorder',
+      price: PRICE,
       complete: (messages) => {
         prompt = JSON.stringify(messages);
         return Promise.resolve({ text: 'Hallo!', inputTokens: 1, outputTokens: 1 });
@@ -118,6 +125,7 @@ describe('chat evaluation', () => {
     let judgePrompt = '';
     const judge: ChatModel = {
       name: 'judge',
+      price: PRICE,
       complete: (messages) => {
         judgePrompt = JSON.stringify(messages);
         return Promise.resolve({
@@ -159,6 +167,7 @@ describe('chat evaluation', () => {
     let prompt = '';
     const recorder: ChatModel = {
       name: 'recorder',
+      price: PRICE,
       complete: (messages) => {
         prompt = JSON.stringify(messages);
         return Promise.resolve({ text: 'Hallo!', inputTokens: 1, outputTokens: 1 });

@@ -132,8 +132,13 @@ function text(row: ChatDebugExchange, index: number): string {
   const facts = [
     `robot ${request.configuration.robot}`,
     `tier ${request.tier}`,
-    `${row.inputTokens} in`,
+    row.cachedInputTokens
+      ? `${row.inputTokens} in (${row.cachedInputTokens} cached)`
+      : `${row.inputTokens} in`,
     `${row.outputTokens} out`,
+    ...(row.cost === null || row.currency === null
+      ? []
+      : [`${row.cost.toPrecision(2)} ${row.currency}`]),
     `server ${row.latencyMs} ms`,
     ...(row.rttMs === null ? [] : [`round trip ${row.rttMs} ms`]),
     ...(row.reasked ? ['re-asked'] : []),
