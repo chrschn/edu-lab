@@ -30,6 +30,7 @@ import { flyoutLabel, loadWorkspaceState, saveWorkspaceState } from './blockly_t
 import { setBlocklyLocale } from './blockly_locale.js';
 import { searchToolbox } from './toolbox_search.js';
 import { setLabWorkspace } from './lab_workspace.js';
+import { addPanelDeleteArea } from './panel_delete_area.js';
 import { TYPE_HINT_RENDERER } from './type_hint_renderer.js';
 import { watchTypeHints } from './type_hints.js';
 import { watchWarningReveals } from './warning_reveal.js';
@@ -190,6 +191,7 @@ export function BlocklyWorkspacePane(): ReactElement {
     workspaceRef.current = ws;
     ws.registerToolboxCategoryCallback(VARIABLES_CATEGORY, variablesFlyout);
     ws.registerToolboxCategoryCallback(FUNCTIONS_CATEGORY, functionsFlyout);
+    addPanelDeleteArea(ws);
 
     // Host for the tier switch and the block search, kept above the categories.
     const toolboxDiv = (ws.getToolbox() as Blockly.Toolbox | null)?.HtmlDiv;

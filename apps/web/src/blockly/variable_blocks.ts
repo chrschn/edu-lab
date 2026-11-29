@@ -294,7 +294,7 @@ export function addDeclaration(container: Blockly.Block): Blockly.Block {
     if (declaration === GLOBAL_DECLARE && value) {
       state.inputs = { VALUE: { block: value } };
     }
-    const block = Blockly.serialization.blocks.append(state, ws);
+    const block = Blockly.serialization.blocks.append(state, ws, { recordUndo: true });
     let connection = container.getInput('ST')!.connection!;
     for (let last = connection.targetBlock(); last; last = last.getNextBlock()) {
       connection = last.nextConnection!;

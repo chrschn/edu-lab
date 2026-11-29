@@ -16,7 +16,7 @@ import {
   addSnippetToWorkspace,
   renderSnippetPreview,
   showWorkspaceBlock,
-  startSnippetDrag,
+  watchSnippetDrag,
 } from './chat_blocks.js';
 import type { ChatAvatar } from './chat_session.js';
 import {
@@ -96,13 +96,21 @@ function ChatOnboarding({ onDone }: { onDone: (avatar: ChatAvatar) => void }): R
   );
 }
 
-/** A snippet's blocks, to drag onto the workspace or add with a button. */
+/** A snippet's blocks, to drag into the program or add with a button. */
 function ChatSnippet({ segment }: { segment: BlocksSegment }): ReactElement {
   const locale = useLabStore((s) => s.locale);
+  const blocksRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
+    const blocks = blocksRef.current;
     const host = hostRef.current;
-    return host ? renderSnippetPreview(host, segment) : undefined;
+    if (!blocks || !host) return undefined;
+    const preview = renderSnippetPreview(host, segment);
+    const stopDrag = watchSnippetDrag(blocks, segment, preview);
+    return () => {
+      stopDrag();
+      preview.dispose();
+    };
   }, [segment]);
   const addLabel = t('CHAT_ADD_BLOCKS', undefined, locale);
   return (
@@ -116,10 +124,9 @@ function ChatSnippet({ segment }: { segment: BlocksSegment }): ReactElement {
         <Icon name="addBlocks" />
       </button>
       <div
+        ref={blocksRef}
         className="edu-chat-snippet-blocks"
-        draggable
         title={t('CHAT_SNIPPET_DRAG', undefined, locale)}
-        onDragStart={(e) => startSnippetDrag(segment, e.nativeEvent)}
       >
         <div ref={hostRef} className="edu-chat-snippet-workspace" />
       </div>

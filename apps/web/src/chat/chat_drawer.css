@@ -160,13 +160,16 @@
 }
 
 .edu-chat-snippet-blocks {
-  flex: 1;
   min-width: 0;
+  overflow-x: auto;
   cursor: grab;
+  /* Touch drags move the blocks rather than scroll the chat. */
+  touch-action: none;
 }
 
 /* The workspace of the snippet's blocks, as high as the blocks; read-only, so it never takes clicks. */
 .edu-chat-snippet-workspace {
+  width: var(--edu-chat-snippet-width, 100%);
   height: var(--edu-chat-snippet-height, 80px);
   pointer-events: none;
 }

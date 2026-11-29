@@ -2,6 +2,7 @@ import { t } from '@edulab/i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { KeyboardEvent, PointerEvent, ReactElement, TransitionEvent } from 'react';
+import { setDeletePanel } from '../blockly/panel_delete_area.js';
 import { Icon } from '../icons/icon.js';
 import type { DrawerId } from '../store/use_lab_store.js';
 import { useLabStore } from '../store/use_lab_store.js';
@@ -49,6 +50,7 @@ export function RightDrawerShell(): ReactElement {
   const maximized = useLabStore((s) => s.activeDrawer === 'sim' && s.simMaximized);
 
   const slotRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
   const [resizing, setResizing] = useState(false);
   const [autoWidthPx, setAutoWidthPx] = useState(FALLBACK_DRAWER_WIDTH_PX);
   const [maxWidthPx, setMaxWidthPx] = useState(Number.POSITIVE_INFINITY);
@@ -74,6 +76,12 @@ export function RightDrawerShell(): ReactElement {
     setSliding(false);
     if (!activeDrawer) setShownDrawer(null);
   };
+
+  // Blocks dropped on the open drawer are deleted, so none land hidden behind it.
+  useEffect(() => {
+    setDeletePanel(isOpen ? panelRef.current : null);
+    return () => setDeletePanel(null);
+  }, [isOpen, shownDrawer]);
 
   // Track the automatic and maximum widths as the layout changes.
   useEffect(() => {
@@ -126,6 +134,7 @@ export function RightDrawerShell(): ReactElement {
       >
         {shownDrawer && (
           <aside
+            ref={panelRef}
             id={DRAWER_PANEL_ID}
             className="edu-drawer-panel"
             inert={!activeDrawer}

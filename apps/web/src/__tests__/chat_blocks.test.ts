@@ -15,6 +15,10 @@ const flushEvents = async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
+/** Fires queued Blockly events, which wait for the next animation frame. */
+const flushFrame = () =>
+  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
 const namesOf = (type: string) =>
   (ws?.getAllBlocks(true) ?? [])
     .filter((b) => b.type === type)
@@ -65,5 +69,25 @@ describe('chat snippets on the workspace', () => {
     expect(namesOf('robControls_for')).toEqual(['i']);
     expect(namesOf('variables_set')).toEqual(['i2']);
     expect(namesOf('variables_get')).toEqual(['Count']);
+  });
+
+  it('removes a snippet with its declarations in one undo step', async () => {
+    const div = document.createElement('div');
+    document.body.append(div);
+    ws = Blockly.inject(div, {});
+    Blockly.serialization.blocks.append({ type: 'robControls_start' }, ws);
+    await flushFrame();
+    const segment: BlocksSegment = {
+      kind: 'blocks',
+      declarations: [{ name: 'speed', type: 'NUMBER' }],
+      blocks: [{ type: 'variables_get', fields: { VAR: 'speed' } }],
+    };
+    addSnippetToWorkspace(segment, ws);
+    await flushFrame();
+    expect(namesOf('robGlobalVariables_declare')).toEqual(['speed']);
+
+    ws.undo(false);
+    await flushFrame();
+    expect(ws.getAllBlocks(false).map((b) => b.type)).toEqual(['robControls_start']);
   });
 });

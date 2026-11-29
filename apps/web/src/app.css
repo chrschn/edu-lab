@@ -27,6 +27,15 @@
   z-index: 0;
 }
 
+/* While a block is dragged, it stays visible over the drawers. */
+.edu-block-dragging .edu-workspace-column {
+  z-index: 23;
+}
+
+.edu-block-dragging .edu-workspace-pane .injectionDiv {
+  overflow: visible;
+}
+
 .edu-workspace-pane {
   flex: 1;
   min-height: 0;
