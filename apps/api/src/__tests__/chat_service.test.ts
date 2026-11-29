@@ -25,8 +25,8 @@ import { ChatRateLimiter, networkOf } from '../chat/rate_limiter.js';
 const CONFIG: ChatConfig = {
   enabled: true,
   access: 'anonymous',
-  provider: 'test',
-  config: 'test-model',
+  chatModel: 'test/test-model',
+  judgeModel: 'none',
   providers: {
     test: {
       baseUrl: 'https://llm.example.eu/v1',
@@ -409,26 +409,34 @@ describe('chat providers', () => {
     const other = { ...test, configs: { first, second } };
     const config: ChatConfig = { ...CONFIG, providers: { ...CONFIG.providers, other } };
     expect(modelConfig(config)).toMatchObject({ provider: 'test', name: 'test-model' });
-    expect(modelConfig(config, 'other').name).toBe('first');
-    expect(modelConfig(config, 'other', 'second')).toMatchObject({
+    expect(modelConfig(config, 'other/second')).toMatchObject({
+      provider: 'other',
       model: 'api-second',
       maxOutputTokens: 4000,
       reasoningEffort: 'low',
       timeoutMs: 5000,
     });
-    expect(modelConfig(config, 'other').timeoutMs).toBe(1000);
-    expect(modelConfig(config, 'test', 'other/second')).toMatchObject({ provider: 'other' });
-    expect(() => modelConfig(config, 'missing')).toThrow(/test, other/);
-    expect(() => modelConfig(config, 'other', 'third')).toThrow(/first, second/);
-    expect(commandLineArgument('model-config', ['node', 'eval.ts', '--model-config', 'a/b'])).toBe(
+    expect(modelConfig(config, 'other/first').timeoutMs).toBe(1000);
+    expect(() => modelConfig(config, 'other')).toThrow(/<provider>\/<config>/);
+    expect(() => modelConfig(config, 'missing/first')).toThrow(/test, other/);
+    expect(() => modelConfig(config, 'other/third')).toThrow(/first, second/);
+    expect(commandLineArgument('chat-model', ['node', 'eval.ts', '--chat-model', 'a/b'])).toBe(
       'a/b',
     );
-    expect(commandLineArgument('model-config', ['node', 'eval.ts'])).toBeUndefined();
+    expect(commandLineArgument('chat-model', ['node', 'eval.ts'])).toBeUndefined();
   });
 
-  it('rejects a default that names no provider or none of its model configs', () => {
-    expect(ChatConfigSchema.safeParse({ ...CONFIG, provider: 'missing' }).success).toBe(false);
-    expect(ChatConfigSchema.safeParse({ ...CONFIG, config: 'missing' }).success).toBe(false);
+  it('rejects a chat or judge model that names no model config of the providers', () => {
+    expect(ChatConfigSchema.safeParse(CONFIG).success).toBe(true);
+    for (const chatModel of ['missing/test-model', 'test/missing', 'test-model']) {
+      expect(ChatConfigSchema.safeParse({ ...CONFIG, chatModel }).success).toBe(false);
+    }
+    for (const judgeModel of ['test/missing', 'test-model']) {
+      expect(ChatConfigSchema.safeParse({ ...CONFIG, judgeModel }).success).toBe(false);
+    }
+    expect(ChatConfigSchema.safeParse({ ...CONFIG, judgeModel: 'test/test-model' }).success).toBe(
+      true,
+    );
   });
 });
 

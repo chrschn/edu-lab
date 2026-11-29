@@ -3,6 +3,18 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { z } from 'zod';
 
+/** The `judgeModel` that turns the eval's judge off. */
+export const NO_JUDGE = 'none';
+
+/** A model configuration of a provider, as `<provider>/<config>`. */
+const ModelRefSchema = z.string().regex(/^[^/]+\/[^/]+$/, 'name a model as "<provider>/<config>"');
+
+/** The provider and the model configuration's name in a `<provider>/<config>` reference. */
+export function splitModelRef(ref: string): { provider: string; name: string } {
+  const slash = ref.indexOf('/');
+  return { provider: ref.slice(0, slash), name: ref.slice(slash + 1) };
+}
+
 const WindowLimitSchema = z.object({
   perMinute: z.number().int().positive(),
   perHour: z.number().int().positive(),
@@ -17,6 +29,8 @@ const ModelConfigSettingsSchema = z.object({
   reasoningEffort: z.enum(['none', 'low', 'medium', 'high']).optional(),
   /** Replaces the provider's timeout, e.g. for a model that thinks before it answers. */
   timeoutMs: z.number().int().positive().optional(),
+  /** Replaces the provider's temperature, e.g. 0 for the eval's judge. */
+  temperature: z.number().min(0).max(2).optional(),
 });
 
 export const ModelProviderSchema = z.object({
@@ -36,7 +50,7 @@ export type ModelProvider = z.infer<typeof ModelProviderSchema>;
 /** One model configuration of one provider, with the settings of both. */
 export interface ModelConfig
   extends Omit<ModelProvider, 'configs'>,
-    Omit<z.infer<typeof ModelConfigSettingsSchema>, 'timeoutMs'> {
+    Omit<z.infer<typeof ModelConfigSettingsSchema>, 'timeoutMs' | 'temperature'> {
   provider: string;
   /** The model configuration's name. */
   name: string;
@@ -47,9 +61,10 @@ export const ChatConfigSchema = z
     enabled: z.boolean(),
     /** Whether anonymous users may chat, or only logged-in ones. */
     access: z.enum(['anonymous', 'login']),
-    /** The provider and model configuration used unless `--provider` or `--model-config` picks others. */
-    provider: z.string().min(1),
-    config: z.string().min(1),
+    /** The model the chat answers with, unless `--chat-model` picks another. */
+    chatModel: ModelRefSchema,
+    /** The model `chat:eval` judges answers with, unless `--judge-model` picks another; `none` for none. */
+    judgeModel: z.union([ModelRefSchema, z.literal(NO_JUDGE)]).default(NO_JUDGE),
     /** The model APIs to choose from, by a name of the deployment's choice. */
     providers: z.record(z.string().min(1), ModelProviderSchema),
     historyTokenBudget: z.number().int().positive().default(2000),
@@ -60,15 +75,21 @@ export const ChatConfigSchema = z
       monthlyTokens: z.number().int().positive(),
     }),
   })
-  .refine((c) => c.provider in c.providers, {
-    message: 'provider must name one of the providers',
-    path: ['provider'],
+  .refine((c) => hasModel(c.providers, c.chatModel), {
+    message: 'chatModel must name a model config of the providers',
+    path: ['chatModel'],
   })
-  .refine((c) => c.config in (c.providers[c.provider]?.configs ?? {}), {
-    message: "config must name one of the provider's configs",
-    path: ['config'],
+  .refine((c) => c.judgeModel === NO_JUDGE || hasModel(c.providers, c.judgeModel), {
+    message: 'judgeModel must name a model config of the providers, or be "none"',
+    path: ['judgeModel'],
   });
 export type ChatConfig = z.infer<typeof ChatConfigSchema>;
+
+/** Whether the providers have the model configuration `<provider>/<config>`. */
+function hasModel(providers: Record<string, ModelProvider>, ref: string): boolean {
+  const { provider, name } = splitModelRef(ref);
+  return name in (providers[provider]?.configs ?? {});
+}
 
 const DEFAULT_CHAT_CONFIG_PATH = path.resolve(import.meta.dirname, '../../../../config/chat.json');
 
@@ -84,31 +105,26 @@ export function loadChatConfig(
   return parsed.data;
 }
 
-/**
- * The model configuration of that name, which may name its provider as `<provider>/<name>`.
- * Without a name, the default provider uses the default configuration, and another its first one.
- */
-export function modelConfig(
-  config: ChatConfig,
-  provider: string = config.provider,
-  name?: string,
-): ModelConfig {
-  const slash = name?.indexOf('/') ?? -1;
-  if (name && slash > 0) [provider, name] = [name.slice(0, slash), name.slice(slash + 1)];
+/** The model configuration that `<provider>/<config>` names, the chat model by default. */
+export function modelConfig(config: ChatConfig, ref: string = config.chatModel): ModelConfig {
+  const { provider, name } = splitModelRef(ref);
+  if (!ModelRefSchema.safeParse(ref).success) {
+    throw new Error(`Name the model "${ref}" as <provider>/<config>.`);
+  }
   const settings = config.providers[provider];
   if (!settings) {
     const known = Object.keys(config.providers).join(', ');
     throw new Error(`Unknown chat provider "${provider}"; the configuration has ${known}.`);
   }
   const { configs, ...rest } = settings;
-  name ||= provider === config.provider ? config.config : Object.keys(configs)[0];
-  const modelSettings = name === undefined ? undefined : configs[name];
-  if (name === undefined || !modelSettings) {
+  const modelSettings = configs[name];
+  if (!modelSettings) {
     const known = Object.keys(configs).join(', ');
     throw new Error(`Unknown model config "${name}" of provider ${provider}; it has ${known}.`);
   }
   const timeoutMs = modelSettings.timeoutMs ?? rest.timeoutMs;
-  return { ...rest, ...modelSettings, timeoutMs, provider, name };
+  const temperature = modelSettings.temperature ?? rest.temperature;
+  return { ...rest, ...modelSettings, timeoutMs, temperature, provider, name };
 }
 
 /** The value of `--<flag> <value>` on the command line, if given. */

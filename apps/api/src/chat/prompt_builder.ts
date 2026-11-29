@@ -33,6 +33,8 @@ export interface ChatPrompt {
   context: DslContext;
   /** The program's variables and functions, which snippets may use. */
   symbols: ReturnType<typeof dslProgramSymbols>;
+  /** The program as the model sees it, with its `#<n>` references. */
+  program: string;
 }
 
 export interface ChatPromptOptions {
@@ -266,5 +268,6 @@ export function buildChatPrompt(
     refs: program.refs,
     context,
     symbols: dslProgramSymbols(workspace),
+    program: program.text,
   };
 }

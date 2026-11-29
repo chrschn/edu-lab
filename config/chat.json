@@ -1,8 +1,8 @@
 {
   "enabled": true,
   "access": "anonymous",
-  "provider": "melious",
-  "config": "gemma-4-31b",
+  "chatModel": "melious/gemma-4-31b",
+  "judgeModel": "melious/glm-5.3",
   "providers": {
     "mistral": {
       "baseUrl": "https://api.mistral.ai/v1",
@@ -19,6 +19,11 @@
       "timeoutMs": 30000,
       "temperature": 0.3,
       "configs": {
+        "glm-5.3": {
+          "model": "glm-5.3",
+          "maxOutputTokens": 1000,
+          "temperature": 0
+        },
         "gemma-4-26b-a4b": {
           "model": "gemma-4-26b-a4b",
           "maxOutputTokens": 800,

@@ -19,16 +19,15 @@ const compilerRunner = process.env.COMPILER_WORKER_URL
 const conn = await createDatabaseClient(process.env.DATABASE_URL || './.local-data/pgdata');
 
 /**
- * The chat buddy, if the deployment enables it and provides the model's API key; `--provider` and
- * `--model-config`, or `EDU_LAB_CHAT_PROVIDER` and `EDU_LAB_CHAT_MODEL_CONFIG`, pick another than the default.
+ * The chat buddy, if the deployment enables it and provides the model's API key; `--chat-model` or
+ * `EDU_LAB_CHAT_MODEL` picks another than the configuration's `chatModel`.
  */
 function chatService(): ChatService | undefined {
   const chatConfig = loadChatConfig();
   if (!chatConfig?.enabled) return undefined;
   const mdlConfig = modelConfig(
     chatConfig,
-    commandLineArgument('provider') ?? (process.env.EDU_LAB_CHAT_PROVIDER || chatConfig.provider),
-    commandLineArgument('model-config') ?? process.env.EDU_LAB_CHAT_MODEL_CONFIG,
+    commandLineArgument('chat-model') ?? (process.env.EDU_LAB_CHAT_MODEL || undefined),
   );
   const apiKey = process.env[mdlConfig.apiKeyEnv];
   if (!apiKey) {

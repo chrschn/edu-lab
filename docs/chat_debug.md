@@ -103,11 +103,11 @@ To compare models, add a model config for each one to its provider in `config/ch
 your choice with the API's model ID and its settings (a new provider names the environment
 variable of its key). One model can have several configs, e.g. with different reasoning efforts.
 Start the dev server with one of them:
-`EDU_LAB_CHAT_PROVIDER=melious EDU_LAB_CHAT_MODEL_CONFIG=gemma-4-31b pnpm run dev`. Rate a few chats
+`EDU_LAB_CHAT_MODEL=melious/gemma-4-31b pnpm run dev`. Rate a few chats
 with each, then see `--stats` and filter with `--model`, and with `--locale` to see how a config
 does in each language. Every exchange keeps the name of the config that answered. For the eval
 cases, run
-`pnpm --filter @edulab/api run chat:eval --model-config mistral/mistral-small-latest,melious/gemma-4-31b`,
+`pnpm --filter @edulab/api run chat:eval --chat-model mistral/mistral-small-latest,melious/gemma-4-31b`,
 which ends with a comparison of the configs.
 
 To group failures:
@@ -126,3 +126,19 @@ To group failures:
   from `prompt` goes in `firstAnswer`: the eval then sends the same re-ask and checks the answer to
   it. The cases built from rated chats sit at the end of the file, grouped by what was rated good
   or bad. Then run it with `pnpm --filter @edulab/api run chat:eval`.
+- Behavior that blocks, UI references and keywords can't tell, such as whether an answer sees a
+  bug or gives the solution away, gets a `judge` with a one- or two-sentence `criterion`, taken
+  from the rating's reason. A judge model grades the answer against it. Its `fallback` checks the
+  same behavior with keywords, roughly, and runs instead when the eval has no judge.
+
+### The judge
+
+`chat:eval` judges with the model configuration that `judgeModel` in `config/chat.json` names, as
+`<provider>/<config>` like `chatModel`; `--judge-model <provider>/<config>` picks another, and
+`--judge-model none` runs only the static checks. The judge gets the robot, the program as the chat model saw it, the earlier
+turns, the question, the answer and the criterion, and replies with a verdict and its reasoning;
+`--answers` prints the reasoning below each answer. A failed verdict shows as `judge: <reasoning>`.
+The judge should come from another model family than the chat models it grades, and run at
+temperature 0 (a model config's `temperature` overrides its provider's). GLM 5.3 judged all of a
+set of hand-graded answers right, where the Gemma models and smaller models passed an answer that
+colours the Calliope's display with its RGB LED.

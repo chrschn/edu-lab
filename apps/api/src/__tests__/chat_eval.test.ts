@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_JUDGE, loadChatConfig, modelConfig } from '../chat/chat_config.js';
 import { EVAL_CASES } from '../chat/eval_cases.js';
 import { evalReport, runEvals } from '../chat/eval_runner.js';
 import type { ChatModel } from '../chat/llm_client.js';
@@ -88,6 +89,48 @@ describe('chat evaluation', () => {
     expect(prompt).toContain('var $corners: Number = 5');
     await runEvals(recorder, byId('format-reask-silent'));
     expect(prompt).toContain('Some of your blocks could not be read');
+  });
+
+  it('judges a case with a criterion instead of running its fallback checks', async () => {
+    const cases = EVAL_CASES.filter((c) => c.id === 'debug-outside-loop');
+    // Passes the fallback check by its keyword, but not the judge.
+    const answer = 'Put the loop into a function! [[block:2]]';
+    let judgePrompt = '';
+    const judge: ChatModel = {
+      name: 'judge',
+      complete: (messages) => {
+        judgePrompt = JSON.stringify(messages);
+        return Promise.resolve({
+          text: '```json\n{"reasoning": "Misses the empty loop.", "verdict": "fail"}\n```',
+          inputTokens: 300,
+          outputTokens: 40,
+        });
+      },
+    };
+    const [judged] = await runEvals(model(answer), cases, { judge });
+    expect(judged?.problems).toEqual(['judge: Misses the empty loop.']);
+    expect(judgePrompt).toContain('#2   controls_repeat_ext(TIMES: 4)');
+    expect(judgePrompt).toContain('Put the loop into a function!');
+    expect(evalReport(judged ? [judged] : [])).toContain('Judge: 1 answers, 300 tokens in');
+    const [unjudged] = await runEvals(model('The blocks are fine.'), cases);
+    expect(unjudged?.problems).toEqual(['mentions none of inside, into']);
+  });
+
+  it('fails a judged case when the judge gives no verdict', async () => {
+    const cases = EVAL_CASES.filter((c) => c.id === 'debug-outside-loop');
+    const [result] = await runEvals(model('Look inside the loop.'), cases, {
+      judge: model('I think it is fine.'),
+    });
+    expect(result?.problems[0]).toMatch(/^judge: no verdict/);
+  });
+
+  it('gives every case with a judge a fallback, and the configured judge exists', () => {
+    for (const c of EVAL_CASES) {
+      if (c.judge) expect(c.judge.fallback.length, c.id).toBeGreaterThan(0);
+    }
+    const config = loadChatConfig();
+    if (!config || config.judgeModel === NO_JUDGE) throw new Error('config/chat.json has no judge');
+    expect(modelConfig(config, config.judgeModel).temperature).toBe(0);
   });
 
   it('chains every statement of a case program below the start block', async () => {

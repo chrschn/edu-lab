@@ -4,6 +4,7 @@ import { ChatRequestSchema } from '@edulab/protocol';
 import { parseAnswer, reaskMessage } from './answer_parser.js';
 import type { EvalCase } from './eval_cases.js';
 import { chain, refsResolve } from './eval_cases.js';
+import { judgeAnswer } from './eval_judge.js';
 import type { ChatCompletion, ChatModel } from './llm_client.js';
 import { ChatModelError } from './llm_client.js';
 import { buildChatPrompt } from './prompt_builder.js';
@@ -18,12 +19,22 @@ export interface EvalResult {
   snippets: number;
   unreadableSnippets: number;
   raw: string;
+  /** The judge's reasoning, if it judged the answer. */
+  judgement?: string;
+  judgeInputTokens: number;
+  judgeOutputTokens: number;
+}
+
+export interface EvalOptions {
+  /** The model that judges the cases with a criterion; without it, their fallback checks run. */
+  judge?: ChatModel;
 }
 
 /** Answers each case once, without a re-ask, so unreadable snippets show in the results. */
 export async function runEvals(
   model: ChatModel,
   cases: readonly EvalCase[],
+  options: EvalOptions = {},
 ): Promise<EvalResult[]> {
   const results: EvalResult[] = [];
   for (const evalCase of cases) {
@@ -90,22 +101,55 @@ export async function runEvals(
         snippets: 0,
         unreadableSnippets: 0,
         raw: '',
+        judgeInputTokens: 0,
+        judgeOutputTokens: 0,
       });
       continue;
     }
     const parsed = parseAnswer(completion.text, answerContext);
     const answer = { raw: completion.text, parsed };
-    results.push({
+    const { judge } = options;
+    // A reference the lab can't show is a fault in any answer.
+    const checks = [
+      ...evalCase.checks,
+      ...(judge ? [] : (evalCase.judge?.fallback ?? [])),
+      refsResolve,
+    ];
+    const problems = checks.flatMap((check) => check(answer) ?? []);
+    const result: EvalResult = {
       id: evalCase.id,
       category: evalCase.category,
-      // A reference the lab can't show is a fault in any answer.
-      problems: [...evalCase.checks, refsResolve].flatMap((check) => check(answer) ?? []),
+      problems,
       inputTokens: completion.inputTokens,
       outputTokens: completion.outputTokens,
       snippets: parsed.segments.filter((s) => s.kind === 'blocks').length + parsed.invalid.length,
       unreadableSnippets: parsed.invalid.length,
       raw: completion.text,
-    });
+      judgeInputTokens: 0,
+      judgeOutputTokens: 0,
+    };
+    if (judge && evalCase.judge) {
+      try {
+        const verdict = await judgeAnswer(judge, {
+          robot: manifest.displayName,
+          locale: evalCase.locale,
+          tier: request.tier,
+          program: prompt.program,
+          history: request.history,
+          message: evalCase.message,
+          answer: completion.text,
+          criterion: evalCase.judge.criterion,
+        });
+        result.judgement = verdict.reasoning;
+        result.judgeInputTokens = verdict.inputTokens;
+        result.judgeOutputTokens = verdict.outputTokens;
+        if (!verdict.pass) problems.push(`judge: ${verdict.reasoning}`);
+      } catch (error) {
+        if (!(error instanceof ChatModelError)) throw error;
+        problems.push(`no verdict: ${error.message}`);
+      }
+    }
+    results.push(result);
   }
   return results;
 }
@@ -121,11 +165,17 @@ export function evalReport(results: readonly EvalResult[]): string {
   const unreadable = results.reduce((n, r) => n + r.unreadableSnippets, 0);
   const input = results.reduce((n, r) => n + r.inputTokens, 0);
   const output = results.reduce((n, r) => n + r.outputTokens, 0);
+  const judged = results.filter((r) => r.judgement !== undefined).length;
+  const judgeInput = results.reduce((n, r) => n + r.judgeInputTokens, 0);
+  const judgeOutput = results.reduce((n, r) => n + r.judgeOutputTokens, 0);
   return [
     ...lines,
     '',
     `Passed ${passed} of ${results.length}.`,
     `Unreadable snippets: ${unreadable} of ${snippets}.`,
     `Tokens: ${input} in, ${output} out (${Math.round(input / Math.max(1, results.length))} in per case).`,
+    ...(judged > 0
+      ? [`Judge: ${judged} answers, ${judgeInput} tokens in, ${judgeOutput} out.`]
+      : []),
   ].join('\n');
 }
