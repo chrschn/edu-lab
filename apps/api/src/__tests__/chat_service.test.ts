@@ -510,6 +510,16 @@ describe('OpenAI-compatible model', () => {
     );
   });
 
+  it("names the provider's reason when it answers with an error", async () => {
+    replyWith(
+      JSON.stringify({ error: { message: 'The model provider encountered an error.' } }),
+      503,
+    );
+    await expect(model().complete([{ role: 'user', content: 'Hi' }])).rejects.toThrow(
+      'The model answered 503: The model provider encountered an error.',
+    );
+  });
+
   it('estimates the tokens when the provider reports no usage', async () => {
     replyWith(JSON.stringify({ choices: [{ message: { content: 'Hello there!' } }] }));
     const completion = await model().complete([{ role: 'user', content: 'x'.repeat(400) }]);

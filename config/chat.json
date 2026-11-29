@@ -24,6 +24,11 @@
           "maxOutputTokens": 1000,
           "temperature": 0
         },
+        "qwen3.8-max": {
+          "model": "qwen3.8-max",
+          "maxOutputTokens": 1000,
+          "temperature": 0
+        },
         "gemma-4-26b-a4b": {
           "model": "gemma-4-26b-a4b",
           "maxOutputTokens": 800,

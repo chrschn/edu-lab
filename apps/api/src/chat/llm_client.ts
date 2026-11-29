@@ -24,6 +24,8 @@ const CompletionResponseSchema = z.object({
   usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).optional(),
 });
 
+const ErrorResponseSchema = z.object({ error: z.object({ message: z.string() }) });
+
 /** Calls `<baseUrl>/chat/completions`, retrying once if the server fails. */
 export class OpenAiCompatibleModel implements ChatModel {
   readonly name: string;
@@ -39,7 +41,10 @@ export class OpenAiCompatibleModel implements ChatModel {
     for (let attempt = 0; ; attempt++) {
       const response = await this.post(messages);
       if (response.status >= 500 && attempt === 0) continue;
-      if (!response.ok) throw new ChatModelError(`The model answered ${response.status}.`);
+      if (!response.ok) {
+        const reason = await this.errorMessage(response);
+        throw new ChatModelError(`The model answered ${response.status}${reason}.`);
+      }
       const parsed = CompletionResponseSchema.safeParse(await this.json(response));
       if (!parsed.success) throw new ChatModelError('The model sent an unexpected answer.');
       const text = parsed.data.choices[0]?.message.content ?? '';
@@ -52,6 +57,13 @@ export class OpenAiCompatibleModel implements ChatModel {
         outputTokens: usage?.completion_tokens ?? estimateTokens(text),
       };
     }
+  }
+
+  /** The provider's reason in an error response, as `: <reason>`, or nothing. */
+  private async errorMessage(response: Response): Promise<string> {
+    const body: unknown = await response.json().catch(() => undefined);
+    const parsed = ErrorResponseSchema.safeParse(body);
+    return parsed.success ? `: ${parsed.data.error.message.slice(0, 200).replace(/\.$/, '')}` : '';
   }
 
   /** The body as JSON; e.g. a proxy's HTML error page is the model's error. */

@@ -3,6 +3,7 @@ import { localeInfo } from '@edulab/i18n';
 import type { ChatTurn, LocaleCode, Tier } from '@edulab/protocol';
 import { z } from 'zod';
 import type { ChatModel } from './llm_client.js';
+import { ChatModelError } from './llm_client.js';
 import type { ChatCompletionMessage } from './prompt_builder.js';
 
 export interface JudgeRequest {
@@ -65,13 +66,16 @@ export function parseVerdict(text: string): z.infer<typeof VerdictSchema> | unde
   }
 }
 
-/** Grades the answer; throws `ChatModelError` if the judge can't be reached. */
+/** Grades the answer; throws `ChatModelError` if the judge fails or gives no verdict. */
 export async function judgeAnswer(judge: ChatModel, request: JudgeRequest): Promise<JudgeVerdict> {
   const completion = await judge.complete(judgeMessages(request));
   const verdict = parseVerdict(completion.text);
+  if (!verdict) {
+    throw new ChatModelError(`The judge gave no verdict: "${completion.text.slice(0, 120)}"`);
+  }
   return {
-    pass: verdict?.verdict === 'pass',
-    reasoning: verdict?.reasoning ?? `no verdict in "${completion.text.slice(0, 120)}"`,
+    pass: verdict.verdict === 'pass',
+    reasoning: verdict.reasoning,
     inputTokens: completion.inputTokens,
     outputTokens: completion.outputTokens,
   };

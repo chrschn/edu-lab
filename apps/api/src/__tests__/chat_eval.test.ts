@@ -121,7 +121,9 @@ describe('chat evaluation', () => {
     const [result] = await runEvals(model('Look inside the loop.'), cases, {
       judge: model('I think it is fine.'),
     });
-    expect(result?.problems[0]).toMatch(/^judge: no verdict/);
+    expect(result?.problems[0]).toMatch(/^judge failed: The judge gave no verdict/);
+    expect(result?.judgeError).toMatch(/^The judge gave no verdict/);
+    expect(evalReport(result ? [result] : [])).toContain('Judge failed on 1 answers');
   });
 
   it('gives every case with a judge a fallback, and the configured judge exists', () => {

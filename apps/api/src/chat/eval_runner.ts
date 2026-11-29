@@ -21,6 +21,8 @@ export interface EvalResult {
   raw: string;
   /** The judge's reasoning, if it judged the answer. */
   judgement?: string;
+  /** Why the judge gave no verdict, e.g. an outage; the case then fails. */
+  judgeError?: string;
   judgeInputTokens: number;
   judgeOutputTokens: number;
 }
@@ -146,7 +148,8 @@ export async function runEvals(
         if (!verdict.pass) problems.push(`judge: ${verdict.reasoning}`);
       } catch (error) {
         if (!(error instanceof ChatModelError)) throw error;
-        problems.push(`no verdict: ${error.message}`);
+        result.judgeError = error.message;
+        problems.push(`judge failed: ${error.message}`);
       }
     }
     results.push(result);
@@ -168,6 +171,7 @@ export function evalReport(results: readonly EvalResult[]): string {
   const judged = results.filter((r) => r.judgement !== undefined).length;
   const judgeInput = results.reduce((n, r) => n + r.judgeInputTokens, 0);
   const judgeOutput = results.reduce((n, r) => n + r.judgeOutputTokens, 0);
+  const judgeErrors = results.flatMap((r) => (r.judgeError === undefined ? [] : [r.judgeError]));
   return [
     ...lines,
     '',
@@ -176,6 +180,9 @@ export function evalReport(results: readonly EvalResult[]): string {
     `Tokens: ${input} in, ${output} out (${Math.round(input / Math.max(1, results.length))} in per case).`,
     ...(judged > 0
       ? [`Judge: ${judged} answers, ${judgeInput} tokens in, ${judgeOutput} out.`]
+      : []),
+    ...(judgeErrors.length > 0
+      ? [`Judge failed on ${judgeErrors.length} answers: ${[...new Set(judgeErrors)].join('; ')}`]
       : []),
   ].join('\n');
 }

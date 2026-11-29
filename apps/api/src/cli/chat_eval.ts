@@ -4,7 +4,8 @@
  * [--judge-model <provider>/<config>|none] [--answers]`.
  * Without them, it runs the configuration's `chatModel`; several chat models are compared. The
  * judge grades the cases with a criterion, by default the configuration's `judgeModel`; with
- * `none`, only the static checks run.
+ * `none`, only the static checks run. The judge is checked once before the cases run, so an outage
+ * stops the eval before it spends the chat model's tokens; it never falls back to another judge.
  * Each provider's API key comes from its `apiKeyEnv`. Run it for each new prompt version or model
  * before switching; it costs real tokens.
  */
@@ -13,7 +14,7 @@ import { NO_JUDGE, commandLineArgument, loadChatConfig, modelConfig } from '../c
 import { EVAL_CASES } from '../chat/eval_cases.js';
 import type { EvalResult } from '../chat/eval_runner.js';
 import { evalReport, runEvals } from '../chat/eval_runner.js';
-import { OpenAiCompatibleModel } from '../chat/llm_client.js';
+import { ChatModelError, OpenAiCompatibleModel } from '../chat/llm_client.js';
 import { CHAT_PROMPT_VERSION } from '../chat/prompt_version.js';
 import { loadChatLocale } from '../chat/chat_locale.js';
 
@@ -49,6 +50,28 @@ try {
   process.exit(1);
 }
 
+/** What to do when the judge fails, naming the other configs that judge at temperature 0. */
+function judgeHint(chatConfig: ChatConfig): string {
+  const others = Object.entries(chatConfig.providers).flatMap(([provider, settings]) =>
+    Object.entries(settings.configs)
+      .filter(([, c]) => c.temperature === 0)
+      .map(([name]) => `${provider}/${name}`),
+  );
+  const alternatives = others.filter((ref) => ref !== judge?.name);
+  const pick = alternatives.length > 0 ? ` (configured: ${alternatives.join(', ')})` : '';
+  return `Retry later, pick another judge with --judge-model <provider>/<config>${pick}, or run only the static checks with --judge-model none.`;
+}
+
+if (judge) {
+  try {
+    await judge.model.complete([{ role: 'user', content: 'Reply with OK.' }]);
+  } catch (error) {
+    if (!(error instanceof ChatModelError)) throw error;
+    console.error(`The judge ${judge.name} failed: ${error.message}\n${judgeHint(config)}`);
+    process.exit(1);
+  }
+}
+
 await loadChatLocale('de');
 const runs: Array<{ name: string; results: EvalResult[] }> = [];
 for (const { name, model: chatModel } of models) {
@@ -57,6 +80,12 @@ for (const { name, model: chatModel } of models) {
   const judging = judge ? `judged by ${judge.name}` : 'static checks only';
   console.log(`===== ${name}, prompt ${CHAT_PROMPT_VERSION}, ${judging}\n`);
   console.log(evalReport(results));
+  const judgeErrors = results.filter((r) => r.judgeError !== undefined).length;
+  if (judge && judgeErrors > 0) {
+    console.error(
+      `\n⚠️ The judge ${judge.name} failed on ${judgeErrors} answers, which count as failed. ${judgeHint(config)}`,
+    );
+  }
   if (process.argv.includes('--answers')) {
     for (const r of results) {
       const judgement = r.judgement === undefined ? '' : `\n----- judge: ${r.judgement}`;

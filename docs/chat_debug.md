@@ -138,6 +138,10 @@ To group failures:
 `--judge-model none` runs only the static checks. The judge gets the robot, the program as the chat model saw it, the earlier
 turns, the question, the answer and the criterion, and replies with a verdict and its reasoning;
 `--answers` prints the reasoning below each answer. A failed verdict shows as `judge: <reasoning>`.
+The eval checks the judge once before it runs the cases and stops if the judge fails. If the judge
+fails later, e.g. a 503 from the provider, the case shows `judge failed: <error>` and counts as
+failed, and the eval names the other judge configs. It never falls back to another judge on its
+own, so that results stay comparable. `melious/qwen3.8-max` is the backup, for when GLM 5.3 is down.
 The judge should come from another model family than the chat models it grades, and run at
 temperature 0 (a model config's `temperature` overrides its provider's). GLM 5.3 judged all of a
 set of hand-graded answers right, where the Gemma models and smaller models passed an answer that
