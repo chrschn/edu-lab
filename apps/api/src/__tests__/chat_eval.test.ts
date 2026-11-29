@@ -73,6 +73,23 @@ describe('chat evaluation', () => {
     expect(calls).toBe(2);
   });
 
+  it('sends the history, the variables and the re-ask of a first answer', async () => {
+    let prompt = '';
+    const recorder: ChatModel = {
+      name: 'recorder',
+      complete: (messages) => {
+        prompt = JSON.stringify(messages);
+        return Promise.resolve({ text: 'Hallo!', inputTokens: 1, outputTokens: 1 });
+      },
+    };
+    const byId = (id: string) => EVAL_CASES.filter((c) => c.id === id);
+    await runEvals(recorder, byId('teaching-polygon-math'));
+    expect(prompt).toContain('I tried a pentagon.');
+    expect(prompt).toContain('var $corners: Number = 5');
+    await runEvals(recorder, byId('format-reask-silent'));
+    expect(prompt).toContain('Some of your blocks could not be read');
+  });
+
   it('chains every statement of a case program below the start block', async () => {
     let prompt = '';
     const recorder: ChatModel = {

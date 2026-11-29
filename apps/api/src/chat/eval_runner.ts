@@ -1,8 +1,9 @@
 /** Runs the evaluation cases against a model and sums up the results. */
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { ChatRequestSchema } from '@edulab/protocol';
-import { parseAnswer } from './answer_parser.js';
+import { parseAnswer, reaskMessage } from './answer_parser.js';
 import type { EvalCase } from './eval_cases.js';
+import { chain, refsResolve } from './eval_cases.js';
 import type { ChatCompletion, ChatModel } from './llm_client.js';
 import { ChatModelError } from './llm_client.js';
 import { buildChatPrompt } from './prompt_builder.js';
@@ -19,16 +20,6 @@ export interface EvalResult {
   raw: string;
 }
 
-/** The statements linked one below the other, as the first one's Blockly JSON. */
-function chain(
-  statements: ReadonlyArray<Record<string, unknown>>,
-): Record<string, unknown> | undefined {
-  return statements.reduceRight<Record<string, unknown> | undefined>(
-    (below, statement) => (below ? { ...statement, next: { block: below } } : statement),
-    undefined,
-  );
-}
-
 /** Answers each case once, without a re-ask, so unreadable snippets show in the results. */
 export async function runEvals(
   model: ChatModel,
@@ -38,6 +29,7 @@ export async function runEvals(
   for (const evalCase of cases) {
     const manifest = getRequiredPlatformManifest(evalCase.robot);
     const first = chain(evalCase.program ?? []);
+    const declarations = chain(evalCase.globals ?? []);
     const request = ChatRequestSchema.parse({
       sessionId: `eval-${evalCase.id}`,
       configuration: manifest.presetConfigurations[0]?.configuration ?? {
@@ -51,6 +43,10 @@ export async function runEvals(
             {
               type: 'robControls_start',
               id: 'start',
+              ...(declarations !== undefined && {
+                inputs: { ST: { block: declarations } },
+                extraState: { declare: true },
+              }),
               ...(first !== undefined && { next: { block: first } }),
             },
           ],
@@ -59,11 +55,29 @@ export async function runEvals(
       tier: evalCase.tier ?? 'beginner',
       locale: evalCase.locale,
       message: evalCase.message,
+      history: evalCase.history ?? [],
     });
     const prompt = buildChatPrompt(request);
+    const answerContext = {
+      context: prompt.context,
+      refs: prompt.refs,
+      symbols: prompt.symbols,
+      locale: evalCase.locale,
+    };
+    let messages = prompt.messages;
+    if (evalCase.firstAnswer !== undefined) {
+      // The re-ask the chat service would send after this first answer.
+      const { invalid } = parseAnswer(evalCase.firstAnswer, answerContext);
+      if (invalid.length === 0) throw new Error(`${evalCase.id}: the first answer is readable`);
+      messages = [
+        ...messages,
+        { role: 'assistant', content: evalCase.firstAnswer },
+        { role: 'user', content: reaskMessage(invalid) },
+      ];
+    }
     let completion: ChatCompletion;
     try {
-      completion = await model.complete(prompt.messages);
+      completion = await model.complete(messages);
     } catch (error) {
       // A failed request, e.g. a timeout, fails its case; the other cases still run.
       if (!(error instanceof ChatModelError)) throw error;
@@ -79,17 +93,13 @@ export async function runEvals(
       });
       continue;
     }
-    const parsed = parseAnswer(completion.text, {
-      context: prompt.context,
-      refs: prompt.refs,
-      symbols: prompt.symbols,
-      locale: evalCase.locale,
-    });
+    const parsed = parseAnswer(completion.text, answerContext);
     const answer = { raw: completion.text, parsed };
     results.push({
       id: evalCase.id,
       category: evalCase.category,
-      problems: evalCase.checks.flatMap((check) => check(answer) ?? []),
+      // A reference the lab can't show is a fault in any answer.
+      problems: [...evalCase.checks, refsResolve].flatMap((check) => check(answer) ?? []),
       inputTokens: completion.inputTokens,
       outputTokens: completion.outputTokens,
       snippets: parsed.segments.filter((s) => s.kind === 'blocks').length + parsed.invalid.length,

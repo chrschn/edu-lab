@@ -120,5 +120,9 @@ To group failures:
   the prompt's history may be shorter, because `historyTokenBudget` limits it.
 - A failure worth keeping fixed can become a case in `apps/api/src/chat/eval_cases.ts`. Take the
   robot from `request.configuration.robot`, `locale`, `tier` and `message` from the request, and
-  the statements below the start block of `request.program` as `program`. Then run it with
-  `pnpm --filter @edulab/api run chat:eval`.
+  the statements below the start block of `request.program` as `program`. The start block's
+  variable declarations go in `globals`, and the turns the answer depends on from
+  `request.history` in `history`. For a bad answer after a re-ask (`reasked`), the first answer
+  from `prompt` goes in `firstAnswer`: the eval then sends the same re-ask and checks the answer to
+  it. The cases built from rated chats sit at the end of the file, grouped by what was rated good
+  or bad. Then run it with `pnpm --filter @edulab/api run chat:eval`.
