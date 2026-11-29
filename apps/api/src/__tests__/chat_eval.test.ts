@@ -74,6 +74,26 @@ describe('chat evaluation', () => {
     expect(calls).toBe(2);
   });
 
+  it('runs cases in parallel and keeps their order', async () => {
+    let calls = 0;
+    let running = 0;
+    let most = 0;
+    const slow: ChatModel = {
+      name: 'slow',
+      complete: async () => {
+        most = Math.max(most, ++running);
+        // Later cases answer sooner, so the answers arrive out of order.
+        await new Promise((resolve) => setTimeout(resolve, 30 - 5 * calls++));
+        running--;
+        return { text: 'Hallo!', inputTokens: 1, outputTokens: 1 };
+      },
+    };
+    const cases = EVAL_CASES.slice(0, 6);
+    const results = await runEvals(slow, cases, { concurrency: 3 });
+    expect(most).toBe(3);
+    expect(results.map((r) => r.id)).toEqual(cases.map((c) => c.id));
+  });
+
   it('sends the history, the variables and the re-ask of a first answer', async () => {
     let prompt = '';
     const recorder: ChatModel = {

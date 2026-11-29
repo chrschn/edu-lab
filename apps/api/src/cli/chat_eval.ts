@@ -1,13 +1,14 @@
 /**
  * Runs the chat buddy's evaluation cases against the model configurations of `config/chat.json`:
  * `pnpm --filter @edulab/api run chat:eval [--chat-model <provider>/<config>[,…]]
- * [--judge-model <provider>/<config>|none] [--answers]`.
+ * [--judge-model <provider>/<config>|none] [--parallel <n>] [--answers]`.
  * Without them, it runs the configuration's `chatModel`; several chat models are compared. The
  * judge grades the cases with a criterion, by default the configuration's `judgeModel`; with
  * `none`, only the static checks run. The judge is checked once before the cases run, so an outage
  * stops the eval before it spends the chat model's tokens; it never falls back to another judge.
- * Each provider's API key comes from its `apiKeyEnv`. Run it for each new prompt version or model
- * before switching; it costs real tokens.
+ * `--parallel` sets how many cases run at once, 8 by default. Each provider's API key comes from
+ * its `apiKeyEnv`. Run it for each new prompt version or model before switching; it costs real
+ * tokens.
  */
 import type { ChatConfig } from '../chat/chat_config.js';
 import { NO_JUDGE, commandLineArgument, loadChatConfig, modelConfig } from '../chat/chat_config.js';
@@ -27,6 +28,11 @@ const chatModels = commandLineArgument('chat-model')?.split(',').filter(Boolean)
   config.chatModel,
 ];
 const judgeModel = commandLineArgument('judge-model') ?? config.judgeModel;
+const concurrency = Number(commandLineArgument('parallel') ?? 8);
+if (!Number.isInteger(concurrency) || concurrency < 1) {
+  console.error('--parallel takes the number of cases to run at once, at least 1.');
+  process.exit(1);
+}
 
 /** The model of that configuration, with its API key from the environment. */
 function model(
@@ -75,7 +81,7 @@ if (judge) {
 await loadChatLocale('de');
 const runs: Array<{ name: string; results: EvalResult[] }> = [];
 for (const { name, model: chatModel } of models) {
-  const results = await runEvals(chatModel, EVAL_CASES, { judge: judge?.model });
+  const results = await runEvals(chatModel, EVAL_CASES, { judge: judge?.model, concurrency });
   runs.push({ name, results });
   const judging = judge ? `judged by ${judge.name}` : 'static checks only';
   console.log(`===== ${name}, prompt ${CHAT_PROMPT_VERSION}, ${judging}\n`);
