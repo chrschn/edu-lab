@@ -3,34 +3,56 @@ import type { MessageKey } from '@edulab/i18n';
 import type { ChatUiId, Tier } from '@edulab/protocol';
 import type { IconName } from '../icons/icons.js';
 
+/**
+ * The lab control an element looks like: `tab` shows only the label, `fab*` and `tool` only the
+ * icon (the label becomes the hint text), `select` puts the icon after the label.
+ */
+export type ChatUiLook =
+  | 'tab'
+  | 'drawer'
+  | 'nav'
+  | 'select'
+  | 'fab'
+  | 'fab-stop'
+  | 'fab-secondary'
+  | 'tool'
+  | 'tier'
+  | 'search';
+
 export interface ChatUiElement {
   icon: IconName;
   labelKey: MessageKey;
+  look: ChatUiLook;
   /** The toolbox tier a click switches to; the other elements are labels only. */
   tier?: Tier;
 }
 
 export const CHAT_UI_ELEMENTS: Readonly<Record<ChatUiId, ChatUiElement>> = {
-  tab_program: { icon: 'edit', labelKey: 'TAB_PROGRAM' },
-  tab_configuration: { icon: 'robot', labelKey: 'TAB_CONFIGURATION' },
-  tab_nn: { icon: 'catNn', labelKey: 'TAB_NN' },
-  drawer_sim: { icon: 'route', labelKey: 'DRAWER_SIM' },
-  drawer_code: { icon: 'codeBlocks', labelKey: 'DRAWER_CODE' },
-  drawer_extensions: { icon: 'extension', labelKey: 'DRAWER_EXTENSIONS' },
-  robot_selector: { icon: 'robot', labelKey: 'MENU_ROBOT' },
-  extensions: { icon: 'extension', labelKey: 'MENU_EXTENSIONS' },
-  language: { icon: 'chevronDown', labelKey: 'MENU_LANGUAGE' },
-  run_on_robot: { icon: 'play', labelKey: 'MENU_RUN_ON_ROBOT' },
-  stop_robot: { icon: 'stop', labelKey: 'MENU_STOP_ROBOT' },
-  share_program: { icon: 'share', labelKey: 'MENU_SHARE_PROGRAM' },
-  toolbox_search: { icon: 'search', labelKey: 'TOOLBOX_SEARCH_PLACEHOLDER' },
-  tier_beginner: { icon: 'level1', labelKey: 'TIER_BEGINNER_SHORT', tier: 'beginner' },
-  tier_expert: { icon: 'level2', labelKey: 'TIER_EXPERT_SHORT', tier: 'expert' },
-  sim_reset: { icon: 'reset', labelKey: 'MENU_SIM_RESET' },
-  sim_robot: { icon: 'robot', labelKey: 'MENU_SIM_ROBOT' },
-  sim_values: { icon: 'values', labelKey: 'MENU_SIM_VALUES' },
-  sim_pen: { icon: 'pen', labelKey: 'MENU_SIM_PEN' },
-  sim_scene: { icon: 'image', labelKey: 'MENU_SIM_SCENE' },
-  sim_maximize: { icon: 'maximize', labelKey: 'MENU_SIM_MAXIMIZE' },
-  sim_portrait: { icon: 'rotate', labelKey: 'MENU_SIM_PORTRAIT' },
+  tab_program: { icon: 'edit', labelKey: 'TAB_PROGRAM', look: 'tab' },
+  tab_configuration: { icon: 'robot', labelKey: 'TAB_CONFIGURATION', look: 'tab' },
+  tab_nn: { icon: 'catNn', labelKey: 'TAB_NN', look: 'tab' },
+  drawer_sim: { icon: 'route', labelKey: 'DRAWER_SIM', look: 'drawer' },
+  drawer_code: { icon: 'codeBlocks', labelKey: 'DRAWER_CODE', look: 'drawer' },
+  drawer_extensions: { icon: 'extension', labelKey: 'DRAWER_EXTENSIONS', look: 'drawer' },
+  robot_selector: { icon: 'robot', labelKey: 'MENU_ROBOT', look: 'nav' },
+  extensions: { icon: 'extension', labelKey: 'MENU_EXTENSIONS', look: 'nav' },
+  language: { icon: 'chevronDown', labelKey: 'MENU_LANGUAGE', look: 'select' },
+  run_on_robot: { icon: 'play', labelKey: 'MENU_RUN_ON_ROBOT', look: 'fab' },
+  stop_robot: { icon: 'stop', labelKey: 'MENU_STOP_ROBOT', look: 'fab-stop' },
+  share_program: { icon: 'share', labelKey: 'MENU_SHARE_PROGRAM', look: 'fab-secondary' },
+  toolbox_search: { icon: 'search', labelKey: 'TOOLBOX_SEARCH_PLACEHOLDER', look: 'search' },
+  tier_beginner: {
+    icon: 'level1',
+    labelKey: 'TIER_BEGINNER_SHORT',
+    look: 'tier',
+    tier: 'beginner',
+  },
+  tier_expert: { icon: 'level2', labelKey: 'TIER_EXPERT_SHORT', look: 'tier', tier: 'expert' },
+  sim_reset: { icon: 'reset', labelKey: 'MENU_SIM_RESET', look: 'tool' },
+  sim_robot: { icon: 'robot', labelKey: 'MENU_SIM_ROBOT', look: 'fab-secondary' },
+  sim_values: { icon: 'values', labelKey: 'MENU_SIM_VALUES', look: 'fab-secondary' },
+  sim_pen: { icon: 'pen', labelKey: 'MENU_SIM_PEN', look: 'tool' },
+  sim_scene: { icon: 'image', labelKey: 'MENU_SIM_SCENE', look: 'tool' },
+  sim_maximize: { icon: 'maximize', labelKey: 'MENU_SIM_MAXIMIZE', look: 'tool' },
+  sim_portrait: { icon: 'rotate', labelKey: 'MENU_SIM_PORTRAIT', look: 'tool' },
 };

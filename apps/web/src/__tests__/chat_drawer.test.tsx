@@ -114,7 +114,9 @@ describe('chat drawer', () => {
     expect(requests[0]).toMatchObject({ message: 'How do I share?', locale: 'en', history: [] });
     expect(requests[0]?.program.blocks.blocks[0]?.type).toBe('robControls_start');
     expect(container.querySelector('.edu-chat-bubble strong')?.textContent).toBe('this');
-    expect(container.querySelector('.edu-chat-ui-ref')?.textContent).toBe('Share program as link');
+    expect(container.querySelector('.edu-chat-ui-ref')?.getAttribute('aria-label')).toBe(
+      'Share program as link',
+    );
 
     answers.push({ kind: 'rate_limited', retryAfterSeconds: 90 });
     await type('And then?');
@@ -263,7 +265,7 @@ describe('chat drawer', () => {
     await type('How do I share?');
     const bubble = container.querySelectorAll('.edu-chat-bubble')[1];
     expect(bubble?.textContent).not.toContain('\u0000');
-    expect(bubble?.querySelector('strong .edu-chat-ui-ref')?.textContent).toBe(
+    expect(bubble?.querySelector('strong .edu-chat-ui-ref')?.getAttribute('title')).toBe(
       'Share program as link',
     );
     expect(bubble?.querySelector('.edu-chat-block-ref')?.textContent).toBe('#2');

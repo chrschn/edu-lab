@@ -4,25 +4,33 @@ import type { ChatUiId } from '@edulab/protocol';
 export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
   tab_program: 'Tab "Program" below the top bar: the block workspace with the toolbox.',
   tab_configuration:
-    'Tab "Configuration": which sensors and motors the robot has and on which ports.',
-  tab_nn: 'Tab "Neural network", shown when the neural network extension is active.',
-  drawer_sim: 'Drawer "Simulation" on the right: runs the program on a simulated robot.',
-  drawer_code: 'Drawer "Code" on the right: shows the program as generated source code.',
-  drawer_extensions: 'Drawer "Extensions" on the right: loads MakeCode extensions.',
+    'Tab "Robot Configuration" below the top bar: which sensors and motors the robot has and on which ports.',
+  tab_nn:
+    'Tab "Neural Network (xNN)" below the top bar, shown when the neural network extension is active.',
+  drawer_sim:
+    'Tab "Simulation" on the right edge: opens the simulation drawer, which runs the program on a simulated robot.',
+  drawer_code:
+    'Tab "Code" on the right edge: opens a drawer with the program as generated source code.',
+  drawer_extensions:
+    'Tab "Extensions" on the right edge: opens a drawer to load MakeCode extensions.',
   robot_selector: 'Button "Robot" in the top bar: picks another robot.',
-  extensions: 'Button "Extensions" in the top bar: opens the extensions drawer.',
+  extensions:
+    'Button "MakeCode Extensions" in the top bar, only for robots with MakeCode extensions: opens the same drawer as drawer_extensions, which is always there.',
   language: 'Language menu in the top bar.',
-  run_on_robot: 'Button "Run on robot": transfers the program to the connected robot and runs it.',
-  stop_robot: 'Button "Stop": stops the program on the robot.',
-  share_program: 'Button "Share": copies a link to the program that others can open.',
+  run_on_robot:
+    'Round play button at the lower left of the program: transfers the program to the connected robot and runs it.',
+  stop_robot: 'Round stop button in place of the play button: stops the program on the robot.',
+  share_program:
+    'Round share button next to the play button: copies a link to the program that others can open.',
   toolbox_search: 'Search field at the top of the toolbox: finds blocks by name.',
   tier_beginner: 'Button at the top of the toolbox: switches to the beginner toolbox.',
   tier_expert: 'Button at the top of the toolbox: switches to the expert toolbox.',
-  sim_reset: 'Simulation button: puts the robot back to its start.',
-  sim_robot: 'Simulation button: shows the robot window with its LEDs, display and buttons.',
-  sim_values: 'Simulation button: shows the sensor values.',
-  sim_pen: 'Simulation button: the robot draws its path.',
-  sim_scene: 'Simulation button: picks another background.',
-  sim_maximize: 'Simulation button: makes the simulation bigger.',
-  sim_portrait: 'Simulation button: turns the simulation upright.',
+  sim_reset: 'Button at the top of the simulation drawer: puts the robot back to its start.',
+  sim_robot:
+    "Round robot button at the lower left of the simulation drawer: opens a window with the robot's LEDs, display and buttons. Not the simulation itself; that is drawer_sim.",
+  sim_values: 'Round button at the lower left of the simulation drawer: shows the sensor values.',
+  sim_pen: 'Button at the top of the simulation drawer: the robot draws its path.',
+  sim_scene: 'Button at the top of the simulation drawer: picks another background.',
+  sim_maximize: 'Button at the top of the simulation drawer: makes the simulation bigger.',
+  sim_portrait: 'Button at the top of the simulation drawer: turns the simulation upright.',
 };

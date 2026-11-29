@@ -135,6 +135,66 @@
 
 .edu-chat-ui-ref {
   cursor: default;
+  font-weight: 700;
+}
+
+/* The looks below follow the lab controls they stand for (tab bar, drawer strip, top bar, …). */
+.edu-chat-ui-tab {
+  border-color: transparent;
+  background: var(--edu-teal);
+  color: var(--edu-on-brand);
+}
+
+.edu-chat-ui-drawer,
+.edu-chat-ui-tier {
+  color: var(--edu-teal-dark);
+}
+
+.edu-chat-ui-nav {
+  border-color: transparent;
+  border-radius: var(--edu-radius-md);
+  background: var(--edu-navbar-gradient);
+  color: var(--edu-on-brand);
+}
+
+.edu-chat-ui-select,
+.edu-chat-ui-search {
+  font-weight: 400;
+  color: var(--edu-text-secondary);
+}
+
+.edu-chat-ui-fab,
+.edu-chat-ui-fab-stop,
+.edu-chat-ui-fab-secondary,
+.edu-chat-ui-tool {
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  box-sizing: border-box;
+  font-size: 14px;
+}
+
+.edu-chat-ui-fab,
+.edu-chat-ui-fab-stop {
+  border-color: transparent;
+  background: var(--edu-teal);
+  color: var(--edu-on-brand);
+}
+
+.edu-chat-ui-fab-stop {
+  background: var(--edu-stop);
+}
+
+.edu-chat-ui-fab-secondary {
+  color: var(--edu-teal);
+  box-shadow: var(--edu-shadow-sm);
+}
+
+.edu-chat-ui-tool {
+  border-color: var(--edu-teal);
+  border-radius: var(--edu-radius-sm);
+  color: var(--edu-teal-dark);
 }
 
 .edu-chat-block-ref,

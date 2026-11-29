@@ -195,26 +195,35 @@ function AnswerSegments({
   );
 }
 
-/** A UI element an answer points to: a button for the tier switches, a label otherwise. */
+/** A UI element an answer points to, drawn like in the lab: a button for the tier switches. */
 function ChatUiRef({ id }: { id: ChatUiId }): ReactElement {
   const locale = useLabStore((s) => s.locale);
-  const { icon, labelKey, tier } = CHAT_UI_ELEMENTS[id];
-  const content = (
-    <>
-      <Icon name={icon} />
-      {t(labelKey, undefined, locale)}
-    </>
-  );
-  return tier ? (
-    <button
-      className="edu-chat-ui-ref edu-chat-ui-action"
-      onClick={() => useLabStore.getState().setTier(tier)}
-    >
-      {content}
-    </button>
-  ) : (
-    <span className="edu-chat-ui-ref" aria-disabled="true">
-      {content}
+  const { icon, labelKey, look, tier } = CHAT_UI_ELEMENTS[id];
+  const label = t(labelKey, undefined, locale);
+  const className = `edu-chat-ui-ref edu-chat-ui-${look}`;
+  if (tier) {
+    return (
+      <button
+        className={`${className} edu-chat-ui-action`}
+        onClick={() => useLabStore.getState().setTier(tier)}
+      >
+        <Icon name={icon} />
+        {label}
+      </button>
+    );
+  }
+  if (look === 'fab' || look === 'fab-stop' || look === 'fab-secondary' || look === 'tool') {
+    return (
+      <span className={className} role="img" title={label} aria-label={label}>
+        <Icon name={icon} />
+      </span>
+    );
+  }
+  return (
+    <span className={className} aria-disabled="true">
+      {look !== 'tab' && look !== 'select' && <Icon name={icon} />}
+      {label}
+      {look === 'select' && <Icon name={icon} />}
     </span>
   );
 }
