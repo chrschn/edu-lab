@@ -65,7 +65,7 @@ describe('chat prompt', () => {
     const prompt = buildChatPrompt(request());
     const system = prompt.messages[0]?.content ?? '';
     expect(prompt.messages[0]?.role).toBe('system');
-    expect(system).toContain('Always answer in German.');
+    expect(system).toContain("The lab's language: German.");
     expect(system).toMatch(/<program>\n#1 start\n#2 {3}display_text\(TYPE: TEXT, OUT: "x{60}…"\)/);
     expect(prompt.refs.get(1)).toBe('start');
     expect(prompt.refs.get(2)).toBe('show');
@@ -82,7 +82,7 @@ describe('chat prompt', () => {
     const system = buildChatPrompt(request()).messages[0]?.content ?? '';
     const order = [
       '<robot>',
-      'Always answer in German.',
+      "The lab's language: German.",
       '<configuration>',
       'The user sees the expert toolbox',
       '<block_list>',

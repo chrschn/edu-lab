@@ -29,6 +29,8 @@ export interface DslProgramText {
 }
 
 const INDENT = '  ';
+/** The line of an empty body, a comment the parser drops. */
+const EMPTY_BODY = '# empty';
 
 /** The prefix of the indexed value inputs that each mutator adds. */
 const MUTATOR_INPUT_PREFIXES: Readonly<Record<string, string>> = {
@@ -186,8 +188,17 @@ class DslPrinter {
         return;
       }
     }
-    this.line(depth, this.blockCall(block), block);
+    // A block with bodies ends with ":", as in the block list.
+    const bodied = this.statementInputs(block, this.spec(block.type)).length > 0;
+    this.line(depth, `${this.blockCall(block)}${bodied ? ':' : ''}`, block);
     this.bodies(block, depth);
+  }
+
+  /** The blocks of a body, or a comment line that says it is empty. */
+  private body(first: BlocklyBlockState | undefined, depth: number): void {
+    const lines = this.lines.length;
+    this.chain(first, depth);
+    if (this.lines.length === lines) this.line(depth, EMPTY_BODY);
   }
 
   /** The statement inputs of a block, in their order on the block. */
@@ -218,12 +229,12 @@ class DslPrinter {
     const names = this.statementInputs(block, spec);
     const branches = spec?.mutator === 'if_branches' || spec?.mutator === 'wait_branches';
     if (names.length === 1 && !branches) {
-      this.chain(getInputBlock(block, names[0] ?? ''), depth + 1);
+      this.body(getInputBlock(block, names[0] ?? ''), depth + 1);
       return;
     }
     for (const name of names) {
       this.line(depth + 1, `${name}:`);
-      this.chain(getInputBlock(block, name), depth + 2);
+      this.body(getInputBlock(block, name), depth + 2);
     }
   }
 

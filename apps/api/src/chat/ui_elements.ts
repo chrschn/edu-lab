@@ -2,7 +2,8 @@ import type { ChatUiId } from '@edulab/protocol';
 
 /** What each UI element the chat buddy may point to does, for the prompt. */
 export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
-  tab_program: 'Tab "Program" below the top bar: the block workspace with the toolbox.',
+  tab_program:
+    'Tab "Program" below the top bar: the block workspace with the toolbox. To delete blocks, drag them onto the trash can at the lower right of the workspace or back onto the toolbox, or select them and press Delete.',
   tab_configuration:
     'Tab "Robot Configuration" below the top bar: which sensors and motors the robot has and on which ports.',
   tab_nn:
@@ -18,7 +19,7 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
     'Button "MakeCode Extensions" in the top bar, only for robots with MakeCode extensions: opens the same drawer as drawer_extensions, which is always there.',
   language: 'Language menu in the top bar.',
   run_on_robot:
-    'Round play button at the lower left of the program: transfers the program to the connected robot and runs it.',
+    "Round play button at the lower left of the program: transfers the program to the robot and runs it. If no robot is connected yet, it first connects one (the robot's connection is below); the lab has no other connect button.",
   stop_robot: 'Round stop button in place of the play button: stops the program on the robot.',
   share_program:
     'Round share button next to the play button: copies a link to the program that others can open.',

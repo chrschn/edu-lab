@@ -761,6 +761,8 @@ const RobotPluginManifestFieldsSchema = z.object({
   hasSimulation: z.boolean(),
   supportsMultiSim: z.boolean().default(false),
   kinematics: z.enum(['differential', 'omnidrive', 'stationary', 'none']),
+  /** Facts about the hardware that the AI chat buddy can't tell from the blocks, in English. */
+  hardwareNotes: z.array(z.string().min(1)).optional(),
   supportedExtensions: z.array(ExtensionIdSchema).default([]),
   builtinExtensions: z.array(ExtensionIdSchema).optional(),
   transports: z.array(TransportDescriptorSchema).min(1),

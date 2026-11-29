@@ -164,9 +164,15 @@ class TokenStream {
   }
 }
 
+/** A body label like `DO0:`; input names are in capitals, which tells them from `block:`. */
 const isLabel = (node: LineNode) => {
   const [word, colon, end] = node.line.tokens;
-  return word?.kind === 'word' && colon?.text === ':' && end?.kind === 'end';
+  return (
+    word?.kind === 'word' &&
+    /^[A-Z][A-Z0-9_]*$/.test(word.text) &&
+    colon?.text === ':' &&
+    end?.kind === 'end'
+  );
 };
 
 const literal = (block: DslBlockState): ParsedValue => ({ block, literal: true });
@@ -703,7 +709,8 @@ class DslParser {
       case 'dropdown': {
         const option =
           field.options?.find((o) => o === text) ??
-          field.options?.find((o) => o.toLowerCase() === text.toLowerCase());
+          field.options?.find((o) => o.toLowerCase() === text.toLowerCase()) ??
+          (value.kind === 'number' ? nearestNumber(field.options ?? [], Number(text)) : undefined);
         if (option === undefined) {
           throw tokens.error(
             `${field.name} takes one of ${(field.options ?? []).join(', ')}.`,
@@ -803,7 +810,14 @@ class DslParser {
       return;
     }
     const inputs: Record<string, DslInput> = block.inputs ?? {};
-    if (!node.children.some(isLabel)) {
+    const prefix = branchPrefixOf(spec);
+    const conditions = Object.keys(inputs).filter((n) => prefix && n.startsWith(prefix));
+    if (!node.children.some(isLabel) && prefix && conditions.length <= 1) {
+      // A single branch needs no label: its body is DO0.
+      const body = this.statements(node.children);
+      if (body) inputs.DO0 = { block: body };
+      this.normalizeBranches(block, spec, new Set());
+    } else if (!node.children.some(isLabel)) {
       if (names.length !== 1 || branches) {
         if (names.length === 0) throw this.nestedError(node);
         throw this.nestedLabelError(node, names);
@@ -976,6 +990,23 @@ class DslParser {
       token.kind === 'end' ? 'A value is missing.' : `Unexpected "${token.text}".`,
     );
   }
+}
+
+/**
+ * The numeric option closest to the value, if it is within 3%: the block list shows long numeric
+ * dropdowns, like the notes' pitches, only by their range.
+ */
+function nearestNumber(options: readonly string[], value: number): string | undefined {
+  let best: string | undefined;
+  let distance = Infinity;
+  for (const option of options) {
+    const d = Math.abs(Number(option) - value);
+    if (Number.isFinite(d) && d < distance) {
+      best = option;
+      distance = d;
+    }
+  }
+  return best !== undefined && distance <= Math.abs(value) * 0.03 ? best : undefined;
 }
 
 /** The prefix of a branch block's condition inputs, `IF` or `WAIT`. */

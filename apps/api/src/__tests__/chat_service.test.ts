@@ -126,7 +126,7 @@ const segmentsOf = (response: ChatResponse) =>
 describe('chat service', () => {
   it('answers with text, draggable blocks, UI and block references', async () => {
     const model = new StubModel([
-      'Schau dir [[block:2]] an. Dann so:\n```blocks\nmotorDiff_on(POWER: 50)\n```\nTeile es mit [[ui:share_program]] [[ui:launch_rocket]].',
+      'Schau dir [[block:2]] an. Dann so:\n```blocks\nmotorDiff_on(POWER: 50)\n```\nTeile es mit [[ui:share_program]] [[ui:launch_rocket]] oder [[toolbox_search]].',
     ]);
     const { chat, conn } = await service(model);
     const response = await chat.answer(request(), '192.0.2.1');
@@ -147,8 +147,10 @@ describe('chat service', () => {
       },
       { kind: 'text', text: '\nTeile es mit ' },
       { kind: 'ui', id: 'share_program' },
-      // An unknown element is only named.
-      { kind: 'text', text: ' launch_rocket.' },
+      // An unknown element is only named; one without "ui:" still counts.
+      { kind: 'text', text: ' launch_rocket oder ' },
+      { kind: 'ui', id: 'toolbox_search' },
+      { kind: 'text', text: '.' },
     ]);
     await conn.close();
   });

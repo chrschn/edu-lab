@@ -28,6 +28,30 @@ const SYNTAX_BLOCKS: ReadonlySet<string> = new Set([
   'robProcedures_ifreturn',
 ]);
 
+/** How the DSL writes the syntax blocks the user names by their toolbox label. */
+const SYNTAX_FORMS: Readonly<Record<string, string>> = {
+  variables_get: '$name',
+  variables_set: '$name = value',
+  mbedImage_image: 'image("#...#", …)',
+  robProcedures_defnoreturn: 'def name():',
+  robProcedures_defreturn: 'def name() -> Type:',
+  robProcedures_callnoreturn: 'call name()',
+  robProcedures_callreturn: 'call name() -> Type',
+  robProcedures_ifreturn: 'return_if(condition, value)',
+};
+
+/** What the block list adds about editing a block in the toolbox, by block type. */
+function editHint(type: string, locale: string): string | undefined {
+  if (type === 'mbedImage_image') return 'click its picture to draw it';
+  if (type === 'robColour_picker') return 'the colours of the colour picker';
+  if (type === 'robActions_play_note') return 'the note block: FREQUENCE is the pitch of a note';
+  if (type === 'mbedImage_get_image') {
+    const edit = t('IMAGE_EDIT_AS_MATRIX', undefined, locale);
+    return `to draw it, right-click it and choose "${edit}", which turns it into an image to draw`;
+  }
+  return undefined;
+}
+
 /** The value an input's default shadow writes, if it is a literal. */
 function defaultLiteral(value: unknown, locale: string): string | undefined {
   if (typeof value !== 'object' || value === null || !('shadow' in value)) return undefined;
@@ -55,10 +79,18 @@ function defaultLiteral(value: unknown, locale: string): string | undefined {
   }
 }
 
+/** Numeric dropdowns with more options than this show only their range, e.g. pitches. */
+const MAX_LISTED_NUMBERS = 12;
+
 function fieldSignature(field: BlockFieldSpec): string {
   switch (field.kind) {
-    case 'dropdown':
-      return `${field.name}: ${(field.options ?? []).join('|')}`;
+    case 'dropdown': {
+      const options = field.options ?? [];
+      const numeric = options.every((o) => o.trim() !== '' && Number.isFinite(Number(o)));
+      if (numeric && options.length > MAX_LISTED_NUMBERS)
+        return `${field.name}: ${options[0]}…${options.at(-1)}`;
+      return `${field.name}: ${options.join('|')}`;
+    }
     case 'checkbox':
       return `${field.name}: TRUE|FALSE`;
     case 'number':
@@ -172,22 +204,34 @@ export function printDslSignatures(
   // expert-only ones follow, marked, for the buddy to point to the expert tier.
   const beginner = tier === 'beginner' ? placements('beginner') : [];
   const beginnerTypes = new Set(beginner.map((p) => p.blockType));
+  // The toolbox has a colour picker for each colour of the robot's palette.
+  const palette = placements('expert').flatMap((p) => {
+    const hex = p.blockType === 'robColour_picker' ? p.defaultFields?.COLOUR : undefined;
+    return typeof hex === 'string' ? [hex.toLowerCase()] : [];
+  });
   // Categories, then their subcategories, in toolbox order; '' holds the blocks without one.
   const byCategory = new Map<string, Map<string, string[]>>();
   const seen = new Set<string>();
   for (const placement of [...beginner, ...placements('expert')]) {
     const spec = context.specs.get(placement.blockType);
-    if (!spec || SYNTAX_BLOCKS.has(spec.type) || seen.has(spec.type)) continue;
+    if (!spec || seen.has(spec.type)) continue;
+    // A syntax block shows its DSL form, so the buddy knows its label and category.
+    const form =
+      spec.type === 'robColour_picker'
+        ? palette.length > 0
+          ? palette.join('|')
+          : undefined
+        : SYNTAX_FORMS[spec.type];
+    if (SYNTAX_BLOCKS.has(spec.type) && form === undefined) continue;
     seen.add(spec.type);
-    const line = signature(
-      spec,
-      context.names.nameOf(spec.type),
-      placement.defaultInputs ?? {},
-      locale,
-    );
+    const line =
+      form ??
+      signature(spec, context.names.nameOf(spec.type), placement.defaultInputs ?? {}, locale);
     const text = label(spec, locale);
+    const hint = editHint(spec.type, locale);
     const comment = [
       ...(text ? [`"${text}"`] : []),
+      ...(hint ? [`(${hint})`] : []),
       ...(tier === 'beginner' && !beginnerTypes.has(spec.type) ? [EXPERT_ONLY_MARK] : []),
     ].join(' ');
     // Only the expert tier groups a category's blocks by subcategory.

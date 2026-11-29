@@ -276,8 +276,8 @@ describe('DSL snippets', () => {
       [
         '#1 start',
         '#2   var $n: Number = 0',
-        '#3   controls_loopForever',
-        '#4     controls_ifElse(IF0: sensor_touch_get(SENSORPORT: 1) == true)',
+        '#3   controls_loopForever:',
+        '#4     controls_ifElse(IF0: sensor_touch_get(SENSORPORT: 1) == true):',
         '         DO0:',
         '#5         $n = $n + 1',
         '         ELSE:',
@@ -285,6 +285,54 @@ describe('DSL snippets', () => {
       ].join('\n'),
     );
     expect(refs.size).toBe(6);
+  });
+
+  it('marks an empty body, so blocks below it read as after it', () => {
+    const program = parseOk(
+      ['start', '  controls_repeat_ext(TIMES: 4)', '  motorDiff_stop'].join('\n'),
+      ev3,
+    );
+    const { text } = printDslProgram(workspaceOf(program.blocks), ev3);
+    expect(text).toBe(
+      [
+        '#1 start',
+        '#2   controls_repeat_ext(TIMES: 4):',
+        '       # empty',
+        '#3   motorDiff_stop',
+      ].join('\n'),
+    );
+    // The printed program parses to the same blocks: the stop stays below the loop.
+    expect(printDslProgram(workspaceOf(parseOk(text, ev3).blocks), ev3).text).toBe(text);
+  });
+
+  it('reads a body label with its statement on the same line', () => {
+    const { blocks } = parseOk(
+      ['controls_if(IF0: true):', '  DO0: motorDiff_stop'].join('\n'),
+      ev3,
+    );
+    expect(blocks[0]?.inputs?.DO0?.block?.type).toBe('robActions_motorDiff_stop');
+  });
+
+  it('takes the closest option of a long numeric dropdown, like a pitch', () => {
+    const { blocks } = parseOk('play_note(DURATION: 500, FREQUENCE: 262)', ev3);
+    expect(blocks[0]?.fields?.FREQUENCE).toBe('261.626');
+    expect(parseDsl('play_note(DURATION: 500, FREQUENCE: 2000)', ev3).errors).not.toEqual([]);
+  });
+
+  it('reads the unlabelled body of an if with one condition as its first branch', () => {
+    const { blocks } = parseOk(['controls_if(IF0: true):', '  motorDiff_stop'].join('\n'), ev3);
+    expect(blocks[0]?.type).toBe('robControls_if');
+    expect(blocks[0]?.inputs?.DO0?.block?.type).toBe('robActions_motorDiff_stop');
+  });
+
+  it('reads a block without parameters but with a colon as a block, not a label', () => {
+    const { blocks } = parseOk(
+      ['controls_repeat_ext(TIMES: 2):', '  controls_loopForever:', '    motorDiff_stop'].join(
+        '\n',
+      ),
+      ev3,
+    );
+    expect(blocks[0]?.inputs?.DO?.block?.type).toBe('robControls_loopForever');
   });
 
   it('derives the extra state of branches, lists and functions', () => {
@@ -360,7 +408,11 @@ describe('DSL snippets', () => {
     ['values used as statements', 'logic_negate(BOOL: true)', 'is a value'],
     ['undeclared variables', '$x = 1', '$x is not declared'],
     ['unknown functions', 'call dance()', 'Unknown function "dance"'],
-    ['unlabeled bodies of several', 'controls_if(IF0: true)\n  motorDiff_stop', 'Label each body'],
+    [
+      'unlabeled bodies of several',
+      'controls_if(IF0: true, IF1: false)\n  motorDiff_stop',
+      'Label each body',
+    ],
     ['type conflicts', 'var $n: Number = 0\nvar $n: String = ""', 'already a variable'],
     [
       'bad indentation',

@@ -139,7 +139,24 @@ export function lexDsl(text: string): DslLine[] {
       .replace(/\t/g, '    ');
     const indent = line.length - line.trimStart().length;
     const tokens = tokenize(line, lineNumber, indent);
-    if (tokens.length > 1) lines.push({ lineNumber, indent, tokens });
+    const [label, colon, first] = tokens;
+    if (
+      label?.kind === 'word' &&
+      /^[A-Z][A-Z0-9_]*$/.test(label.text) &&
+      colon?.text === ':' &&
+      first &&
+      first.kind !== 'end'
+    ) {
+      // A body label with its first statement on the same line, as in "DO0: motorDiff_stop".
+      lines.push({
+        lineNumber,
+        indent,
+        tokens: [label, colon, { ...first, kind: 'end', text: '' }],
+      });
+      lines.push({ lineNumber, indent: first.column - 1, tokens: tokens.slice(2) });
+    } else if (tokens.length > 1) {
+      lines.push({ lineNumber, indent, tokens });
+    }
   });
   return lines;
 }

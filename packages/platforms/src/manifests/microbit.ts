@@ -199,6 +199,9 @@ function buildMicrobitManifest(
     hasSimulation: true,
     supportsMultiSim: false,
     kinematics: 'stationary',
+    hardwareNotes: [
+      'The 5×5 LED display shows images and text in a single colour, with brightness 0 to 9; the board has no colour light.',
+    ],
     supportedExtensions: ['pxt'],
     transports: [TRANSPORTS.daplink, TRANSPORTS.fileDownload],
     chassis: { file: 'stationary_board.svg', ids: STATIONARY_BOARD_SVG_IDS },

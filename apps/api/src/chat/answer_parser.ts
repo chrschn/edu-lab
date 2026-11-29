@@ -31,7 +31,8 @@ export interface ParsedAnswer {
 }
 
 const FENCE = /```([\w-]*)[^\S\n]*\n([\s\S]*?)```/g;
-const TOKEN = /\[\[(ui|block):([\w-]+)\]\]/g;
+// The kind may be missing, as in `[[tab_program]]`; such a reference is a UI element.
+const TOKEN = /\[\[(?:(ui|block):)?([\w-]+)\]\]/g;
 
 /**
  * Text without what the chat must not show: HTML tags, links and images. Markdown links keep
@@ -59,7 +60,7 @@ function textSegments(text: string, answer: AnswerContext): ChatSegment[] {
   for (const match of text.matchAll(TOKEN)) {
     pushText(text.slice(index, match.index));
     index = match.index + match[0].length;
-    const [, kind, value = ''] = match;
+    const [, kind = 'ui', value = ''] = match;
     if (kind === 'ui') {
       const id = ChatUiIdSchema.safeParse(value);
       // An unknown element is only named.
@@ -174,5 +175,5 @@ export function reaskMessage(invalid: readonly InvalidSnippet[]): string {
       return `Snippet ${i + 1}:\n${snippet.text.trimEnd()}\nProblems:\n${errors}`;
     })
     .join('\n\n');
-  return `Some of your blocks could not be read:\n\n${problems}\n\nWrite your whole answer again, with the blocks corrected. Use only blocks from the block list.`;
+  return `Some of your blocks could not be read:\n\n${problems}\n\nThe user hasn't seen your answer. Write the answer they will see, with readable blocks from the block list. Don't mention this message, a mistake or a correction.`;
 }

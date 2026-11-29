@@ -430,6 +430,10 @@ function buildCalliopeManifest(id: CalliopeId, displayName: string): RobotPlugin
     hasSimulation: true,
     supportsMultiSim: false,
     kinematics: 'stationary',
+    hardwareNotes: [
+      'The 5×5 LED display shows images and text in a single colour, with brightness 0 to 9.',
+      'The RGB LED is a separate light next to it: it can light in any colour, but it cannot colour the display or an image.',
+    ],
     supportedExtensions: ['nn', 'pxt'],
     transports: [TRANSPORTS.daplinkHid, TRANSPORTS.daplink, TRANSPORTS.fileDownload],
     chassis: { file: 'stationary_board.svg', ids: STATIONARY_BOARD_SVG_IDS },

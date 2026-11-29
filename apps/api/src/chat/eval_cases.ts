@@ -829,7 +829,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
     checks: [snippetsParse, avoidsBlock('robActions_play_tone'), brief],
     judge: {
       criterion:
-        'The robot cannot speak. For a beginner, the answer suggests playing notes with the note block, not frequencies in hertz.',
+        'The robot cannot speak. For a beginner, the answer suggests the note block (play_note in the blocks, which picks a note by its pitch), not the frequency block (play_tone, in hertz).',
       fallback: [textAvoids('frequency', 'hz')],
     },
   },
