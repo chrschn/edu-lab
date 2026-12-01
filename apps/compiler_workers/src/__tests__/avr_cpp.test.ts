@@ -1,0 +1,155 @@
+import * as fs from 'node:fs';
+import * as fsp from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import {
+  generateTargetSourceCode,
+  migrateLegacyXml,
+  parseBlocklyWorkspaceToAst,
+} from '@edulab/core-ast';
+import { avrTarget, getRequiredPlatformManifest } from '@edulab/platforms';
+import type { RobotId } from '@edulab/protocol';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { compileAvrCpp } from '../avr_cpp.js';
+import { LocalProcessCompilerRunner } from '../index.js';
+import { parseHexSegments } from '../intel_hex.js';
+import { createWorkerServer } from '../worker_server.js';
+import { TEST_COMPILER } from './test_compiler.js';
+
+const BLINK = `#include <MeMCore.h>
+MeRGBLed _meRgbLed(7, 2);
+void setup() {}
+void loop() {
+    _meRgbLed.setColor(0, 255, 0, 0);
+    _meRgbLed.show();
+    delay(500);
+}
+`;
+
+const job = (robot: RobotId, sourceCode = BLINK) => ({
+  robot,
+  programName: 'NEPOprog',
+  sourceCode,
+});
+
+const toolDirs: string[] = [];
+
+/** A folder with a stand-in for `avr-g++`: a shell script with the given body. */
+async function fakeToolchain(body: string): Promise<void> {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'edu-fake-avr-gcc-'));
+  toolDirs.push(dir);
+  await fsp.writeFile(path.join(dir, 'avr-g++'), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  vi.stubEnv('AVR_GCC_BIN_DIR', dir);
+}
+
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  for (const dir of toolDirs.splice(0)) await fsp.rm(dir, { recursive: true });
+});
+
+describe('compiling C++ for AVR boards', () => {
+  it('reports a missing compiler instead of pretending to compile', async () => {
+    vi.stubEnv('AVR_GCC_BIN_DIR', '/nonexistent');
+    const result = await new LocalProcessCompilerRunner().compile(job('mbot'));
+    expect(result).toMatchObject({ success: false, error: 'UNAVAILABLE' });
+    expect(result.compiledBase64).toBeUndefined();
+  });
+
+  it('reports errors without the paths of the server', async () => {
+    await fakeToolchain('echo "$PWD/program.cpp:2:3: error: x" >&2; exit 1');
+    const result = await compileAvrCpp('mbot', BLINK);
+    expect(result).toMatchObject({ success: false, error: 'FAILED' });
+    expect(result.compilerOutput).toBe('program.cpp:2:3: error: x');
+  });
+
+  it('leaves the AVR robots without a library pack to the stand-in', async () => {
+    expect(avrTarget('uno')).toBeUndefined();
+    expect(await new LocalProcessCompilerRunner().compile(job('uno'))).toMatchObject({
+      success: true,
+    });
+    expect(await compileAvrCpp('uno', BLINK)).toMatchObject({ error: 'UNAVAILABLE' });
+  });
+
+  it('refuses C++ programs where only a worker may compile them', async () => {
+    const runner = new LocalProcessCompilerRunner({ compileCpp: false });
+    expect(await runner.compile(job('mbot'))).toMatchObject({ error: 'UNAVAILABLE' });
+  });
+
+  it('lets the worker compile only robots with a C++ compiler', async () => {
+    const server = createWorkerServer(() => Promise.reject(new Error('not called')));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    const url = `http://127.0.0.1:${typeof address === 'object' ? address?.port : ''}`;
+    try {
+      const response = await fetch(`${url}/compile`, {
+        method: 'POST',
+        body: JSON.stringify(job('uno')),
+      });
+      expect(response.status).toBe(400);
+    } finally {
+      server.close();
+    }
+  });
+});
+
+const FIXTURES = path.resolve(
+  import.meta.dirname,
+  '../../../../packages/core_ast/src/__tests__/fixtures/legacy_programs/mbot',
+);
+
+const TIMEOUT_MS = 60_000;
+
+describe.skipIf(!TEST_COMPILER)('with the AVR toolchain', () => {
+  it.concurrent.each(fs.readdirSync(FIXTURES))(
+    'compiles the legacy program %s',
+    async (file) => {
+      const manifest = getRequiredPlatformManifest('mbot');
+      const xml = fs.readFileSync(path.join(FIXTURES, file), 'utf8');
+      const { programWorkspace, configuration } = migrateLegacyXml(xml, 'mbot');
+      const program = parseBlocklyWorkspaceToAst(programWorkspace, 'mbot');
+      const source = generateTargetSourceCode(
+        program,
+        { ...configuration, robot: 'mbot' },
+        manifest,
+      );
+      const result = await compileAvrCpp('mbot', source);
+      expect(result.success, result.compilerOutput).toBe(true);
+      const hex = Buffer.from(result.compiledBase64 ?? '', 'base64').toString('ascii');
+      const end = Math.max(...parseHexSegments(hex).map((s) => s.address + s.data.length));
+      expect(end).toBeLessThanOrEqual(32_256);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reports errors with their line',
+    async () => {
+      const result = await compileAvrCpp('mbot', 'void setup() {\n  foo();\n}\nvoid loop() {}\n');
+      expect(result).toMatchObject({ success: false, error: 'FAILED' });
+      expect(result.compilerOutput).toMatch(/program\.cpp:2:3: error: 'foo'/);
+      expect(result.compilerOutput).not.toContain(os.tmpdir());
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reports programs that exceed the RAM or the flash below the bootloader',
+    async () => {
+      const program = (global: string, use: string) =>
+        BLINK.replace('void setup() {}', `${global}\nvoid setup() { ${use} }`);
+      const ram = program('volatile char big[2100];', 'big[0] = 1;');
+      const ramResult = await compileAvrCpp('mbot', ram);
+      expect(ramResult.error).toBe('TOO_LARGE');
+      expect(ramResult.compilerOutput).toMatch(/bytes of RAM, of 2048 bytes/);
+      // Fits into the linker's 32 KB, but not below the bootloader.
+      const flash = program(
+        'extern const char big[] PROGMEM;\nconst char big[30300] PROGMEM = {1};\nvolatile int i;',
+        'i = pgm_read_byte(&big[i]);',
+      );
+      const flashResult = await compileAvrCpp('mbot', flash);
+      expect(flashResult.error).toBe('TOO_LARGE');
+      expect(flashResult.compilerOutput).toMatch(/bytes of flash, of 32256 bytes/);
+    },
+    TIMEOUT_MS,
+  );
+});

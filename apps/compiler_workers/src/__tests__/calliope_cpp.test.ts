@@ -7,7 +7,7 @@ import { compileCalliopeCpp } from '../calliope_cpp.js';
 import { CloudHttpCompilerRunner, LocalProcessCompilerRunner } from '../index.js';
 import { parseHexSegments } from '../intel_hex.js';
 import { createWorkerServer } from '../worker_server.js';
-import { TEST_COMPILER } from './arm_toolchain.js';
+import { TEST_COMPILER } from './test_compiler.js';
 
 const BLINK = `#include "MicroBit.h"
 #include "NEPODefs.h"

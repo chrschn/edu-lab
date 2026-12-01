@@ -10,7 +10,7 @@ import {
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import { compileCalliopeCpp } from '../calliope_cpp.js';
-import { TEST_COMPILER } from './arm_toolchain.js';
+import { TEST_COMPILER } from './test_compiler.js';
 
 const FIXTURES = path.resolve(
   import.meta.dirname,

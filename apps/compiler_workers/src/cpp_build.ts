@@ -1,0 +1,99 @@
+/** What the C++ builds of all boards share: their queue, their folder and their tool runs. */
+import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import type { CompileError, CompileResult } from '@edulab/protocol';
+import type { ToolResult } from './run_tool.js';
+import { runTool } from './run_tool.js';
+
+const TOOL_TIMEOUT_MS = 30_000;
+const MAX_PARALLEL = 2;
+const MAX_WAITING = 32;
+
+let running = 0;
+const waiting: Array<() => void> = [];
+
+/** Runs the build once fewer than `MAX_PARALLEL` others run; fails if too many wait. */
+export async function queuedBuild(build: () => Promise<CompileResult>): Promise<CompileResult> {
+  if (running >= MAX_PARALLEL) {
+    if (waiting.length >= MAX_WAITING) return failure('BUSY', 'Too many programs are compiled.');
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  } else {
+    running++;
+  }
+  try {
+    return await build();
+  } finally {
+    // The next program takes over this one's place.
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  }
+}
+
+/** A build's own folder, with the program in `program.cpp`. */
+export interface BuildDir {
+  dir: string;
+  /** Runs a tool of the toolchain in the folder, with nothing of the server's environment. */
+  tool(name: string, args: string[]): Promise<ToolResult>;
+  /** The output without the paths of the folder and the libraries. */
+  clean(output: string): string;
+}
+
+/**
+ * Builds the program in a new folder, which is removed afterwards.
+ * @param bin The toolchain's `bin` folder; undefined to look the tools up in the `PATH`.
+ * @param sdk The folder of the libraries, whose path is removed from the output.
+ */
+export async function inBuildDir(
+  name: string,
+  bin: string | undefined,
+  sdk: string,
+  sourceCode: string,
+  build: (dir: BuildDir) => Promise<CompileResult>,
+): Promise<CompileResult> {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), `edu-compile-${name}-`));
+  try {
+    // A fixed file name: the program's name must not become part of a path.
+    await fs.writeFile(path.join(dir, 'program.cpp'), sourceCode, 'utf8');
+    return await build({
+      dir,
+      tool: (tool, args) =>
+        runTool(bin ? path.join(bin, tool) : tool, args, {
+          cwd: dir,
+          env: {
+            PATH: [bin, process.env.PATH].filter(Boolean).join(path.delimiter),
+            LC_ALL: 'C',
+            TMPDIR: dir,
+          },
+          timeoutMs: TOOL_TIMEOUT_MS,
+        }),
+      clean: (output) => output.replaceAll(`${dir}/`, '').replaceAll(`${sdk}/`, '').trim(),
+    });
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Runs the tools one after another; the failure of the first that fails, or undefined.
+ * @param tooLarge The linker's messages about programs that don't fit into the flash or the RAM.
+ */
+export async function runSteps(
+  build: BuildDir,
+  steps: ReadonlyArray<readonly [string, string[]]>,
+  tooLarge: RegExp,
+): Promise<CompileResult | undefined> {
+  for (const [name, args] of steps) {
+    const { outcome, output } = await build.tool(name, args);
+    if (outcome === 'ok') continue;
+    if (outcome === 'not-installed') return failure('UNAVAILABLE', `${name} is not installed.`);
+    if (outcome === 'timeout') return failure('TIMEOUT', build.clean(output));
+    return failure(tooLarge.test(output) ? 'TOO_LARGE' : 'FAILED', build.clean(output));
+  }
+  return undefined;
+}
+
+export function failure(error: CompileError, compilerOutput: string): CompileResult {
+  return { success: false, binaryExtension: 'hex', error, compilerOutput };
+}

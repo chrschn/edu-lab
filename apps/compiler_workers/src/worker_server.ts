@@ -1,17 +1,16 @@
 /** The HTTP server of the compiler worker, which compiles C++ programs in its own container. */
 import * as http from 'node:http';
-import type { CompileResult } from '@edulab/protocol';
+import type { CompileResult, RobotId } from '@edulab/protocol';
 import { CompileRequestSchema } from '@edulab/protocol';
-import { compileCalliopeCpp } from './calliope_cpp.js';
+import { compileCpp, compilesCpp } from './cpp_compilers.js';
 
 /** Far above the size of any program. */
 const MAX_BODY_BYTES = 1_000_000;
 
-type Compile = (robot: CompileRobot, sourceCode: string) => Promise<CompileResult>;
-type CompileRobot = Parameters<typeof compileCalliopeCpp>[0];
+type Compile = (robot: RobotId, sourceCode: string) => Promise<CompileResult>;
 
 /** The worker's server: `GET /health` and `POST /compile` (a `CompileRequest`). */
-export function createWorkerServer(compile: Compile = compileCalliopeCpp): http.Server {
+export function createWorkerServer(compile: Compile = compileCpp): http.Server {
   return http.createServer((request, response) => {
     handle(request, compile).then(
       ({ status, body }) => reply(response, status, body),
@@ -39,6 +38,9 @@ async function handle(request: http.IncomingMessage, compile: Compile): Promise<
   if (text === undefined) return { status: 413, body: { message: 'Request too large' } };
   const job = CompileRequestSchema.safeParse(parseJson(text));
   if (!job.success) return { status: 400, body: { message: 'Invalid request' } };
+  if (!compilesCpp(job.data.robot)) {
+    return { status: 400, body: { message: 'No C++ compiler for this robot' } };
+  }
   return { status: 200, body: await compile(job.data.robot, job.data.sourceCode) };
 }
 

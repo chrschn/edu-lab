@@ -5,14 +5,8 @@ import * as path from 'node:path';
 import { promisify } from 'node:util';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { CompileResultSchema } from '@edulab/protocol';
-import type {
-  CompileError,
-  CompileRequest,
-  CompileResult,
-  CompilerFamily,
-  RobotId,
-} from '@edulab/protocol';
-import { compileCalliopeCpp } from './calliope_cpp.js';
+import type { CompileError, CompileRequest, CompileResult, RobotId } from '@edulab/protocol';
+import { compileCpp, compilesCpp } from './cpp_compilers.js';
 import type { MicroPythonRuntime } from './micropython_hex.js';
 import { ProgramTooLargeError, buildMicroPythonHex } from './micropython_hex.js';
 
@@ -77,8 +71,8 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
 
     if (family === 'mbed-hex-merge') return compileMicroPythonHex(job);
 
-    if (family === 'mbed-calliope') {
-      if (this.compileCpp) return compileCalliopeCpp(job.robot, job.sourceCode);
+    if (compilesCpp(job.robot)) {
+      if (this.compileCpp) return compileCpp(job.robot, job.sourceCode);
       return {
         success: false,
         binaryExtension: binExt,
@@ -172,9 +166,6 @@ function compilerErrorText(error: unknown): string {
     : 'The compiler failed.';
 }
 
-/** The compiler families whose compilers run in the compiler worker. */
-const WORKER_FAMILIES: readonly CompilerFamily[] = ['mbed-calliope'];
-
 /** Longer than the worker takes for a program, including its wait for others. */
 const WORKER_TIMEOUT_MS = 120_000;
 
@@ -186,8 +177,8 @@ export class CloudHttpCompilerRunner implements CompilerSandboxRunner {
   constructor(private readonly workerUrl: string) {}
 
   async compile(job: CompileRequest): Promise<CompileResult> {
+    if (!compilesCpp(job.robot)) return this.local.compile(job);
     const manifest = getRequiredPlatformManifest(job.robot);
-    if (!WORKER_FAMILIES.includes(manifest.compilerFamily)) return this.local.compile(job);
     try {
       const response = await fetch(`${this.workerUrl.replace(/\/$/, '')}/compile`, {
         method: 'POST',
