@@ -332,3 +332,28 @@ describe('running on a board with DAPLink', () => {
     expect(state().robotLink.state).toBe('connected');
   });
 });
+
+describe('AVR boards', () => {
+  it('get a HEX file from the server if it compiles for the board, else the source', async () => {
+    const downloaded = vi
+      .spyOn(hardwareManager, 'triggerBrowserFileDownload')
+      .mockImplementation(() => undefined);
+    act(() => state().setRobotPlatform('mbot'));
+    act(() => downloadProgram());
+    await settle();
+    expect(requests).toEqual([
+      expect.objectContaining({ workflow: 'compilenative', robot: 'mbot' }),
+    ]);
+    expect(downloaded).toHaveBeenLastCalledWith(
+      expect.objectContaining({ compiledBase64: HEX_BASE64, binaryExtension: 'hex' }),
+    );
+
+    act(() => state().setRobotPlatform('uno'));
+    act(() => downloadProgram());
+    await settle();
+    expect(requests).toHaveLength(1);
+    expect(downloaded).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sourceCode: state().generatedSourceCode }),
+    );
+  });
+});

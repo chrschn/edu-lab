@@ -1,13 +1,17 @@
 /** Compiles programs on the lab server. */
 import type { FlashPayload } from '@edulab/hardware-web';
 import { t } from '@edulab/i18n';
+import { avrTarget } from '@edulab/platforms';
 import type { MessageKey } from '@edulab/i18n';
 import { ProjectWorkflowResponseSchema } from '@edulab/protocol';
 import type { CompileError, CompilerFamily, RobotPluginManifest } from '@edulab/protocol';
 import { useLabStore } from '../store/use_lab_store.js';
 import { postJson } from './lab_server.js';
 
-/** The compilers that need the server, and whose programs the browser transfers itself. */
+/**
+ * The compilers that need the server, and whose programs the browser transfers itself; also `avr`
+ * for the boards that have a target.
+ */
 const SERVER_COMPILERS: readonly CompilerFamily[] = ['mbed-calliope', 'mbed-hex-merge'];
 
 /** Why a program isn't compiled, unless the compiler reports errors in it. */
@@ -20,6 +24,7 @@ const COMPILE_ERROR_KEYS: Record<Exclude<CompileError, 'FAILED'>, MessageKey> = 
 
 /** Whether the robot runs a binary that the lab server compiles. */
 export function compilesOnServer(manifest: RobotPluginManifest): boolean {
+  if (manifest.compilerFamily === 'avr') return avrTarget(manifest.id) !== undefined;
   return SERVER_COMPILERS.includes(manifest.compilerFamily);
 }
 
