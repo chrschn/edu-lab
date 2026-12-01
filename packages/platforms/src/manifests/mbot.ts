@@ -118,8 +118,6 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.withImage,
     presetConfigurations: [
-      // The LED matrix on port 1, the line follower on 2, the ultrasonic sensor on 3, and the
-      // motors on M1 (left) and M2 (right).
       standardPreset(
         'mbot',
         {
@@ -136,7 +134,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
           '3': presetComponent('3', 'u3', 'ULTRASONIC', { PORT: '3' }),
         },
         // The track width as measured on the robot.
-        { wheelDiameterCm: 6.5, trackWidthCm: 11.2 },
+        { wheelDiameterCm: 6.4, trackWidthCm: 11.2 },
       ),
     ],
   },

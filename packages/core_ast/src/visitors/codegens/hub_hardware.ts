@@ -43,7 +43,6 @@ export class SpikeHubHardware<H extends string> {
     program: NepoProgram,
     protected readonly config: ConfigurationModel,
     private readonly helperTable: Record<H, HelperCode<H>>,
-    /** The hub's LED matrix, which the image and pixel helpers cover. */
     private readonly matrix: MatrixSize,
   ) {
     forEachNode(program, (node) => {

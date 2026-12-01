@@ -545,7 +545,6 @@ function parseNeuralNetworkData(rawJson: string | undefined): NeuralNetworkDefin
   };
 }
 
-/** Converts a legacy program `<block_set>` into a Blockly workspace state. */
 /** New values of fields, by legacy value, field name and block type. */
 // Keyed by string, since it is looked up with block types and values from legacy XML.
 type LegacyFieldValues = Partial<
@@ -597,6 +596,7 @@ function withFieldValues(block: BlocklyBlockState, values: LegacyFieldValues): B
   };
 }
 
+/** Converts a legacy program `<block_set>` into a Blockly workspace state. */
 function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): BlocklyWorkspaceState {
   const topBlocks: BlocklyBlockState[] = [];
   let neuralNetwork: NeuralNetworkDefinition | undefined;

@@ -146,7 +146,6 @@ export const ComponentTypeSchema = z.enum([
   'IMU',
   'INDUCTIVE',
   'INFRARED',
-  /** Sends and receives texts by infrared light, e.g. the mBot's. */
   'IR_TRANSCEIVER',
   'IRSEEKER',
   'JOYSTICK',

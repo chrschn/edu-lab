@@ -44,7 +44,6 @@ export const CPP_UNSUPPORTED_KINDS = [
   'MotorSetPowerActionStmt',
   'MotorGetPowerExpr',
   'GetVolumeExpr',
-  // The mBot's infrared messages, which its C++ doesn't send or receive yet.
   'IrSendStmt',
   'IrReceiveExpr',
 ] as const satisfies readonly NepoNodeKind[];
