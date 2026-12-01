@@ -426,14 +426,18 @@ function chassisGeometrySources(): Array<{
         configuration: defaultPreset.configuration,
         matrix: manifest.robotView?.matrix,
       },
-      ...manifest.presetConfigurations
-        .filter((preset) => preset.chassis)
-        .map((preset) => ({
-          key: `${manifest.id}/${preset.id}`,
-          asset: preset.chassis!,
-          configuration: preset.configuration,
-          matrix: manifest.robotView?.matrix,
-        })),
+      ...manifest.presetConfigurations.flatMap((preset) =>
+        preset.chassis
+          ? [
+              {
+                key: `${manifest.id}/${preset.id}`,
+                asset: preset.chassis,
+                configuration: preset.configuration,
+                matrix: manifest.robotView?.matrix,
+              },
+            ]
+          : [],
+      ),
     ];
   });
 }

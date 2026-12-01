@@ -103,9 +103,10 @@ function syncCall(call: CallBlock, signature: Signature): void {
       ? i
       : oldArgs.findIndex((a, k) => !reconnected.has(k) && a.name === arg.name);
     const target = j >= 0 ? targets[j] : null;
-    if (!target) return;
+    const connection = call.getInput(`ARG${i}`)?.connection;
+    if (!target?.outputConnection || !connection) return;
     reconnected.add(j);
-    call.getInput(`ARG${i}`)!.connection!.connect(target.outputConnection!);
+    connection.connect(target.outputConnection);
   });
   // Arguments of removed parameters are left next to the call.
   targets.forEach((t, j) => {

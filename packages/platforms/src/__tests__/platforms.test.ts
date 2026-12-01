@@ -228,7 +228,7 @@ describe('@edulab/platforms', () => {
   });
 
   it('pre-fills mandatory block inputs with the legacy lab toolbox defaults', () => {
-    const ev3 = getPlatformManifest('ev3lejosv1')!;
+    const ev3 = getRequiredPlatformManifest('ev3lejosv1');
     const defaultsOf = (blockType: string) =>
       ev3.programmingBlocks.find((p) => p.blockType === blockType)?.defaultInputs;
     const shadowNum = (value: number) => ({
@@ -252,7 +252,7 @@ describe('@edulab/platforms', () => {
 
   it('offers the legacy colour palette of each robot family as preset colour pickers', () => {
     const paletteOf = (robotId: string) =>
-      getPlatformManifest(robotId)!
+      getRequiredPlatformManifest(robotId)
         .programmingBlocks.filter((p) => p.blockType === 'robColour_picker')
         .map((p) => p.defaultFields?.COLOUR);
 

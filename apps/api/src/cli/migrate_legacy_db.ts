@@ -135,18 +135,14 @@ export async function migrateHsqldbScriptContent(
   const rawLostPasswordRows: Array<Array<string | number | boolean | null>> = [];
 
   const resolveRobotName = (rawRobotField: unknown): string => {
-    if (typeof rawRobotField === 'number' && legacyRobotIdToName.has(rawRobotField)) {
-      return legacyRobotIdToName.get(rawRobotField)!;
-    }
+    const byId =
+      typeof rawRobotField === 'number' ? legacyRobotIdToName.get(rawRobotField) : undefined;
+    if (byId !== undefined) return byId;
     const str =
       typeof rawRobotField === 'string' || typeof rawRobotField === 'number'
         ? String(rawRobotField)
         : DEFAULT_ROBOT_ID;
-    const asNum = Number(str);
-    if (Number.isFinite(asNum) && legacyRobotIdToName.has(asNum)) {
-      return legacyRobotIdToName.get(asNum)!;
-    }
-    return str || DEFAULT_ROBOT_ID;
+    return legacyRobotIdToName.get(Number(str)) ?? (str || DEFAULT_ROBOT_ID);
   };
 
   // Rows keep the names of retired robots, but their programs and configurations are converted for the default robot.

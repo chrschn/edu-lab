@@ -295,11 +295,11 @@ export function addDeclaration(container: Blockly.Block): Blockly.Block {
       state.inputs = { VALUE: { block: value } };
     }
     const block = Blockly.serialization.blocks.append(state, ws, { recordUndo: true });
-    let connection = container.getInput('ST')!.connection!;
-    for (let last = connection.targetBlock(); last; last = last.getNextBlock()) {
-      connection = last.nextConnection!;
+    let connection = container.getInput('ST')?.connection ?? null;
+    for (let last = connection?.targetBlock(); last; last = last.getNextBlock()) {
+      connection = last.nextConnection;
     }
-    connection.connect(block.previousConnection!);
+    if (connection && block.previousConnection) connection.connect(block.previousConnection);
     return block;
   });
 }
@@ -332,7 +332,8 @@ function renameDeclaration(block: Blockly.Block, oldName: string, newName: strin
 
 /** Replaces the initial value of a global variable by a default of its new type. */
 function changeGlobalType(block: Blockly.Block): void {
-  const connection = block.getInput('VALUE')!.connection!;
+  const connection = block.getInput('VALUE')?.connection;
+  if (!connection) return;
   const value = connection.targetBlock();
   // A default value is replaced while nothing is plugged into it; shadows don't count.
   const untouched = value?.getChildren(false).every((child) => child.isShadow());
@@ -342,7 +343,7 @@ function changeGlobalType(block: Blockly.Block): void {
   const defaultValue = DEFAULT_VALUES[getFieldString(block, 'TYPE')];
   if (!connection.targetBlock() && defaultValue) {
     const newValue = Blockly.serialization.blocks.append(defaultValue, block.workspace);
-    connection.connect(newValue.outputConnection!);
+    if (newValue.outputConnection) connection.connect(newValue.outputConnection);
   }
 }
 

@@ -153,11 +153,11 @@ describe('functions in the code generators', () => {
   it('compiles calls to the simulation bytecode', () => {
     const ast = parseBlocklyWorkspaceToAst(functionProgram('ev3lejosv1'));
     const { ops } = generateStackMachineBytecode(ast);
-    const call = ops.find((op) => op.opc === C.CALL)!;
-    expect(call[C.NAMES]).toEqual(['x']);
+    const call = ops.find((op) => op.opc === C.CALL);
+    expect(call?.[C.NAMES]).toEqual(['x']);
     // The call targets the function, which follows the main program.
     const stop = ops.findIndex((op) => op.opc === C.STOP);
-    expect(Number(call[C.TARGET])).toBe(stop + 1);
+    expect(Number(call?.[C.TARGET])).toBe(stop + 1);
     expect(ops.filter((op) => op.opc === C.RETURN)).toHaveLength(2);
   });
 });

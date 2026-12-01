@@ -11,6 +11,7 @@ import {
   setBlocklyDataTypeSource,
 } from '../blockly/variable_blocks.js';
 import { getFieldString, saveWorkspaceState } from '../blockly/blockly_typing.js';
+import { defined } from './test_helpers.js';
 
 /** Fires queued Blockly events, including those queued by `onchange` handlers. */
 const flushEvents = async () => {
@@ -35,7 +36,7 @@ async function createProgram(defType = 'robProcedures_defnoreturn') {
         (b.extraState as { name?: string } | undefined)?.name === getFieldString(def, 'NAME'),
     ) as Blockly.serialization.blocks.State;
     const call = Blockly.serialization.blocks.append(entry, ws);
-    if (call.previousConnection) start.nextConnection!.connect(call.previousConnection);
+    if (call.previousConnection) start.nextConnection?.connect(call.previousConnection);
     return call;
   };
   return { ws, start, def, addCall };
@@ -73,7 +74,7 @@ describe('function calls', () => {
       { type: 'math_number', fields: { NUM: 2 } },
       ws,
     );
-    call.getInput('ARG1')!.connection!.connect(argY.outputConnection!);
+    defined(call.getInput('ARG1')?.connection).connect(defined(argY.outputConnection));
     await flushEvents();
 
     y.setFieldValue('speed', 'VAR');
@@ -115,7 +116,7 @@ describe('function calls', () => {
     def.setFieldValue('drive', 'NAME');
     await flushEvents();
     expect(call.getFieldValue('NAME')).toBe('drive');
-    expect(call.saveExtraState!()).toMatchObject({ name: 'drive' });
+    expect(call.saveExtraState?.()).toMatchObject({ name: 'drive' });
   });
 
   it('deletes the calls of a deleted function, undoable in one step', async () => {
@@ -139,25 +140,23 @@ describe('function calls', () => {
     const { ws, start, def, addCall } = await createProgram('robProcedures_defreturn');
     addDeclaration(start);
     addDeclaration(def);
-    def
-      .getInput('RETURN')!
-      .connection!.connect(
-        Blockly.serialization.blocks.append({ type: 'variables_get', fields: { VAR: 'x' } }, ws)
-          .outputConnection!,
-      );
+    const getX = Blockly.serialization.blocks.append(
+      { type: 'variables_get', fields: { VAR: 'x' } },
+      ws,
+    );
+    defined(def.getInput('RETURN')?.connection).connect(defined(getX.outputConnection));
     const setItem = Blockly.serialization.blocks.append(
       { type: 'variables_set', fields: { VAR: 'item' } },
       ws,
     );
-    start.nextConnection!.connect(setItem.previousConnection!);
+    defined(start.nextConnection).connect(defined(setItem.previousConnection));
     const call = addCall();
-    setItem.getInput('VALUE')!.connection!.connect(call.outputConnection!);
-    call
-      .getInput('ARG0')!
-      .connection!.connect(
-        Blockly.serialization.blocks.append({ type: 'math_number', fields: { NUM: 7 } }, ws)
-          .outputConnection!,
-      );
+    defined(setItem.getInput('VALUE')?.connection).connect(defined(call.outputConnection));
+    const seven = Blockly.serialization.blocks.append(
+      { type: 'math_number', fields: { NUM: 7 } },
+      ws,
+    );
+    defined(call.getInput('ARG0')?.connection).connect(defined(seven.outputConnection));
 
     const interpreter = new StackMachineInterpreter(generateStackMachineBytecode(toAst(ws)));
     interpreter.stepFrame(0, 1000);
@@ -206,21 +205,21 @@ describe('conditional return', () => {
       },
       ws,
     );
-    def.getInput('STACK')!.connection!.connect(ifReturn.previousConnection!);
+    defined(def.getInput('STACK')?.connection).connect(defined(ifReturn.previousConnection));
     await flushEvents();
     return { ws, def, ifReturn };
   }
 
   it('has a value input only in functions with a return value', async () => {
     const { ws, ifReturn } = await returnIn('robProcedures_defnoreturn');
-    expect(ifReturn.getInput('VALUE')!.connection).toBeNull();
-    expect(ifReturn.saveExtraState!()).toEqual({ value: 0 });
+    expect(defined(ifReturn.getInput('VALUE')).connection).toBeNull();
+    expect(ifReturn.saveExtraState?.()).toEqual({ value: 0 });
     // The value is kept next to the block.
     expect(ws.getBlocksByType('math_number', false)[0].getParent()).toBeNull();
 
     const { ifReturn: withValue } = await returnIn('robProcedures_defreturn');
     expect(withValue.getInputTargetBlock('VALUE')?.type).toBe('math_number');
-    expect(withValue.saveExtraState!()).toEqual({ value: 1 });
+    expect(withValue.saveExtraState?.()).toEqual({ value: 1 });
   });
 
   it('restores the shape of imported legacy blocks', () => {
@@ -229,7 +228,7 @@ describe('conditional return', () => {
       { type: 'robProcedures_ifreturn', extraState: { value: 0 } },
       ws,
     );
-    expect(ifReturn.getInput('VALUE')!.connection).toBeNull();
+    expect(defined(ifReturn.getInput('VALUE')).connection).toBeNull();
   });
 });
 

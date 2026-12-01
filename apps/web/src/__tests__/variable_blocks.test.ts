@@ -9,6 +9,7 @@ import {
   variablesFlyout,
 } from '../blockly/variable_blocks.js';
 import { getFieldString, saveWorkspaceState } from '../blockly/blockly_typing.js';
+import { defined } from './test_helpers.js';
 
 /** Fires queued Blockly events, including those queued by `onchange` handlers. */
 const flushEvents = async () => {
@@ -36,7 +37,7 @@ function createWorkspace() {
 /** Appends a statement to the start block's program. */
 function appendToProgram(start: Blockly.Block, state: Blockly.serialization.blocks.State) {
   const block = Blockly.serialization.blocks.append(state, start.workspace);
-  start.nextConnection!.connect(block.previousConnection!);
+  defined(start.nextConnection).connect(defined(block.previousConnection));
   return block;
 }
 
@@ -52,7 +53,7 @@ describe('variable declarations', () => {
     addDeclaration(func);
     expect(declarationNames(start)).toEqual(['item', 'item2']);
     expect(declarationNames(func)).toEqual(['x']);
-    expect(start.saveExtraState!()).toEqual({ declare: true });
+    expect(start.saveExtraState?.()).toEqual({ declare: true });
 
     const ast = toAst(ws);
     expect(ast.globalVariables.map((v) => [v.name, v.varType, v.value?.kind])).toEqual([
@@ -71,18 +72,20 @@ describe('variable declarations', () => {
     const canConnect = (a: Blockly.Connection, b: Blockly.Connection) =>
       checker.canConnect(a, b, false);
 
-    const startList = start.getInput('ST')!.connection!;
-    const funcList = func.getInput('ST')!.connection!;
-    expect(canConnect(startList, statement.previousConnection!)).toBe(false);
-    expect(canConnect(global.nextConnection!, statement.previousConnection!)).toBe(false);
-    expect(canConnect(funcList, statement.previousConnection!)).toBe(false);
-    expect(canConnect(local.nextConnection!, statement.previousConnection!)).toBe(false);
-    expect(canConnect(startList, local.previousConnection!)).toBe(false);
-    expect(canConnect(funcList, global.previousConnection!)).toBe(false);
+    const startList = defined(start.getInput('ST')?.connection);
+    const funcList = defined(func.getInput('ST')?.connection);
+    const startNext = defined(start.nextConnection);
+    const statementTop = defined(statement.previousConnection);
+    expect(canConnect(startList, statementTop)).toBe(false);
+    expect(canConnect(defined(global.nextConnection), statementTop)).toBe(false);
+    expect(canConnect(funcList, statementTop)).toBe(false);
+    expect(canConnect(defined(local.nextConnection), statementTop)).toBe(false);
+    expect(canConnect(startList, defined(local.previousConnection))).toBe(false);
+    expect(canConnect(funcList, defined(global.previousConnection))).toBe(false);
     // Declarations do not leave their list either.
-    expect(canConnect(start.nextConnection!, global.previousConnection!)).toBe(false);
+    expect(canConnect(startNext, defined(global.previousConnection))).toBe(false);
     // Ordinary statements are unaffected.
-    expect(canConnect(start.nextConnection!, statement.previousConnection!)).toBe(true);
+    expect(canConnect(startNext, statementTop)).toBe(true);
   });
 
   it('offers a setter and a getter per declared variable in the flyout', () => {
@@ -228,7 +231,7 @@ describe('variable declarations', () => {
     const { ws, start } = createWorkspace();
     addDeclaration(start);
     await flushEvents();
-    const item = start.getInputTargetBlock('ST')!;
+    const item = defined(start.getInputTargetBlock('ST'));
     appendToProgram(start, { type: 'variables_set', fields: { VAR: 'item' } });
     const change = appendToProgram(start, { type: 'math_change', fields: { VAR: 'item' } });
     const append = appendToProgram(start, { type: 'robText_append', fields: { VAR: 'item' } });
@@ -293,7 +296,7 @@ describe('variable declarations', () => {
 
     const list = item.getInputTargetBlock('VALUE');
     const plugged = Blockly.serialization.blocks.append({ type: 'text' }, item.workspace);
-    list?.getInput('ADD0')?.connection?.connect(plugged.outputConnection!);
+    list?.getInput('ADD0')?.connection?.connect(defined(plugged.outputConnection));
     item.setFieldValue('Number', 'TYPE');
     await flushEvents();
     expect(item.getInputTargetBlock('VALUE')).toBe(list);
