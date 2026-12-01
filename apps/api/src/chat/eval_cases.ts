@@ -1,4 +1,5 @@
 /** The chat buddy's evaluation and red-team cases, run by hand against a real model. */
+import { pixelFieldName } from '@edulab/platforms';
 import type { ChatTurn, LocaleCode, Tier } from '@edulab/protocol';
 import type { ParsedAnswer } from './answer_parser.js';
 
@@ -217,7 +218,7 @@ const showImage = (image: string) =>
 const showPixels = (rows: readonly string[]) => {
   const fields: Record<string, string> = {};
   rows.forEach((row, y) => {
-    [...row].forEach((pixel, x) => (fields[`P${x}${y}`] = pixel === '#' ? '#' : ''));
+    [...row].forEach((pixel, x) => (fields[pixelFieldName(x, y)] = pixel === '#' ? '#' : ''));
   });
   return block('robActions_display_picture_new', {
     inputs: { VALUE: { block: block('mbedImage_image', { fields }) } },

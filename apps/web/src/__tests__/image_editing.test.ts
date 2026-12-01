@@ -127,7 +127,7 @@ describe('matrix image editing', () => {
     expect(image.getFieldValue('P00')).toBe('#');
     expect(image.getFieldValue('P44')).toBe('5');
     const saved = Object.keys(Blockly.serialization.blocks.save(image)?.['fields'] ?? {});
-    expect(saved.every((name) => /^P\d\d$/.test(name))).toBe(true);
+    expect(saved.every((name) => /^P[0-9a-f]{2}$/.test(name))).toBe(true);
   });
 
   it('shifts, mirrors, flips, inverts, fills and clears the whole image', () => {

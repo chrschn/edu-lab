@@ -1,4 +1,4 @@
-import { isPredefinedImageName, predefinedImageGrid } from '@edulab/platforms';
+import { isPredefinedImageName, parsePixelFieldName, predefinedImageGrid } from '@edulab/platforms';
 import type { BinaryOp, NepoExpr, NepoStmt } from '../../ast/nodes.js';
 import type { BlockParser, ExprField } from '../block_state.js';
 import {
@@ -65,11 +65,11 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
   {
     types: ['mbedImage_image'],
     parse: (block, meta) => {
-      // Pixels are named `P<column><row>`, the row with one digit; their number sets the size,
-      // which code generation and the simulation fit to the robot's matrix.
+      // The number of pixels sets the size, which code generation and the simulation fit to the
+      // robot's matrix.
       const pixels = Object.keys(block.fields ?? {}).flatMap((name) => {
-        const match = /^P(\d+)(\d)$/.exec(name);
-        return match ? [{ name, column: Number(match[1]), row: Number(match[2]) }] : [];
+        const position = parsePixelFieldName(name);
+        return position ? [{ name, ...position }] : [];
       });
       const rows = Math.max(0, ...pixels.map((p) => p.row + 1));
       const columns = Math.max(0, ...pixels.map((p) => p.column + 1));

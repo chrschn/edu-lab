@@ -1,5 +1,5 @@
 /** Context menu actions on whole matrix images, and turning a predefined image into one. */
-import { isPredefinedImageName, predefinedImageGrid } from '@edulab/platforms';
+import { isPredefinedImageName, pixelFieldName, predefinedImageGrid } from '@edulab/platforms';
 import * as Blockly from 'blockly';
 import type { ImageActionKey, Pixel } from '@edulab/blocks';
 import { IMAGE_ACTION_KEYS, normalizePixel, pixelOfBrightness } from '@edulab/blocks';
@@ -36,8 +36,6 @@ export function predefinedPixelGrid(name: string): PixelGrid | undefined {
   return predefinedImageGrid(name).map((row) => row.map(pixelOfBrightness));
 }
 
-const pixelName = (column: number, row: number) => `P${column}${row}`;
-
 /** The pixels of an image block, as many rows and columns as it has pixel fields. */
 export function readPixelGrid(block: Blockly.Block): PixelGrid {
   const count = (has: (i: number) => boolean) => {
@@ -45,11 +43,11 @@ export function readPixelGrid(block: Blockly.Block): PixelGrid {
     while (has(n)) n++;
     return n;
   };
-  const rows = count((row) => block.getField(pixelName(0, row)) !== null);
-  const columns = count((column) => block.getField(pixelName(column, 0)) !== null);
+  const rows = count((row) => block.getField(pixelFieldName(0, row)) !== null);
+  const columns = count((column) => block.getField(pixelFieldName(column, 0)) !== null);
   return Array.from({ length: rows }, (_, row) =>
     Array.from({ length: columns }, (_, column) => {
-      const value: unknown = block.getFieldValue(pixelName(column, row));
+      const value: unknown = block.getFieldValue(pixelFieldName(column, row));
       return typeof value === 'string' ? (normalizePixel(value) ?? '') : '';
     }),
   );
@@ -60,8 +58,8 @@ export function writePixelGrid(block: Blockly.Block, grid: PixelGrid): void {
   runAsOneUndoStep(() => {
     grid.forEach((pixels, row) =>
       pixels.forEach((pixel, column) => {
-        if (block.getField(pixelName(column, row)))
-          block.setFieldValue(pixel, pixelName(column, row));
+        if (block.getField(pixelFieldName(column, row)))
+          block.setFieldValue(pixel, pixelFieldName(column, row));
       }),
     );
   });

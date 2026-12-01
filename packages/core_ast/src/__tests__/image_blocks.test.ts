@@ -114,7 +114,7 @@ describe('image blocks', () => {
       ],
     });
     // Column 15 of row 0 and column 1 of row 7, as on the mBot's 16 × 8 matrix.
-    const wide = image({ P150: '#', P17: '#' });
+    const wide = image({ Pf0: '#', P17: '#' });
     expect(wide).toMatchObject({ kind: 'ImageConst' });
     if (wide.kind !== 'ImageConst') return;
     expect(wide.grid).toHaveLength(8);

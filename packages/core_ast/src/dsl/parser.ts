@@ -1,6 +1,7 @@
 /** Parses DSL text into Blockly block states, deriving each block's `extraState`. */
 import type { BlockFieldSpec, BlockSpec } from '@edulab/blocks';
 import { normalizePixel } from '@edulab/blocks';
+import { parsePixelFieldName, pixelFieldName } from '@edulab/platforms';
 import type { DslContext } from './dsl_context.js';
 import {
   BINARY_OPERATORS,
@@ -731,9 +732,11 @@ class DslParser {
 
   /** The pixels of `image("#...#", …)`. */
   private imageRows(tokens: TokenStream, spec: BlockSpec): Record<string, string> {
-    const pixels = spec.fields.filter((f) => f.kind === 'pixel').map((f) => f.name);
-    const columns = new Set(pixels.map((p) => p.charAt(1))).size;
-    const rows = new Set(pixels.map((p) => p.charAt(2))).size;
+    const pixels = spec.fields.flatMap((f) =>
+      f.kind === 'pixel' ? (parsePixelFieldName(f.name) ?? []) : [],
+    );
+    const columns = Math.max(0, ...pixels.map((p) => p.column + 1));
+    const rows = Math.max(0, ...pixels.map((p) => p.row + 1));
     const shape = `${rows} strings of ${columns} pixels each, e.g. "${'#'.repeat(columns)}"`;
     tokens.expect('(');
     const fields: Record<string, string> = {};
@@ -747,7 +750,7 @@ class DslParser {
         const pixel = c === '.' || c === ' ' ? '' : normalizePixel(c);
         if (pixel === null)
           throw tokens.error(`"${c}" is no pixel; use ".", "1" to "9" or "#".`, token);
-        fields[`P${column}${row}`] = pixel;
+        fields[pixelFieldName(column, row)] = pixel;
       });
       row++;
       if (!tokens.isSymbol(')')) tokens.expect(',');

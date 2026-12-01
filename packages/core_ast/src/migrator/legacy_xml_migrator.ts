@@ -1,4 +1,4 @@
-import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
+import { ALL_ROBOT_PLATFORMS, pixelFieldName } from '@edulab/platforms';
 import type {
   ComponentTypeDef,
   ConfigComponentInstance,
@@ -255,9 +255,22 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
   if (type === 'robSensors_getSample') return specificSensorBlock(blockState);
   if (type === 'actions_led') return ledOnOrOffBlock(blockState);
   const renamed = LEGACY_BLOCKS[type];
-  if (renamed) return renameLegacyBlock(blockState, renamed);
+  if (renamed) return withPixelFieldNames(renameLegacyBlock(blockState, renamed));
   const variableFieldType = VARIABLE_INPUT_BLOCKS[type];
-  return variableFieldType ? withVariableField(blockState, variableFieldType) : blockState;
+  if (variableFieldType) return withVariableField(blockState, variableFieldType);
+  return withPixelFieldNames(blockState);
+}
+
+/** An image block with the decimal column and row of its legacy pixel names in hex. */
+function withPixelFieldNames(block: BlocklyBlockState): BlocklyBlockState {
+  if (block.type !== 'mbedImage_image' || !block.fields) return block;
+  const fields = Object.fromEntries(
+    Object.entries(block.fields).map(([name, value]) => {
+      const match = /^P(\d+)(\d)$/.exec(name);
+      return [match ? pixelFieldName(Number(match[1]), Number(match[2])) : name, value];
+    }),
+  );
+  return { ...block, fields };
 }
 
 /**

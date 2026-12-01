@@ -1,3 +1,4 @@
+import { pixelFieldName } from '@edulab/platforms';
 import type { CodegenFeature, RobotViewMatrix } from '@edulab/protocol';
 import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import { componentPortArg } from './component_port_arg.js';
@@ -402,7 +403,7 @@ export const IMAGE_TOOLBAR_ACTIONS: readonly ImageActionKey[] = [
   'IMAGE_FLIP',
 ];
 
-/** The matrix image block: the pixels `P<column><row>`, then a toolbar slot, in each row. */
+/** The matrix image block: the pixels `P<column><row>` in hex, then a toolbar slot, in each row. */
 export function matrixImageBlock({
   rows,
   columns,
@@ -418,7 +419,7 @@ export function matrixImageBlock({
     const position: ImageToolbarPosition =
       rows === 1 ? 'only' : row === 0 ? 'first' : row === rows - 1 ? 'last' : 'middle';
     for (let column = 0; column < columns; column++) {
-      args.push({ type: 'field_pixel', name: `P${column}${row}`, value: '' });
+      args.push({ type: 'field_pixel', name: pixelFieldName(column, row), value: '' });
     }
     args.push({ ...(tools[row] ?? { type: 'field_image_toolbar_gap' }), position });
     args.push({ type: 'input_dummy' });

@@ -6,6 +6,7 @@ export * from './availability.js';
 export * from './common_blocks.js';
 export * from './chassis_geometry.js';
 export * from './ev3_pictures.js';
+export * from './image_pixels.js';
 export * from './predefined_images.js';
 export * from './sim_backgrounds.js';
 export * from './hardware.js';

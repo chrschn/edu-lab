@@ -438,9 +438,8 @@ export interface MatrixSize {
 /** Group with one element child per LED (the part that lights up), in any order. */
 export const RobotViewMatrixSchema = z.object({
   elementId: z.string().min(1),
-  // The image block names its pixels `P<column><row>` with a one-digit row, so at most 10 rows;
-  // columns are bounded by the widest matrix, the mBot's.
-  rows: z.number().int().positive().max(10),
+  // The image block names its pixels `P<column><row>` with one hex digit each.
+  rows: z.number().int().positive().max(16),
   columns: z.number().int().positive().max(16),
   /** Colors of lit LEDs by brightness 1..9, at index brightness − 1. */
   colors: z.array(z.string()).length(9),

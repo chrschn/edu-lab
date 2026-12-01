@@ -1,5 +1,6 @@
 /** Prints Blockly programs in the DSL, the text form the AI chat buddy reads and writes. */
 import type { BlockFieldSpec, BlockSpec } from '@edulab/blocks';
+import { parsePixelFieldName, pixelFieldName } from '@edulab/platforms';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../parser/block_state.js';
 import { getInputBlock, isBlockDisabled } from '../parser/block_state.js';
 import type { DslContext } from './dsl_context.js';
@@ -384,14 +385,14 @@ class DslPrinter {
     let columns = 0;
     let rows = 0;
     for (const name of Object.keys(block.fields ?? {})) {
-      const match = /^P(\d)(\d)$/.exec(name);
-      if (!match) continue;
-      columns = Math.max(columns, Number(match[1]) + 1);
-      rows = Math.max(rows, Number(match[2]) + 1);
+      const position = parsePixelFieldName(name);
+      if (!position) continue;
+      columns = Math.max(columns, position.column + 1);
+      rows = Math.max(rows, position.row + 1);
     }
     const lines = Array.from({ length: rows }, (_, row) =>
       Array.from({ length: columns }, (_, column) => {
-        const pixel = scalarText(block.fields?.[`P${column}${row}`]);
+        const pixel = scalarText(block.fields?.[pixelFieldName(column, row)]);
         return pixel === '' ? '.' : pixel;
       }).join(''),
     );
