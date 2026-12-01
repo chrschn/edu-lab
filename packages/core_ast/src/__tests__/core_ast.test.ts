@@ -30,7 +30,8 @@ describe('@edulab/core-ast', () => {
       </instance></block_set>`,
       'calliope2017NoBlue',
     );
-    expect(Object.keys(configuration.components)).toEqual(['C', 'U1', 'I1']);
+    const configured = Object.values(configuration.components).filter((c) => !c.isBuiltin);
+    expect(configured.map((c) => c.name)).toEqual(['C', 'U1', 'I1']);
   });
 
   it('parses every block that a toolbox offers', () => {

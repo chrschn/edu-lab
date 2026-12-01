@@ -361,6 +361,9 @@ const CALLIOPE_LED_OFF: LegacyBlockRename = {
   addFields: { ACTORPORT: '_R' },
 };
 
+/** The mBot's RGB LEDs, by the legacy ports of the left and the right one. */
+const MBOT_LEDS = { ACTORPORT: { '1': 'RGB_R', '2': 'RGB_L' } };
+
 /** The SPIKE blocks of the legacy lab, which have their own names for the common blocks. */
 // Keyed by string, since it is looked up with block types from legacy XML.
 const LEGACY_BLOCKS: Partial<Record<string, LegacyBlockRename>> = {
@@ -437,6 +440,20 @@ const LEGACY_BLOCKS: Partial<Record<string, LegacyBlockRename>> = {
     fields: { PIN_PORT: 'MOTORPORT' },
     inputs: { VALUE: 'POWER' },
   },
+  // The mBot blocks, whose LED matrix the configuration has at most once.
+  actions_rgbLed_on_mbot: {
+    type: 'robActions_led_on',
+    inputs: { COLOUR: 'COLOR' },
+    values: MBOT_LEDS,
+  },
+  actions_rgbLed_off_mbot: { type: 'robActions_led_off', values: MBOT_LEDS },
+  mBotActions_display_text: { type: 'robActions_display_text' },
+  mBotActions_display_image: { type: 'robActions_display_picture_new' },
+  mBotActions_display_clear: { type: 'robActions_display_clear' },
+  mBotActions_display_setBrightness: { type: 'mbedActions_display_setBrightness' },
+  mBotImage_image: { type: 'mbedImage_image' },
+  mBotImage_shift: { type: 'mbedImage_shift' },
+  mBotImage_invert: { type: 'mbedImage_invert' },
   // The LEDs of the Calli:bot, which are LEDs and RGB LEDs of the configuration.
   actions_rgbLed_on: { type: 'robActions_led_on', inputs: { COLOUR: 'COLOR' } },
   actions_rgbLed_off: { type: 'robActions_led_off' },
@@ -529,6 +546,49 @@ function parseNeuralNetworkData(rawJson: string | undefined): NeuralNetworkDefin
 }
 
 /** Converts a legacy program `<block_set>` into a Blockly workspace state. */
+/** New values of fields, by legacy value, field name and block type. */
+// Keyed by string, since it is looked up with block types and values from legacy XML.
+type LegacyFieldValues = Partial<
+  Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>
+>;
+
+/** Ports that a robot's legacy programs name otherwise than its configuration does. */
+const LEGACY_PROGRAM_PORTS: Partial<Record<RobotId, LegacyFieldValues>> = {
+  // The mBot's built-in light sensor, which legacy programs read on port 6.
+  mbot: { robSensors_light_getSample: { SENSORPORT: { '6': 'INTERNAL' } } },
+};
+
+/** `block` and the blocks it holds, with their fields' legacy values replaced. */
+function withFieldValues(block: BlocklyBlockState, values: LegacyFieldValues): BlocklyBlockState {
+  const byField = values[block.type];
+  const fields = byField
+    ? Object.fromEntries(
+        Object.entries(block.fields ?? {}).map(([name, value]) => [
+          name,
+          (typeof value === 'string' ? byField[name]?.[value] : undefined) ?? value,
+        ]),
+      )
+    : block.fields;
+  const inputs = block.inputs
+    ? Object.fromEntries(
+        Object.entries(block.inputs).map(([name, input]) => [
+          name,
+          {
+            ...input,
+            ...(input.block ? { block: withFieldValues(input.block, values) } : {}),
+            ...(input.shadow ? { shadow: withFieldValues(input.shadow, values) } : {}),
+          },
+        ]),
+      )
+    : undefined;
+  return {
+    ...block,
+    ...(fields ? { fields } : {}),
+    ...(inputs ? { inputs } : {}),
+    ...(block.next?.block ? { next: { block: withFieldValues(block.next.block, values) } } : {}),
+  };
+}
+
 function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): BlocklyWorkspaceState {
   const topBlocks: BlocklyBlockState[] = [];
   let neuralNetwork: NeuralNetworkDefinition | undefined;
@@ -546,13 +606,15 @@ function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): BlocklyWorkspa
     }
   }
 
+  const robot = blockSetEl.attrs.robottype;
+  const ports = isRobotId(robot) ? LEGACY_PROGRAM_PORTS[robot] : undefined;
   return {
     blocks: {
       languageVersion: 0,
-      blocks: topBlocks,
+      blocks: ports ? topBlocks.map((block) => withFieldValues(block, ports)) : topBlocks,
     },
     edulabMeta: {
-      robot: blockSetEl.attrs.robottype,
+      robot,
       xmlVersion: blockSetEl.attrs.xmlversion ?? '3.1',
       description: blockSetEl.attrs.description ?? '',
       tags: blockSetEl.attrs.tags ?? '',
@@ -699,12 +761,42 @@ function convertConfigBlockSetXml(
     }
   }
 
+  addBuiltinComponents(robot, components);
   return {
     robot,
     wheelDiameterCm,
     trackWidthCm,
     components,
   };
+}
+
+/** The connectors of a component, in a comparable form. */
+function connectorKey(component: ConfigComponentInstance): string {
+  return Object.values(component.connections).sort().join(',');
+}
+
+/**
+ * Adds the built-in components of the robot's standard preset that a legacy configuration leaves
+ * out, e.g. the buzzer, unless it has one of the same type on the same connectors.
+ */
+function addBuiltinComponents(
+  robot: RobotId,
+  components: Record<string, ConfigComponentInstance>,
+): void {
+  const manifest = ALL_ROBOT_PLATFORMS.find((m) => m.id === robot);
+  const preset =
+    manifest?.presetConfigurations.find((p) => p.isDefault) ?? manifest?.presetConfigurations[0];
+  const legacy = Object.values(components);
+  const names = new Set(legacy.map((c) => c.name));
+  for (const [key, builtin] of Object.entries(preset?.configuration.components ?? {})) {
+    if (!builtin.isBuiltin || key in components || names.has(builtin.name)) continue;
+    // A legacy configuration that has a built-in of a type has all of them on those connectors.
+    const connectors = connectorKey(builtin);
+    const present = legacy.some(
+      (c) => c.componentType === builtin.componentType && connectorKey(c) === connectors,
+    );
+    if (!present) components[key] = structuredClone(builtin);
+  }
 }
 
 function extractRobConfComponent(

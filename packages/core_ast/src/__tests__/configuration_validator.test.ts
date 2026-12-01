@@ -335,7 +335,11 @@ describe('legacy configurations', () => {
     const ev3 = manifestOf('ev3dev');
     const { configuration } = migrateLegacyXml(fixture('ev3dev'), 'ev3dev');
     const { components } = configuration;
-    expect(Object.keys(components).sort()).toEqual(['1', '2', '3', '4', 'B', 'C']);
+    const configured = Object.values(components).filter((c) => !c.isBuiltin);
+    expect(configured.map((c) => c.name).sort()).toEqual(['1', '2', '3', '4', 'B', 'C']);
+    // The brick's own parts, which legacy configurations leave out.
+    expect(components._B?.componentType).toBe('SPEAKER');
+    expect(components.ENTER?.componentType).toBe('KEYS');
     expect(components['3']?.componentType).toBe('COLOR');
     expect(components.B?.connections).toEqual({ PORT: 'B' });
     expect(components.B?.properties.MOTOR_DRIVE).toBe('RIGHT');

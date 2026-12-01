@@ -125,10 +125,9 @@ describe('Calli:bot', () => {
   it('migrates the legacy Calli:bot with all its parts onto their connectors', () => {
     const { configuration } = legacyProject('calliope2017NoBlue', '');
     const connections = Object.fromEntries(
-      Object.values(configuration.components).map((c) => [
-        c.name,
-        `${c.componentType}:${c.connections.PORT ?? ''}`,
-      ]),
+      Object.values(configuration.components)
+        .filter((c) => !c.isBuiltin)
+        .map((c) => [c.name, `${c.componentType}:${c.connections.PORT ?? ''}`]),
     );
     expect(connections).toEqual({
       C: 'CALLIBOT:',
