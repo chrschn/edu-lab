@@ -11,7 +11,6 @@ import {
   RobotPluginManifestSchema,
   StandardCategorySchema,
 } from '@edulab/protocol';
-import type { RobotPluginManifest } from '@edulab/protocol';
 import { PlatformAvailabilityConfigSchema } from '@edulab/protocol';
 import { EN_MESSAGES } from '@edulab/i18n';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -112,34 +111,6 @@ describe('@edulab/platforms', () => {
     expect(ids.has('festobionic')).toBe(true);
     expect(ids.has('festobionicflower')).toBe(true);
     expect(ids.has('festobionicv2')).toBe(true);
-  });
-
-  it.each(['python', 'cpp'] as const)('rejects LED matrices other than 5×5 for %s', (language) => {
-    const withMatrixSize = (
-      manifest: RobotPluginManifest,
-      size: { rows?: number; columns?: number },
-    ): RobotPluginManifest => {
-      const view = manifest.robotView;
-      if (!view?.matrix) throw new Error(`${manifest.id} has no LED matrix`);
-      return { ...manifest, robotView: { ...view, matrix: { ...view.matrix, ...size } } };
-    };
-    const problems = (manifest: RobotPluginManifest): string[] =>
-      RobotPluginManifestSchema.safeParse(manifest).error?.issues.map((i) => i.path.join('.')) ??
-      [];
-
-    const robots = ALL_ROBOT_PLATFORMS.filter(
-      (m) => m.targetLanguage === language && m.robotView?.matrix,
-    );
-    expect(robots.length).toBeGreaterThan(0);
-    for (const manifest of robots) {
-      expect(problems(manifest), manifest.id).toEqual([]);
-      expect(problems(withMatrixSize(manifest, { rows: 8 })), manifest.id).toEqual([
-        'robotView.matrix.rows',
-      ]);
-      expect(problems(withMatrixSize(manifest, { columns: 4 })), manifest.id).toEqual([
-        'robotView.matrix.columns',
-      ]);
-    }
   });
 
   it('supports Calli:bot 2 preset configuration with custom chassis SVG on Calliope revisions', () => {

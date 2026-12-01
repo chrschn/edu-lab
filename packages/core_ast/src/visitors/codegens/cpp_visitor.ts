@@ -1,4 +1,5 @@
 import type { CodegenProfile, CodegenRuntime, ConfigurationModel } from '@edulab/protocol';
+import { fittedImage } from '@edulab/platforms';
 import { C, isOfType } from '@edulab/protocol';
 import type {
   ImageShiftDirection,
@@ -16,7 +17,8 @@ import type { CallibotConnector } from './callibot.js';
 import { callibotMotors, callibotPart, componentConnector, usesCallibot } from './callibot.js';
 import { ADDON_SENSOR_TYPES, tcs3472Settings, usedCalliopeAddons } from './calliope_addons.js';
 import { fillTemplate } from './extension_templates.js';
-import { isImageShiftCount } from './images.js';
+import type { CodegenOptions } from './codegen_options.js';
+import { isImageShiftCount, NO_MATRIX, sizedMatrixCode } from './images.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
 import { usesRadio } from './radio.js';
@@ -225,16 +227,16 @@ const BRIGHTNESS_HELPER = `inline int _brightness(double brightness) {
     return (int)round(brightness) * 255 / 9;
 }`;
 
-/** LEDs outside the display are ignored, as in the simulation. */
+/** LEDs outside the display are ignored, as in the simulation; sized by `sizedMatrixCode`. */
 const SET_PIXEL_HELPER = `inline void _setPixel(double x, double y, double brightness) {
-    if (x >= 0 && x < 5 && y >= 0 && y < 5) {
+    if (x >= 0 && x < {columns} && y >= 0 && y < {rows}) {
         _uBit.display.image.setPixelValue((int)x, (int)y, _brightness(brightness));
     }
 }`;
 
-/** LEDs outside the display read as off, as in the simulation. */
+/** LEDs outside the display read as off, as in the simulation; sized by `sizedMatrixCode`. */
 const GET_PIXEL_HELPER = `inline double _getPixel(double x, double y) {
-    if (x >= 0 && x < 5 && y >= 0 && y < 5) {
+    if (x >= 0 && x < {columns} && y >= 0 && y < {rows}) {
         return round(_uBit.display.image.getPixelValue((int)x, (int)y) * 9 / 255.0);
     }
     return 0;
@@ -396,6 +398,7 @@ export function generateCppSource(
   program: NepoProgram,
   config: ConfigurationModel,
   codegen: CodegenProfile,
+  { matrix = NO_MATRIX }: CodegenOptions = {},
 ): string {
   const runtime = codegen.runtime;
   const isCalliope = runtime === 'calliope-mbed';
@@ -636,7 +639,7 @@ export function generateCppSource(
         return `_rgbled_R.Color(${emitExpr(expr.r)}, ${emitExpr(expr.g)}, ${emitExpr(expr.b)})`;
       case 'ImageConst': {
         // The runtime takes the size from the rows, each ended by a line break.
-        const rows = expr.grid.map(
+        const rows = fittedImage(expr.grid, matrix).map(
           (row) => `${row.map((v) => Math.floor((v * 255) / 9)).join(',')}\\n`,
         );
         return `MicroBitImage("${rows.join('')}")`;
@@ -647,7 +650,7 @@ export function generateCppSource(
       case 'ImageShiftExpr': {
         const image = emitExpr(expr.image);
         const count = emitExpr(expr.count);
-        if (isImageShiftCount(expr.count)) {
+        if (isImageShiftCount(expr.count, matrix)) {
           return `${image}.${SHIFT_METHODS[expr.direction]}(${count})`;
         }
         declarations.add(shiftImageHelper(expr.direction));
@@ -861,7 +864,7 @@ export function generateCppSource(
       case 'DisplayGetBrightnessExpr':
         return 'round(_uBit.display.getBrightness() * 9 / 255.0)';
       case 'DisplayGetPixelExpr':
-        declarations.add(GET_PIXEL_HELPER);
+        declarations.add(sizedMatrixCode(GET_PIXEL_HELPER, matrix));
         return `_getPixel(${emitExpr(expr.x)}, ${emitExpr(expr.y)})`;
       // Only the Calliope has a radio (see `cppSupports`); booleans arrive as 0 or 1.
       case 'RadioReceiveExpr':
@@ -1070,7 +1073,7 @@ export function generateCppSource(
         break;
       case 'DisplaySetPixelActionStmt':
         declarations.add(BRIGHTNESS_HELPER);
-        declarations.add(SET_PIXEL_HELPER);
+        declarations.add(sizedMatrixCode(SET_PIXEL_HELPER, matrix));
         lines.push(
           `${indent}_setPixel(${emitExpr(stmt.x)}, ${emitExpr(stmt.y)}, ${emitExpr(stmt.brightness)});`,
         );

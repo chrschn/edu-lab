@@ -52,6 +52,7 @@ function python(name: string): string {
     program,
     configuration,
     getRequiredPlatformManifest('spikePybricks').codegen,
+    { matrix: getRequiredPlatformManifest('spikePybricks').robotView?.matrix },
   );
 }
 
@@ -118,6 +119,7 @@ describe('legacy SPIKE programs for the LEGO firmware', () => {
       program,
       configuration,
       getRequiredPlatformManifest('spike').codegen,
+      { matrix: getRequiredPlatformManifest('spike').robotView?.matrix },
     );
   }
 

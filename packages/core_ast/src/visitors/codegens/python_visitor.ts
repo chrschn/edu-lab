@@ -4,6 +4,7 @@ import type {
   ConfigurationModel,
   ConnectionKey,
 } from '@edulab/protocol';
+import { fittedImage } from '@edulab/platforms';
 import { isOfType, MelodySchema, NumberedSoundSchema } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import {
@@ -31,7 +32,7 @@ import {
   spikeSensor,
   spikeStatement,
 } from './spike_python.js';
-import { isImageShiftCount } from './images.js';
+import { isImageShiftCount, NO_MATRIX, sizedMatrixCode } from './images.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { PYTHON_BINARY_OPS } from './operators.js';
 import { callibotPart, usesCallibot } from './callibot.js';
@@ -127,7 +128,7 @@ export function generatePythonSource(
   program: NepoProgram,
   config: ConfigurationModel,
   codegen: CodegenProfile,
-  { locale }: CodegenOptions = {},
+  { locale, matrix = NO_MATRIX }: CodegenOptions = {},
 ): string {
   const runtime = codegen.runtime;
   const lines: string[] = [];
@@ -135,8 +136,8 @@ export function generatePythonSource(
   const ev3dev = runtime === 'ev3dev' ? new Ev3devHardware(program, config) : null;
   if (ev3dev && usesSpeech(program)) ev3dev.speakIn(speechVoiceOfLocale(locale));
   // The hub's motors, sensors and features that the program uses.
-  const pybricks = runtime === 'pybricks' ? new PybricksHardware(program, config) : null;
-  const spike = runtime === 'spike' ? new SpikeHardware(program, config) : null;
+  const pybricks = runtime === 'pybricks' ? new PybricksHardware(program, config, matrix) : null;
+  const spike = runtime === 'spike' ? new SpikeHardware(program, config, matrix) : null;
 
   const radio = runtime === 'micropython-mbed' && usesRadio(program);
   const mbed = runtime === 'micropython-mbed';
@@ -324,13 +325,15 @@ export function generatePythonSource(
         return pybricks ? pybricksColour(expr.hexValue) : JSON.stringify(expr.hexValue);
       case 'RgbColorExpr':
         return `(${emitExpr(expr.r)}, ${emitExpr(expr.g)}, ${emitExpr(expr.b)})`;
-      case 'ImageConst':
-        if (pybricks) return pybricksImage(expr.grid);
-        if (spike) return spikeImage(expr.grid);
+      case 'ImageConst': {
+        const grid = fittedImage(expr.grid, matrix);
+        if (pybricks) return pybricksImage(grid);
+        if (spike) return spikeImage(grid);
         if (expr.predefinedName) {
           return `Image.${expr.predefinedName}`;
         }
-        return `Image("${expr.grid.map((row) => row.join('')).join(':')}")`;
+        return `Image("${grid.map((row) => row.join('')).join(':')}")`;
+      }
       case 'ImageInvertExpr': {
         const image = emitExpr(expr.image);
         const hub = pybricks ?? spike;
@@ -342,7 +345,7 @@ export function generatePythonSource(
         const direction = expr.direction.toLowerCase();
         const hub = pybricks ?? spike;
         if (hub) return `${hub.use('shift_image')}(${image}, '${direction}', ${count})`;
-        const steps = isImageShiftCount(expr.count)
+        const steps = isImageShiftCount(expr.count, matrix)
           ? count
           : `${useHelper('_shiftCount')}(${count})`;
         return `${image}.shift_${direction}(${steps})`;
@@ -1144,7 +1147,7 @@ export function generatePythonSource(
     0,
     ...(pybricks?.helperCode() ?? []),
     ...(spike ? spikeHelpers(spike) : []),
-    ...helpers.flatMap((name) => [PYTHON_HELPERS[name].code, '']),
+    ...helpers.flatMap((name) => [sizedMatrixCode(PYTHON_HELPERS[name].code, matrix), '']),
   );
 
   if (spike) lines.unshift(...spike.importLines(), ...(lines[0] === '' ? [] : ['']));

@@ -2,7 +2,7 @@
  * The `pybricks` runtime of the Python generator: code for hubs with Pybricks firmware, ported
  * from the legacy lab's `SpikePybricksPythonVisitor` and its helper methods.
  */
-import type { ComponentType, ConfigurationModel } from '@edulab/protocol';
+import type { ComponentType, ConfigurationModel, MatrixSize } from '@edulab/protocol';
 import { forEachNode } from '../../ast/children.js';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import type { HelperCode } from './hub_hardware.js';
@@ -177,10 +177,11 @@ const PYBRICKS_HELPERS: Record<PybricksHelper, HelperCode<PybricksHelper>> = {
     hub.display.icon(images[-1])`,
   },
   // Blocks use brightness 0 to 9, the hub percent and the row first; LEDs outside it are ignored.
+  // `{columns}`, `{rows}` and `{shift}` stand for the matrix's size (`sizedMatrixCode`).
   set_pixel: {
     code: `def set_pixel(x, y, brightness):
     x, y = int(x), int(y)
-    if 0 <= x < 5 and 0 <= y < 5:
+    if 0 <= x < {columns} and 0 <= y < {rows}:
         hub.display.pixel(y, x, int(min(max(brightness, 0), 9) + 0.5) * 100 // 9)`,
   },
   // The display can't be read, so a program that reads pixels shows everything through `screen`.
@@ -188,11 +189,11 @@ const PYBRICKS_HELPERS: Record<PybricksHelper, HelperCode<PybricksHelper>> = {
     code: `class Screen:
     def __init__(self, display):
         self.display = display
-        self.levels = [[0] * 5 for _ in range(5)]
+        self.levels = [[0] * {columns} for _ in range({rows})]
 
     def set_levels(self, level_at):
-        for row in range(5):
-            for column in range(5):
+        for row in range({rows}):
+            for column in range({columns}):
                 self.levels[row][column] = level_at(row, column)
 
     def icon(self, matrix):
@@ -222,22 +223,22 @@ screen = Screen(hub.display)`,
   get_pixel: {
     code: `def get_pixel(x, y):
     x, y = int(x), int(y)
-    return screen.levels[y][x] if 0 <= x < 5 and 0 <= y < 5 else 0`,
+    return screen.levels[y][x] if 0 <= x < {columns} and 0 <= y < {rows} else 0`,
     uses: ['screen'],
   },
   // Images are matrices of percent, by row and column.
   invert_image: {
     code: `def invert_image(image):
-    return Matrix([[100 - image[y, x] for x in range(5)] for y in range(5)])`,
+    return Matrix([[100 - image[y, x] for x in range({columns})] for y in range({rows})])`,
   },
   // Halves round up and negative counts shift the other way, as in the simulation.
   shift_image: {
     code: `def shift_image(image, direction, count):
-    count = math.floor(min(max(count, -5), 5) + 0.5)
+    count = math.floor(min(max(count, -{shift}), {shift}) + 0.5)
     dx, dy = {'up': (0, -count), 'down': (0, count), 'left': (-count, 0), 'right': (count, 0)}[direction]
     def level(x, y):
-        return image[y, x] if 0 <= x < 5 and 0 <= y < 5 else 0
-    return Matrix([[level(x - dx, y - dy) for x in range(5)] for y in range(5)])`,
+        return image[y, x] if 0 <= x < {columns} and 0 <= y < {rows} else 0
+    return Matrix([[level(x - dx, y - dy) for x in range({columns})] for y in range({rows})])`,
   },
   get_color: {
     // Colours whose hue is far from the measured one are none, dim greys are black.
@@ -367,9 +368,9 @@ export class PybricksHardware extends SpikeHubHardware<PybricksHelper> {
   /** The program reads pixels, so it shows everything through `screen`, which remembers them. */
   private readonly readsPixels: boolean;
 
-  constructor(program: NepoProgram, config: ConfigurationModel) {
+  constructor(program: NepoProgram, config: ConfigurationModel, matrix: MatrixSize) {
     const reads = readsPixels(program);
-    super(program, config, reads ? screenHelpers() : PYBRICKS_HELPERS);
+    super(program, config, reads ? screenHelpers() : PYBRICKS_HELPERS, matrix);
     this.readsPixels = reads;
   }
 

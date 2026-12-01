@@ -1,8 +1,14 @@
 /** What a program uses of a SPIKE hub, for the Python runtimes of both its firmwares. */
-import type { ComponentType, ConfigComponentInstance, ConfigurationModel } from '@edulab/protocol';
+import type {
+  ComponentType,
+  ConfigComponentInstance,
+  ConfigurationModel,
+  MatrixSize,
+} from '@edulab/protocol';
 import { isOfType } from '@edulab/protocol';
 import { forEachNode } from '../../ast/children.js';
 import type { NepoProgram } from '../../ast/nodes.js';
+import { sizedMatrixCode } from './images.js';
 
 /** A helper function of the generated code, and the helpers it calls. */
 export interface HelperCode<H extends string> {
@@ -37,6 +43,8 @@ export class SpikeHubHardware<H extends string> {
     program: NepoProgram,
     protected readonly config: ConfigurationModel,
     private readonly helperTable: Record<H, HelperCode<H>>,
+    /** The hub's LED matrix, which the image and pixel helpers cover. */
+    private readonly matrix: MatrixSize,
   ) {
     forEachNode(program, (node) => {
       switch (node.kind) {
@@ -111,7 +119,7 @@ export class SpikeHubHardware<H extends string> {
   helperCode(): string[] {
     return Object.entries<HelperCode<H>>(this.helperTable)
       .filter(([name]) => this.helpers.has(name))
-      .flatMap(([, helper]) => [helper.code, '']);
+      .flatMap(([, helper]) => [sizedMatrixCode(helper.code, this.matrix), '']);
   }
 
   /** The variable of a motor, by its port. */

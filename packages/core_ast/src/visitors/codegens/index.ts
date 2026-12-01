@@ -70,14 +70,15 @@ export function supportsNode(
 export function generateTargetSourceCode(
   program: NepoProgram,
   config: ConfigurationModel,
-  manifest: Pick<RobotPluginManifest, 'targetLanguage' | 'codegen'>,
+  manifest: Pick<RobotPluginManifest, 'targetLanguage' | 'codegen' | 'robotView'>,
   options: CodegenOptions = {},
 ): string {
+  const withMatrix = { matrix: manifest.robotView?.matrix, ...options };
   switch (manifest.targetLanguage) {
     case 'python':
-      return generatePythonSource(program, config, manifest.codegen, options);
+      return generatePythonSource(program, config, manifest.codegen, withMatrix);
     case 'cpp':
-      return generateCppSource(program, config, manifest.codegen);
+      return generateCppSource(program, config, manifest.codegen, withMatrix);
     case 'java':
       return generateJavaSource(program, config, manifest.codegen, options);
     case 'aseba':

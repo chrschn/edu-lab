@@ -1,4 +1,5 @@
-import type { StackMachineInstruction, StackMachineProgram } from '@edulab/protocol';
+import type { MatrixSize, StackMachineInstruction, StackMachineProgram } from '@edulab/protocol';
+import { fittedImage } from '@edulab/platforms';
 import { C } from '@edulab/protocol';
 import type { ImageShift } from '../engine/matrix_display.js';
 import type { SimSound } from '../engine/sounds.js';
@@ -11,6 +12,7 @@ import {
   MATRIX_MAX_BRIGHTNESS,
   matrixDisplayDurationMs,
   matrixDisplayFrame,
+  NO_MATRIX,
   shiftedImage,
   withPixel,
 } from '../engine/matrix_display.js';
@@ -311,8 +313,8 @@ function isImage(value: unknown): value is number[][] {
 }
 
 export interface InterpreterOptions {
-  /** The robot shows text and animations on an LED matrix, which the program waits for. */
-  matrixDisplay?: boolean;
+  /** The size of the robot's LED matrix, which shows text and animations the program waits for. */
+  matrixDisplay?: MatrixSize;
   /** The gyro's heading goes from -180 to 180 degrees, as on the SPIKE hub. */
   signedGyroAngle?: boolean;
   /** The robot's sound of the name, if it can be simulated; others are skipped. */
@@ -871,7 +873,8 @@ export class StackMachineInterpreter {
 
   /** What the matrix display shows at `nowMs`, e.g. the current step of scrolling text. */
   private displayFrame(nowMs: number): number[][] {
-    return matrixDisplayFrame(this.hardwareState.actions.display, nowMs);
+    const size = this.options.matrixDisplay ?? NO_MATRIX;
+    return matrixDisplayFrame(this.hardwareState.actions.display, nowMs, size);
   }
 
   /** Shows the frame as an image; returns whether execution yields. */
@@ -884,7 +887,8 @@ export class StackMachineInterpreter {
   private showOnDisplay(display: SimDisplay, nowMs: number): boolean {
     this.hardwareState.actions.display = display;
     // The program waits while an LED matrix scrolls text or plays an animation.
-    const durationMs = this.options.matrixDisplay ? matrixDisplayDurationMs(display) : 0;
+    const size = this.options.matrixDisplay;
+    const durationMs = size ? matrixDisplayDurationMs(display, size) : 0;
     if (durationMs <= 0) return false;
     this.waitUntilTimestamp = nowMs + durationMs;
     return true;
@@ -1018,9 +1022,15 @@ export class StackMachineInterpreter {
       case C.BOOL_CONST:
       case C.STRING_CONST:
       case C.COLOR_CONST:
-      case C.IMAGE_CONST:
         this.stack.push(op[C.VALUE]);
         break;
+      // Images take the size of the robot's matrix.
+      case C.IMAGE_CONST: {
+        const image = op[C.VALUE];
+        const size = this.options.matrixDisplay;
+        this.stack.push(size && isImage(image) ? fittedImage(image, size) : image);
+        break;
+      }
       case C.NULL_CONST:
         this.stack.push(null);
         break;

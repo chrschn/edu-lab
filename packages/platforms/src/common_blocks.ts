@@ -1,5 +1,6 @@
 import type { MessageKey } from '@edulab/i18n';
 import type { BlockAvailabilityRule, BlockPlacement, DataType } from '@edulab/protocol';
+import { PREDEFINED_IMAGE_SIZE } from './predefined_images.js';
 import type { PredefinedImageName } from './predefined_images.js';
 
 // Shadow blocks for `BlockPlacement.defaultInputs`.
@@ -583,7 +584,7 @@ const COMMON_PROGRAMMING_BLOCKS: BlockPlacement[] = [
       blockType: 'mbedImage_get_image',
       tier: 'beginner',
       category: 'IMAGE',
-      availabilityRule: { kind: 'requiresLedMatrix' },
+      availabilityRule: { kind: 'requiresLedMatrix', size: PREDEFINED_IMAGE_SIZE },
       defaultFields: { IMAGE: image },
     }),
   ),
@@ -938,7 +939,7 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     tier: 'beginner',
     category: 'ACTION',
     subcategory: 'DISPLAY',
-    availabilityRule: { kind: 'requiresLedMatrix' },
+    availabilityRule: { kind: 'requiresLedMatrix', size: PREDEFINED_IMAGE_SIZE },
     defaultInputs: { VALUE: { block: { type: 'mbedImage_get_image' } } },
   },
   {

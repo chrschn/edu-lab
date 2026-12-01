@@ -68,6 +68,7 @@ const python = (robot: RobotId, images: NepoExpr[]) =>
     program(robot, images),
     { robot, components: {} },
     getRequiredPlatformManifest(robot).codegen,
+    { matrix: getRequiredPlatformManifest(robot).robotView?.matrix },
   );
 
 const cpp = (images: NepoExpr[]) =>
@@ -75,6 +76,7 @@ const cpp = (images: NepoExpr[]) =>
     program('calliope2017', images),
     { robot: 'calliope2017', components: {} },
     getRequiredPlatformManifest('calliope2017').codegen,
+    { matrix: getRequiredPlatformManifest('calliope2017').robotView?.matrix },
   );
 
 const imageBlock: BlocklyBlockState = { type: 'mbedImage_image', id: 'i', fields: { P11: '#' } };
@@ -100,6 +102,24 @@ describe('image blocks', () => {
       image: { kind: 'ImageConst' },
       count: { value: 2 },
     });
+  });
+
+  it('take their size from their pixels, also with two-digit columns', () => {
+    const image = (fields: Record<string, string>) =>
+      parseExprBlock({ type: 'mbedImage_image', id: 'i', fields });
+    expect(image({ P00: '', P10: '#', P01: '3', P11: '' })).toMatchObject({
+      grid: [
+        [0, 9],
+        [3, 0],
+      ],
+    });
+    // Column 15 of row 0 and column 1 of row 7, as on the mBot's 16 × 8 matrix.
+    const wide = image({ P150: '#', P17: '#' });
+    expect(wide).toMatchObject({ kind: 'ImageConst' });
+    if (wide.kind !== 'ImageConst') return;
+    expect(wide.grid).toHaveLength(8);
+    expect(wide.grid[0]).toHaveLength(16);
+    expect([wide.grid[0][15], wide.grid[7][1], wide.grid[0][0]]).toEqual([9, 9, 0]);
   });
 
   it('are kept from legacy Calliope programs', () => {

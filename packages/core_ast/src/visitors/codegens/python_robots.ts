@@ -70,21 +70,22 @@ export const PYTHON_HELPERS: Record<string, { code: string; uses?: string[] }> =
   },
   // Matrix display of the micro:bit and Calliope, brightness 0 to 9: LEDs outside the display are
   // ignored and read as off, halves round up (Python's `round` rounds to even), as in the simulation.
+  // `{columns}`, `{rows}` and `{shift}` stand for the matrix's size (`sizedMatrixCode`).
   _setPixel: {
     code: `def _setPixel(x, y, brightness):
     x, y = int(x), int(y)
-    if 0 <= x < 5 and 0 <= y < 5:
+    if 0 <= x < {columns} and 0 <= y < {rows}:
         display.set_pixel(x, y, int(min(max(brightness, 0), 9) + 0.5))`,
   },
   _getPixel: {
     code: `def _getPixel(x, y):
     x, y = int(x), int(y)
-    return display.get_pixel(x, y) if 0 <= x < 5 and 0 <= y < 5 else 0`,
+    return display.get_pixel(x, y) if 0 <= x < {columns} and 0 <= y < {rows} else 0`,
   },
-  // Images are 5 pixels wide and high; halves round up, as in the simulation.
+  // Images shift by at most their size; halves round up, as in the simulation.
   _shiftCount: {
     code: `def _shiftCount(count):
-    return math.floor(min(max(count, -5), 5) + 0.5)`,
+    return math.floor(min(max(count, -{shift}), {shift}) + 0.5)`,
   },
   // Robotino View helpers
   setSpeedOmnidrivePercent: {

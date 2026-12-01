@@ -149,7 +149,7 @@ const KEY_COMPONENT_TYPES: readonly ComponentType[] = ['KEYS'];
 
 function interpreterOptions(manifest: RobotPluginManifest): InterpreterOptions {
   return {
-    matrixDisplay: !!manifest.robotView?.matrix,
+    matrixDisplay: manifest.robotView?.matrix,
     // Hubs with a motion sensor report the heading from -180 to 180 degrees.
     signedGyroAngle: manifest.codegen.features?.includes('imu-gestures') ?? false,
     sound: (file) => robotSound(manifest.codegen.runtime, file),

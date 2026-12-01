@@ -1,10 +1,15 @@
+import { fittedImage } from '@edulab/platforms';
+import type { MatrixSize } from '@edulab/protocol';
 import type { SimDisplay } from '../vm/interpreter.js';
 
 /** Brightness of a fully lit LED of a matrix display. */
 export const MATRIX_MAX_BRIGHTNESS = 9;
 
-/** Rows and columns of a matrix display. */
-const MATRIX_SIZE = 5;
+/** The size of a robot without an LED matrix, on which images and pixels show nothing. */
+export const NO_MATRIX: MatrixSize = { rows: 0, columns: 0 };
+
+/** Rows of the font's glyphs. */
+const FONT_HEIGHT = 5;
 
 const TEXT_STEP_MS = 150;
 const CHARACTER_STEP_MS = 400;
@@ -120,58 +125,69 @@ type Column = number[];
 /** Brightness of the LEDs of a matrix display, by row and column. */
 export type MatrixFrame = number[][];
 
-const blankColumn = (): Column => new Array<number>(MATRIX_SIZE).fill(0);
+const blankColumn = (size: MatrixSize): Column => new Array<number>(size.rows).fill(0);
 
-function glyphColumns(char: string): Column[] {
+/** The columns of the glyph of `char`, centered vertically on a display with more rows. */
+function glyphColumns(char: string, size: MatrixSize): Column[] {
   const [width, ...pixels] = FONT[char] ?? FONT[' '];
-  const columns = Array.from({ length: width }, blankColumn);
+  const top = Math.ceil(Math.max(0, size.rows - FONT_HEIGHT) / 2);
+  const columns = Array.from({ length: width }, () => blankColumn(size));
   for (const pixel of pixels) {
-    columns[Math.floor((pixel - 1) / MATRIX_SIZE)][(pixel - 1) % MATRIX_SIZE] =
-      MATRIX_MAX_BRIGHTNESS;
+    const row = top + ((pixel - 1) % FONT_HEIGHT);
+    if (row < size.rows) {
+      columns[Math.floor((pixel - 1) / FONT_HEIGHT)][row] = MATRIX_MAX_BRIGHTNESS;
+    }
   }
   return columns;
 }
 
 /** Columns that `text` scrolls through the display with, 2 empty columns between characters. */
-function scrollingColumns(text: string): Column[] {
-  const columns = [blankColumn(), blankColumn()];
-  for (const char of text) columns.push(...glyphColumns(char), blankColumn(), blankColumn());
-  columns.push(blankColumn(), blankColumn(), blankColumn());
+function scrollingColumns(text: string, size: MatrixSize): Column[] {
+  const gap = () => [blankColumn(size), blankColumn(size)];
+  const columns = gap();
+  for (const char of text) columns.push(...glyphColumns(char, size), ...gap());
+  // Enough empty columns that the display is blank at the end.
+  const trailing = Math.max(0, size.columns - 2);
+  columns.push(...Array.from({ length: trailing }, () => blankColumn(size)));
   return columns;
 }
 
 /** The frames of `text` shown character by character, each centered, then a blank frame. */
-function characterFrames(text: string): MatrixFrame[] {
+function characterFrames(text: string, size: MatrixSize): MatrixFrame[] {
   const frames = [...text].map((char) => {
-    const glyph = glyphColumns(char);
-    const shift = Math.floor((MATRIX_SIZE - glyph.length) / 2);
+    const glyph = glyphColumns(char, size);
+    const shift = Math.floor((size.columns - glyph.length) / 2);
     const columns = Array.from(
-      { length: MATRIX_SIZE },
-      (_, c) => glyph[c - shift] ?? blankColumn(),
+      { length: size.columns },
+      (_, c) => glyph[c - shift] ?? blankColumn(size),
     );
-    return frameFromColumns(columns, 0);
+    return frameFromColumns(columns, 0, size);
   });
-  if (frames.length > 1) frames.push(blankFrame());
+  if (frames.length > 1) frames.push(blankFrame(size));
   return frames;
 }
 
-function frameFromColumns(columns: readonly Column[], first: number): MatrixFrame {
-  return Array.from({ length: MATRIX_SIZE }, (_, r) =>
-    Array.from({ length: MATRIX_SIZE }, (_, c) => columns[first + c]?.[r] ?? 0),
+function frameFromColumns(
+  columns: readonly Column[],
+  first: number,
+  size: MatrixSize,
+): MatrixFrame {
+  return Array.from({ length: size.rows }, (_, r) =>
+    Array.from({ length: size.columns }, (_, c) => columns[first + c]?.[r] ?? 0),
   );
 }
 
-function blankFrame(): MatrixFrame {
-  return Array.from({ length: MATRIX_SIZE }, () => new Array<number>(MATRIX_SIZE).fill(0));
+function blankFrame(size: MatrixSize): MatrixFrame {
+  return Array.from({ length: size.rows }, () => new Array<number>(size.columns).fill(0));
 }
 
-/** How long a matrix display takes to show `display`, during which the program waits. */
-export function matrixDisplayDurationMs(display: SimDisplay | null): number {
+/** How long a matrix display of `size` takes to show `display`, during which the program waits. */
+export function matrixDisplayDurationMs(display: SimDisplay | null, size: MatrixSize): number {
   switch (display?.kind) {
     case 'text':
-      return (scrollingColumns(display.text).length - MATRIX_SIZE) * TEXT_STEP_MS;
+      return (scrollingColumns(display.text, size).length - size.columns) * TEXT_STEP_MS;
     case 'character':
-      return characterFrames(display.text).length * CHARACTER_STEP_MS;
+      return characterFrames(display.text, size).length * CHARACTER_STEP_MS;
     case 'animation':
       return display.images.length * ANIMATION_STEP_MS;
     default:
@@ -179,35 +195,38 @@ export function matrixDisplayDurationMs(display: SimDisplay | null): number {
   }
 }
 
-/** What a matrix display shows of `display` at the time `nowMs`. */
-export function matrixDisplayFrame(display: SimDisplay | null, nowMs: number): MatrixFrame {
-  if (!display) return blankFrame();
+/** What a matrix display of `size` shows of `display` at the time `nowMs`. */
+export function matrixDisplayFrame(
+  display: SimDisplay | null,
+  nowMs: number,
+  size: MatrixSize,
+): MatrixFrame {
+  if (!display) return blankFrame(size);
   const step = (ms: number, count: number) =>
     Math.max(0, Math.min(count - 1, Math.floor((nowMs - display.sinceMs) / ms)));
   switch (display.kind) {
     case 'text': {
-      const columns = scrollingColumns(display.text);
-      return frameFromColumns(columns, step(TEXT_STEP_MS, columns.length - MATRIX_SIZE + 1));
+      const columns = scrollingColumns(display.text, size);
+      const first = step(TEXT_STEP_MS, columns.length - size.columns + 1);
+      return frameFromColumns(columns, first, size);
     }
     case 'character': {
-      const frames = characterFrames(display.text);
-      return frames[step(CHARACTER_STEP_MS, frames.length)] ?? blankFrame();
+      const frames = characterFrames(display.text, size);
+      return frames[step(CHARACTER_STEP_MS, frames.length)] ?? blankFrame(size);
     }
     case 'image':
     case 'animation': {
       const image = display.images[step(ANIMATION_STEP_MS, display.images.length)];
-      return image ? imageFrame(image) : blankFrame();
+      return image ? imageFrame(image, size) : blankFrame(size);
     }
     case 'picture':
-      return blankFrame();
+      return blankFrame(size);
   }
 }
 
-function imageFrame(rows: readonly number[][]): MatrixFrame {
-  return Array.from({ length: MATRIX_SIZE }, (_, r) =>
-    Array.from({ length: MATRIX_SIZE }, (_, c) =>
-      Math.max(0, Math.min(MATRIX_MAX_BRIGHTNESS, Number(rows[r]?.[c]) || 0)),
-    ),
+function imageFrame(rows: readonly number[][], size: MatrixSize): MatrixFrame {
+  return fittedImage(rows, size).map((row) =>
+    row.map((level) => Math.max(0, Math.min(MATRIX_MAX_BRIGHTNESS, Number(level) || 0))),
   );
 }
 
@@ -250,13 +269,14 @@ export function shiftedImage(
   );
 }
 
-/** What a matrix display shows of `display` at `nowMs`, dimmed by its `brightness` (0 to 9). */
+/** What a matrix display of `size` shows of `display` at `nowMs`, dimmed by `brightness` (0–9). */
 export function litMatrixFrame(
   display: SimDisplay | null,
   brightness: number,
   nowMs: number,
+  size: MatrixSize,
 ): MatrixFrame {
-  return matrixDisplayFrame(display, nowMs).map((row) =>
+  return matrixDisplayFrame(display, nowMs, size).map((row) =>
     row.map((level) => Math.round((level * brightness) / MATRIX_MAX_BRIGHTNESS)),
   );
 }

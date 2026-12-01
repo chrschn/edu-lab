@@ -29,6 +29,7 @@ export function robotViewState(
           lit ? display : null,
           actions?.displayBrightness ?? MATRIX_MAX_BRIGHTNESS,
           nowMs,
+          view.matrix,
         )
       : undefined,
     // An LED set on its own shows that, else what all LEDs of its component were set to.

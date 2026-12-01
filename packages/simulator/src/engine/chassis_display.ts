@@ -37,12 +37,13 @@ export function chassisFills(robot: SimRobotInstance, nowMs = 0): Record<string,
 
 /** Colors of the LEDs of at `nowMs` by child index, `undefined` for unlit; empty w/o LED matrix. */
 export function chassisMatrixFills(robot: SimRobotInstance, nowMs = 0): Array<string | undefined> {
-  const colors = robot.manifest.robotView?.matrix?.colors;
+  const matrix = robot.manifest.robotView?.matrix;
   const cells = robot.chassisGeometry.matrixCells;
   // Once the program has ended, all LEDs are drawn as in the SVG again, like the other LEDs.
-  if (!colors || !cells || robot.interpreter.isTerminated()) return [];
+  if (!matrix || !cells || robot.interpreter.isTerminated()) return [];
+  const { colors } = matrix;
   const { display, displayBrightness } = robot.interpreter.hardwareState.actions;
-  const frame = litMatrixFrame(display, displayBrightness, nowMs);
+  const frame = litMatrixFrame(display, displayBrightness, nowMs, matrix);
   const fills: Array<string | undefined> = [];
   cells.forEach((row, r) =>
     row.forEach((child, c) => {

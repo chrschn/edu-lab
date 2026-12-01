@@ -3,6 +3,7 @@ import type {
   ComponentType,
   ConfigComponentInstance,
   ConfigurationModel,
+  MatrixSize,
   RobotPluginManifest,
   Tier,
   ValidationDiagnostic,
@@ -654,6 +655,13 @@ export function validateProgramAgainstConfiguration(
   };
 }
 
+/** Whether the robot has an LED matrix, of `size` if given. */
+function hasLedMatrixOfSize(manifest: RobotPluginManifest, size?: MatrixSize): boolean {
+  const matrix = manifest.robotView?.matrix;
+  if (!matrix) return false;
+  return !size || (matrix.rows === size.rows && matrix.columns === size.columns);
+}
+
 /** Whether the robot offers the placement for some tier, configuration, and extensions. */
 export function robotOffersPlacement(
   manifest: RobotPluginManifest,
@@ -668,7 +676,7 @@ export function robotOffersPlacement(
   const rule = placement.availabilityRule;
   switch (rule.kind) {
     case 'requiresLedMatrix':
-      return hasLedMatrix;
+      return hasLedMatrixOfSize(manifest, rule.size);
     case 'requiresExtension':
       return (
         manifest.supportedExtensions.includes(rule.extensionId) ||
@@ -708,7 +716,7 @@ export function filterToolboxPlacements(
       case 'requiresDifferentialDrive':
         return hasDifferentialDriveInConfig(config, manifest);
       case 'requiresLedMatrix':
-        return manifest.robotView?.matrix !== undefined;
+        return hasLedMatrixOfSize(manifest, rule.size);
       case 'requiresComponent': {
         const matchingCount = comps.filter((c) =>
           fitsTypes(c, rule.componentTypes, manifest),

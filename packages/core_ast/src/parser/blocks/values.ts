@@ -65,14 +65,18 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
   {
     types: ['mbedImage_image'],
     parse: (block, meta) => {
-      const grid: number[][] = [];
-      for (let r = 0; r < 5; r++) {
-        const row: number[] = [];
-        for (let c = 0; c < 5; c++) {
-          const cell = getFieldString(block, `P${c}${r}`, '');
-          row.push(cell === '#' ? 9 : Number(cell) || 0);
-        }
-        grid.push(row);
+      // Pixels are named `P<column><row>`, the row with one digit; their number sets the size,
+      // which code generation and the simulation fit to the robot's matrix.
+      const pixels = Object.keys(block.fields ?? {}).flatMap((name) => {
+        const match = /^P(\d+)(\d)$/.exec(name);
+        return match ? [{ name, column: Number(match[1]), row: Number(match[2]) }] : [];
+      });
+      const rows = Math.max(0, ...pixels.map((p) => p.row + 1));
+      const columns = Math.max(0, ...pixels.map((p) => p.column + 1));
+      const grid = Array.from({ length: rows }, () => new Array<number>(columns).fill(0));
+      for (const { name, column, row } of pixels) {
+        const cell = getFieldString(block, name, '');
+        grid[row][column] = cell === '#' ? 9 : Number(cell) || 0;
       }
       return { kind: 'ImageConst', meta, grid };
     },

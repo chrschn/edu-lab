@@ -2,6 +2,10 @@
  * The predefined 5×5 images of LED matrices, ported from the legacy lab's `PredefinedImage`; each
  * pixel is a brightness from 0 (off) to 9.
  */
+import type { MatrixSize } from '@edulab/protocol';
+
+/** The size of the predefined images, which only matrices of this size offer. */
+export const PREDEFINED_IMAGE_SIZE: MatrixSize = { rows: 5, columns: 5 };
 
 /** The names of the predefined images. */
 export const PREDEFINED_IMAGE_NAMES = [

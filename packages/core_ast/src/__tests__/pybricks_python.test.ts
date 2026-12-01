@@ -36,7 +36,7 @@ function python(statements: NepoStmt[], config = defaultConfig()): string {
     methods: [],
     mainStatements: statements,
   };
-  return generatePythonSource(program, config, spike.codegen);
+  return generatePythonSource(program, config, spike.codegen, { matrix: spike.robotView?.matrix });
 }
 
 describe('Pybricks Python generator', () => {

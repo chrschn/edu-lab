@@ -1,3 +1,5 @@
+import type { MatrixSize } from '@edulab/protocol';
+
 /** Bounding box of an LED of a matrix, in the coordinates where the matrix is upright. */
 export interface MatrixLedBox {
   x: number;
@@ -20,5 +22,12 @@ export function matrixLedOrder(
   const byY = boxes.map((_, i) => i).sort((a, b) => centerY(a) - centerY(b));
   return Array.from({ length: rows }, (_, r) =>
     byY.slice(r * columns, (r + 1) * columns).sort((a, b) => centerX(a) - centerX(b)),
+  );
+}
+
+/** `grid` as an image of `size`: cropped, or filled up with dark pixels right and below. */
+export function fittedImage(grid: readonly number[][], size: MatrixSize): number[][] {
+  return Array.from({ length: size.rows }, (_, r) =>
+    Array.from({ length: size.columns }, (_, c) => grid[r]?.[c] ?? 0),
   );
 }

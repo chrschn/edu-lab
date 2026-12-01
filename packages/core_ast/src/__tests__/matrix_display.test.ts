@@ -56,6 +56,7 @@ const python = (robot: RobotId, statements: NepoStmt[]) =>
     program(robot, statements),
     { robot, components: {} },
     getRequiredPlatformManifest(robot).codegen,
+    { matrix: getRequiredPlatformManifest(robot).robotView?.matrix },
   );
 
 describe('matrix display blocks', () => {
@@ -116,6 +117,16 @@ describe('matrix display blocks', () => {
     expect(code).toContain('return display.get_pixel(x, y) if 0 <= x < 5 and 0 <= y < 5 else 0');
   });
 
+  it('generate helpers for the size of the matrix', () => {
+    const code = generatePythonSource(
+      program('microbit', [setPixel, showText(getPixel)]),
+      { robot: 'microbit', components: {} },
+      getRequiredPlatformManifest('microbit').codegen,
+      { matrix: { rows: 8, columns: 16 } },
+    );
+    expect(code).toContain('return display.get_pixel(x, y) if 0 <= x < 16 and 0 <= y < 8 else 0');
+  });
+
   it('generate Python for the SPIKE firmware, whose LEDs take percent', () => {
     const code = python('spike', [setPixel, showText(getPixel)]);
     expect(code).toContain(
@@ -166,6 +177,7 @@ describe('matrix display blocks', () => {
       program(robot, [setBrightness, setPixel, showText(getPixel), showText(getBrightness)]),
       { robot, components: {} },
       getRequiredPlatformManifest(robot).codegen,
+      { matrix: getRequiredPlatformManifest(robot).robotView?.matrix },
     );
     expect(code).toContain(
       '_uBit.display.scroll(ManagedString(round(_uBit.display.getBrightness() * 9 / 255.0)));',

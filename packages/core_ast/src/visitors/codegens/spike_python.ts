@@ -2,7 +2,7 @@
  * The `spike` runtime of the Python generator: code for LEGO's SPIKE 3 firmware of SPIKE Prime
  * hubs. Everything that takes time is awaited in coroutines, also the user's functions.
  */
-import type { ConfigurationModel } from '@edulab/protocol';
+import type { ConfigurationModel, MatrixSize } from '@edulab/protocol';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import type { HelperCode } from './hub_hardware.js';
 import { SpikeHubHardware } from './hub_hardware.js';
@@ -227,19 +227,20 @@ def reset_encoder(motor_port):
         await runloop.sleep_ms(400)`,
   },
   // Blocks use brightness 0 to 9, the hub percent: LEDs outside the display are ignored and read
-  // as off, halves round up (Python's `round` rounds to even), as in the simulation.
+  // as off, halves round up (Python's `round` rounds to even), as in the simulation. `{columns}`,
+  // `{rows}` and `{shift}` stand for the matrix's size (`sizedMatrixCode`).
   set_pixel: {
     code: `def set_pixel(x, y, brightness):
     x, y = int(x), int(y)
-    if 0 <= x < 5 and 0 <= y < 5:
+    if 0 <= x < {columns} and 0 <= y < {rows}:
         light_matrix.set_pixel(x, y, int(min(max(brightness, 0), 9) + 0.5) * 100 // 9)`,
   },
   get_pixel: {
     code: `def get_pixel(x, y):
     x, y = int(x), int(y)
-    return int(light_matrix.get_pixel(x, y) * 9 / 100 + 0.5) if 0 <= x < 5 and 0 <= y < 5 else 0`,
+    return int(light_matrix.get_pixel(x, y) * 9 / 100 + 0.5) if 0 <= x < {columns} and 0 <= y < {rows} else 0`,
   },
-  // Images are lists of 25 brightnesses in percent, row by row.
+  // Images are lists of brightnesses in percent, row by row.
   invert_image: {
     code: `def invert_image(image):
     return [100 - brightness for brightness in image]`,
@@ -247,11 +248,11 @@ def reset_encoder(motor_port):
   // Halves round up and negative counts shift the other way, as in the simulation.
   shift_image: {
     code: `def shift_image(image, direction, count):
-    count = math.floor(min(max(count, -5), 5) + 0.5)
+    count = math.floor(min(max(count, -{shift}), {shift}) + 0.5)
     dx, dy = {'up': (0, -count), 'down': (0, count), 'left': (-count, 0), 'right': (count, 0)}[direction]
     def level(x, y):
-        return image[5 * y + x] if 0 <= x < 5 and 0 <= y < 5 else 0
-    return [level(x - dx, y - dy) for y in range(5) for x in range(5)]`,
+        return image[{columns} * y + x] if 0 <= x < {columns} and 0 <= y < {rows} else 0
+    return [level(x - dx, y - dy) for y in range({rows}) for x in range({columns})]`,
   },
 };
 
@@ -285,8 +286,8 @@ export class SpikeHardware extends SpikeHubHardware<SpikeHelper> {
   /** The ports of the motors whose encoders the program uses. */
   private readonly encoders = new Set<string>();
 
-  constructor(program: NepoProgram, config: ConfigurationModel) {
-    super(program, config, SPIKE_HELPERS);
+  constructor(program: NepoProgram, config: ConfigurationModel, matrix: MatrixSize) {
+    super(program, config, SPIKE_HELPERS, matrix);
     if (this.usesButtons) this.modules.add('button');
   }
 
@@ -386,7 +387,7 @@ export function spikeColour(hexValue: string, hardware: SpikeHardware): string {
   return SPIKE_COLOURS[hexValue.toUpperCase()] ?? 'color.UNKNOWN';
 }
 
-/** An image as a list of 25 brightnesses in percent, row by row; the image's are 0 to 9. */
+/** An image as a list of brightnesses in percent, row by row; the image's are 0 to 9. */
 export function spikeImage(grid: number[][]): string {
   return `[${grid.flatMap((row) => row.map((v) => Math.round((v * 100) / 9))).join(', ')}]`;
 }

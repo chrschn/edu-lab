@@ -1,6 +1,6 @@
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { C } from '@edulab/protocol';
-import type { StackMachineInstruction } from '@edulab/protocol';
+import type { MatrixSize, StackMachineInstruction } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import {
   litMatrixFrame,
@@ -10,6 +10,10 @@ import {
   StackMachineInterpreter,
 } from '../index.js';
 import type { SimDisplay, SimHardwareState } from '../index.js';
+
+const FIVE: MatrixSize = { rows: 5, columns: 5 };
+/** Options of an interpreter whose robot has a 5×5 LED matrix. */
+const WITH_MATRIX = { matrixDisplay: FIVE };
 
 const text = (value: string): StackMachineInstruction => ({
   opc: C.EXPR,
@@ -21,18 +25,18 @@ describe('matrixDisplayFrame', () => {
   it('scrolls text through the matrix, 2 empty columns ahead of it', () => {
     const display: SimDisplay = { kind: 'text', text: 'I', sinceMs: 0 };
     // `I` is 3 columns wide, with serifs at top and bottom.
-    expect(matrixDisplayFrame(display, 0).map((row) => row.join(''))).toEqual([
+    expect(matrixDisplayFrame(display, 0, FIVE).map((row) => row.join(''))).toEqual([
       '00999',
       '00090',
       '00090',
       '00090',
       '00999',
     ]);
-    expect(matrixDisplayFrame(display, 150).map((row) => row.join(''))[2]).toBe('00900');
+    expect(matrixDisplayFrame(display, 150, FIVE).map((row) => row.join(''))[2]).toBe('00900');
     // After the text has left the matrix, it stays empty.
-    const end = matrixDisplayDurationMs(display);
+    const end = matrixDisplayDurationMs(display, FIVE);
     expect(
-      matrixDisplayFrame(display, end + 1000)
+      matrixDisplayFrame(display, end + 1000, FIVE)
         .flat()
         .every((level) => level === 0),
     ).toBe(true);
@@ -40,10 +44,12 @@ describe('matrixDisplayFrame', () => {
 
   it('shows characters one after another, then clears the matrix', () => {
     const display: SimDisplay = { kind: 'character', text: 'AB', sinceMs: 0 };
-    expect(matrixDisplayDurationMs(display)).toBe(3 * 400);
-    expect(matrixDisplayFrame(display, 0)).not.toEqual(matrixDisplayFrame(display, 400));
+    expect(matrixDisplayDurationMs(display, FIVE)).toBe(3 * 400);
+    expect(matrixDisplayFrame(display, 0, FIVE)).not.toEqual(
+      matrixDisplayFrame(display, 400, FIVE),
+    );
     expect(
-      matrixDisplayFrame(display, 800)
+      matrixDisplayFrame(display, 800, FIVE)
         .flat()
         .every((level) => level === 0),
     ).toBe(true);
@@ -58,22 +64,49 @@ describe('matrixDisplayFrame', () => {
       [0, 0, 0, 0, 1],
     ];
     const blank = image.map((row) => row.map(() => 0));
-    expect(matrixDisplayFrame({ kind: 'image', images: [image], sinceMs: 0 }, 99)).toEqual(image);
+    expect(matrixDisplayFrame({ kind: 'image', images: [image], sinceMs: 0 }, 99, FIVE)).toEqual(
+      image,
+    );
     const animation: SimDisplay = { kind: 'animation', images: [image, blank], sinceMs: 0 };
-    expect(matrixDisplayDurationMs(animation)).toBe(300);
-    expect(matrixDisplayFrame(animation, 160)).toEqual(blank);
+    expect(matrixDisplayDurationMs(animation, FIVE)).toBe(300);
+    expect(matrixDisplayFrame(animation, 160, FIVE)).toEqual(blank);
+  });
+
+  it('fits text and images to a 16 × 8 matrix', () => {
+    const wide: MatrixSize = { rows: 8, columns: 16 };
+    const display: SimDisplay = { kind: 'text', text: 'I', sinceMs: 0 };
+    // The 5 rows high font sits in the middle, one row closer to the bottom.
+    expect(matrixDisplayFrame(display, 0, wide).map((row) => row.join(''))).toEqual([
+      '0000000000000000',
+      '0000000000000000',
+      '0099900000000000',
+      '0009000000000000',
+      '0009000000000000',
+      '0009000000000000',
+      '0099900000000000',
+      '0000000000000000',
+    ]);
+    const end = matrixDisplayDurationMs(display, wide);
+    expect(
+      matrixDisplayFrame(display, end, wide)
+        .flat()
+        .every((level) => level === 0),
+    ).toBe(true);
+    // A smaller image is filled up with dark pixels.
+    const frame = matrixDisplayFrame({ kind: 'image', images: [[[9]]], sinceMs: 0 }, 0, wide);
+    expect(frame).toHaveLength(8);
+    expect(frame[0]).toHaveLength(16);
+    expect(frame.flat().filter((level) => level > 0)).toEqual([9]);
   });
 });
 
 describe('display on an LED matrix', () => {
   it('lets the program wait while text scrolls', () => {
     const program = { ops: [text('Hi'), { opc: C.SHOW_TEXT_ACTION, [C.MODE]: 'text' }] };
-    const matrix = new StackMachineInterpreter(program, undefined, undefined, {
-      matrixDisplay: true,
-    });
+    const matrix = new StackMachineInterpreter(program, undefined, undefined, WITH_MATRIX);
     matrix.stepFrame(0);
     expect(matrix.isTerminated()).toBe(false);
-    matrix.stepFrame(matrixDisplayDurationMs(matrix.hardwareState.actions.display));
+    matrix.stepFrame(matrixDisplayDurationMs(matrix.hardwareState.actions.display, FIVE));
     expect(matrix.isTerminated()).toBe(true);
 
     const lcd = new StackMachineInterpreter(program);
@@ -101,37 +134,44 @@ describe('LEDs of a matrix display', () => {
         ],
       },
       structuredClone(state),
+      undefined,
+      WITH_MATRIX,
     );
     reader.stepFrame(0);
     return reader.hardwareState.actions.displayText;
   };
 
   it('are set and read with brightness 0 to 9, x and y from 0', () => {
-    const matrix = new StackMachineInterpreter({
-      ops: [
-        num(1),
-        num(0),
-        num(9),
-        { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
-        num(4),
-        num(4),
-        num(3.6),
-        { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
-        // LEDs outside the display are ignored, brightnesses clamped.
-        num(5),
-        num(0),
-        num(9),
-        { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
-        num(0),
-        num(0),
-        num(20),
-        { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
-      ],
-    });
+    const matrix = new StackMachineInterpreter(
+      {
+        ops: [
+          num(1),
+          num(0),
+          num(9),
+          { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
+          num(4),
+          num(4),
+          num(3.6),
+          { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
+          // LEDs outside the display are ignored, brightnesses clamped.
+          num(5),
+          num(0),
+          num(9),
+          { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
+          num(0),
+          num(0),
+          num(20),
+          { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
+        ],
+      },
+      undefined,
+      undefined,
+      WITH_MATRIX,
+    );
     matrix.stepFrame(0);
     expect(matrix.isTerminated()).toBe(true);
     const state = matrix.hardwareState;
-    expect(matrixDisplayFrame(state.actions.display, 0).map((r) => r.join(''))).toEqual([
+    expect(matrixDisplayFrame(state.actions.display, 0, FIVE).map((r) => r.join(''))).toEqual([
       '99000',
       '00000',
       '00000',
@@ -157,24 +197,29 @@ describe('LEDs of a matrix display', () => {
     // The display starts at full brightness.
     expect(dimmed.hardwareState.actions.displayText).toBe('9');
 
-    const matrix = new StackMachineInterpreter({
-      ops: [
-        num(0),
-        num(0),
-        num(9),
-        { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
-        num(1),
-        num(0),
-        num(2),
-        { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
-        num(3),
-        { opc: C.DISPLAY_SET_BRIGHTNESS_ACTION },
-      ],
-    });
+    const matrix = new StackMachineInterpreter(
+      {
+        ops: [
+          num(0),
+          num(0),
+          num(9),
+          { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
+          num(1),
+          num(0),
+          num(2),
+          { opc: C.DISPLAY_SET_PIXEL_BRIGHTNESS_ACTION },
+          num(3),
+          { opc: C.DISPLAY_SET_BRIGHTNESS_ACTION },
+        ],
+      },
+      undefined,
+      undefined,
+      WITH_MATRIX,
+    );
     matrix.stepFrame(0);
     const { display, displayBrightness } = matrix.hardwareState.actions;
     expect(displayBrightness).toBe(3);
-    expect(litMatrixFrame(display, displayBrightness, 0)[0]).toEqual([3, 1, 0, 0, 0]);
+    expect(litMatrixFrame(display, displayBrightness, 0, FIVE)[0]).toEqual([3, 1, 0, 0, 0]);
     expect(read(matrix.hardwareState, 0, 0)).toBe('9');
     const reader = new StackMachineInterpreter(
       {
@@ -209,7 +254,7 @@ describe('images made from others', () => {
     });
     matrix.stepFrame(0);
     expect(matrix.isTerminated()).toBe(true);
-    return matrixDisplayFrame(matrix.hardwareState.actions.display, 0).map((r) => r.join(''));
+    return matrixDisplayFrame(matrix.hardwareState.actions.display, 0, FIVE).map((r) => r.join(''));
   };
   const shift = (direction: string, count: number) =>
     shown(grid(IMAGE), [num(count), { opc: C.IMAGE_SHIFT_ACTION, [C.DIRECTION]: direction }]);
