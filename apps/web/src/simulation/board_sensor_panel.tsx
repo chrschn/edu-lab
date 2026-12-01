@@ -26,7 +26,7 @@ const EVENTS: ReadonlyArray<[SimGestureEvent, MessageKey, IconName]> = [
 ];
 
 /** A built-in sensor set with a slider: its input, component type, label, range and unit. */
-interface SliderSpec {
+export interface SliderSpec {
   input: keyof Omit<SimBoardInputs, 'pins'>;
   type: ComponentType;
   label: MessageKey;
@@ -35,6 +35,17 @@ interface SliderSpec {
   step: number;
   unit: string;
 }
+
+/** The ambient light slider, which the light sensors of driving robots read too. */
+export const LIGHT_SLIDER: SliderSpec = {
+  input: 'lightPercent',
+  type: 'LIGHT',
+  label: 'SENSOR_LIGHT',
+  min: 0,
+  max: 100,
+  step: 1,
+  unit: '%',
+};
 
 const SLIDERS: readonly SliderSpec[] = [
   {
@@ -46,15 +57,7 @@ const SLIDERS: readonly SliderSpec[] = [
     step: 5,
     unit: '°',
   },
-  {
-    input: 'lightPercent',
-    type: 'LIGHT',
-    label: 'SENSOR_LIGHT',
-    min: 0,
-    max: 100,
-    step: 1,
-    unit: '%',
-  },
+  LIGHT_SLIDER,
   {
     input: 'temperatureC',
     type: 'TEMPERATURE',
@@ -81,7 +84,7 @@ function simRobot() {
 }
 
 /** A range with a number field next to it, both showing `value`. */
-function Slider({
+export function Slider({
   label,
   value,
   min,

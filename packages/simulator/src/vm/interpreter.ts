@@ -520,11 +520,13 @@ export class StackMachineInterpreter {
         }
         const sensor = this.findSensor(port, sensorType);
         const slot = op[C.SLOT] === undefined ? undefined : String(op[C.SLOT]).toLowerCase();
-        // Odometry selects its value (x, y, or theta) by the slot, the gyro its axis besides z.
+        // Odometry selects its value (x, y, or theta) by the slot, the gyro its axis besides z,
+        // and a two-sided line follower its side.
         const key =
           sensorType === C.ODOMETRY && slot !== undefined
             ? slot
-            : sensorType === C.GYRO && (slot === 'x' || slot === 'y')
+            : (sensorType === C.GYRO && (slot === 'x' || slot === 'y')) ||
+                (sensorType === C.INFRARED && slot !== undefined)
               ? `${mode}_${slot}`
               : mode;
         this.stack.push(

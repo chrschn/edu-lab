@@ -1,6 +1,6 @@
 import type { HardwareCatalogue, RobotPluginManifest } from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
-import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
+import { MBOT_SVG_IDS } from '../svg_ids.js';
 import { builtinType, connectors, onboardConnectors, singleConnectorType } from '../hardware.js';
 import {
   TRANSPORTS,
@@ -85,7 +85,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
       },
       TRANSPORTS.tokenDaemon,
     ],
-    chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
+    chassis: { file: 'mbot.svg', ids: MBOT_SVG_IDS },
     robotView: {
       file: 'mbot.svg',
       name: 'Makeblock mBot',

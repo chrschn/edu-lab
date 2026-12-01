@@ -52,3 +52,14 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
   encoder distances, gyro axes, gestures, 5×5 images and animations, the hub light, and encoder and
   gyro resets. The simulation simulates all of them; the robot view has a panel for the hub's
   position and gestures.
+
+## mBot
+
+- **Simulation**: the chassis shows the mCore board with its two RGB LEDs, the ultrasonic sensors,
+  the line follower and, if configured, the 16 × 8 LED matrix module. The line follower reads a
+  left and a right side (slots `1` and `2`), each true while it sees a line; the light sensors (the
+  built-in one on port 6 and Me Light Sensors) read the ambient light set with a slider in the robot
+  view. Text scrolls through the matrix and images fill its 16 × 8 on/off LEDs. Infrared messages
+  are only stand-ins: nothing is sent and receiving returns an empty text.
+- **Robot**: the generated C++ does not yet cover the sensors, the RGB LEDs, the LED matrix and the
+  infrared messages.

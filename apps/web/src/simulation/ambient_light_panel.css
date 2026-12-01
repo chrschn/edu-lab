@@ -1,0 +1,6 @@
+/* The ambient light slider below the robot view. */
+.edu-ambient-light-panel {
+  padding: 0 var(--edu-space-2) var(--edu-space-2);
+  font-size: 13px;
+  color: var(--edu-text);
+}

@@ -3,6 +3,7 @@ import { showsBoard } from '@edulab/simulator';
 import type { RobotView } from '@edulab/protocol';
 import type { ReactElement } from 'react';
 import { useLabStore } from '../store/use_lab_store.js';
+import { AmbientLightPanel } from './ambient_light_panel.js';
 import { BoardPicture } from './board_view.js';
 import { BoardSensorPanel } from './board_sensor_panel.js';
 import { FloatingWindow } from './floating_window.js';
@@ -34,6 +35,7 @@ function SimRobotViewFrame({ view }: { view: RobotView }): ReactElement {
         <>
           <BoardPicture view={view} />
           <GesturePanel />
+          <AmbientLightPanel />
         </>
       )}
     </FloatingWindow>

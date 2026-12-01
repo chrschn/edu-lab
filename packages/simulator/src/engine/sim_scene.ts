@@ -50,6 +50,20 @@ const GROUND_SENSOR_RADIUS_CM = 1;
 /** Reflected light in percent below which a line sensor sees a line. */
 const LINE_LIGHT_THRESHOLD = 50;
 
+/**
+ * The sides of a two-sided line follower, as the slots that programs read them by, with the
+ * sideways offset of their sensor from the middle in cm (negative is left) and the suffix of
+ * their element IDs in the chassis SVG.
+ */
+const LINE_SIDES: ReadonlyArray<readonly [slot: string, offsetCm: number, suffix: string]> = [
+  ['1', -0.75, '-left'],
+  ['2', 0.75, '-right'],
+];
+
+/** Fills of a line follower's side that sees a line, and one that doesn't. */
+const LINE_SEEN_FILL = '#000000';
+const NO_LINE_FILL = '#ffffff';
+
 const WHITE: Rgb = [255, 255, 255];
 
 /** The values of the colour blocks of a robot, i.e. its colour picker presets. */
@@ -672,6 +686,7 @@ export class SimulationScene {
       this.updateBoardSensors(robot);
     } else {
       setSensorValues(state, 'NO_PORT', 'compass', { angle: Math.round(deg) });
+      this.updateLightSensors(robot);
     }
 
     // Odometry in cm and degrees since the start of the program, in canvas orientation.
@@ -694,6 +709,7 @@ export class SimulationScene {
       });
     }
 
+    const lineSides = robot.manifest.codegen.features?.includes('line-sides') ?? false;
     for (const mount of robot.activeSensorMounts) {
       const worldX = robot.pose.x + mount.localOffsetX * cosT - mount.localOffsetY * sinT;
       const worldY = robot.pose.y + mount.localOffsetX * sinT + mount.localOffsetY * cosT;
@@ -745,6 +761,7 @@ export class SimulationScene {
             distance: this.raycastDistanceCm(worldX, worldY, worldAngle),
             line: light < LINE_LIGHT_THRESHOLD ? 1 : 0,
             light,
+            ...(lineSides ? this.lineSideValues(robot, mount) : {}),
           });
         }
       } else if (mount.componentType === 'TOUCH') {
@@ -758,6 +775,49 @@ export class SimulationScene {
         setSensorValues(state, mount.port, 'touch', values);
         if (pressed) robot.sensorFills[mount.svgElementId] = PRESSED_TOUCH_FILL;
       }
+    }
+  }
+
+  /**
+   * Whether each side of a two-sided line follower sees a line, as `line_<slot>`; shows them in
+   * the chassis SVG.
+   */
+  private lineSideValues(
+    robot: SimRobotInstance,
+    mount: ActiveSvgSensorMount,
+  ): Record<string, SensorValue> {
+    const cosT = Math.cos(robot.pose.thetaRad);
+    const sinT = Math.sin(robot.pose.thetaRad);
+    const values: Record<string, SensorValue> = {};
+    for (const [slot, offsetCm, suffix] of LINE_SIDES) {
+      // Sideways in the robot's frame: its x axis points forward, y to the right.
+      const localY = mount.localOffsetY + offsetCm;
+      const x = robot.pose.x + mount.localOffsetX * cosT - localY * sinT;
+      const y = robot.pose.y + mount.localOffsetX * sinT + localY * cosT;
+      const seesLine = lightPercent(this.groundRgbAt(x, y)) < LINE_LIGHT_THRESHOLD;
+      values[`line_${slot}`] = seesLine;
+      robot.sensorFills[`${mount.svgElementId}${suffix}`] = seesLine
+        ? LINE_SEEN_FILL
+        : NO_LINE_FILL;
+    }
+    return values;
+  }
+
+  /** Writes the ambient light, as set in the robot view, to the robot's light sensors. */
+  private updateLightSensors(robot: SimRobotInstance): void {
+    const light = robot.boardInputs.lightPercent;
+    for (const comp of Object.values(robot.configuration.components)) {
+      if (!isOfType(comp, ['LIGHT'])) continue;
+      setSensorValues(
+        robot.interpreter.hardwareState,
+        comp.connections.PORT || comp.name,
+        C.LIGHT,
+        {
+          value: light,
+          light,
+          ambientlight: light,
+        },
+      );
     }
   }
 
