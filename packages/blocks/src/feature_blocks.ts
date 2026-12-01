@@ -341,6 +341,72 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
     },
   },
+  // Robots without wheel encoders, e.g. the mBot, run their motors for a time instead.
+  {
+    feature: 'timed-motors',
+    block: {
+      type: 'robActions_motorDiff_on_for',
+      message0: '%{BKY_MOTOR_DRIVE} %1 %{BKY_MOTOR_SPEED} %2 %{BKY_MOTOR_TIME} %3',
+      args0: [
+        FOREWARD_BACKWARD,
+        { type: 'input_value', name: 'POWER', check: 'Number' },
+        { type: 'input_value', name: 'DISTANCE', check: 'Number' },
+      ],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
+  {
+    feature: 'timed-motors',
+    block: {
+      type: 'robActions_motorDiff_turn_for',
+      message0: '%{BKY_MOTOR_TURN} %1 %{BKY_MOTOR_SPEED} %2 %{BKY_MOTOR_TIME} %3',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'DIRECTION',
+          options: [
+            ['%{BKY_MOTOR_RIGHT}', 'RIGHT'],
+            ['%{BKY_MOTOR_LEFT}', 'LEFT'],
+          ],
+        },
+        { type: 'input_value', name: 'POWER', check: 'Number' },
+        { type: 'input_value', name: 'DEGREE', check: 'Number' },
+      ],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
+  {
+    feature: 'timed-motors',
+    block: {
+      type: 'robActions_motorDiff_curve_for',
+      message0:
+        '%{BKY_MOTOR_STEER} %1 %{BKY_MOTOR_SPEED} %{BKY_MOTOR_LEFT} %2 %{BKY_MOTOR_SPEED} %{BKY_MOTOR_RIGHT} %3 %{BKY_MOTOR_TIME} %4',
+      args0: [
+        FOREWARD_BACKWARD,
+        { type: 'input_value', name: 'POWER_LEFT', check: 'Number' },
+        { type: 'input_value', name: 'POWER_RIGHT', check: 'Number' },
+        { type: 'input_value', name: 'DISTANCE', check: 'Number' },
+      ],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
+  {
+    feature: 'timed-motors',
+    block: {
+      type: 'robActions_motor_on_for',
+      message0: '%{BKY_ACTION_MOTOR} %1 %{BKY_ON} %{BKY_MOTOR_SPEED} %2 %{BKY_MOTOR_TIME} %3',
+      args0: [
+        componentPortArg('MOTORPORT', ['MOTOR', 'ENCODER', 'SERVO']),
+        { type: 'input_value', name: 'POWER', check: 'Number' },
+        { type: 'input_value', name: 'VALUE', check: 'Number' },
+      ],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
   {
     // A line follower with a left and a right sensor, e.g. the mBot's, read one side at a time.
     feature: 'line-sides',

@@ -1,6 +1,6 @@
 import type { HardwareCatalogue, RobotPluginManifest } from '@edulab/protocol';
 import { OPTIBOOT_ATMEGA328P } from '../avr_targets.js';
-import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
+import { ALL_STANDARD_BLOCKS, DATA_TYPES, withTimedMotors } from '../common_blocks.js';
 import { MBOT_SVG_IDS } from '../svg_ids.js';
 import { builtinType, connectors, onboardConnectors, singleConnectorType } from '../hardware.js';
 import {
@@ -63,7 +63,10 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
     displayName: 'Makeblock mBot',
     announcement: 'none',
     targetLanguage: 'cpp',
-    codegen: { runtime: 'mbot', features: ['line-sides', 'matrix-images', 'display-brightness'] },
+    codegen: {
+      runtime: 'mbot',
+      features: ['line-sides', 'matrix-images', 'display-brightness', 'timed-motors'],
+    },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',
     compilerFamily: 'avr',
@@ -119,7 +122,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
     },
     customCategories: [],
     hardware: MBOT_HARDWARE,
-    programmingBlocks: ALL_STANDARD_BLOCKS,
+    programmingBlocks: withTimedMotors(ALL_STANDARD_BLOCKS),
     dataTypes: DATA_TYPES.withImage,
     presetConfigurations: [
       standardPreset(

@@ -5,6 +5,7 @@ import {
   simBackgroundsFor,
 } from '@edulab/platforms';
 import { C } from '@edulab/protocol';
+import type { RobotId } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import {
   chassisFills,
@@ -291,12 +292,11 @@ describe('@edulab/simulator', () => {
 
   const num = (value: number) => ({ opc: C.EXPR, [C.EXPR]: C.NUM_CONST, [C.VALUE]: value });
 
-  function runToEnd(ops: Array<Record<string, unknown>>) {
+  function runToEnd(ops: Array<Record<string, unknown>>, robotId: RobotId = 'ev3lejosv1') {
     const scene = new SimulationScene();
     const robot = scene.addRobot({
-      manifest: getRequiredPlatformManifest('ev3lejosv1'),
-      configuration:
-        getRequiredPlatformManifest('ev3lejosv1').presetConfigurations[0].configuration,
+      manifest: getRequiredPlatformManifest(robotId),
+      configuration: getRequiredPlatformManifest(robotId).presetConfigurations[0].configuration,
       bytecode: { ops: ops as never },
     });
     const start = { ...robot.pose };
@@ -324,6 +324,26 @@ describe('@edulab/simulator', () => {
     const degrees = (20 / (Math.PI * robot.driveTrain.wheelDiameterCm)) * 360;
     expect(robot.interpreter.hardwareState.motors.c.angle).toBeCloseTo(degrees, 5);
     expect(robot.interpreter.hardwareState.sensors.B.encoder.values.degree).toBeCloseTo(degrees, 5);
+  });
+
+  it('drives a robot without wheel encoders for the given time, then stops', () => {
+    const { robot, start, frames } = runToEnd(
+      [
+        num(50),
+        num(1000),
+        { opc: C.DRIVE_ACTION, [C.DRIVE_DIRECTION]: C.FOREWARD, [C.SPEED_ONLY]: false },
+        { opc: C.STOP },
+      ],
+      'mbot',
+    );
+    expect(robot.interpreter.isTerminated()).toBe(true);
+    // A frame lasts 17 ms.
+    expect(frames).toBeGreaterThanOrEqual(59);
+    expect(frames).toBeLessThanOrEqual(61);
+    expect(robot.pose.x).toBeGreaterThan(start.x + 5);
+    expect(
+      Object.values(robot.interpreter.hardwareState.motors).map((motor) => motor.power),
+    ).toEqual([0, 0]);
   });
 
   it('turns right by the given angle, then stops and continues the program', () => {

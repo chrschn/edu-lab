@@ -1072,7 +1072,6 @@ export function generateCppSource(
           const motor = mbotMotor(config, stmt.port);
           const sign = isMbotRightMotor(config, stmt.port) ? '' : '-1*';
           lines.push(`${indent}${motor}.run(${sign}(${emitExpr(stmt.speed)})*255/100);`);
-          // The duration is in milliseconds, whatever the block's unit.
           if (stmt.durationValue) {
             lines.push(`${indent}delay(${emitExpr(stmt.durationValue)});`);
             lines.push(`${indent}${motor}.stop();`);

@@ -751,6 +751,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   MOTOR_STEER: 'Steure',
   MOTOR_STOP: 'Stoppe',
   MOTOR_STOP_TOOLTIP: 'Stoppt diesen Motor.',
+  MOTOR_TIME: 'Zeit ms',
   MOTOR_TURN: 'Drehe',
   NN_GET_BIAS: 'gib Bias',
   NN_GET_OUTPUT_NEURON_VALUE: 'gib Wert Ausgabe-Neuron',

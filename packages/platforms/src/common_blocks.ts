@@ -260,6 +260,22 @@ export function atBeginnerTier(
   return blocks.map((p) => (blockTypes.includes(p.blockType) ? { ...p, tier: 'beginner' } : p));
 }
 
+/** The inputs of the motion blocks that ask for a time with the `timed-motors` feature. */
+const TIMED_INPUTS: Readonly<Record<string, string>> = {
+  robActions_motorDiff_on_for: 'DISTANCE',
+  robActions_motorDiff_turn_for: 'DEGREE',
+  robActions_motorDiff_curve_for: 'DISTANCE',
+  robActions_motor_on_for: 'VALUE',
+};
+
+/** `blocks` with a default time of 500 ms in the motion blocks of robots with `timed-motors`. */
+export function withTimedMotors(blocks: BlockPlacement[]): BlockPlacement[] {
+  return blocks.map((p) => {
+    const input = TIMED_INPUTS[p.blockType];
+    return input ? { ...p, defaultInputs: { ...p.defaultInputs, [input]: num(500) } } : p;
+  });
+}
+
 /**
  * Replaces the colour picker placement with one picker per palette colour, and moves the default
  * colours of other blocks to the closest palette colour, so they are colours the robot knows.

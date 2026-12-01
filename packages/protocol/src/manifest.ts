@@ -281,6 +281,8 @@ export const CodegenFeatureSchema = z.enum([
   'calliope-addons',
   /** Reads whether the left or the right sensor of a line follower sees a line. */
   'line-sides',
+  /** Runs motion blocks for a time in ms, as robots without wheel encoders, e.g. the mBot, do. */
+  'timed-motors',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 

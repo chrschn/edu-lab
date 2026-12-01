@@ -10,6 +10,7 @@ import {
   COLOUR_PALETTES,
   DATA_TYPES,
   withColourPalette,
+  withTimedMotors,
 } from '../common_blocks.js';
 import {
   AB_BUTTONS,
@@ -233,7 +234,7 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
     codegen: {
       runtime: 'micropython-mbed',
       boardModule: 'microbit',
-      features: ['volume', 'sound-files', 'type-casts'],
+      features: ['volume', 'sound-files', 'type-casts', 'timed-motors'],
       musicPin: 'pin16',
     },
     sourceExtension: 'py',
@@ -248,7 +249,9 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
     chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
     customCategories: [],
     hardware: JOYCAR_HARDWARE,
-    programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.bright),
+    programmingBlocks: withTimedMotors(
+      withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.bright),
+    ),
     dataTypes: DATA_TYPES.withImage,
     presetConfigurations: [
       {

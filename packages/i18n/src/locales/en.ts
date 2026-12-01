@@ -730,6 +730,7 @@ export const EN_MESSAGES = {
   MOTOR_STEER: 'steer',
   MOTOR_STOP: 'stop',
   MOTOR_STOP_TOOLTIP: 'Stops this motor.',
+  MOTOR_TIME: 'time ms',
   MOTOR_TURN: 'turn',
   NN_GET_BIAS: 'get bias',
   NN_GET_OUTPUT_NEURON_VALUE: 'get value output neuron',

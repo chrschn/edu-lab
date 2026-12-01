@@ -174,6 +174,7 @@ function interpreterOptions(
     matrixDisplay: configuredLedMatrix(manifest, configuration),
     // Hubs with a motion sensor report the heading from -180 to 180 degrees.
     signedGyroAngle: manifest.codegen.features?.includes('imu-gestures') ?? false,
+    timedMotors: manifest.codegen.features?.includes('timed-motors') ?? false,
     sound: (file) => robotSound(manifest.codegen.runtime, file),
   };
 }

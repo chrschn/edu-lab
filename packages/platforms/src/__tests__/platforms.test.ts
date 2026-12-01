@@ -530,3 +530,18 @@ describe('AVR targets', () => {
     expect(avrTarget('toString')).toBeUndefined();
   });
 });
+
+describe('timed motors', () => {
+  it('give the motion blocks of exactly the robots with the feature a default time', () => {
+    for (const manifest of ALL_ROBOT_PLATFORMS) {
+      const timed = manifest.codegen.features?.includes('timed-motors') ?? false;
+      const drive = manifest.programmingBlocks.find(
+        (p) => p.blockType === 'robActions_motorDiff_on_for',
+      );
+      if (!drive) continue;
+      expect(drive.defaultInputs?.DISTANCE, manifest.id).toEqual({
+        shadow: { type: 'math_number', fields: { NUM: timed ? 500 : 20 } },
+      });
+    }
+  });
+});

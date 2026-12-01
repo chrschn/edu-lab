@@ -5,6 +5,7 @@ import {
   COLOUR_PALETTES,
   DATA_TYPES,
   withColourPalette,
+  withTimedMotors,
 } from '../common_blocks.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
 import { builtinComponent, standardPreset } from '../manifest_builders.js';
@@ -16,7 +17,7 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
     displayName: 'Mobsya Thymio II',
     announcement: 'none',
     targetLanguage: 'aseba',
-    codegen: { runtime: 'aseba', features: ['sound-files'] },
+    codegen: { runtime: 'aseba', features: ['sound-files', 'timed-motors'] },
     sourceExtension: 'aesl',
     binaryExtension: 'aesl',
     compilerFamily: 'none',
@@ -49,9 +50,11 @@ export const THYMIO_PLATFORMS: RobotPluginManifest[] = [
       ],
     },
     customCategories: [],
-    programmingBlocks: withColourPalette(
-      atBeginnerTier(ALL_STANDARD_BLOCKS, ['robActions_play_file']),
-      COLOUR_PALETTES.bright,
+    programmingBlocks: withTimedMotors(
+      withColourPalette(
+        atBeginnerTier(ALL_STANDARD_BLOCKS, ['robActions_play_file']),
+        COLOUR_PALETTES.bright,
+      ),
     ),
     dataTypes: DATA_TYPES.thymio,
     presetConfigurations: [

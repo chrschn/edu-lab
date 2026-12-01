@@ -4,6 +4,7 @@ import {
   COLOUR_PALETTES,
   DATA_TYPES,
   withColourPalette,
+  withTimedMotors,
 } from '../common_blocks.js';
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
 import { TRANSPORTS, builtinComponent, standardPreset } from '../manifest_builders.js';
@@ -56,7 +57,7 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
     displayName: "Bot'n Roll ONE A",
     announcement: 'none',
     targetLanguage: 'cpp',
-    codegen: { runtime: 'botnroll' },
+    codegen: { runtime: 'botnroll', features: ['timed-motors'] },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',
     compilerFamily: 'avr',
@@ -76,7 +77,7 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
     ],
     customCategories: [],
     hardware: BOTNROLL_HARDWARE,
-    programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.ev3),
+    programmingBlocks: withTimedMotors(withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.ev3)),
     dataTypes: DATA_TYPES.standard,
     presetConfigurations: [
       standardPreset(

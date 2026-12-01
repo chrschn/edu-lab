@@ -317,6 +317,8 @@ export interface InterpreterOptions {
   matrixDisplay?: MatrixSize;
   /** The gyro's heading goes from -180 to 180 degrees, as on the SPIKE hub. */
   signedGyroAngle?: boolean;
+  /** Motion blocks run their motors for a time in ms, not for a distance, angle or rotations. */
+  timedMotors?: boolean;
   /** The robot's sound of the name, if it can be simulated; others are skipped. */
   // The name comes from the bytecode, which the simulator takes as it is.
   sound?: (file: string) => SimSound | undefined;
@@ -336,6 +338,8 @@ export class StackMachineInterpreter {
   private readonly callStack: Array<{ returnPc: number; saved: Map<string, unknown> }> = [];
   private terminated = false;
   private waitUntilTimestamp = 0;
+  /** The motors that a timed motion block stops when its wait ends. */
+  private stopAfterWait: string[] = [];
   private awaitedSpeech: SimSpeech | null = null;
   private speechLanguage: string | null = null;
   private activeBlockId: string | null = null;
@@ -404,6 +408,7 @@ export class StackMachineInterpreter {
     }
     this.terminated = false;
     this.waitUntilTimestamp = 0;
+    this.stopAfterWait = [];
     this.awaitedSpeech = null;
     this.speechLanguage = null;
     for (const motor of Object.values(this.hardwareState.motors)) delete motor.target;
@@ -421,6 +426,7 @@ export class StackMachineInterpreter {
     if (this.isBlockedByMotion()) return;
     if (this.waitUntilTimestamp > nowMs) return;
     this.waitUntilTimestamp = 0;
+    for (const port of this.stopAfterWait.splice(0)) this.setMotorPower(port, 0);
     this.awaitedSpeech = null;
 
     for (let i = 0; i < maxOperations && !this.isTerminated(); i++) {
@@ -540,6 +546,10 @@ export class StackMachineInterpreter {
         const dist = speedOnly ? undefined : Number(this.stack.pop() ?? 0);
         const speed = Number(this.stack.pop() ?? 0);
         const sign = this.driveDirectionSign(op);
+        if (dist !== undefined && this.options.timedMotors) {
+          this.runWheels(sign * speed, sign * speed, undefined, undefined, false, regulated(op));
+          return this.stopWheelsAfter(dist, nowMs);
+        }
         const degrees = dist === undefined ? undefined : this.cmToMotorDegrees(Math.abs(dist));
         const reverse = dist !== undefined && dist < 0;
         return this.runWheels(sign * speed, sign * speed, degrees, degrees, reverse, regulated(op));
@@ -551,6 +561,10 @@ export class StackMachineInterpreter {
         const speedR = Number(this.stack.pop() ?? 0);
         const speedL = Number(this.stack.pop() ?? 0);
         const sign = this.driveDirectionSign(op);
+        if (dist !== undefined && this.options.timedMotors) {
+          this.runWheels(sign * speedL, sign * speedR, undefined, undefined, false, regulated(op));
+          return this.stopWheelsAfter(dist, nowMs);
+        }
         // Both wheels cover the distance on average, each turning in proportion to its power.
         const meanPower = (Math.abs(speedL) + Math.abs(speedR)) / 2;
         const degrees = dist === undefined ? undefined : this.cmToMotorDegrees(Math.abs(dist));
@@ -576,6 +590,10 @@ export class StackMachineInterpreter {
         const angle = speedOnly ? undefined : Number(this.stack.pop() ?? 0);
         const speed = Number(this.stack.pop() ?? 0);
         const dir = String(op[C.TURN_DIRECTION]).toLowerCase() === C.LEFT ? -1 : 1;
+        if (angle !== undefined && this.options.timedMotors) {
+          this.runWheels(dir * speed, -dir * speed, undefined, undefined, false, regulated(op));
+          return this.stopWheelsAfter(angle, nowMs);
+        }
         // On the spot, each wheel moves along a circle with the track width as diameter.
         const { trackWidthCm, wheelDiameterCm } = this.driveTrain;
         const degrees =
@@ -595,6 +613,10 @@ export class StackMachineInterpreter {
         const speed = Number(this.stack.pop() ?? 0);
         const port = toText(op[C.PORT], 'a').toLowerCase();
         const unit = toText(op[C.MOTOR_DURATION], C.ROTATIONS).toLowerCase();
+        if (amount !== undefined && this.options.timedMotors) {
+          this.setMotorPower(port, speed, regulated(op));
+          return this.stopAfter([port], amount, nowMs);
+        }
         this.setMotorPower(
           port,
           amount !== undefined && amount < 0 ? -speed : speed,
@@ -939,6 +961,18 @@ export class StackMachineInterpreter {
   /** -1 for driving backward, 1 otherwise. */
   private driveDirectionSign(op: StackMachineInstruction): number {
     return String(op[C.DRIVE_DIRECTION]).toLowerCase() === C.BACKWARD ? -1 : 1;
+  }
+
+  /** Lets the program wait `ms`, after which the wheel motors stop; returns that it yields. */
+  private stopWheelsAfter(ms: number, nowMs: number): boolean {
+    return this.stopAfter([this.driveTrain.leftPort, this.driveTrain.rightPort], ms, nowMs);
+  }
+
+  /** Lets the program wait `ms`, after which the motors on `ports` stop; returns that it yields. */
+  private stopAfter(ports: string[], ms: number, nowMs: number): boolean {
+    this.waitUntilTimestamp = nowMs + Math.max(0, ms);
+    this.stopAfterWait = ports;
+    return true;
   }
 
   /** Motor rotation that moves a wheel of the drive train by `cm`. */
