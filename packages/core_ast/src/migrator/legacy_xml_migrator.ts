@@ -564,6 +564,15 @@ type LegacyFieldValues = Partial<
   Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>
 >;
 
+/** Drive directions that the legacy blocks for a distance save as `BACKWARDS`. */
+const BACKWARDS = { DIRECTION: { BACKWARDS: 'BACKWARD' } };
+
+/** Field values of the legacy programs of every robot that the lab's blocks name otherwise. */
+const LEGACY_PROGRAM_VALUES: LegacyFieldValues = {
+  robActions_motorDiff_on_for: BACKWARDS,
+  robActions_motorDiff_curve_for: BACKWARDS,
+};
+
 /** The mBot's motor ports M1 and M2, which legacy programs call 1 and 2. */
 const MBOT_MOTORS = { '1': 'M1', '2': 'M2' };
 
@@ -628,11 +637,14 @@ function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): BlocklyWorkspa
   }
 
   const robot = blockSetEl.attrs.robottype;
-  const ports = isRobotId(robot) ? LEGACY_PROGRAM_PORTS[robot] : undefined;
+  const values = {
+    ...LEGACY_PROGRAM_VALUES,
+    ...(isRobotId(robot) ? LEGACY_PROGRAM_PORTS[robot] : undefined),
+  };
   return {
     blocks: {
       languageVersion: 0,
-      blocks: ports ? topBlocks.map((block) => withFieldValues(block, ports)) : topBlocks,
+      blocks: topBlocks.map((block) => withFieldValues(block, values)),
     },
     edulabMeta: {
       robot,

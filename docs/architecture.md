@@ -103,7 +103,7 @@ edu-lab/
 
 1. **Legacy XML Migration (`migrateLegacyXml` in `packages/core_ast/src/migrator/legacy_xml_migrator.ts`)**:
    - Zero-DOM recursive XML parser that converts legacy `<export>` or `<block_set>` XML (both `robConf_*` new-style and `robBrick_*` port-based configs) into Official Blockly v11+ `BlocklyWorkspaceState` + `ConfigurationModel`.
-   - Legacy configurations leave out parts that are fixed on many robots (buttons, buzzer, display, the mBot's RGB LEDs and light sensor), so the converted configuration gets the built-in components of the robot's standard preset, unless it has one of the same type on the same connectors. Robots whose legacy programs name a part otherwise than its configuration (the mBot reads its built-in light sensor on port 6) have their values in `LEGACY_PROGRAM_PORTS`.
+   - Legacy configurations leave out parts that are fixed on many robots (buttons, buzzer, display, the mBot's RGB LEDs and light sensor), so the converted configuration gets the built-in components of the robot's standard preset, unless it has one of the same type on the same connectors. Robots whose legacy programs name a part otherwise than its configuration (the mBot reads its built-in light sensor on port 6) have their values in `LEGACY_PROGRAM_PORTS`; values of every robot's legacy programs (e.g. the drive direction `BACKWARDS` of the blocks for a distance) are in `LEGACY_PROGRAM_VALUES`.
 2. **AST Parsing (`parseBlocklyWorkspaceToAst` in `packages/core_ast/src/parser/blockly_json_to_ast.ts`)**:
    - Converts `BlocklyWorkspaceState` into `NepoProgram` AST while preserving `NepoSourceMeta` (`blockId`, `disabled`, `comment`, `collapsed`, `position`).
 3. **Non-Destructive Configuration Validation (`validateProgramAgainstConfiguration`)**:
