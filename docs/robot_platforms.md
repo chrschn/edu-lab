@@ -62,7 +62,10 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
   view. Text scrolls through the matrix and images fill its 16 × 8 on/off LEDs. Infrared messages
   are only stand-ins: nothing is sent and receiving returns an empty text.
 - **Robot**: the generated C++ uses the Makeblock libraries (`MeMCore.h`, `MeDrive.h`) and the
-  legacy `NEPODefs.h`; it is not compiled yet, since the `avr` compiler family has no worker. As in
+  legacy `NEPODefs.h`. The server compiles it with avr-gcc 7.3.0 against the Makeblock libraries
+  v3.27 and the Arduino AVR core 1.8.6, prebuilt for the ATmega328P. Chromium-based browsers flash
+  the HEX over Web Serial through the board's bootloader (STK500v1, 115200 baud); the board then
+  runs the program. On Linux the user needs access to the serial port of its CH340 chip. As in
   the legacy lab, the drive blocks' distance and the motor blocks' duration are milliseconds on the
   robot. Images are bitmaps of a byte per column with the top row in bit 7, the LED matrix's font
   order. Brightness 0 to 9 maps to the matrix's 0 (off) to 8.

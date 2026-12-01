@@ -30,9 +30,12 @@ edu-lab/
 │   │   ├── src/index.ts          # CompilerSandboxRunner (avr, arm-esp32, mbed-calliope, mbed-hex-merge, python-mpy)
 │   │   ├── src/micropython_hex.ts # mbed-hex-merge: main.py into the MicroPython runtime HEX (V3 inlines libraries)
 │   │   ├── src/calliope_cpp.ts   # mbed-calliope: C++ → HEX with arm-none-eabi-g++ (libraries: calliope_sdk.ts)
+│   │   ├── src/avr_cpp.ts        # avr: C++ → HEX with avr-g++ for robots with an AVR target (mBot)
+│   │   ├── src/cpp_build.ts      # What both C++ builds share: queue, build folder, tool runs (toolchain.ts)
 │   │   ├── src/worker_server.ts  # The compiler worker's HTTP server (entry point: worker.ts)
 │   │   ├── resources/micropython/ # Runtime images (micro:bit V1/V2, Calliope V3) and the V3 Python libraries
 │   │   ├── resources/calliope/   # The Calliope's C++ libraries, packed by scripts/pack_calliope_sdk.sh
+│   │   ├── resources/avr/        # The mBot's prebuilt Arduino core and libraries, by scripts/pack_avr_sdk.sh
 │   │   └── docker/Dockerfile     # The compiler worker's image
 │   └── web/                      # React 19 + Official Blockly v11+ + Zustand frontend (Vite)
 │       └── src/
@@ -192,8 +195,12 @@ edu-lab/
     - A board that the user granted access to before is used without asking, if it is the only one.
       After Disconnect or a change of the platform, the next connection asks, so that another board
       can be selected.
-- The other transport kinds have no driver yet: `webserial-stk500`,
-  `webserial-progbob`, `webserial-bossa`, `webserial-esptool`, `webble-wedo`, `webble-uart`,
+- **STK500v1** (`webserial-stk500`, `drivers/stk500_serial.ts`): flashes AVR boards whose
+  transport names their bootloader (`stk500`: signature, page size, flash below the bootloader),
+  so far the mBot. It resets the board into its bootloader with DTR and RTS, as avrdude does for the
+  Arduino Uno, checks the signature, writes and reads back every page, and leaves the bootloader,
+  which starts the program. The port is only open while flashing.
+- The other transport kinds have no driver yet: `webserial-progbob`, `webserial-bossa`, `webserial-esptool`, `webble-wedo`, `webble-uart`,
   `webaudio-edison`, `websocket-thymio`. `token-daemon` goes through the lab server
   (`/rest/pushcmd` and `/rest/download` in `RobotCommunicator`).
 - **`.mpy` bytecode**: programs of `python-mpy` robots are compiled in the browser by
@@ -216,8 +223,15 @@ edu-lab/
   (`CompileError`), e.g. `TOO_LARGE` for programs that overflow the RAM or reach into the
   bootloader. `pnpm --filter @edulab/compiler-workers run test:compiler` compiles the generated
   code of the legacy lab's test programs for each board; run it after changing the C++ generator.
+- **AVR C++** (`avr`: robots with an entry in `AVR_TARGETS` of `@edulab/platforms`, so far the
+  mBot): the server compiles only the program with `avr-g++` 7.3.0 and the flags of the Arduino
+  core (`apps/compiler_workers/src/avr_cpp.ts`), and links it against the Arduino core and the
+  libraries prebuilt in `resources/avr/<sdk>.tar.zst`. A program that leaves too little flash for
+  the bootloader or needs more than the RAM is `TOO_LARGE`. The compiler is taken from
+  `AVR_GCC_BIN_DIR`, `.cache/toolchain/` or the `PATH`. The other AVR robots get a stand-in HEX
+  and download their source.
 
-The lab compiles programs of these two `.hex` families on the server (`server_compiler.ts` in
+The lab compiles programs of these `.hex` families on the server (`server_compiler.ts` in
 `apps/web/src/hardware/`), both for the driver and for downloads, with the `compilenative` workflow,
 so that edited code is compiled too. Compiler errors are shown in a dialog.
 

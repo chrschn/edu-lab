@@ -52,6 +52,11 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
   - `apps/compiler_workers/src/calliope_cpp.ts`: the compiler and linker options of the Calliope's
     C++ programs, from `ora-cc-rsc`'s `RobotMbed/compile.sh`; `NEPODefs.h` in
     `apps/compiler_workers/resources/calliope/`, from `RobotMbed/ext-libs/` and `libs2016/` there
+  - `apps/compiler_workers/src/avr_cpp.ts`: the compiler and linker options of the mBot's C++
+    programs, from the `arduino-resources` repository's `build_project_mbot.sh`
+  - `MeDrive.h`, `MeDrive.cpp` and `NEPODefs.h` in
+    `apps/compiler_workers/resources/avr/mbot.tar.zst`, from `arduino-resources`'s
+    `RobotArdu/libraries/` (commit `e2bb640`); see [mBot C++ libraries](#mbot-c-libraries)
   - `apps/compiler_workers/resources/micropython/libraries/callibot2.py`: the Calli:bot driver
     of the Calliope mini V3, from `ora-cc-rsc`'s `RobotMbed/runtimeHex/pythonLibraries/`. Fixed
     there: reverse speeds are sent as their magnitude, the unused `time.sleep` import (which
@@ -100,6 +105,27 @@ server compiles for the Calliope mini 1.x and 2.x. The license texts are in the 
 - **Grove_LED_Bar**: Copyright 2013 Seeed Technology Inc., changed by Patrick Werner; MIT License
 - **Sht31**: written by Limor Fried/Ladyada for Adafruit Industries; BSD license
 - **Changes:** debug information and the files of other boards are removed.
+
+## mBot C++ libraries
+
+Headers, sources and libraries compiled from them for the ATmega328P in
+`apps/compiler_workers/resources/avr/mbot.tar.zst`, packed by
+`apps/compiler_workers/scripts/pack_avr_sdk.sh`. They are linked into the programs that the server
+compiles for the mBot. The license texts are in the archive, under `licenses/`; the sources are
+there too, so that the libraries can be changed and relinked.
+
+- **Arduino AVR core 1.8.6** (core, the `standard` variant, and the Wire, SPI, SoftwareSerial and
+  EEPROM libraries, https://downloads.arduino.cc/cores/staging/avr-1.8.6.tar.bz2): Copyright
+  Arduino LLC, David A. Mellis, Nicholas Zambetti and others; GNU Lesser General Public License 2.1
+  or later
+- **Makeblock libraries v3.27** (commit `3a0e66b` of
+  https://github.com/Makeblock-official/Makeblock-Libraries): Copyright 2012–2016 MakeBlock; GNU
+  General Public License 2.0. `MeDrive` (Fraunhofer IAIS, Open Roberta project, 2017) is based on
+  them under the same license.
+- **ArduinoSTL** (the Open Roberta fork, commit `a9c82de` of
+  https://github.com/OpenRoberta/ArduinoSTL, a port of uClibc++ by Mike Matera): GNU Lesser General
+  Public License 2.1
+- **NEPODefs.h**: from the Open Roberta Lab, see [Open Roberta Lab](#open-roberta-lab)
 
 ## Melodies and sound expressions
 

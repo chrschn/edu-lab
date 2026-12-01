@@ -19,7 +19,7 @@
 
 EDU Lab is an early prototype. Notable gaps:
 
-- The server builds programs for the Calliope mini, micro:bit, and Joy-Car, and the browser those for Pybricks. The compilers for the Arduino-based and Festo robots and leJOS EV3, and the packaging for the TXT 4.0, are still missing.
+- The server builds programs for the Calliope mini, micro:bit, Joy-Car, and mBot, and the browser those for Pybricks. The compilers for the other Arduino-based robots, the Festo robots and leJOS EV3, and the packaging for the TXT 4.0, are still missing.
 - Several transports in the manifests, such as the serial bootloaders of the Arduino boards, have no browser driver yet (see the [architecture](docs/architecture.md#direct-browser-hardware-connectivity-packageshardware_web)).
 - The API has user accounts, stored programs and configurations, and the import of legacy XML programs, but the web app doesn't use them yet, so a program can only be kept as a share link.
 - The neural network (xNN) tab is a placeholder, and the MakeCode extensions drawer only loads a built-in sample.
@@ -124,7 +124,16 @@ echo "bcd840f839d5bf49279638e9f67890b2ef3a7c9c7a9b25271e83ec4ff41d177a  gcc-arm-
 tar xjf gcc-arm-none-eabi-9-2019-q4-major-x86_64-linux.tar.bz2
 ```
 
-Without it, these programs can't be compiled. `pnpm --filter @edulab/compiler-workers run test:compiler` runs the tests that use the compiler. Public servers compile C++ in a [compiler worker](docs/architecture.md#compiler-worker).
+For the mBot, the server needs the AVR toolchain of the Arduino AVR core, avr-gcc 7.3.0-atmel3.6.1-arduino7, in the same folder or in `AVR_GCC_BIN_DIR`:
+
+```bash
+cd apps/compiler_workers/.cache/toolchain
+curl -fLO https://downloads.arduino.cc/tools/avr-gcc-7.3.0-atmel3.6.1-arduino7-x86_64-pc-linux-gnu.tar.bz2
+echo "bd8c37f6952a2130ac9ee32c53f6a660feb79bee8353c8e289eb60fdcefed91e  avr-gcc-7.3.0-atmel3.6.1-arduino7-x86_64-pc-linux-gnu.tar.bz2" | sha256sum --check
+mkdir avr-gcc && tar xjf avr-gcc-7.3.0-atmel3.6.1-arduino7-x86_64-pc-linux-gnu.tar.bz2 --strip-components=1 -C avr-gcc
+```
+
+Without them, these programs can't be compiled. `pnpm --filter @edulab/compiler-workers run test:compiler` runs the tests that use the compilers. Public servers compile C++ in a [compiler worker](docs/architecture.md#compiler-worker).
 
 ## Quick Start Commands
 
