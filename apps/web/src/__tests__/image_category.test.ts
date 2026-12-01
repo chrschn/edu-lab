@@ -36,6 +36,10 @@ function showProgram(image: BlocklyBlockState): BlocklyWorkspaceState {
 }
 
 const withLedMatrix = ALL_ROBOT_PLATFORMS.filter((m) => m.robotView?.matrix);
+/** The robots whose matrix has the size of the predefined images. */
+const withFiveByFive = withLedMatrix.filter(
+  (m) => m.robotView?.matrix?.rows === 5 && m.robotView.matrix.columns === 5,
+);
 
 describe('image category', () => {
   it('is offered exactly on the robots with an LED matrix', () => {
@@ -45,7 +49,7 @@ describe('image category', () => {
   });
 
   it('offers an image to draw and five predefined ones', () => {
-    for (const manifest of withLedMatrix) {
+    for (const manifest of withFiveByFive) {
       expect(imageCategory(manifest), manifest.id).toEqual([
         'mbedImage_image',
         'mbedImage_get_image HEART',
@@ -72,8 +76,33 @@ describe('image category', () => {
     }
   });
 
+  it('offers only images to draw on matrices of another size than the predefined ones', () => {
+    const mbot = withLedMatrix.find((m) => m.id === 'mbot');
+    expect(mbot && imageCategory(mbot)).toEqual(['mbedImage_image']);
+  });
+
+  it('offers no images if the LED matrix is a module the configuration leaves out', () => {
+    const mbot = withLedMatrix.find((m) => m.id === 'mbot');
+    if (!mbot) throw new Error('The mBot has no LED matrix');
+    const components = Object.fromEntries(
+      Object.entries(defaultConfiguration(mbot).components).filter(
+        ([, c]) => c.componentType !== 'LEDMATRIX',
+      ),
+    );
+    const config = { ...defaultConfiguration(mbot), components };
+    const placements = filterToolboxPlacements(mbot, config, 'expert');
+    expect(placements.filter((p) => p.category === 'IMAGE')).toEqual([]);
+    const program = parseBlocklyWorkspaceToAst(showProgram({ type: 'mbedImage_image', id: 'i' }));
+    expect(
+      validateProgramAgainstConfiguration(program, config, mbot).diagnostics.map((d) => [
+        d.code,
+        d.blockId,
+      ]),
+    ).toContainEqual(['MISSING_CONFIG_COMPONENT', 'show']);
+  });
+
   it('offers "show image" once with a matrix image and once with a predefined one', () => {
-    for (const manifest of withLedMatrix) {
+    for (const manifest of withFiveByFive) {
       const showImages = filterToolboxPlacements(
         manifest,
         defaultConfiguration(manifest),

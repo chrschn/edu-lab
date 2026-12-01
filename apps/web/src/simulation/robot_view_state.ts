@@ -1,4 +1,5 @@
 import type { RobotView } from '@edulab/protocol';
+import { configuredLedMatrix } from '@edulab/platforms';
 import { ledLit, litMatrixFrame, MATRIX_MAX_BRIGHTNESS, rgbLedKey } from '@edulab/simulator';
 import type { MatrixFrame, SimRobotInstance } from '@edulab/simulator';
 
@@ -23,10 +24,12 @@ export function robotViewState(
   const showsText = display?.kind === 'text' || display?.kind === 'character';
   // LEDs and the LED matrix go off when the program ends, as on the chassis.
   const lit = robot !== undefined && !robot.interpreter.isTerminated();
+  // A matrix module shows nothing unless it is configured.
+  const matrixLit = lit && configuredLedMatrix(robot.manifest, robot.configuration) !== undefined;
   return {
     matrix: view.matrix
       ? litMatrixFrame(
-          lit ? display : null,
+          matrixLit ? display : null,
           actions?.displayBrightness ?? MATRIX_MAX_BRIGHTNESS,
           nowMs,
           view.matrix,

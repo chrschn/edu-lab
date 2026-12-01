@@ -1,4 +1,5 @@
 /** How the chassis shows the robot's state: sensor readings and lit LEDs. */
+import { configuredLedMatrix } from '@edulab/platforms';
 import { litMatrixFrame } from './matrix_display.js';
 import type { SimRobotInstance } from './sim_scene.js';
 
@@ -37,7 +38,7 @@ export function chassisFills(robot: SimRobotInstance, nowMs = 0): Record<string,
 
 /** Colors of the LEDs of at `nowMs` by child index, `undefined` for unlit; empty w/o LED matrix. */
 export function chassisMatrixFills(robot: SimRobotInstance, nowMs = 0): Array<string | undefined> {
-  const matrix = robot.manifest.robotView?.matrix;
+  const matrix = configuredLedMatrix(robot.manifest, robot.configuration);
   const cells = robot.chassisGeometry.matrixCells;
   // Once the program has ended, all LEDs are drawn as in the SVG again, like the other LEDs.
   if (!matrix || !cells || robot.interpreter.isTerminated()) return [];

@@ -9,6 +9,7 @@ import type {
   ValidationDiagnostic,
 } from '@edulab/protocol';
 import type { MessageKey } from '@edulab/i18n';
+import { configuredLedMatrix, isLedMatrixModule } from '@edulab/platforms';
 import { C, componentParts, isComponentType, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoMethodDecl, NepoProgram, NepoStmt } from '../ast/nodes.js';
 import { exprChildren, forEachNode, isEmptyInput, stmtBodies, stmtExprs } from '../ast/children.js';
@@ -358,6 +359,18 @@ export function validateProgramAgainstConfiguration(
     }
   }
 
+  /** Reports a display block if the robot's LED matrix is a module that isn't configured. */
+  function useLedMatrix(blockId: string): void {
+    if (!manifest || !isLedMatrixModule(manifest) || configuredLedMatrix(manifest, config)) return;
+    diagnostics.push({
+      severity: 'error',
+      code: 'MISSING_CONFIG_COMPONENT',
+      messageI18nKey: 'VALIDATION_MISSING_COMPONENT',
+      messageParams: { componentType: 'LEDMATRIX', port: '' },
+      blockId,
+    });
+  }
+
   /** Records the use of a module and reports it if no component of its type is configured. */
   function useModule(port: string, componentType: ComponentType, blockId: string): void {
     usedHardware.usedActors.push({ port, actorType: componentType });
@@ -386,6 +399,10 @@ export function validateProgramAgainstConfiguration(
         break;
       case 'MotorGetPowerExpr':
         useMotor(expr.port, expr.meta.blockId);
+        break;
+      case 'DisplayGetPixelExpr':
+      case 'DisplayGetBrightnessExpr':
+        useLedMatrix(expr.meta.blockId);
         break;
       case 'PinReadExpr':
         usedHardware.usedPins.push({ pin: expr.pin, direction: 'IN', mode: expr.mode });
@@ -553,6 +570,13 @@ export function validateProgramAgainstConfiguration(
       case 'FourDigitDisplayClearActionStmt':
         useModule(stmt.port, 'FOURDIGITDISPLAY', stmt.meta.blockId);
         break;
+      case 'DisplayTextActionStmt':
+      case 'DisplayImageActionStmt':
+      case 'ClearDisplayActionStmt':
+      case 'DisplaySetBrightnessActionStmt':
+      case 'DisplaySetPixelActionStmt':
+        useLedMatrix(stmt.meta.blockId);
+        break;
       case 'LedBarSetActionStmt':
         useModule(stmt.port, 'LEDBAR', stmt.meta.blockId);
         break;
@@ -718,7 +742,10 @@ export function filterToolboxPlacements(
       case 'requiresDifferentialDrive':
         return hasDifferentialDriveInConfig(config, manifest);
       case 'requiresLedMatrix':
-        return hasLedMatrixOfSize(manifest, rule.size);
+        return (
+          hasLedMatrixOfSize(manifest, rule.size) &&
+          configuredLedMatrix(manifest, config) !== undefined
+        );
       case 'requiresComponent': {
         const matchingCount = comps.filter((c) =>
           fitsTypes(c, rule.componentTypes, manifest),

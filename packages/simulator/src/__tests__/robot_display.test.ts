@@ -116,6 +116,32 @@ describe('display on an LED matrix', () => {
   });
 });
 
+describe('an LED matrix module', () => {
+  it('shows text only while it is configured, on all its 16 × 8 LEDs', () => {
+    const manifest = getRequiredPlatformManifest('mbot');
+    const configuration = manifest.presetConfigurations[0].configuration;
+    const ops = [text('Hi'), { opc: C.SHOW_TEXT_ACTION, [C.MODE]: 'text' }];
+    const run = (withMatrix: boolean) => {
+      const components = Object.fromEntries(
+        Object.entries(configuration.components).filter(
+          ([, c]) => withMatrix || c.componentType !== 'LEDMATRIX',
+        ),
+      );
+      const scene = new SimulationScene();
+      const robot = scene.addRobot({
+        manifest,
+        configuration: { ...configuration, components },
+        bytecode: { ops },
+      });
+      scene.step(1 / 60, 0);
+      return robot;
+    };
+    // The program waits while the text scrolls through the matrix.
+    expect(run(true).interpreter.isTerminated()).toBe(false);
+    expect(run(false).interpreter.isTerminated()).toBe(true);
+  });
+});
+
 describe('LEDs of a matrix display', () => {
   const num = (value: number): StackMachineInstruction => ({
     opc: C.EXPR,

@@ -96,9 +96,10 @@ describe('matrix image editing', () => {
       'FieldImageBrush',
       ...buttons,
     ]);
+    // The mBot's 16 × 8 matrix: on/off pixels, so no brush, and gaps below the buttons.
     expect(toolbar(getRequiredPlatformManifest('mbot'))).toEqual([
       ...buttons,
-      'FieldImageToolbarGap',
+      ...Array<string>(4).fill('FieldImageToolbarGap'),
     ]);
   });
 

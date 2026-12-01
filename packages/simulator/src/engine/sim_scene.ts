@@ -8,7 +8,12 @@ import type {
 } from '@edulab/protocol';
 import { C, isOfType } from '@edulab/protocol';
 import type { ChassisGeometry, SimBackground } from '@edulab/platforms';
-import { assignSensorElements, resolveChassis, unusedSensorElementIds } from '@edulab/platforms';
+import {
+  assignSensorElements,
+  configuredLedMatrix,
+  resolveChassis,
+  unusedSensorElementIds,
+} from '@edulab/platforms';
 import type { InterpreterOptions, SensorValue, SimDriveTrain } from '../vm/interpreter.js';
 import { motorDegPerSec, resolveDriveTrain, robotDrives } from './drive_train.js';
 import type { Point, SimRobotFootprint } from './geometry.js';
@@ -147,9 +152,12 @@ export interface SimRobotInstance {
 /** Component types of buttons, which the program reads as `keys` sensor. */
 const KEY_COMPONENT_TYPES: readonly ComponentType[] = ['KEYS'];
 
-function interpreterOptions(manifest: RobotPluginManifest): InterpreterOptions {
+function interpreterOptions(
+  manifest: RobotPluginManifest,
+  configuration: ConfigurationModel,
+): InterpreterOptions {
   return {
-    matrixDisplay: manifest.robotView?.matrix,
+    matrixDisplay: configuredLedMatrix(manifest, configuration),
     // Hubs with a motion sensor report the heading from -180 to 180 degrees.
     signedGyroAngle: manifest.codegen.features?.includes('imu-gestures') ?? false,
     sound: (file) => robotSound(manifest.codegen.runtime, file),
@@ -291,7 +299,7 @@ export class SimulationScene {
         params.bytecode,
         undefined,
         driveTrain,
-        interpreterOptions(params.manifest),
+        interpreterOptions(params.manifest, params.configuration),
       ),
       pressedKeys: new Set(),
       gestures: { orientation: 'front', eventUntilMs: {} },
@@ -328,7 +336,7 @@ export class SimulationScene {
         bytecode,
         undefined,
         robot.driveTrain,
-        interpreterOptions(robot.manifest),
+        interpreterOptions(robot.manifest, robot.configuration),
       );
       robot.odometryOrigin = { ...robot.pose };
       this.updateKeySensors(robot);

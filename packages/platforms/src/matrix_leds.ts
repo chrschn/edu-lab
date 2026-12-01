@@ -1,4 +1,10 @@
-import type { MatrixSize } from '@edulab/protocol';
+import type {
+  ConfigurationModel,
+  MatrixSize,
+  RobotPluginManifest,
+  RobotViewMatrix,
+} from '@edulab/protocol';
+import { isOfType } from '@edulab/protocol';
 
 /** Bounding box of an LED of a matrix, in the coordinates where the matrix is upright. */
 export interface MatrixLedBox {
@@ -30,4 +36,24 @@ export function fittedImage(grid: readonly number[][], size: MatrixSize): number
   return Array.from({ length: size.rows }, (_, r) =>
     Array.from({ length: size.columns }, (_, c) => grid[r]?.[c] ?? 0),
   );
+}
+
+/** Whether the robot's LED matrix is a module that its configuration may leave out. */
+export function isLedMatrixModule(manifest: RobotPluginManifest): boolean {
+  return (
+    manifest.robotView?.matrix !== undefined &&
+    (manifest.hardware?.componentTypes ?? []).some((t) => t.type === 'LEDMATRIX' && !t.builtin)
+  );
+}
+
+/** The robot's LED matrix, if it has one built in or configured as a module. */
+export function configuredLedMatrix(
+  manifest: RobotPluginManifest,
+  config: ConfigurationModel,
+): RobotViewMatrix | undefined {
+  const matrix = manifest.robotView?.matrix;
+  if (!matrix || !isLedMatrixModule(manifest)) return matrix;
+  return Object.values(config.components).some((c) => isOfType(c, ['LEDMATRIX']))
+    ? matrix
+    : undefined;
 }
