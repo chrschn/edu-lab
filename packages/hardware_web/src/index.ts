@@ -10,6 +10,7 @@ export { WebHardwareConnectionManager, hasDriver, registerDriver } from './conne
 export { DapLinkHidDriver } from './drivers/daplink_hid.js';
 export { DapLinkUsbDriver } from './drivers/daplink_usb.js';
 export { MicroPythonReplSerialDriver } from './drivers/micropython_repl_serial.js';
+export { Stk500SerialDriver } from './drivers/stk500_serial.js';
 export type { HubCapabilities } from './drivers/pybricks_ble.js';
 export {
   PYBRICKS_SERVICE_UUID,

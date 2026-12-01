@@ -1,4 +1,5 @@
 import type { HardwareCatalogue, RobotPluginManifest } from '@edulab/protocol';
+import { OPTIBOOT_ATMEGA328P } from '../avr_targets.js';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import { MBOT_SVG_IDS } from '../svg_ids.js';
 import { builtinType, connectors, onboardConnectors, singleConnectorType } from '../hardware.js';
@@ -82,6 +83,9 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
         labelI18nKey: 'TRANSPORT_WEBSERIAL_STK500',
         baudRate: 115200,
         boardFqbn: 'arduino:avr:uno',
+        // The mCore's USB serial chip, a CH340.
+        usbFilters: [{ vendorId: 0x1a86 }],
+        stk500: OPTIBOOT_ATMEGA328P,
       },
       TRANSPORTS.tokenDaemon,
     ],

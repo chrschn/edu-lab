@@ -503,6 +503,17 @@ export type TransportKind = z.infer<typeof TransportKindSchema>;
 export const BatteryTypeSchema = z.enum(['li-ion', 'unknown']);
 export type BatteryType = z.infer<typeof BatteryTypeSchema>;
 
+/** The STK500v1 bootloader of an AVR board, which the browser flashes programs with. */
+export const Stk500BootloaderSchema = z.object({
+  /** The three signature bytes of the microcontroller. */
+  signature: z.tuple([z.number().int(), z.number().int(), z.number().int()]),
+  /** The flash page size in bytes. */
+  pageSize: z.number().int().positive(),
+  /** The flash that programs may use, below the bootloader. */
+  flashBytes: z.number().int().positive(),
+});
+export type Stk500Bootloader = z.infer<typeof Stk500BootloaderSchema>;
+
 export const TransportDescriptorSchema = z.object({
   kind: TransportKindSchema,
   labelI18nKey: z.string(),
@@ -526,6 +537,8 @@ export const TransportDescriptorSchema = z.object({
   battery: z.object({ type: BatteryTypeSchema, millivolts: z.string() }).optional(),
   /** A page that explains how to give the user access to the device on Linux. */
   linuxAccessUrl: z.url().optional(),
+  /** The board's bootloader, for `webserial-stk500`. */
+  stk500: Stk500BootloaderSchema.optional(),
 });
 export type TransportDescriptor = z.infer<typeof TransportDescriptorSchema>;
 

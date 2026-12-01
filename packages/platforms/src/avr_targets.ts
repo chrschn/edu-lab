@@ -1,5 +1,5 @@
 /** The AVR boards that the lab compiles C++ programs for and flashes over STK500v1. */
-import type { RobotId } from '@edulab/protocol';
+import type { RobotId, Stk500Bootloader } from '@edulab/protocol';
 import { isRobotId } from '@edulab/protocol';
 
 /** A library pack of the compiler worker, `resources/avr/<sdk>.tar.zst`. */
@@ -13,24 +13,24 @@ export interface AvrTarget {
   /** The clock in Hz. */
   fCpu: number;
   sdk: AvrSdk;
-  /** The flash that programs may use, without the bootloader. */
-  flashBytes: number;
   ramBytes: number;
-  /** The three signature bytes that the bootloader reports. */
-  signature: readonly [number, number, number];
-  /** The flash page size in bytes. */
-  pageSize: number;
+  /** The bootloader, and with it the flash that programs may use. */
+  bootloader: Stk500Bootloader;
 }
 
-/** An ATmega328P with the Optiboot bootloader of the Arduino Uno. */
+/** The Optiboot bootloader of the Arduino Uno on an ATmega328P, in the last 512 bytes. */
+export const OPTIBOOT_ATMEGA328P: Stk500Bootloader = {
+  signature: [0x1e, 0x95, 0x0f],
+  pageSize: 128,
+  flashBytes: 32_256,
+};
+
 const ATMEGA328P_UNO: Omit<AvrTarget, 'sdk'> = {
   mcu: 'atmega328p',
   boardDefine: 'ARDUINO_AVR_UNO',
   fCpu: 16_000_000,
-  flashBytes: 32_256,
   ramBytes: 2048,
-  signature: [0x1e, 0x95, 0x0f],
-  pageSize: 128,
+  bootloader: OPTIBOOT_ATMEGA328P,
 };
 
 /** The robots whose C++ programs the lab compiles to AVR HEX files. */

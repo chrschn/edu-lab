@@ -5,6 +5,8 @@ export interface SerialPortLike {
   readonly writable: WritableStream<Uint8Array> | null;
   open(options: { baudRate: number }): Promise<void>;
   close(): Promise<void>;
+  /** Sets the control lines, e.g. to reset an Arduino board. */
+  setSignals(signals: { dataTerminalReady?: boolean; requestToSend?: boolean }): Promise<void>;
 }
 
 export interface SerialRequestOptions {

@@ -50,6 +50,9 @@ class FakeDevice implements SerialPortLike, SerialApi {
     this.baudRate = options.baudRate;
     return Promise.resolve();
   }
+  setSignals(): Promise<void> {
+    return Promise.resolve();
+  }
   close(): Promise<void> {
     // As in browsers, which can't close a port whose streams are locked.
     if (this.readable.locked || this.writable.locked) {

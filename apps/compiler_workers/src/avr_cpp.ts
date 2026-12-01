@@ -119,10 +119,10 @@ async function checkSize(dir: BuildDir, target: AvrTarget): Promise<CompileResul
     Number(new RegExp(`^\\.${section}\\s+(\\d+)`, 'm').exec(output)?.[1] ?? 0);
   const flash = size('text') + size('data');
   const ram = size('data') + size('bss');
-  if (flash > target.flashBytes) {
+  if (flash > target.bootloader.flashBytes) {
     return failure(
       'TOO_LARGE',
-      `The program needs ${flash} bytes of flash, of ${target.flashBytes} bytes.`,
+      `The program needs ${flash} bytes of flash, of ${target.bootloader.flashBytes} bytes.`,
     );
   }
   if (ram > target.ramBytes) {
