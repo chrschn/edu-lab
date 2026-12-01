@@ -3,6 +3,7 @@ import { getPlatformVisibility } from './availability.js';
 import { ALL_ROBOT_PLATFORMS } from './manifests/index.js';
 
 export * from './availability.js';
+export * from './avr_targets.js';
 export * from './common_blocks.js';
 export * from './chassis_geometry.js';
 export * from './ev3_pictures.js';

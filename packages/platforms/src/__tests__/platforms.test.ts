@@ -18,6 +18,8 @@ import { measureChassisSvg } from '../../scripts/svg_geometry.js';
 import { validateAllPlatformSvgAssets, validateRobotViews } from '../../scripts/validate_svg.js';
 import {
   ALL_ROBOT_PLATFORMS,
+  AVR_TARGETS,
+  avrTarget,
   COLOUR_PALETTES,
   EV3_PICTURES,
   getDefaultPlatformId,
@@ -512,5 +514,19 @@ describe('EV3 pictures', () => {
       expect(y).toBeLessThan(128);
     }
     expect(pictures.EYESOPEN).not.toBe(pictures.TACHO);
+  });
+});
+
+describe('AVR targets', () => {
+  it('belong to robots of the avr compiler family', () => {
+    for (const robot of Object.keys(AVR_TARGETS)) {
+      expect(getRequiredPlatformManifest(robot).compilerFamily).toBe('avr');
+    }
+  });
+
+  it('are found by robot', () => {
+    expect(avrTarget('mbot')?.mcu).toBe('atmega328p');
+    expect(avrTarget('uno')).toBeUndefined();
+    expect(avrTarget('toString')).toBeUndefined();
   });
 });
