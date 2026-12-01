@@ -1,7 +1,7 @@
 import type { HardwareCatalogue, RobotPluginManifest } from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import { MOBILE_DIFF_DRIVE_SVG_IDS } from '../svg_ids.js';
-import { builtinType, connectors, singleConnectorType } from '../hardware.js';
+import { builtinType, connectors, onboardConnectors, singleConnectorType } from '../hardware.js';
 import {
   TRANSPORTS,
   builtinComponent,
@@ -9,7 +9,11 @@ import {
   standardPreset,
 } from '../manifest_builders.js';
 
-/** Ports 1 to 4 take every mBot module, motor ports M1 and M2 only motors. */
+/**
+ * Ports 1 to 4 take every mBot module, motor ports M1 and M2 only motors. The mCore board has a
+ * button, a buzzer, two RGB LEDs, an infrared transmitter and receiver, and a light sensor, which
+ * programs read on port 6.
+ */
 const MBOT_HARDWARE: HardwareCatalogue = {
   connectors: [
     ...connectors(
@@ -26,6 +30,7 @@ const MBOT_HARDWARE: HardwareCatalogue = {
       ['motor'],
       (id) => id,
     ),
+    ...onboardConnectors([['6', 'Built-in light sensor', 'CONNECTOR_LIGHT_INTERNAL']], ['analog']),
   ],
   componentTypes: [
     singleConnectorType('MOTOR', 'ACTION', ['motor'], {
@@ -40,9 +45,13 @@ const MBOT_HARDWARE: HardwareCatalogue = {
     singleConnectorType('INFRARED', 'SENSORS', ['rj25'], {
       legacyBlockTypes: ['robBrick_infrared'],
     }),
-    singleConnectorType('LIGHT', 'SENSORS', ['rj25'], { legacyBlockTypes: ['robBrick_light'] }),
+    singleConnectorType('LIGHT', 'SENSORS', ['rj25', 'analog'], {
+      legacyBlockTypes: ['robBrick_light'],
+    }),
     builtinType('KEYS'),
     builtinType('BUZZER'),
+    builtinType('RGBLED'),
+    builtinType('IR_TRANSCEIVER'),
   ],
 };
 
@@ -53,7 +62,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
     displayName: 'Makeblock mBot',
     announcement: 'none',
     targetLanguage: 'cpp',
-    codegen: { runtime: 'mbot' },
+    codegen: { runtime: 'mbot', features: ['line-sides'] },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',
     compilerFamily: 'avr',
@@ -61,6 +70,11 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
     hasSimulation: true,
     supportsMultiSim: true,
     kinematics: 'differential',
+    hardwareNotes: [
+      'The mCore board has a button, a buzzer, a left and a right RGB LED, an infrared transmitter and receiver, and a light sensor.',
+      'The line follower has a left and a right sensor, each of which sees a line or not.',
+      'The optional LED matrix has 16 × 8 LEDs, each on or off.',
+    ],
     supportedExtensions: [],
     transports: [
       {
@@ -77,17 +91,25 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
     programmingBlocks: ALL_STANDARD_BLOCKS,
     dataTypes: DATA_TYPES.withImage,
     presetConfigurations: [
+      // The LED matrix on port 1, the line follower on 2, the ultrasonic sensor on 3, and the
+      // motors on M1 (left) and M2 (right).
       standardPreset(
         'mbot',
         {
           BUTTON: builtinComponent('BUTTON', 'mbot_key', 'KEYS'),
           _B: builtinComponent('_B', 'mbot_buz', 'BUZZER'),
+          RGB_L: builtinComponent('RGB_L', 'mbot_rgb_l', 'RGBLED'),
+          RGB_R: builtinComponent('RGB_R', 'mbot_rgb_r', 'RGBLED'),
+          _IR: builtinComponent('_IR', 'mbot_ir', 'IR_TRANSCEIVER'),
+          INTERNAL: builtinComponent('INTERNAL', 'mbot_light', 'LIGHT', { PORT: '6' }),
           M1: builtinComponent('M1', 'm1', 'MOTOR', { PORT: 'M1' }, { MOTOR_DRIVE: 'LEFT' }),
           M2: builtinComponent('M2', 'm2', 'MOTOR', { PORT: 'M2' }, { MOTOR_DRIVE: 'RIGHT' }),
-          '3': presetComponent('3', 'u3', 'ULTRASONIC', { PORT: '3' }),
+          '1': presetComponent('1', 'matrix1', 'LEDMATRIX', { PORT: '1' }),
           '2': presetComponent('2', 'ir2', 'INFRARED', { PORT: '2' }),
+          '3': presetComponent('3', 'u3', 'ULTRASONIC', { PORT: '3' }),
         },
-        { wheelDiameterCm: 6.5, trackWidthCm: 11.5 },
+        // The track width as measured on the robot.
+        { wheelDiameterCm: 6.5, trackWidthCm: 11.2 },
       ),
     ],
   },

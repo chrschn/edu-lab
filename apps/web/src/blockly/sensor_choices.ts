@@ -125,10 +125,11 @@ function choicesOf(block: NepoBlockJson): SensorChoice[] {
   }));
 }
 
-/** The type of the sensor values of a choice. */
-function choiceType(id: string): NepoDataType {
+/** The type of the sensor values of a choice on the robot. */
+function choiceType(id: string, manifest: RobotPluginManifest | undefined): NepoDataType {
   const expr = parseExprBlock({ type: GENERIC_SENSOR_BLOCK, id: '', fields: { SENSORTYPE: id } });
-  return expressionType(expr, { variables: new Map(), methods: new Map() });
+  const features = manifest?.codegen.features;
+  return expressionType(expr, { variables: new Map(), methods: new Map(), features });
 }
 
 /** The sensors that the robot has in the configuration, in toolbox order, with all their modes. */
@@ -146,7 +147,7 @@ export function sensorChoices(
       .flatMap((type) => blocks.get(type) ?? [])
       .flatMap(choicesOf)
       // Lists can't be compared.
-      .filter(({ id }) => !choiceType(id).startsWith('ARRAY'))
+      .filter(({ id }) => !choiceType(id, manifest).startsWith('ARRAY'))
   );
 }
 
@@ -190,7 +191,7 @@ export function sensorComparison(
   id: string,
   manifest: RobotPluginManifest | undefined,
 ): SensorComparison {
-  const type = choiceType(id);
+  const type = choiceType(id, manifest);
   if (type === 'BOOLEAN') return TRUE;
   if (type === 'COLOUR') {
     const colour = comparedColour(manifest);

@@ -212,6 +212,7 @@ describe('Java blocks the EV3 does not support', () => {
       targetLanguage: 'java',
       hasSimulation: false,
       configurationStyle: 'port-blocks',
+      codegen: { runtime: 'lejos' },
     } as unknown as RobotPluginManifest;
     const unsupported = (statements: NepoStmt[]) =>
       validateProgramAgainstConfiguration(

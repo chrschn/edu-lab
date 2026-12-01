@@ -341,6 +341,28 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
     },
   },
   {
+    // A line follower with a left and a right sensor, e.g. the mBot's, read one side at a time.
+    feature: 'line-sides',
+    block: {
+      type: 'robSensors_infrared_getSample',
+      message0: '%{BKY_SENSOR_GET} %1 %{BKY_SENSOR_INFRARED} %2 %3',
+      args0: [
+        { type: 'field_dropdown', name: 'MODE', options: [['%{BKY_MODE_LINE}', 'LINE']] },
+        { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'INFRARED' },
+        {
+          type: 'field_dropdown',
+          name: 'SLOT',
+          options: [
+            ['%{BKY_LEFT}', '1'],
+            ['%{BKY_RIGHT}', '2'],
+          ],
+        },
+      ],
+      output: 'Boolean',
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    },
+  },
+  {
     feature: 'matrix-images',
     block: {
       type: 'robActions_display_picture_new',

@@ -1,4 +1,5 @@
 /** Type rules of blocks: the type of each expression and the types each input accepts. */
+import type { CodegenFeature } from '@edulab/protocol';
 import type { BinaryOp, NepoDataType, NepoExpr, NepoProgram, NepoStmt } from '../ast/nodes.js';
 import { isEmptyInput } from '../ast/children.js';
 
@@ -17,6 +18,8 @@ export interface TypeScope {
   methods: ReadonlyMap<string, MethodSignature>;
   /** Return type of the enclosing function; `undefined` outside of functions. */
   returnType?: NepoDataType;
+  /** The robot's codegen features, which decide the type of some sensors. */
+  features?: readonly CodegenFeature[];
 }
 
 /** A block whose type does not fit where it is used. */
@@ -92,7 +95,9 @@ const SENSOR_TYPES: Partial<Record<string, NepoDataType | Partial<Record<string,
     TCS3472: { COLOUR: 'COLOUR', LIGHT: 'NUMBER', RGB: 'ARRAY_NUMBER' },
   };
 
-function sensorType(sensor: string, mode: string): NepoDataType {
+function sensorType(sensor: string, mode: string, scope: TypeScope): NepoDataType {
+  // A side of a two-sided line follower sees a line or not.
+  if (sensor === 'INFRARED' && scope.features?.includes('line-sides')) return 'BOOLEAN';
   const type = SENSOR_TYPES[sensor];
   return (typeof type === 'object' ? type[mode] : type) ?? 'ANY';
 }
@@ -158,7 +163,7 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
     case 'ListGetSublistExpr':
       return expressionType(expr.list, scope);
     case 'SensorExpr':
-      return sensorType(expr.sensorType, expr.mode);
+      return sensorType(expr.sensorType, expr.mode, scope);
     case 'MotorGetPowerExpr':
     case 'GetVolumeExpr':
     case 'DisplayGetPixelExpr':
@@ -503,17 +508,20 @@ function methodSignatures(program: NepoProgram): Map<string, MethodSignature> {
 }
 
 /** The type mismatches of a whole program. */
-export function checkProgramTypes(program: NepoProgram): TypeMismatch[] {
+export function checkProgramTypes(
+  program: NepoProgram,
+  features?: readonly CodegenFeature[],
+): TypeMismatch[] {
   const walker = new TypeWalker();
   const methods = methodSignatures(program);
   const globals = new Map(program.globalVariables.map((v) => [v.name, v.varType]));
-  const globalScope: TypeScope = { variables: globals, methods };
+  const globalScope: TypeScope = { variables: globals, methods, features };
 
   for (const v of program.globalVariables) walker.expr(v.value, v.varType, globalScope);
   for (const m of program.methods) {
     const variables = new Map(globals);
     for (const p of m.parameters) variables.set(p.name, p.paramType);
-    const scope: TypeScope = { variables, methods, returnType: m.returnType };
+    const scope: TypeScope = { variables, methods, returnType: m.returnType, features };
     walker.stmts(m.statements, scope);
     walker.expr(m.returnExpr, m.returnType, scope);
   }

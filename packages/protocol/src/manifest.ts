@@ -146,6 +146,8 @@ export const ComponentTypeSchema = z.enum([
   'IMU',
   'INDUCTIVE',
   'INFRARED',
+  /** Sends and receives texts by infrared light, e.g. the mBot's. */
+  'IR_TRANSCEIVER',
   'IRSEEKER',
   'JOYSTICK',
   'KEYS',
@@ -258,7 +260,7 @@ export const CodegenFeatureSchema = z.enum([
   'touch-force',
   /** Reads how far a motor's wheel turned, in cm. */
   'encoder-distance',
-  /** Shows 5×5 images and animations of them on an LED matrix. */
+  /** Shows images and animations of them on an LED matrix. */
   'matrix-images',
   /** Resets the angle of a motor's encoder and the heading of the gyro. */
   'sensor-resets',
@@ -278,6 +280,8 @@ export const CodegenFeatureSchema = z.enum([
   'display-switch',
   /** Drives the Calliope mini's add-on modules: Grove modules and the Motion Kit. */
   'calliope-addons',
+  /** Reads whether the left or the right sensor of a line follower sees a line. */
+  'line-sides',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 

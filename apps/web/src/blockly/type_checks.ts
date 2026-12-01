@@ -24,6 +24,7 @@ import {
   setVariableFilter,
 } from './variable_blocks.js';
 import { getFieldString, saveBlockState } from './blockly_typing.js';
+import { currentRobot } from './robot_features.js';
 
 /** The declared variables of a declaration list (`ST` input), with their types. */
 function declarations(container: Blockly.Block, type: string): Array<[string, NepoDataType]> {
@@ -67,7 +68,7 @@ function flyoutScope(target: Blockly.Workspace): TypeScope {
       add(getFieldString(b, 'VAR'), loopVariableType(b));
     }
   }
-  return { variables, methods: methodsOf(target) };
+  return { variables, methods: methodsOf(target), features: currentRobot()?.codegen.features };
 }
 
 /** The types known at `block`: variables visible there, functions, and the return type. */
@@ -93,7 +94,12 @@ function scopeAt(block: Blockly.Block): TypeScope {
     if (p.type === 'robControls_for' || p.type === 'robControls_forEach') loops.unshift(p);
   }
   for (const loop of loops) variables.set(getFieldString(loop, 'VAR'), loopVariableType(loop));
-  return { variables, methods, ...(inFunction ? { returnType: returnTypeOf(root) } : {}) };
+  return {
+    variables,
+    methods,
+    features: currentRobot()?.codegen.features,
+    ...(inFunction ? { returnType: returnTypeOf(root) } : {}),
+  };
 }
 
 function returnTypeOf(def: Blockly.Block): NepoDataType {

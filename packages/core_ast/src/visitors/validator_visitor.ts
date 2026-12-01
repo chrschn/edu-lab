@@ -270,7 +270,9 @@ export function validateProgramAgainstConfiguration(
   }
 
   diagnostics.push(...validateConfiguration(config, manifest));
-  diagnostics.push(...checkProgramTypes(program).map(typeMismatchDiagnostic));
+  diagnostics.push(
+    ...checkProgramTypes(program, manifest?.codegen.features).map(typeMismatchDiagnostic),
+  );
 
   // Parameters are only in scope in the body of their function.
   const parameterOwners = new Map<string, string>();

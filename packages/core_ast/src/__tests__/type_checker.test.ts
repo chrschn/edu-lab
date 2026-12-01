@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getRequiredPlatformManifest } from '@edulab/platforms';
 import type { BlocklyBlockState } from '../index.js';
 import {
   blocksRobotRun,
@@ -296,5 +297,36 @@ describe('type checker', () => {
     expect(expressionType(parseExprBlock(get('g', 'x')), scope)).toBe('ARRAY_STRING');
     expect(expressionType(parseExprBlock(getIndex), scope)).toBe('STRING');
     expect(expressionType(parseExprBlock(get('g', 'y')), scope)).toBe('ANY');
+  });
+});
+
+describe('line followers', () => {
+  const lineIsTrue: BlocklyBlockState = {
+    type: 'logic_compare',
+    id: 'compare',
+    fields: { OP: 'EQ' },
+    inputs: {
+      A: {
+        block: {
+          type: 'robSensors_infrared_getSample',
+          id: 'line',
+          fields: { MODE: 'LINE', SENSORPORT: '2', SLOT: '1' },
+        },
+      },
+      B: { block: { type: 'logic_boolean', id: 'true', fields: { BOOL: 'TRUE' } } },
+    },
+  };
+  const mismatches = (robot: 'mbot' | 'thymio') =>
+    validateProgramAgainstConfiguration(
+      program([{ type: 'robControls_if', id: 'if', inputs: { IF0: { block: lineIsTrue } } }]),
+      { robot, components: {} },
+      getRequiredPlatformManifest(robot),
+    )
+      .diagnostics.filter((d) => d.code === 'TYPE_MISMATCH')
+      .map((d) => d.blockId);
+
+  it('see a line or not on a side of a two-sided one, else read a number', () => {
+    expect(mismatches('mbot')).toEqual([]);
+    expect(mismatches('thymio')).toEqual(['true']);
   });
 });
