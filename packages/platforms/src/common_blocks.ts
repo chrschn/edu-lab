@@ -962,7 +962,8 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       minCount: 1,
     },
   },
-  // Pixels of the LED matrix, brightness 0 to 9; only the Calliope's C++ dims the whole display.
+  // Pixels of the LED matrix, brightness 0 to 9; only the Calliope's and the mBot's C++ dim the
+  // whole display.
   {
     blockType: 'mbedActions_display_setBrightness',
     tier: 'expert',

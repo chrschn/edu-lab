@@ -61,5 +61,8 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
   built-in one on port 6 and Me Light Sensors) read the ambient light set with a slider in the robot
   view. Text scrolls through the matrix and images fill its 16 × 8 on/off LEDs. Infrared messages
   are only stand-ins: nothing is sent and receiving returns an empty text.
-- **Robot**: the generated C++ does not yet cover the sensors, the RGB LEDs, the LED matrix and the
-  infrared messages.
+- **Robot**: the generated C++ uses the Makeblock libraries (`MeMCore.h`, `MeDrive.h`) and the
+  legacy `NEPODefs.h`; it is not compiled yet, since the `avr` compiler family has no worker. As in
+  the legacy lab, the drive blocks' distance and the motor blocks' duration are milliseconds on the
+  robot. Images are bitmaps of a byte per column with the top row in bit 7, the LED matrix's font
+  order. Brightness 0 to 9 maps to the matrix's 0 (off) to 8.

@@ -19,6 +19,25 @@ import { ADDON_SENSOR_TYPES, tcs3472Settings, usedCalliopeAddons } from './calli
 import { fillTemplate } from './extension_templates.js';
 import type { CodegenOptions } from './codegen_options.js';
 import { isImageShiftCount, NO_MATRIX, sizedMatrixCode } from './images.js';
+import {
+  isMbotRightMotor,
+  MBOT_BRIGHTNESS,
+  MBOT_BRIGHTNESS_HELPER,
+  MBOT_CLEAR_HELPER,
+  MBOT_GET_PIXEL_HELPER,
+  MBOT_SCREEN,
+  MBOT_SET_PIXEL_HELPER,
+  MBOT_SHIFT_HELPER,
+  MBOT_SHOW_ANIMATION_HELPER,
+  MBOT_SHOW_IMAGE_HELPER,
+  mbotImageBytes,
+  mbotLedIndex,
+  mbotMatrix,
+  mbotMatrixPort,
+  mbotMotor,
+  mbotPrefix,
+  usesMbotPixels,
+} from './mbot_cpp.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
 import { usesRadio } from './radio.js';
@@ -44,8 +63,6 @@ export const CPP_UNSUPPORTED_KINDS = [
   'MotorSetPowerActionStmt',
   'MotorGetPowerExpr',
   'GetVolumeExpr',
-  'IrSendStmt',
-  'IrReceiveExpr',
 ] as const satisfies readonly NepoNodeKind[];
 
 /** How the C++ code of a robot reads its built-in buttons, by configured name and pin. */
@@ -139,7 +156,10 @@ export function cppSupports(
     case 'DisplayGetPixelExpr':
     case 'ImageInvertExpr':
     case 'ImageShiftExpr':
-      return runtime === 'calliope-mbed';
+      return runtime === 'calliope-mbed' || runtime === 'mbot';
+    case 'IrSendStmt':
+    case 'IrReceiveExpr':
+      return runtime === 'mbot';
     case 'RadioSendStmt':
     case 'RadioReceiveExpr':
     case 'RadioRssiExpr':
@@ -280,9 +300,12 @@ const LIST_FUNCTIONS: Record<string, string> = {
   STD_DEV: '_getListStandardDeviation',
 };
 
-function mapCppType(dt: NepoDataType, isCalliope: boolean): string {
+function mapCppType(dt: NepoDataType, runtime: CodegenRuntime): string {
+  const isCalliope = runtime === 'calliope-mbed';
   const string = isCalliope ? 'ManagedString' : 'String';
   const colour = isCalliope ? 'MicroBitColor' : 'uint32_t';
+  // The mBot's images are bitmaps of its LED matrix, a byte per column.
+  const image = runtime === 'mbot' ? 'std::vector<uint8_t>' : 'MicroBitImage';
   switch (dt) {
     case 'NUMBER':
       return 'double';
@@ -293,7 +316,7 @@ function mapCppType(dt: NepoDataType, isCalliope: boolean): string {
     case 'COLOUR':
       return colour;
     case 'IMAGE':
-      return 'MicroBitImage';
+      return image;
     case 'ARRAY_NUMBER':
       return 'std::list<double>';
     case 'ARRAY_BOOLEAN':
@@ -303,7 +326,7 @@ function mapCppType(dt: NepoDataType, isCalliope: boolean): string {
     case 'ARRAY_COLOUR':
       return `std::list<${colour}>`;
     case 'ARRAY_IMAGE':
-      return 'std::list<MicroBitImage>';
+      return `std::list<${image}>`;
     case 'VOID':
       return 'void';
     default:
@@ -406,6 +429,7 @@ export function generateCppSource(
   const isCalliope = runtime === 'calliope-mbed';
   const isFesto = runtime === 'festo-esp32';
   const isNibo = runtime === 'nibo';
+  const isMbot = runtime === 'mbot';
   const neopixel = codegen.neopixel;
   const lines: string[] = [];
   // The Calli:bot is set up at the start and stopped at the end.
@@ -474,6 +498,8 @@ export function generateCppSource(
   } else if (isNibo) {
     lines.push('#include "bob3.h"');
     lines.push('Bob3 rob;');
+  } else if (isMbot) {
+    lines.push(...mbotPrefix(program, config));
   } else {
     lines.push('#include <Arduino.h>');
     lines.push('#include <NEPODefs.h>');
@@ -486,7 +512,7 @@ export function generateCppSource(
   /** Declarations the program needs (helpers, timers), placed before the global variables. */
   const declarations = new Set<string>();
 
-  const cppType = (type: NepoDataType): string => mapCppType(type, isCalliope);
+  const cppType = (type: NepoDataType): string => mapCppType(type, runtime);
 
   /** The types of the variables that are visible at the current statement. */
   const globalTypes = program.globalVariables.map((gv) => [gv.name, gv.varType] as const);
@@ -545,6 +571,22 @@ export function generateCppSource(
   /** The port (pin) a configured component is connected to. */
   const componentPort = (name: string): string | undefined => componentConnector(config, name);
 
+  /** The mBot's LED matrix of a display block, or the first one. */
+  const mbotScreen = (port?: string): string => mbotMatrix(mbotMatrixPort(config, port) ?? '1');
+  // The mBot's LED matrix shows what the program remembers only if it reads or sets pixels.
+  const mbotPixels = isMbot && usesMbotPixels(program);
+  /** Declares a helper of the mBot's pixel blocks, after what the LED matrix shows. */
+  const mbotPixelHelper = (helper: string): void => {
+    declarations.add(sizedMatrixCode(MBOT_SCREEN, matrix));
+    declarations.add(sizedMatrixCode(helper, matrix));
+  };
+  const mbotBrightnessHelper = (): void => {
+    declarations.add(MBOT_BRIGHTNESS);
+    declarations.add(MBOT_BRIGHTNESS_HELPER);
+  };
+  /** The names of the mBot's image constants, by their bitmap. */
+  const mbotImages = new Map<string, string>();
+
   /** Plays a tone and waits until it has ended. */
   const emitTone = (frequency: string, duration: string, port: string | undefined): string => {
     switch (runtime) {
@@ -552,7 +594,6 @@ export function generateCppSource(
         return `_uBit.soundmotor.soundOn(${frequency}); _uBit.sleep(${duration}); _uBit.soundmotor.soundOff();`;
       // The buzzer of the mBot is on pin 8; its library waits.
       case 'mbot':
-        declarations.add('MeBuzzer _meBuzzer;');
         return `_meBuzzer.tone(8, ${frequency}, ${duration});`;
       case 'botnroll':
         return `tone(9, ${frequency}, ${duration}); delay(${duration});`;
@@ -611,6 +652,24 @@ export function generateCppSource(
   const isRegulated = (motor: string) => componentProperty(motor, 'MOTOR_REGULATION') === 'TRUE';
   const isReverse = (motor: string) => componentProperty(motor, 'MOTOR_REVERSE') === 'ON';
 
+  /** The red, green and blue channels of the mBot's LED colour; computed ones are kept first. */
+  const mbotChannels = (color: NepoExpr | undefined, indent: string): string => {
+    if (!color) return '0xff, 0x00, 0x00';
+    if (color.kind === 'ColorConst') {
+      const hex = color.hexValue.replace('#', '').toLowerCase();
+      return [0, 2, 4].map((i) => `0x${hex.slice(i, i + 2) || 'ff'}`).join(', ');
+    }
+    if (color.kind === 'RgbColorExpr') {
+      return [color.r, color.g, color.b].map(emitExpr).join(', ');
+    }
+    let value = emitExpr(color);
+    if (color.kind !== 'VarRef') {
+      lines.push(`${indent}_v_colour_temp = ${value};`);
+      value = '_v_colour_temp';
+    }
+    return `RCHANNEL(${value}), GCHANNEL(${value}), BCHANNEL(${value})`;
+  };
+
   function emitExpr(expr: NepoExpr): string {
     switch (expr.kind) {
       case 'NumConst':
@@ -638,20 +697,43 @@ export function generateCppSource(
         if (isCalliope) {
           return `MicroBitColor(${emitExpr(expr.r)}, ${emitExpr(expr.g)}, ${emitExpr(expr.b)}, 255)`;
         }
-        return `_rgbled_R.Color(${emitExpr(expr.r)}, ${emitExpr(expr.g)}, ${emitExpr(expr.b)})`;
+        if (neopixel) {
+          return `_rgbled_R.Color(${emitExpr(expr.r)}, ${emitExpr(expr.g)}, ${emitExpr(expr.b)})`;
+        }
+        return `RGB(${emitExpr(expr.r)}, ${emitExpr(expr.g)}, ${emitExpr(expr.b)})`;
       case 'ImageConst': {
+        if (isMbot) {
+          const bytes = mbotImageBytes(expr.grid, matrix);
+          const name = mbotImages.get(bytes) ?? `__ledMatrix${mbotImages.size}`;
+          if (!mbotImages.has(bytes)) {
+            mbotImages.set(bytes, name);
+            declarations.add(`std::vector<uint8_t> ${name} = ${bytes};`);
+          }
+          return name;
+        }
         // The runtime takes the size from the rows, each ended by a line break.
         const rows = fittedImage(expr.grid, matrix).map(
           (row) => `${row.map((v) => Math.floor((v * 255) / 9)).join(',')}\\n`,
         );
         return `MicroBitImage("${rows.join('')}")`;
       }
-      // Only the Calliope has images (see `cppSupports`).
+      // Only the Calliope and the mBot have images (see `cppSupports`).
       case 'ImageInvertExpr':
+        if (isMbot) return `invertLEDMatrixVec(${emitExpr(expr.image)})`;
         return `${emitExpr(expr.image)}.invert()`;
       case 'ImageShiftExpr': {
         const image = emitExpr(expr.image);
         const count = emitExpr(expr.count);
+        if (isMbot) {
+          declarations.add(sizedMatrixCode(MBOT_SHIFT_HELPER, matrix));
+          const offsets: Record<ImageShiftDirection, string> = {
+            UP: `0, ${count}`,
+            DOWN: `0, -(${count})`,
+            RIGHT: `${count}, 0`,
+            LEFT: `-(${count}), 0`,
+          };
+          return `_shiftImage(${image}, ${offsets[expr.direction]})`;
+        }
         if (isImageShiftCount(expr.count, matrix)) {
           return `${image}.${SHIFT_METHODS[expr.direction]}(${count})`;
         }
@@ -755,6 +837,19 @@ export function generateCppSource(
             const tilt = expr.mode === 'UP' || expr.mode === 'DOWN' ? 'TILT_' : '';
             return `(_uBit.accelerometer.getGesture() == MICROBIT_ACCELEROMETER_EVT_${tilt}${expr.mode})`;
           }
+        }
+        if (isMbot) {
+          const port = componentPort(expr.port) ?? expr.port;
+          if (expr.sensorType === 'ULTRASONIC') return `_meUltraSensor${port}.distanceCm()`;
+          if (expr.sensorType === 'LIGHT') return `_meLight${port}.read() * ANALOG2PERCENT`;
+          // A sensor reads LOW over the line; without a side it is the left one.
+          if (expr.sensorType === 'INFRARED') {
+            return `!__meLineFollower${port}.readSensor${expr.slot === '2' ? 2 : 1}()`;
+          }
+        }
+        if (expr.sensorType === 'TIMER') {
+          declarations.add(`unsigned long __time_${expr.port} = millis();`);
+          return `(int) (millis() - __time_${expr.port})`;
         }
         return '0';
       }
@@ -862,12 +957,20 @@ export function generateCppSource(
         return expr.codeTemplate?.cpp
           ? fillTemplate(expr.codeTemplate.cpp, expr.args, emitExpr)
           : `${expr.symbol}()`;
-      // Only the Calliope has a matrix display (see `cppSupports`).
+      // Only the Calliope and the mBot have a matrix display (see `cppSupports`).
       case 'DisplayGetBrightnessExpr':
+        if (isMbot) {
+          mbotBrightnessHelper();
+          return '_matrixBrightness';
+        }
         return 'round(_uBit.display.getBrightness() * 9 / 255.0)';
       case 'DisplayGetPixelExpr':
-        declarations.add(sizedMatrixCode(GET_PIXEL_HELPER, matrix));
+        if (isMbot) mbotPixelHelper(MBOT_GET_PIXEL_HELPER);
+        else declarations.add(sizedMatrixCode(GET_PIXEL_HELPER, matrix));
         return `_getPixel(${emitExpr(expr.x)}, ${emitExpr(expr.y)})`;
+      // Only the mBot has infrared (see `cppSupports`).
+      case 'IrReceiveExpr':
+        return '_meIr.getString()';
       // Only the Calliope has a radio (see `cppSupports`); booleans arrive as 0 or 1.
       case 'RadioReceiveExpr':
         return expr.dataType === 'STRING'
@@ -964,6 +1067,16 @@ export function generateCppSource(
           lines.push(`${indent}${calliopeMotorOn(stmt.port, emitExpr(stmt.speed))}`);
         } else if (isFesto) {
           lines.push(`${indent}_servo_${stmt.port}.write(${emitExpr(stmt.speed)});`);
+        } else if (isMbot) {
+          // Only the right motor of the drive turns forwards at positive speeds.
+          const motor = mbotMotor(config, stmt.port);
+          const sign = isMbotRightMotor(config, stmt.port) ? '' : '-1*';
+          lines.push(`${indent}${motor}.run(${sign}(${emitExpr(stmt.speed)})*255/100);`);
+          // The duration is in milliseconds, whatever the block's unit.
+          if (stmt.durationValue) {
+            lines.push(`${indent}delay(${emitExpr(stmt.durationValue)});`);
+            lines.push(`${indent}${motor}.stop();`);
+          }
         }
         break;
       case 'MotorStopActionStmt':
@@ -978,6 +1091,8 @@ export function generateCppSource(
                     : `_uBit.soundmotor.motor${componentPort(stmt.port) ?? stmt.port}Off()`
                 };`,
           );
+        } else if (isMbot) {
+          lines.push(`${indent}${mbotMotor(config, stmt.port)}.stop();`);
         }
         break;
       // Only the Calliope runs a pair of motors (see `cppSupports`).
@@ -1045,11 +1160,38 @@ export function generateCppSource(
         if (isCalliope) {
           const fn = stmt.mode === 'CHARACTER' ? 'print' : 'scroll';
           lines.push(`${indent}_uBit.display.${fn}(${emitString(stmt.text)});`);
+        } else if (isMbot && mbotMatrixPort(config, stmt.port) !== undefined) {
+          // The text scrolls through once.
+          const text =
+            typeOf(stmt.text) === 'STRING' ? emitExpr(stmt.text) : `String(${emitExpr(stmt.text)})`;
+          lines.push(`${indent}drawStrLEDMatrix(&${mbotScreen(stmt.port)}, ${text}, 100);`);
         } else {
           lines.push(`${indent}Serial.println(${emitExpr(stmt.text)});`);
         }
         break;
       case 'DisplayImageActionStmt':
+        if (isMbot) {
+          const screen = mbotScreen(stmt.port);
+          const image = emitExpr(stmt.image);
+          if (mbotPixels) {
+            const animation = stmt.mode === 'ANIMATION';
+            mbotPixelHelper(animation ? MBOT_SHOW_ANIMATION_HELPER : MBOT_SHOW_IMAGE_HELPER);
+            lines.push(
+              `${indent}${animation ? '_showAnimation' : '_showImage'}(${screen}, ${image});`,
+            );
+          } else if (stmt.mode === 'ANIMATION') {
+            // The runtime takes a list variable.
+            if (stmt.image.kind !== 'VarRef') declarations.add(LVALUE_HELPER);
+            const list =
+              stmt.image.kind === 'VarRef'
+                ? image
+                : `_lvalue(${cppType(typeOf(stmt.image))}(${image}))`;
+            lines.push(`${indent}drawAnimationLEDMatrix(&${screen}, ${list}, 200);`);
+          } else {
+            lines.push(`${indent}${screen}.drawBitmap(0, 0, ${matrix.columns}, &${image}[0]);`);
+          }
+          break;
+        }
         if (!isCalliope) break;
         if (stmt.mode === 'ANIMATION') {
           // Passed by its items, each shown for a moment.
@@ -1064,16 +1206,33 @@ export function generateCppSource(
       case 'ClearDisplayActionStmt':
         if (isCalliope) {
           lines.push(`${indent}_uBit.display.clear();`);
+        } else if (mbotPixels) {
+          mbotPixelHelper(MBOT_CLEAR_HELPER);
+          lines.push(`${indent}_clearImage(${mbotScreen(stmt.port)});`);
+        } else if (isMbot) {
+          lines.push(`${indent}${mbotScreen(stmt.port)}.clearScreen();`);
         }
         break;
       // The display dims whatever it shows.
       case 'DisplaySetBrightnessActionStmt':
+        if (isMbot) {
+          mbotBrightnessHelper();
+          lines.push(`${indent}_setBrightness(${mbotScreen()}, ${emitExpr(stmt.brightness)});`);
+          break;
+        }
         declarations.add(BRIGHTNESS_HELPER);
         lines.push(
           `${indent}_uBit.display.setBrightness(_brightness(${emitExpr(stmt.brightness)}));`,
         );
         break;
       case 'DisplaySetPixelActionStmt':
+        if (isMbot) {
+          mbotPixelHelper(MBOT_SET_PIXEL_HELPER);
+          lines.push(
+            `${indent}_setPixel(${mbotScreen()}, ${emitExpr(stmt.x)}, ${emitExpr(stmt.y)}, ${emitExpr(stmt.brightness)});`,
+          );
+          break;
+        }
         declarations.add(BRIGHTNESS_HELPER);
         declarations.add(sizedMatrixCode(SET_PIXEL_HELPER, matrix));
         lines.push(
@@ -1092,6 +1251,11 @@ export function generateCppSource(
           lines.push(
             `${indent}_uBit.rgb.setColour(${stmt.color ? emitExpr(stmt.color) : 'MicroBitColor(255, 0, 0, 255)'});`,
           );
+        } else if (isMbot) {
+          lines.push(
+            `${indent}_meRgbLed.setColor(${mbotLedIndex(stmt.port)}, ${mbotChannels(stmt.color, indent)});`,
+          );
+          lines.push(`${indent}_meRgbLed.show();`);
         } else if (neopixel) {
           const idx = stmt.ledIndex ? emitExpr(stmt.ledIndex) : '0';
           const col = stmt.color ? emitExpr(stmt.color) : '_rgbled_R.Color(255, 0, 0)';
@@ -1113,6 +1277,9 @@ export function generateCppSource(
           lines.push(`${indent}_cbSetLed(_buf, &_i2c, _cbLedState, ${CALLIBOT_IDS[led]}, 0);`);
         } else if (isCalliope) {
           lines.push(`${indent}_uBit.rgb.off();`);
+        } else if (isMbot) {
+          lines.push(`${indent}_meRgbLed.setColor(${mbotLedIndex(stmt.port)}, 0, 0, 0);`);
+          lines.push(`${indent}_meRgbLed.show();`);
         } else if (neopixel) {
           const idx = stmt.ledIndex ? emitExpr(stmt.ledIndex) : '0';
           lines.push(`${indent}_rgbled_R.setPixelColor(${idx}, _rgbled_R.Color(0, 0, 0));`);
@@ -1292,6 +1459,10 @@ export function generateCppSource(
         );
         break;
       }
+      // Only the mBot has infrared (see `cppSupports`).
+      case 'IrSendStmt':
+        lines.push(`${indent}_meIr.sendString(${emitExpr(stmt.message)});`);
+        break;
       case 'RadioSetChannelStmt':
         lines.push(`${indent}_uBit.radio.setGroup(${emitExpr(stmt.channel)});`);
         break;
@@ -1398,6 +1569,11 @@ export function generateCppSource(
     lines.push('void setup()');
     lines.push('{');
     lines.push('    Serial.begin(9600);');
+    // The LED matrix starts at the brightness that the program reads before it sets one.
+    if (isMbot && uses(program, (node) => node.kind === 'DisplayGetBrightnessExpr')) {
+      mbotBrightnessHelper();
+      lines.push(`    _setBrightness(${mbotScreen()}, 9);`);
+    }
     if (codegen.powerEnablePin !== undefined) {
       lines.push('    // Enable the actuator power supply');
       lines.push(`    pinMode(${codegen.powerEnablePin}, OUTPUT);`);

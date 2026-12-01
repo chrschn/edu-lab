@@ -94,8 +94,7 @@ describe('legacy mBot projects', () => {
       configuration,
       getRequiredPlatformManifest('mbot'),
     );
-    // The mBot's C++ doesn't send infrared texts yet, which doesn't keep the simulation from
-    // running them as stand-ins: receiving returns an empty text.
+    // The simulation runs infrared texts as stand-ins: receiving returns an empty text.
     expect(diagnostics.filter(blocksSimulationRun)).toEqual([]);
     const ops = generateStackMachineBytecode(program, configuration).ops;
     expect(ops).toContainEqual(

@@ -38,7 +38,6 @@ describe('the simulation of legacy mBot programs', () => {
   const files = fs.readdirSync(LEGACY_PROGRAMS).filter((file) => file.endsWith('.xml'));
   it.each(files)('runs %s with every block', (file) => {
     const { scene, diagnostics } = simulate(file);
-    // Blocks that the mBot's C++ doesn't support yet don't keep the simulation from running.
     expect(diagnostics.filter(blocksSimulationRun)).toEqual([]);
     expect(diagnostics.filter((d) => d.code === 'UNKNOWN_BLOCK')).toEqual([]);
     let now = 0;
