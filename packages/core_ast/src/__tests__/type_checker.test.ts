@@ -330,3 +330,19 @@ describe('line followers', () => {
     expect(mismatches('thymio')).toEqual(['true']);
   });
 });
+
+describe('serial print', () => {
+  it('prints colours besides numbers, truth values and texts', () => {
+    const print = (value: BlocklyBlockState): BlocklyBlockState => ({
+      type: 'robActions_serial_print',
+      id: 'print',
+      inputs: { OUT: { block: value } },
+    });
+    expect(
+      typeErrors([
+        print({ type: 'robColour_picker', id: 'c', fields: { COLOUR: '#cc0000' } }),
+        print(text('t')),
+      ]),
+    ).toEqual([]);
+  });
+});

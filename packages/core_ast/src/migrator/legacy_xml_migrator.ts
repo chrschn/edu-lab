@@ -552,10 +552,18 @@ type LegacyFieldValues = Partial<
   Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>
 >;
 
+/** The mBot's motor ports M1 and M2, which legacy programs call 1 and 2. */
+const MBOT_MOTORS = { '1': 'M1', '2': 'M2' };
+
 /** Ports that a robot's legacy programs name otherwise than its configuration does. */
 const LEGACY_PROGRAM_PORTS: Partial<Record<RobotId, LegacyFieldValues>> = {
-  // The mBot's built-in light sensor, which legacy programs read on port 6.
-  mbot: { robSensors_light_getSample: { SENSORPORT: { '6': 'INTERNAL' } } },
+  // The mBot's built-in light sensor, which legacy programs read on port 6, and its motors.
+  mbot: {
+    robSensors_light_getSample: { SENSORPORT: { '6': 'INTERNAL' } },
+    robActions_motor_on: { MOTORPORT: MBOT_MOTORS },
+    robActions_motor_on_for: { MOTORPORT: MBOT_MOTORS },
+    robActions_motor_stop: { MOTORPORT: MBOT_MOTORS },
+  },
 };
 
 /** `block` and the blocks it holds, with their fields' legacy values replaced. */

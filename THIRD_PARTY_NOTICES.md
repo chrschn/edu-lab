@@ -36,7 +36,7 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
     `configuration.toolbox.xml` files
   - `packages/core_ast/src/__tests__/fixtures/legacy_configurations/`: the default robot
     configurations, from the Open Roberta Lab's `configuration.default.xml` files
-  - `packages/core_ast/src/__tests__/fixtures/legacy_programs/`: SPIKE and Calliope programs, from
+  - `packages/core_ast/src/__tests__/fixtures/legacy_programs/`: SPIKE, Calliope and mBot programs, from
     the Open Roberta Lab's cross-compiler tests (`crossCompilerTests/robotSpecific/` and, filled
     into its Calliope template, `common/`)
   - `packages/platforms/src/ev3_pictures.ts`: the predefined pictures of the EV3 display, from

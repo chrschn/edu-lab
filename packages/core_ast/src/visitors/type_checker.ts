@@ -464,9 +464,12 @@ class TypeWalker {
       case 'PinWriteActionStmt':
         number(stmt.value);
         break;
-      case 'SerialWriteActionStmt':
-        this.expr(stmt.value, 'PRIM', scope);
+      // Colours are printed too.
+      case 'SerialWriteActionStmt': {
+        const printed = expressionType(stmt.value, scope) === 'COLOUR' ? 'COLOUR' : 'PRIM';
+        this.expr(stmt.value, printed, scope);
         break;
+      }
       case 'MethodCallVoidStmt':
         this.args(stmt.name, stmt.args, scope);
         break;
