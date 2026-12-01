@@ -2,7 +2,7 @@ import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { C } from '@edulab/protocol';
 import type { ConfigurationModel, StackMachineInstruction } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
-import { chassisFills, SimulationScene } from '../index.js';
+import { chassisFills, collectSimValues, SimulationScene } from '../index.js';
 
 const manifest = getRequiredPlatformManifest('mbot');
 const standard = manifest.presetConfigurations[0].configuration;
@@ -52,6 +52,14 @@ describe('the mBot in the simulation', () => {
       'sensor-infrared-center-left': '#000000',
       'sensor-infrared-center-right': '#ffffff',
     });
+    // The sensor values show both sides as true or false.
+    const infrared = collectSimValues(scene, robot).sensors.find(
+      (s) => s.sensorType === 'infrared',
+    );
+    expect(infrared?.modes).toEqual([
+      { mode: 'line_1', value: true, unit: undefined },
+      { mode: 'line_2', value: false, unit: undefined },
+    ]);
   });
 
   it('measures the ambient light set in the robot view with its light sensors', () => {

@@ -57,6 +57,8 @@ export const EN_MESSAGES = {
   SIM_VALUES_MODE_COLOUR: 'colour',
   SIM_VALUES_MODE_LIGHT: 'light',
   SIM_VALUES_MODE_LINE: 'line',
+  SIM_VALUES_MODE_LINE_LEFT: 'line left',
+  SIM_VALUES_MODE_LINE_RIGHT: 'line right',
   SIM_VALUES_MODE_PRESSED: 'pressed',
   SIM_VALUES_MODE_ANGLE: 'angle',
   SIM_VALUES_MODE_X: 'x',

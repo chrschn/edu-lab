@@ -59,6 +59,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   SIM_VALUES_MODE_COLOUR: 'Farbe',
   SIM_VALUES_MODE_LIGHT: 'Licht',
   SIM_VALUES_MODE_LINE: 'Linie',
+  SIM_VALUES_MODE_LINE_LEFT: 'Linie links',
+  SIM_VALUES_MODE_LINE_RIGHT: 'Linie rechts',
   SIM_VALUES_MODE_PRESSED: 'gedrückt',
   SIM_VALUES_MODE_ANGLE: 'Winkel',
   SIM_VALUES_MODE_X: 'x',

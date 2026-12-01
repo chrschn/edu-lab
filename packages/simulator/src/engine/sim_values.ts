@@ -15,6 +15,8 @@ export type SimSensorMode =
   | 'colour'
   | 'light'
   | 'line'
+  | 'line_1'
+  | 'line_2'
   | 'pressed'
   | 'angle'
   | 'x'
@@ -83,6 +85,9 @@ const SENSOR_MODES: Readonly<Record<SimSensorType, ReadonlyArray<[SimSensorMode,
     pintouch: [['pressed']],
   };
 
+/** Shown modes of a line follower with a left (slot 1) and a right (slot 2) side. */
+const LINE_SIDE_MODES: ReadonlyArray<[SimSensorMode]> = [['line_1'], ['line_2']];
+
 /** Simulated sensor type of a configured component type, if the scene simulates it. */
 const SENSOR_TYPE_OF_COMPONENT: Readonly<Partial<Record<ComponentType, SimSensorType>>> = {
   ULTRASONIC: C.ULTRASONIC,
@@ -115,10 +120,15 @@ function sensorReadouts(robot: SimRobotInstance): SimSensorReadout[] {
     // Robot-wide sensors like the gyro are kept without a port.
     const sensor = sensors[port]?.[sensorType] ?? sensors.NO_PORT?.[sensorType];
     if (!sensor) continue;
+    // A two-sided line follower is read by side only.
+    const modes =
+      sensorType === C.INFRARED && 'line_1' in sensor.values
+        ? LINE_SIDE_MODES
+        : SENSOR_MODES[sensorType];
     readouts.push({
       port,
       sensorType,
-      modes: SENSOR_MODES[sensorType]
+      modes: modes
         .filter(([mode]) => mode in sensor.values)
         .map(([mode, unit]) => ({ mode, value: readSensorValue(sensor, sensorType, mode), unit })),
     });

@@ -28,6 +28,8 @@ const MODE_LABEL_KEYS: Readonly<Record<SimSensorMode, string>> = {
   colour: 'SIM_VALUES_MODE_COLOUR',
   light: 'SIM_VALUES_MODE_LIGHT',
   line: 'SIM_VALUES_MODE_LINE',
+  line_1: 'SIM_VALUES_MODE_LINE_LEFT',
+  line_2: 'SIM_VALUES_MODE_LINE_RIGHT',
   pressed: 'SIM_VALUES_MODE_PRESSED',
   angle: 'SIM_VALUES_MODE_ANGLE',
   x: 'SIM_VALUES_MODE_X',
