@@ -54,7 +54,7 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
     `apps/compiler_workers/resources/calliope/`, from `RobotMbed/ext-libs/` and `libs2016/` there
   - `apps/compiler_workers/src/avr_cpp.ts`: the compiler and linker options of the mBot's C++
     programs, from the `arduino-resources` repository's `build_project_mbot.sh`
-  - `MeDrive.h`, `MeDrive.cpp` and `NEPODefs.h` in
+  - `NEPODefs.h` in
     `apps/compiler_workers/resources/avr/mbot.tar.zst`, from `arduino-resources`'s
     `RobotArdu/libraries/` (commit `e2bb640`); see [mBot C++ libraries](#mbot-c-libraries)
   - `apps/compiler_workers/resources/micropython/libraries/callibot2.py`: the Calli:bot driver
@@ -120,8 +120,7 @@ there too, so that the libraries can be changed and relinked.
   or later
 - **Makeblock libraries v3.27** (commit `3a0e66b` of
   https://github.com/Makeblock-official/Makeblock-Libraries): Copyright 2012–2016 MakeBlock; GNU
-  General Public License 2.0. `MeDrive` (Fraunhofer IAIS, Open Roberta project, 2017) is based on
-  them under the same license.
+  General Public License 2.0
 - **ArduinoSTL** (the Open Roberta fork, commit `a9c82de` of
   https://github.com/OpenRoberta/ArduinoSTL, a port of uClibc++ by Mike Matera): GNU Lesser General
   Public License 2.1

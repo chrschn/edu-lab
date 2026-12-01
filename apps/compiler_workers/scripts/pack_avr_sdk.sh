@@ -4,8 +4,8 @@
 #
 # Usage: pack_avr_sdk.sh <arduino-resources checkout> <toolchain bin folder>
 #
-# - arduino-resources: https://github.com/OpenRoberta/arduino-resources, commit e2bb640, for MeDrive
-#   and NEPODefs.h
+# - arduino-resources: https://github.com/OpenRoberta/arduino-resources, commit e2bb640, for
+#   NEPODefs.h
 # - toolchain: avr-gcc 7.3.0-atmel3.6.1-arduino7, see docker/Dockerfile
 #
 # The other sources are downloaded and checked against their SHA-256.
@@ -48,7 +48,6 @@ for library in Wire SPI SoftwareSerial EEPROM; do
   cp -r "in/avr-1.8.6/libraries/$library/src" "$sdk/libraries/$library"
 done
 cp -r "in/Makeblock-Libraries-$makeblock_commit/src" "$sdk/libraries/Makeblock"
-cp "$rsc/Makeblock/MeDrive.h" "$rsc/Makeblock/MeDrive.cpp" "$sdk/libraries/Makeblock/"
 cp -r "$rsc/RobertaFunctions" "$sdk/libraries/RobertaFunctions"
 cp -r "in/ArduinoSTL-$stl_commit/src" "$sdk/libraries/ArduinoSTL"
 # The Arduino core and ArduinoSTL are under the LGPL 2.1, Makeblock's libraries under the GPL 2.
@@ -58,7 +57,7 @@ cp in/avr-1.8.6/bootloaders/stk500v2/License.txt "$sdk/licenses/GPL-2.0.txt"
 cat >"$sdk/licenses/README.txt" <<EOF
 Arduino AVR core 1.8.6 (core/, variant/, libraries/{Wire,SPI,SoftwareSerial,EEPROM}): LGPL-2.1
   $core_url
-Makeblock libraries v3.27 (libraries/Makeblock, with MeDrive of OpenRoberta): GPL-2.0
+Makeblock libraries v3.27 (libraries/Makeblock): GPL-2.0
   https://github.com/Makeblock-official/Makeblock-Libraries/tree/$makeblock_commit
 ArduinoSTL, OpenRoberta fork (libraries/ArduinoSTL): LGPL-2.1
   https://github.com/OpenRoberta/ArduinoSTL/tree/$stl_commit

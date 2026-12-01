@@ -239,7 +239,7 @@ describe('C++ generator', () => {
       speed: num(50),
       distance: num(20),
     };
-    expect(cpp('mbot', [drive])).toContain('_meDrive.drive(50, 0, 20);');
+    expect(cpp('mbot', [drive])).toContain('_move(50, -1, -1, 20);');
     expect(cpp('botnroll', [drive])).toContain('bnr.moveTime(-50, -50, 20);');
   });
 

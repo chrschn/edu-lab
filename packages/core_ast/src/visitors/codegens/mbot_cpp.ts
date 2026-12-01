@@ -53,6 +53,14 @@ function driveMotorPort(config: ConfigurationModel, side: 'LEFT' | 'RIGHT'): str
   return motor ? portNumber(config, motor.name) : side === 'LEFT' ? '1' : '2';
 }
 
+/** The motor objects of the C++ code of the drive's left and right motor. */
+function driveMotors(config: ConfigurationModel): [string, string] {
+  return [
+    `_meDCmotor${driveMotorPort(config, 'LEFT')}`,
+    `_meDCmotor${driveMotorPort(config, 'RIGHT')}`,
+  ];
+}
+
 /** Whether the program reads or sets pixels of the LED matrix, which then remembers what it shows. */
 export function usesMbotPixels(program: NepoProgram): boolean {
   let found = false;
@@ -89,9 +97,10 @@ export function mbotPrefix(program: NepoProgram, config: ConfigurationModel): st
       case 'CurveActionStmt':
       case 'TurnActionStmt':
       case 'StopDriveStmt':
-        actors.add(
-          `MeDrive _meDrive(M${driveMotorPort(config, 'LEFT')}, M${driveMotorPort(config, 'RIGHT')});`,
-        );
+        for (const side of ['LEFT', 'RIGHT'] as const) {
+          const port = driveMotorPort(config, side);
+          actors.add(`MeDCMotor _meDCmotor${port}(M${port});`);
+        }
         break;
       case 'MotorOnActionStmt':
       case 'MotorStopActionStmt': {
@@ -129,7 +138,6 @@ export function mbotPrefix(program: NepoProgram, config: ConfigurationModel): st
     '#define ANALOG2PERCENT 0.0978',
     '',
     '#include <MeMCore.h>',
-    '#include <MeDrive.h>',
     '#include <NEPODefs.h>',
     '',
     ...sensors,
@@ -215,3 +223,54 @@ export const MBOT_SHIFT_HELPER = `inline std::vector<uint8_t> _shiftImage(std::v
     }
     return shifted;
 }`;
+
+/**
+ * The motor power of a speed in percent: 0 stops the motor, and 1 to 100 % run it between the
+ * least power that turns the mBot's motors and full power, backwards for negative speeds.
+ */
+export const MBOT_MOTOR_POWER_HELPER = `inline int _motorPower(double percent) {
+    if (percent == 0) return 0;
+    int power = (int)round(70 + 185 * fmin(fabs(percent), 100) / 100);
+    return percent < 0 ? -power : power;
+}`;
+
+/** Runs a motor; with a time in ms, until it has passed, and then stops it. */
+export const MBOT_RUN_MOTOR_HELPER = `inline void _runMotor(MeDCMotor &motor, double percent, double ms) {
+    motor.run(_motorPower(percent));
+    if (ms > 0) delay((unsigned long)ms);
+    motor.stop();
+}`;
+
+/**
+ * Runs the drive's wheels forwards at positive speeds; with a time in ms, until it has passed, and
+ * then stops them. The left motor is mounted mirrored, so it turns the other way.
+ */
+export function mbotDriveHelper(config: ConfigurationModel): string {
+  const [left, right] = driveMotors(config);
+  return `inline void _drive(double left, double right) {
+    ${left}.run(-_motorPower(left));
+    ${right}.run(_motorPower(right));
+}
+
+inline void _drive(double left, double right, double ms) {
+    _drive(left, right);
+    if (ms > 0) delay((unsigned long)ms);
+    ${left}.stop();
+    ${right}.stop();
+}`;
+}
+
+/** Runs both wheels at one speed, each in the direction of its sign, for driving and turning. */
+export const MBOT_MOVE_HELPER = `inline void _move(double speed, int left, int right) {
+    _drive(left * speed, right * speed);
+}
+
+inline void _move(double speed, int left, int right, double ms) {
+    _drive(left * speed, right * speed, ms);
+}`;
+
+/** Stops the drive's wheels. */
+export function mbotStopDrive(config: ConfigurationModel): string {
+  const [left, right] = driveMotors(config);
+  return `${left}.stop(); ${right}.stop();`;
+}

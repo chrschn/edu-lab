@@ -25,6 +25,9 @@ import {
   MBOT_BRIGHTNESS_HELPER,
   MBOT_CLEAR_HELPER,
   MBOT_GET_PIXEL_HELPER,
+  MBOT_MOTOR_POWER_HELPER,
+  MBOT_MOVE_HELPER,
+  MBOT_RUN_MOTOR_HELPER,
   MBOT_SCREEN,
   MBOT_SET_PIXEL_HELPER,
   MBOT_SHIFT_HELPER,
@@ -34,8 +37,10 @@ import {
   mbotLedIndex,
   mbotMatrix,
   mbotMatrixPort,
+  mbotDriveHelper,
   mbotMotor,
   mbotPrefix,
+  mbotStopDrive,
   usesMbotPixels,
 } from './mbot_cpp.js';
 import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
@@ -580,6 +585,15 @@ export function generateCppSource(
     declarations.add(sizedMatrixCode(MBOT_SCREEN, matrix));
     declarations.add(sizedMatrixCode(helper, matrix));
   };
+  /** Declares the helpers of the mBot's motor blocks: the drive's with `drive`, `move` or `run`. */
+  const mbotMotorHelpers = (...helpers: Array<'drive' | 'move' | 'run'>): void => {
+    declarations.add(MBOT_MOTOR_POWER_HELPER);
+    if (helpers.includes('drive') || helpers.includes('move')) {
+      declarations.add(mbotDriveHelper(config));
+    }
+    if (helpers.includes('move')) declarations.add(MBOT_MOVE_HELPER);
+    if (helpers.includes('run')) declarations.add(MBOT_RUN_MOTOR_HELPER);
+  };
   const mbotBrightnessHelper = (): void => {
     declarations.add(MBOT_BRIGHTNESS);
     declarations.add(MBOT_BRIGHTNESS_HELPER);
@@ -1070,11 +1084,16 @@ export function generateCppSource(
         } else if (isMbot) {
           // Only the right motor of the drive turns forwards at positive speeds.
           const motor = mbotMotor(config, stmt.port);
-          const sign = isMbotRightMotor(config, stmt.port) ? '' : '-1*';
-          lines.push(`${indent}${motor}.run(${sign}(${emitExpr(stmt.speed)})*255/100);`);
+          const speed = emitExpr(stmt.speed);
+          const percent = isMbotRightMotor(config, stmt.port) ? speed : `-(${speed})`;
           if (stmt.durationValue) {
-            lines.push(`${indent}delay(${emitExpr(stmt.durationValue)});`);
-            lines.push(`${indent}${motor}.stop();`);
+            mbotMotorHelpers('run');
+            lines.push(
+              `${indent}_runMotor(${motor}, ${percent}, ${emitExpr(stmt.durationValue)});`,
+            );
+          } else {
+            mbotMotorHelpers();
+            lines.push(`${indent}${motor}.run(_motorPower(${percent}));`);
           }
         }
         break;
@@ -1371,10 +1390,10 @@ export function generateCppSource(
         if (!cppSupports(stmt, codegen)) break;
         const speed = emitExpr(stmt.speed);
         if (runtime === 'mbot') {
-          const distance = stmt.distance ? `, ${emitExpr(stmt.distance)}` : '';
-          lines.push(
-            `${indent}_meDrive.drive(${speed}, ${stmt.direction === 'FOREWARD' ? 1 : 0}${distance});`,
-          );
+          mbotMotorHelpers('move');
+          const sign = stmt.direction === 'FOREWARD' ? '1' : '-1';
+          const time = stmt.distance ? `, ${emitExpr(stmt.distance)}` : '';
+          lines.push(`${indent}_move(${speed}, ${sign}, ${sign}${time});`);
         } else {
           // Left motor `B`, right motor `A`.
           const reverse = isReverse('B') && isReverse('A');
@@ -1390,10 +1409,10 @@ export function generateCppSource(
         if (!cppSupports(stmt, codegen)) break;
         const [left, right] = [emitExpr(stmt.speedLeft), emitExpr(stmt.speedRight)];
         if (runtime === 'mbot') {
-          const distance = stmt.distance ? `, ${emitExpr(stmt.distance)}` : '';
-          lines.push(
-            `${indent}_meDrive.steer(${left}, ${right}, ${stmt.direction === 'FOREWARD' ? 1 : 0}${distance});`,
-          );
+          mbotMotorHelpers('drive');
+          const wheel = (speed: string) => (stmt.direction === 'FOREWARD' ? speed : `-(${speed})`);
+          const time = stmt.distance ? `, ${emitExpr(stmt.distance)}` : '';
+          lines.push(`${indent}_drive(${wheel(left)}, ${wheel(right)}${time});`);
         } else {
           const reverse = isReverse('B') && isReverse('A');
           const sign = reverse !== (stmt.direction === 'BACKWARD') ? '-' : '';
@@ -1408,10 +1427,11 @@ export function generateCppSource(
         if (!cppSupports(stmt, codegen)) break;
         const speed = emitExpr(stmt.speed);
         if (runtime === 'mbot') {
-          const angle = stmt.angle ? `, ${emitExpr(stmt.angle)}` : '';
-          lines.push(
-            `${indent}_meDrive.turn(${speed}, ${stmt.direction === 'LEFT' ? 1 : 0}${angle});`,
-          );
+          mbotMotorHelpers('move');
+          // On the spot, the wheel on the side of the turn runs backwards.
+          const signs = stmt.direction === 'LEFT' ? '-1, 1' : '1, -1';
+          const time = stmt.angle ? `, ${emitExpr(stmt.angle)}` : '';
+          lines.push(`${indent}_move(${speed}, ${signs}${time});`);
         } else {
           const turnRight = stmt.direction === 'RIGHT';
           const leftSign = !turnRight && !isReverse('B') ? '-' : '';
@@ -1426,7 +1446,7 @@ export function generateCppSource(
       }
       case 'StopDriveStmt':
         if (!cppSupports(stmt, codegen)) break;
-        lines.push(`${indent}${runtime === 'mbot' ? '_meDrive.stop();' : 'one.stop();'}`);
+        lines.push(`${indent}${runtime === 'mbot' ? mbotStopDrive(config) : 'one.stop();'}`);
         break;
       case 'SensorResetStmt':
         if (!cppSupports(stmt, codegen)) break;

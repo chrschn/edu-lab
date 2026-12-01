@@ -59,7 +59,7 @@ function cpp(mainStatements: NepoStmt[], extra: Partial<NepoProgram> = {}): stri
 describe('mBot C++ generator', () => {
   it('includes the Makeblock libraries and creates only the parts the program uses', () => {
     const code = cpp([]);
-    expect(code).toContain('#include <MeMCore.h>\n#include <MeDrive.h>\n#include <NEPODefs.h>');
+    expect(code).toContain('#include <MeMCore.h>\n#include <NEPODefs.h>');
     expect(code).not.toMatch(/^Me\w+ /m);
   });
 
@@ -74,8 +74,11 @@ describe('mBot C++ generator', () => {
       },
       { kind: 'StopDriveStmt', meta: meta('stop') },
     ]);
-    expect(code).toContain('MeDrive _meDrive(M1, M2);');
-    expect(code).toContain('    _meDrive.drive(50, 0, 20);\n    _meDrive.stop();');
+    expect(code).toContain('MeDCMotor _meDCmotor1(M1);\nMeDCMotor _meDCmotor2(M2);');
+    expect(code).toContain('    _meDCmotor1.run(-_motorPower(left));');
+    expect(code).toContain(
+      '    _move(50, -1, -1, 20);\n    _meDCmotor1.stop(); _meDCmotor2.stop();',
+    );
   });
 
   it('runs single motors, the left one backwards', () => {
@@ -94,13 +97,17 @@ describe('mBot C++ generator', () => {
     expect(code).toContain('MeDCMotor _meDCmotor1(M1);\nMeDCMotor _meDCmotor2(M2);');
     expect(code).toContain(
       [
-        '    _meDCmotor1.run(-1*(30)*255/100);',
-        '    delay(500);',
-        '    _meDCmotor1.stop();',
-        '    _meDCmotor2.run((30)*255/100);',
+        '    _runMotor(_meDCmotor1, -(30), 500);',
+        '    _meDCmotor2.run(_motorPower(30));',
         '    _meDCmotor2.stop();',
       ].join('\n'),
     );
+  });
+
+  it('runs the motors from the least power that turns them up to full power', () => {
+    const code = cpp([{ kind: 'MotorOnActionStmt', meta: meta('on'), port: 'M2', speed: num(30) }]);
+    expect(code).toContain('int power = (int)round(70 + 185 * fmin(fabs(percent), 100) / 100);');
+    expect(code).not.toContain('_drive(');
   });
 
   it('reads the sensors on their ports', () => {
@@ -287,22 +294,24 @@ describe('mBot C++ generator', () => {
 
 const LEGACY_PROGRAMS = path.resolve(import.meta.dirname, 'fixtures/legacy_programs/mbot');
 
-/** Lines of the legacy lab's C++ code of its mBot test programs, which the lab's code has too. */
+/**
+ * Lines of the legacy lab's C++ code of its mBot test programs, which the lab's code has too. The
+ * motor blocks differ: they map the speed onto the power that turns the motors, without MeDrive.
+ */
 const LEGACY_LINES: Readonly<Record<string, readonly string[]>> = {
   'actions.xml': [
-    'MeDrive _meDrive(M1, M2);',
     'MeDCMotor _meDCmotor1(M1);',
     'MeDCMotor _meDCmotor2(M2);',
     'MeLEDMatrix __meLEDMatrix_1(1);',
     'MeBuzzer _meBuzzer;',
     'MeRGBLed _meRgbLed(7, 2);',
-    '_meDrive.drive(___numVar, 1, ___numVar);',
-    '_meDrive.drive(___numVar, 0, ___numVar);',
-    '_meDrive.turn(___numVar, 0, ___numVar);',
-    '_meDrive.steer(___numVar, ___numVar, 0, ___numVar);',
-    '_meDrive.stop();',
-    '_meDCmotor1.run(-1*(___numVar)*255/100);',
-    '_meDCmotor2.run((___numVar)*255/100);',
+    '_move(___numVar, 1, 1, ___numVar);',
+    '_move(___numVar, -1, -1, ___numVar);',
+    '_move(___numVar, 1, -1, ___numVar);',
+    '_drive(-(___numVar), -(___numVar), ___numVar);',
+    '_meDCmotor1.stop(); _meDCmotor2.stop();',
+    '_meDCmotor1.run(_motorPower(-(___numVar)));',
+    '_meDCmotor2.run(_motorPower(___numVar));',
     'drawStrLEDMatrix(&__meLEDMatrix_1, String(___numVar), 100);',
     'drawStrLEDMatrix(&__meLEDMatrix_1, ___stringVar, 100);',
     '__meLEDMatrix_1.drawBitmap(0, 0, 16, &___imageVar[0]);',

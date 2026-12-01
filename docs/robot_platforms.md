@@ -61,8 +61,8 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
   built-in one on port 6 and Me Light Sensors) read the ambient light set with a slider in the robot
   view. Text scrolls through the matrix and images fill its 16 × 8 on/off LEDs. Infrared messages
   are only stand-ins: nothing is sent and receiving returns an empty text.
-- **Robot**: the generated C++ uses the Makeblock libraries (`MeMCore.h`, `MeDrive.h`) and the
-  legacy `NEPODefs.h`. The server compiles it with avr-gcc 7.3.0 against the Makeblock libraries
+- **Robot**: the generated C++ uses the Makeblock libraries (`MeMCore.h`) and the legacy
+  `NEPODefs.h`. It maps motor speeds of 1–100 % onto the power range in which the motors turn. The server compiles it with avr-gcc 7.3.0 against the Makeblock libraries
   v3.27 and the Arduino AVR core 1.8.6, prebuilt for the ATmega328P. Chromium-based browsers flash
   the HEX over Web Serial through the board's bootloader (STK500v1, 115200 baud); the board then
   runs the program. On Linux the user needs access to the serial port of its CH340 chip. As in
