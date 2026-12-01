@@ -32,6 +32,7 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
     case 'DisplayGetBrightnessExpr':
     case 'RadioReceiveExpr':
     case 'RadioRssiExpr':
+    case 'IrReceiveExpr':
       return [];
     case 'DisplayGetPixelExpr':
       return [expr.x, expr.y];
@@ -139,6 +140,7 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
     case 'BluetoothSendStmt':
       return [stmt.message, stmt.connection];
     case 'RadioSendStmt':
+    case 'IrSendStmt':
       return [stmt.message];
     case 'RadioSetChannelStmt':
       return [stmt.channel];

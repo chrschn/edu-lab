@@ -462,6 +462,8 @@ export const EN_MESSAGES = {
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'This block is not supported on {{robot}} yet.',
   VALIDATION_ROBOT_ONLY_RADIO:
     'Works on the real hardware. In the simulation, messages are not sent anywhere and none arrive, so receiving returns 0, false or an empty text, and the signal strength is 0.',
+  VALIDATION_ROBOT_ONLY_IR:
+    'Works on the real robot. In the simulation, no robot faces another one: texts are not sent anywhere and none arrive, so receiving returns an empty text.',
   VALIDATION_ROBOT_ONLY_BLUETOOTH:
     'Works on the real robot. In the simulation, there are no other robots: connecting and waiting for a connection end at once without a connection, messages are not sent anywhere, and receiving returns an empty text.',
   VALIDATION_ROBOT_ONLY_EXTENSION:
@@ -517,6 +519,10 @@ export const EN_MESSAGES = {
     'Sends a message over the radio channel to other boards, with a signal strength from 0 (weakest) to 7 (strongest).',
   CONNECTION_POWER: 'with strength',
   CONNECTION_RECEIVED_DATA: 'receive message',
+  CONNECTION_IR_RECEIVE_TOOLTIP:
+    'Reads the last text that the infrared receiver got, or an empty text if none arrived.',
+  CONNECTION_IR_SEND_TOOLTIP:
+    'Sends a text by infrared light to another robot. The robots must face each other.',
   CONNECTION_RECEIVE_TOOLTIP: 'Waits for a message from the robot of the connection.',
   CONNECTION_SEND_DATA: 'send message',
   CONNECTION_SEND_TOOLTIP: 'Sends a message to another robot.',

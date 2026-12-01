@@ -171,6 +171,16 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
     },
   },
   {
+    types: ['robCommunication_ir_sendBlock'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'IrSendStmt',
+        meta,
+        message: parse.expr(getInputBlock(block, 'sendData') ?? defaultStringConst('')),
+      };
+    },
+  },
+  {
     types: ['mbedCommunication_setChannel'],
     parse: (block, meta, parse) => {
       return {
@@ -652,6 +662,12 @@ export const ACTIONS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
         meta,
         connection: parse.expr(getInputBlock(block, 'CONNECTION') ?? NO_CONNECTION),
       };
+    },
+  },
+  {
+    types: ['robCommunication_ir_receiveBlock'],
+    parse: (_block, meta) => {
+      return { kind: 'IrReceiveExpr', meta };
     },
   },
   {

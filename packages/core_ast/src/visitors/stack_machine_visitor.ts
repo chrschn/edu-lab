@@ -25,7 +25,8 @@ export type RobotOnlyReason =
   | 'addon'
   | 'accelerometer'
   | 'display-switch'
-  | 'sound-file';
+  | 'sound-file'
+  | 'ir';
 
 /** Why the simulation runs the node only as a stand-in, or `undefined` if it runs it fully. */
 export function stackMachineRobotOnly(node: NepoExpr | NepoStmt): RobotOnlyReason | undefined {
@@ -36,6 +37,10 @@ export function stackMachineRobotOnly(node: NepoExpr | NepoStmt): RobotOnlyReaso
     case 'RadioReceiveExpr':
     case 'RadioRssiExpr':
       return 'radio';
+    // No robot in the scene faces another one's infrared receiver.
+    case 'IrSendStmt':
+    case 'IrReceiveExpr':
+      return 'ir';
     // The scene has no other robots to connect to.
     case 'BluetoothConnectExpr':
     case 'BluetoothWaitForConnectionExpr':
@@ -455,6 +460,9 @@ export function generateStackMachineBytecode(
         break;
       case 'RadioRssiExpr':
         emitConst(C.NUM_CONST, 0, expr.meta.blockId);
+        break;
+      case 'IrReceiveExpr':
+        emitConst(C.STRING_CONST, '', expr.meta.blockId);
         break;
       case 'BluetoothReceiveExpr':
         emitConst(C.STRING_CONST, '', expr.meta.blockId);
@@ -1014,6 +1022,7 @@ export function generateStackMachineBytecode(
       // Stand-ins for the robot that do nothing (see `stackMachineRobotOnly`).
       case 'RadioSendStmt':
       case 'RadioSetChannelStmt':
+      case 'IrSendStmt':
       case 'BluetoothSendStmt':
       case 'CustomExtensionStmt':
       case 'MotionKitActionStmt':

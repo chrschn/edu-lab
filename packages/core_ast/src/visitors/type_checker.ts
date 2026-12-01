@@ -178,6 +178,8 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
       return 'BOOLEAN';
     case 'RadioReceiveExpr':
       return expr.dataType;
+    case 'IrReceiveExpr':
+      return 'STRING';
     case 'RadioRssiExpr':
       return 'NUMBER';
     case 'MethodCallExpr':
@@ -409,6 +411,9 @@ class TypeWalker {
         break;
       case 'RadioSendStmt':
         this.expr(stmt.message, stmt.dataType, scope);
+        break;
+      case 'IrSendStmt':
+        this.expr(stmt.message, 'STRING', scope);
         break;
       case 'RadioSetChannelStmt':
         number(stmt.channel);

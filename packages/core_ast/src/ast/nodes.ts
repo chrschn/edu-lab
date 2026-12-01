@@ -384,6 +384,11 @@ export type NepoExpr =
       meta: NepoSourceMeta;
     }
   | {
+      /** The last text the infrared receiver got, or '' if none arrived. */
+      kind: 'IrReceiveExpr';
+      meta: NepoSourceMeta;
+    }
+  | {
       kind: 'GetVolumeExpr';
       meta: NepoSourceMeta;
       port?: string;
@@ -576,6 +581,12 @@ export type NepoStmt =
       dataType: RadioDataType;
       /** Transmit power, 0 (weakest) to 7. */
       power: number;
+      message: NepoExpr;
+    }
+  | {
+      /** Sends a text by infrared light to a robot facing this one. */
+      kind: 'IrSendStmt';
+      meta: NepoSourceMeta;
       message: NepoExpr;
     }
   | {

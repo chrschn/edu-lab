@@ -587,6 +587,23 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.MESSAGES,
     tooltip: '%{BKY_CONNECTION_RECEIVE_TOOLTIP}',
   },
+  // Texts sent by infrared light to a robot facing this one, e.g. between mBots.
+  {
+    type: 'robCommunication_ir_sendBlock',
+    message0: '%{BKY_CONNECTION_SEND_DATA} %1',
+    args0: [{ type: 'input_value', name: 'sendData', check: 'String', align: 'RIGHT' }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.MESSAGES,
+    tooltip: '%{BKY_CONNECTION_IR_SEND_TOOLTIP}',
+  },
+  {
+    type: 'robCommunication_ir_receiveBlock',
+    message0: '%{BKY_CONNECTION_RECEIVED_DATA}',
+    output: 'String',
+    colour: STANDARD_CATEGORY_COLORS.MESSAGES,
+    tooltip: '%{BKY_CONNECTION_IR_RECEIVE_TOOLTIP}',
+  },
   {
     type: 'robCommunication_checkConnection',
     message0: '%{BKY_CONNECTION_CHECK}',

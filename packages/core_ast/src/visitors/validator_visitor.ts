@@ -33,6 +33,7 @@ const ROBOT_ONLY_MESSAGES: Record<RobotOnlyReason, MessageKey> = {
   accelerometer: 'VALIDATION_ROBOT_ONLY_ACCELEROMETER',
   'display-switch': 'VALIDATION_ROBOT_ONLY_DISPLAY_SWITCH',
   'sound-file': 'VALIDATION_ROBOT_ONLY_SOUND_FILE',
+  ir: 'VALIDATION_ROBOT_ONLY_IR',
 };
 
 /** A type name as a message reference, which messages show translated. */
@@ -404,6 +405,9 @@ export function validateProgramAgainstConfiguration(
       case 'DisplayGetBrightnessExpr':
         useLedMatrix(expr.meta.blockId);
         break;
+      case 'IrReceiveExpr':
+        useModule('', 'IR_TRANSCEIVER', expr.meta.blockId);
+        break;
       case 'PinReadExpr':
         usedHardware.usedPins.push({ pin: expr.pin, direction: 'IN', mode: expr.mode });
         if (
@@ -579,6 +583,9 @@ export function validateProgramAgainstConfiguration(
         break;
       case 'LedBarSetActionStmt':
         useModule(stmt.port, 'LEDBAR', stmt.meta.blockId);
+        break;
+      case 'IrSendStmt':
+        useModule('', 'IR_TRANSCEIVER', stmt.meta.blockId);
         break;
       // The Motion Kit takes the Grove sockets and their pins.
       case 'MotionKitActionStmt': {

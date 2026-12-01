@@ -1179,6 +1179,21 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       codegenFeature: 'bluetooth',
     }),
   ),
+  ...['robCommunication_ir_sendBlock', 'robCommunication_ir_receiveBlock'].map(
+    (blockType): BlockPlacement => ({
+      blockType,
+      tier: 'expert',
+      category: 'MESSAGES',
+      availabilityRule: {
+        kind: 'requiresComponent',
+        componentTypes: ['IR_TRANSCEIVER'],
+        minCount: 1,
+      },
+      ...(blockType === 'robCommunication_ir_sendBlock'
+        ? { defaultInputs: { sendData: text('DEFAULT_TEXT_HELLO') } }
+        : {}),
+    }),
+  ),
   {
     blockType: 'mbedCommunication_sendBlock',
     tier: 'expert',

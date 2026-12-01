@@ -480,6 +480,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'Dieser Block wird auf {{robot}} noch nicht unterstützt.',
   VALIDATION_ROBOT_ONLY_RADIO:
     'Funktioniert auf der echten Hardware. In der Simulation werden Nachrichten nirgendwohin gesendet und keine empfangen, daher liefert das Empfangen 0, falsch oder einen leeren Text und die Empfangsstärke 0.',
+  VALIDATION_ROBOT_ONLY_IR:
+    'Funktioniert auf dem echten Roboter. In der Simulation ist kein Roboter einem anderen zugewandt: Texte werden nirgendwohin gesendet und keine empfangen, daher liefert das Empfangen einen leeren Text.',
   VALIDATION_ROBOT_ONLY_BLUETOOTH:
     'Funktioniert auf dem echten Roboter. In der Simulation gibt es keine anderen Roboter: Verbinden und Warten auf eine Verbindung enden sofort ohne Verbindung, Nachrichten werden nirgendwohin gesendet, und Empfangen liefert einen leeren Text.',
   VALIDATION_ROBOT_ONLY_EXTENSION:
@@ -536,6 +538,10 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Sendet eine Nachricht über den Funkkanal an andere Boards, mit einer Signalstärke von 0 (am schwächsten) bis 7 (am stärksten).',
   CONNECTION_POWER: 'mit Stärke',
   CONNECTION_RECEIVED_DATA: 'Empfange Nachricht',
+  CONNECTION_IR_RECEIVE_TOOLTIP:
+    'Liest den letzten Text, den der Infrarot-Empfänger bekommen hat, oder einen leeren Text, wenn keiner ankam.',
+  CONNECTION_IR_SEND_TOOLTIP:
+    'Sendet einen Text per Infrarotlicht an einen anderen Roboter. Die Roboter müssen einander zugewandt sein.',
   CONNECTION_RECEIVE_TOOLTIP: 'Wartet auf eine Nachricht vom Roboter der Verbindung.',
   CONNECTION_SEND_DATA: 'Sende Nachricht',
   CONNECTION_SEND_TOOLTIP: 'Sendet eine Nachricht zu einem anderen Roboter.',

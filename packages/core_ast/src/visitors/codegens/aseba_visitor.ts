@@ -101,6 +101,8 @@ export const ASEBA_UNSUPPORTED_KINDS = [
   'NnSetWeightStmt',
   'NnSetBiasStmt',
   'CustomExtensionStmt',
+  'IrSendStmt',
+  'IrReceiveExpr',
 ] as const satisfies readonly NepoNodeKind[];
 
 /** Whether the Aseba generator can translate the node: arithmetic and, of the sensors, buttons. */

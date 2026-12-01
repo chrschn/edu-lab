@@ -2,7 +2,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
+import { C } from '@edulab/protocol';
 import {
+  blocksSimulationRun,
+  generateStackMachineBytecode,
   migrateLegacyXml,
   parseBlocklyWorkspaceToAst,
   validateConfiguration,
@@ -71,5 +74,32 @@ describe('legacy mBot projects', () => {
       getRequiredPlatformManifest('mbot'),
     );
     expect(diagnostics.filter((d) => d.code === 'MISSING_CONFIG_COMPONENT')).toEqual([]);
+  });
+
+  it('send and receive infrared texts, which the simulation only stands in for', () => {
+    const xml = legacyProgram(
+      [
+        '<block type="robCommunication_ir_sendBlock" id="send"><value name="sendData"><block type="robCommunication_ir_receiveBlock" id="receive"></block></value></block>',
+        '<block type="mBotActions_display_text" id="text"><field name="TYPE">TEXT</field><field name="ACTORPORT">1</field><value name="OUT"><block type="robCommunication_ir_receiveBlock" id="shown"></block></value></block>',
+      ].join(''),
+    );
+    const { programWorkspace, configuration } = migrateLegacyXml(xml, 'mbot');
+    const program = parseBlocklyWorkspaceToAst(programWorkspace);
+    expect(program.mainStatements).toMatchObject([
+      { kind: 'IrSendStmt', message: { kind: 'IrReceiveExpr' } },
+      { kind: 'DisplayTextActionStmt', text: { kind: 'IrReceiveExpr' } },
+    ]);
+    const { diagnostics } = validateProgramAgainstConfiguration(
+      program,
+      configuration,
+      getRequiredPlatformManifest('mbot'),
+    );
+    // The mBot's C++ doesn't send infrared texts yet, which doesn't keep the simulation from
+    // running them as stand-ins: receiving returns an empty text.
+    expect(diagnostics.filter(blocksSimulationRun)).toEqual([]);
+    const ops = generateStackMachineBytecode(program, configuration).ops;
+    expect(ops).toContainEqual(
+      expect.objectContaining({ [C.EXPR]: C.STRING_CONST, [C.VALUE]: '' }),
+    );
   });
 });

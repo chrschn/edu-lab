@@ -56,6 +56,8 @@ export const JAVA_UNSUPPORTED_KINDS = [
   'LedOffActionStmt',
   'PinWriteActionStmt',
   'CustomExtensionStmt',
+  'IrSendStmt',
+  'IrReceiveExpr',
 ] as const satisfies readonly NepoNodeKind[];
 
 /** Whether the Java generator can translate the node. */
