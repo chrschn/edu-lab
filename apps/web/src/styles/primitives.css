@@ -312,6 +312,11 @@
   background: var(--edu-teal-dark);
 }
 
+.edu-modal-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* A warning in a modal, e.g. before a robot change. */
 .edu-modal-warning {
   display: flex;

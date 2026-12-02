@@ -12,7 +12,7 @@ import { createToastSlice } from './toast_slice.js';
 
 export type { LabState } from './lab_state.js';
 export type { ChatEntry } from './chat_slice.js';
-export type { DrawerId, FloatingWindowId, TabId } from './layout_slice.js';
+export type { DrawerId, FloatingWindowId, SectionId, TabId } from './layout_slice.js';
 export type {
   RobotLink,
   RobotLinkDisplayState,

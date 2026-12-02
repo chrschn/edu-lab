@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { GalleryView, TutorialsView } from './components/catalog_view.js';
 import { LandingPage } from './components/landing_page.js';
 import { RightDrawerShell } from './components/right_drawer_shell.js';
 import { RobotSelectorModal } from './components/robot_selector_modal.js';
@@ -19,6 +20,7 @@ import './app.css';
 export function App(): ReactElement {
   const ActiveTab = TAB_PANELS[useLabStore((state) => state.activeTab)].component;
   const showLanding = useLabStore((state) => state.showLanding);
+  const section = useLabStore((state) => state.section);
   // Here rather than in the SIM drawer, so the scene is kept while the drawer is closed.
   useSimulationEngine();
 
@@ -26,7 +28,11 @@ export function App(): ReactElement {
     <div className="edu-shell">
       <TopNavbar />
 
-      {showLanding ? (
+      {section === 'tutorials' ? (
+        <TutorialsView />
+      ) : section === 'gallery' ? (
+        <GalleryView />
+      ) : showLanding ? (
         <LandingPage />
       ) : (
         <main className="edu-main">

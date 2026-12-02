@@ -1,4 +1,5 @@
 import { SUPPORTED_LOCALES, t } from '@edulab/i18n';
+import type { MessageKey } from '@edulab/i18n';
 import { getVisiblePlatforms } from '@edulab/platforms';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
@@ -8,8 +9,23 @@ import { robotTransport } from '../hardware/hardware_runner.js';
 import { hasRobotLink } from '../hardware/robot_link.js';
 import { RobotLinkIndicator } from '../hardware/robot_link_indicator.js';
 import { Icon } from '../icons/icon.js';
+import type { IconName } from '../icons/icons.js';
+import type { SectionId } from '../store/use_lab_store.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './top_navbar.css';
+
+/** A section of the site in the top bar. */
+interface SectionButton {
+  id: SectionId;
+  icon: IconName;
+  labelKey: MessageKey;
+}
+
+const SECTIONS: readonly SectionButton[] = [
+  { id: 'lab', icon: 'edit', labelKey: 'MENU_LAB' },
+  { id: 'tutorials', icon: 'tutorials', labelKey: 'MENU_TUTORIALS' },
+  { id: 'gallery', icon: 'gallery', labelKey: 'MENU_GALLERY' },
+];
 
 /** Shows the landing page, and drops the robot from the URL so a reload shows it too. */
 function openLanding(): void {
@@ -20,24 +36,20 @@ function openLanding(): void {
   window.history.replaceState(window.history.state, '', url);
 }
 
-/** Top bar: logo, menus, extension toggles, the robot, and the language selector. */
+/** Top bar: logo, the sections of the site, the robot, login, and the language selector. */
 export function TopNavbar(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const manifest = useLabStore((s) => s.manifest);
-  const activeExtensions = useLabStore((s) => s.activeExtensions);
-  const showRobotModal = useLabStore((s) => s.showRobotModal);
   const showLanding = useLabStore((s) => s.showLanding);
+  const section = useLabStore((s) => s.section);
   const setLocale = useLabStore((s) => s.setLocale);
-  const setActiveTab = useLabStore((s) => s.setActiveTab);
-  const setActiveDrawer = useLabStore((s) => s.setActiveDrawer);
-  const toggleExtension = useLabStore((s) => s.toggleExtension);
+  const setSection = useLabStore((s) => s.setSection);
   const setShowRobotModal = useLabStore((s) => s.setShowRobotModal);
   // A changed lab is reset by the robot chosen on the landing page, so leaving it asks first.
   const [confirmLeave, setConfirmLeave] = useState(false);
   const goHome = () => {
     const { showLanding: onLanding, labChanged } = useLabStore.getState();
-    if (onLanding) return;
-    if (labChanged) {
+    if (labChanged && !onLanding) {
       setConfirmLeave(true);
     } else {
       openLanding();
@@ -53,54 +65,35 @@ export function TopNavbar(): ReactElement {
     <>
       <header className="edu-navbar">
         <div className="edu-navbar-left">
-          <button
-            className="edu-brand"
-            onClick={goHome}
-            title={t('MENU_HOME_TOOLTIP', undefined, locale)}
-          >
-            <img className="edu-brand-logo" src={eduLabLogoUrl} alt="" />
-            <img className="edu-brand-wordmark" src={eduWordmarkUrl} alt="EDU" />
-            <span>Lab</span>
-          </button>
-          {/* The landing page has its own robot choice and no program yet. */}
-          {!showLanding && (
-            <>
+          {/* As wide as the toolbox, whose edge its divider continues. */}
+          <div className="edu-brand-column">
+            <button
+              className="edu-brand"
+              onClick={goHome}
+              title={t('MENU_HOME_TOOLTIP', undefined, locale)}
+            >
+              <img className="edu-brand-logo" src={eduLabLogoUrl} alt="" />
+              <img className="edu-brand-wordmark" src={eduWordmarkUrl} alt="EDU" />
+              <span>Lab</span>
+            </button>
+          </div>
+          <nav className="edu-sections" aria-label={t('MENU_SECTIONS', undefined, locale)}>
+            {SECTIONS.map(({ id, icon, labelKey }) => (
               <button
-                className={`edu-nav-btn ${showRobotModal ? '' : 'active'}`}
-                onClick={() => setActiveTab('program')}
+                key={id}
+                className={`edu-nav-btn ${section === id ? 'active' : ''}`}
+                aria-current={section === id ? 'page' : undefined}
+                onClick={() => setSection(id)}
               >
-                <Icon name="edit" />
-                {t('MENU_EDIT', undefined, locale)}
+                <Icon name={icon} />
+                {t(labelKey, undefined, locale)}
               </button>
-              <button
-                className={`edu-nav-btn ${showRobotModal ? 'active' : ''}`}
-                onClick={() => setShowRobotModal(true)}
-              >
-                <Icon name="robot" />
-                {t('MENU_ROBOT', undefined, locale)}
-              </button>
-              {manifest.supportedExtensions.includes('nn') &&
-                !manifest.builtinExtensions?.includes('nn') && (
-                  <button
-                    className={`edu-nav-btn ${activeExtensions.includes('nn') ? 'nn-active' : ''}`}
-                    onClick={() => toggleExtension('nn')}
-                  >
-                    <Icon name="catNn" />
-                    xNN {activeExtensions.includes('nn') ? '✓' : '+'}
-                  </button>
-                )}
-              {manifest.supportedExtensions.includes('pxt') && (
-                <button className="edu-nav-btn" onClick={() => setActiveDrawer('pxt')}>
-                  <Icon name="extension" />
-                  {t('MENU_EXTENSIONS', undefined, locale)}
-                </button>
-              )}
-            </>
-          )}
+            ))}
+          </nav>
         </div>
 
         <div className="edu-navbar-right">
-          {showLanding ? null : hasRobotLink(robotTransport(manifest)) ? (
+          {showLanding || section !== 'lab' ? null : hasRobotLink(robotTransport(manifest)) ? (
             <div className="edu-robot-pill linked">
               <RobotLinkIndicator />
               <button
@@ -122,6 +115,16 @@ export function TopNavbar(): ReactElement {
               <Icon name="chevronDown" />
             </button>
           )}
+
+          {/* Until the login dialog exists. */}
+          <button
+            className="edu-nav-btn"
+            disabled
+            title={t('START_COMING_SOON', undefined, locale)}
+          >
+            <Icon name="login" />
+            {t('MENU_LOGIN', undefined, locale)}
+          </button>
 
           <select
             aria-label={t('MENU_LANGUAGE', undefined, locale)}

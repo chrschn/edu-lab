@@ -29,6 +29,15 @@ import type { LabSlice } from './lab_state.js';
 /** The name of a new program. */
 const DEFAULT_PROGRAM_NAME = 'NEPOprog';
 
+// Rules that produce valid file names.
+const PROGRAM_NAME_PATTERN =
+  /^[a-zA-Z_öäüÖÄÜß$€]([a-zA-Z0-9_öäüÖÄÜß$€ ]{0,253}[a-zA-Z0-9_öäüÖÄÜß$€])?$/;
+
+/** Whether `name` can name a program. */
+export function isValidProgramName(name: string): boolean {
+  return PROGRAM_NAME_PATTERN.test(name);
+}
+
 const DEFAULT_START_WORKSPACE: BlocklyWorkspaceState = {
   blocks: {
     languageVersion: 0,
@@ -78,6 +87,10 @@ export interface ProgramSlice {
   saveCurrentConfigurationAs: (name: string) => void;
   updateWorkspaceState: (ws: BlocklyWorkspaceState) => void;
   setNativeCodeOverride: (code: string | null) => void;
+  /** Renames the program; `name` must pass {@link isValidProgramName}. */
+  setProgramName: (name: string) => void;
+  /** Replaces the program, its configuration and extensions by the robot's defaults. */
+  newProgram: () => void;
 }
 
 /** Compiles the workspace into diagnostics, source code, and simulator bytecode. */
@@ -307,6 +320,23 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
     },
 
     setNativeCodeOverride: (nativeCodeOverride) => set({ nativeCodeOverride, labChanged: true }),
+
+    setProgramName: (programName) => {
+      const { workspaceState, configuration, manifest, locale } = get();
+      const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
+        programName,
+        locale,
+      });
+      set({ programName, labChanged: true, ...artifacts });
+    },
+
+    // The configuration and extensions belong to the program, so they are reset with it.
+    newProgram: () => {
+      const { robotId, activeDrawer } = get();
+      get().setRobotPlatform(robotId);
+      // The open drawer is the user's layout, not part of the program.
+      set({ activeDrawer });
+    },
     markLabChanged: () => set({ labChanged: true }),
     markLabUnchanged: () => set({ labChanged: false }),
   };

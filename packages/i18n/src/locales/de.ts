@@ -2,7 +2,6 @@ import type { MessageKey } from './en.js';
 
 export const DE_MESSAGES: Record<MessageKey, string> = {
   // Navigation & Top Bar
-  MENU_EDIT: 'Bearbeiten',
   MENU_ROBOT: 'Roboter',
   MENU_HELP: 'Hilfe',
   MENU_USER: 'Benutzer',
@@ -10,6 +9,27 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   MENU_HOME_TOOLTIP: 'Zurück zur Startseite',
   MENU_LANGUAGE: 'Sprache',
   MENU_ROBOT_SWITCH_TOOLTIP: 'Robotersystem wechseln ({{count}} aktive Plattformen)',
+  MENU_SECTIONS: 'Bereiche',
+  MENU_LAB: 'Lab',
+  MENU_LOGIN: 'Anmelden',
+  PROGRAM_MENU: 'Programm-Menü',
+  PROGRAM_RENAME: 'Umbenennen…',
+  PROGRAM_RENAME_TITLE: 'Programm umbenennen',
+  PROGRAM_NEW: 'Neues Programm',
+  PROGRAM_NAME_LABEL: 'Programmname',
+  PROGRAM_NAME_INVALID:
+    'Der Name beginnt mit einem Buchstaben oder _ und enthält nur Buchstaben, Ziffern, _ und Leerzeichen (höchstens 255 Zeichen).',
+  PROGRAM_NEW_WARNING:
+    'Das neue Programm ersetzt das aktuelle samt seiner Roboter-Konfiguration; ihre Änderungen gehen verloren. Möchtest du fortfahren?',
+  TAB_NN_ADD: 'Erweiterung für neuronale Netze (xNN) hinzufügen',
+  TAB_NN_REMOVE: 'Erweiterung für neuronale Netze (xNN) entfernen',
+  CATALOG_SEARCH_TITLE: 'Nach Titel suchen',
+  CATALOG_ROBOT_FILTER: 'Roboter',
+  CATALOG_ALL_ROBOTS: 'Alle Roboter',
+  TUTORIALS_LEAD: 'Schritt-für-Schritt-Lektionen, die dich durch deine ersten Programme führen.',
+  TUTORIALS_EMPTY: 'Es gibt noch keine Tutorials.',
+  GALLERY_LEAD: 'Programme, die andere veröffentlicht haben.',
+  GALLERY_EMPTY: 'Die Galerie ist noch leer.',
   DRAWER_RESIZE_TOOLTIP: 'Ziehen zum Ändern der Breite, Doppelklick zum Zurücksetzen',
   MENU_START_SIM: 'Simulation starten',
   MENU_STOP_SIM: 'Simulation stoppen',
@@ -181,7 +201,6 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   MENU_SIMULATION: 'Simulation',
   MENU_DOCUMENTATION: 'Dokumentation',
   MENU_TUTORIALS: 'Tutorials',
-  MENU_EXTENSIONS: 'MakeCode-Erweiterungen',
   DRAWER_SIM: 'Simulation',
   DRAWER_CODE: 'Code',
   DRAWER_EXTENSIONS: 'Erweiterungen',
@@ -226,6 +245,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   BUTTON_CANCEL: 'Abbrechen',
   BUTTON_CLOSE: 'Schließen',
   BUTTON_CONTINUE: 'Fortfahren',
+  BUTTON_RENAME: 'Umbenennen',
   LOCALE_LOAD_FAILED: '{{language}} konnte nicht geladen werden. Prüfe deine Internetverbindung.',
 
   // Toolbox Categories & Subcategories

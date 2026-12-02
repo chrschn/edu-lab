@@ -30,6 +30,11 @@
   border-right: 1px solid var(--edu-surface-tint-strong);
 }
 
+/* The compact toolbox shows only icons, and is narrower. */
+.edu-blockly-div:not(.compact) .blocklyToolboxDiv {
+  min-width: var(--edu-toolbox-width);
+}
+
 /* Room above the first category for its selection ring (4px) and its hover lift. */
 .edu-blockly-div .blocklyToolboxDiv > .blocklyToolboxContents {
   padding-top: 6px;

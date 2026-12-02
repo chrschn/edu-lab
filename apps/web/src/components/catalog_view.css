@@ -1,0 +1,99 @@
+/* Tutorials and gallery: heading, filters, and the list of programs (an empty state for now). */
+.edu-catalog {
+  flex: 1;
+  overflow: auto;
+  padding: 28px 40px 40px;
+  background: var(--edu-bg);
+  color: var(--edu-text);
+}
+
+.edu-catalog-header h1 {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 26px;
+}
+
+.edu-catalog-header h1 .edu-icon {
+  color: var(--edu-teal-dark);
+}
+
+.edu-catalog-header p {
+  margin: 0 0 20px;
+  color: var(--edu-muted);
+}
+
+.edu-catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--edu-space-3);
+  margin-bottom: 24px;
+}
+
+.edu-catalog-search,
+.edu-catalog-robot {
+  height: 38px;
+  border: 1px solid var(--edu-border);
+  border-radius: var(--edu-radius-pill);
+  background: var(--edu-surface);
+  font: inherit;
+  font-size: 14px;
+  color: var(--edu-text);
+}
+
+.edu-catalog-search {
+  width: 320px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  color: var(--edu-muted);
+}
+
+.edu-catalog-search .edu-icon {
+  font-size: 20px;
+}
+
+.edu-catalog-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: var(--edu-text);
+}
+
+.edu-catalog-search:focus-within,
+.edu-catalog-robot:focus-visible {
+  border-color: var(--edu-teal);
+  outline: none;
+}
+
+.edu-catalog-robot {
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+.edu-catalog-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 56px 24px;
+  border: 2px dashed var(--edu-border);
+  border-radius: var(--edu-radius-lg);
+  color: var(--edu-muted);
+  text-align: center;
+}
+
+.edu-catalog-empty .edu-icon {
+  font-size: 48px;
+  color: var(--edu-border);
+}
+
+.edu-catalog-empty p {
+  margin: 0;
+  font-size: 15px;
+}

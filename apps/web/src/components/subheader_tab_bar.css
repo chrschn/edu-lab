@@ -8,6 +8,9 @@
   justify-content: space-between;
   padding: var(--edu-space-2) var(--edu-space-5);
   border-bottom: 1px solid var(--edu-surface-tint-strong);
+  /* Above the workspace pane, which the program menu opens over. */
+  position: relative;
+  z-index: 1;
 }
 
 .edu-tabs {
@@ -42,4 +45,35 @@
   font-weight: 700;
   box-shadow: var(--edu-shadow-strong);
   cursor: default;
+}
+
+/* A tab and, for an optional extension, its remove button. */
+.edu-tab-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.edu-tab-remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--edu-radius-pill);
+  background: transparent;
+  color: var(--edu-text-secondary);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.edu-tab-remove:hover {
+  background: var(--edu-surface-tint-strong);
+}
+
+/* Adds an optional extension's tab. */
+.edu-tab.edu-tab-add {
+  border: 1px dashed var(--edu-border);
+  padding: 5px 14px;
 }

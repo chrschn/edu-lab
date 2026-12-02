@@ -35,7 +35,6 @@
   font-weight: 700;
   font-size: 21px;
   color: var(--edu-on-brand);
-  margin-right: var(--edu-space-4);
   letter-spacing: 0.3px;
   white-space: nowrap;
 }
@@ -79,15 +78,37 @@
   background: rgba(255, 255, 255, 0.15);
 }
 
-/* The current view (Edit while the program, configuration or xNN tab is shown). */
+/* The shown section. */
 .edu-nav-btn.active {
   background: rgba(255, 255, 255, 0.22);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 
-/* xNN extension toggle while the extension is active. */
-.edu-nav-btn.nn-active {
-  background: rgba(255, 255, 255, 0.22);
+.edu-nav-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.edu-nav-btn:disabled:hover {
+  background: transparent;
+}
+
+/* The logo, with a divider at the toolbox's right edge; the navbar's left padding is outside. */
+.edu-brand-column {
+  align-self: center;
+  min-width: calc(var(--edu-toolbox-width) - var(--edu-space-5));
+  height: 28px;
+  display: flex;
+  align-items: center;
+  margin-right: var(--edu-space-4);
+  padding-right: var(--edu-space-5);
+  border-right: 1px solid var(--edu-on-brand-border);
+}
+
+.edu-sections {
+  display: flex;
+  align-items: center;
+  gap: var(--edu-space-2);
 }
 
 .edu-robot-pill {

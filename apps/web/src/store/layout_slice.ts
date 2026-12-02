@@ -10,6 +10,9 @@ import { CONFIGURATION_ERROR_TOAST } from './toast_slice.js';
 /** The tabs of the main area. */
 export type TabId = 'program' | 'configuration' | 'nn';
 
+/** The sections of the site, chosen in the top bar. */
+export type SectionId = 'lab' | 'tutorials' | 'gallery';
+
 /** The drawers on the right. */
 export type DrawerId = 'sim' | 'code' | 'pxt' | 'chat';
 
@@ -24,6 +27,7 @@ export interface LayoutSlice {
   drawerWidthPx: number | null;
   showRobotModal: boolean;
   showLanding: boolean;
+  section: SectionId;
   /** The floating windows from bottom to top. */
   floatingWindowOrder: FloatingWindowId[];
   setTier: (tier: Tier) => void;
@@ -34,6 +38,8 @@ export interface LayoutSlice {
   setShowRobotModal: (show: boolean) => void;
   setShowLanding: (show: boolean) => void;
   openLanding: () => void;
+  /** Shows a section; leaving the lab stops the simulation. */
+  setSection: (section: SectionId) => void;
   raiseFloatingWindow: (id: FloatingWindowId) => void;
 }
 
@@ -53,6 +59,7 @@ export const createLayoutSlice: LabSlice<LayoutSlice> = (set, get) => ({
   showLanding:
     typeof window !== 'undefined' &&
     opensWithoutRobot(window.location.search, window.location.hash),
+  section: 'lab',
   floatingWindowOrder: [],
 
   setTier: (tier) => set({ tier }),
@@ -78,7 +85,10 @@ export const createLayoutSlice: LabSlice<LayoutSlice> = (set, get) => ({
   setDrawerWidthPx: (drawerWidthPx) => set({ drawerWidthPx }),
   setShowRobotModal: (showRobotModal) => set({ showRobotModal }),
   setShowLanding: (showLanding) => set({ showLanding }),
-  openLanding: () => set({ showLanding: true, showRobotModal: false, simRunning: false }),
+  openLanding: () =>
+    set({ showLanding: true, section: 'lab', showRobotModal: false, simRunning: false }),
+  setSection: (section) =>
+    set(section === 'lab' ? { section } : { section, showRobotModal: false, simRunning: false }),
   raiseFloatingWindow: (id) =>
     set((state) =>
       state.floatingWindowOrder.at(-1) === id

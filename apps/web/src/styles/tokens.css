@@ -27,6 +27,8 @@
   --edu-surface-tint: #dff1f4; /* Light-blue panels: toolbox, tab bar, drawers */
   --edu-surface-tint-strong: #c9e7ec; /* Borders and hover on tinted panels */
   --edu-toolbox-bg: var(--edu-surface-tint);
+  /* The least width of the full toolbox; the top bar's logo and the program menu line up with it. */
+  --edu-toolbox-width: 220px;
 
   /* Navbar */
   --edu-teal-deep: #1f8ea3;

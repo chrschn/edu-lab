@@ -1,7 +1,6 @@
 /** English messages; their keys define {@link MessageKey}. */
 export const EN_MESSAGES = {
   // Navigation & Top Bar
-  MENU_EDIT: 'Edit',
   MENU_ROBOT: 'Robot',
   MENU_HELP: 'Help',
   MENU_USER: 'User',
@@ -9,6 +8,27 @@ export const EN_MESSAGES = {
   MENU_HOME_TOOLTIP: 'Back to the start page',
   MENU_LANGUAGE: 'Language',
   MENU_ROBOT_SWITCH_TOOLTIP: 'Switch robot system ({{count}} active platforms)',
+  MENU_SECTIONS: 'Sections',
+  MENU_LAB: 'Lab',
+  MENU_LOGIN: 'Log in',
+  PROGRAM_MENU: 'Program menu',
+  PROGRAM_RENAME: 'Rename…',
+  PROGRAM_RENAME_TITLE: 'Rename the program',
+  PROGRAM_NEW: 'New program',
+  PROGRAM_NAME_LABEL: 'Program name',
+  PROGRAM_NAME_INVALID:
+    'The name starts with a letter or _ and contains only letters, digits, _ and spaces (at most 255 characters).',
+  PROGRAM_NEW_WARNING:
+    'The new program replaces the current one and its robot configuration; their changes will be lost. Do you want to continue?',
+  TAB_NN_ADD: 'Add the neural network extension (xNN)',
+  TAB_NN_REMOVE: 'Remove the neural network extension (xNN)',
+  CATALOG_SEARCH_TITLE: 'Search by title',
+  CATALOG_ROBOT_FILTER: 'Robot',
+  CATALOG_ALL_ROBOTS: 'All robots',
+  TUTORIALS_LEAD: 'Step-by-step lessons that guide you through your first programs.',
+  TUTORIALS_EMPTY: 'There are no tutorials yet.',
+  GALLERY_LEAD: 'Programs that others have published.',
+  GALLERY_EMPTY: 'The gallery is still empty.',
   DRAWER_RESIZE_TOOLTIP: 'Drag to resize, double-click to reset',
   MENU_START_SIM: 'Start simulation',
   MENU_STOP_SIM: 'Stop simulation',
@@ -167,7 +187,6 @@ export const EN_MESSAGES = {
   MENU_SIMULATION: 'Simulation',
   MENU_DOCUMENTATION: 'Documentation',
   MENU_TUTORIALS: 'Tutorials',
-  MENU_EXTENSIONS: 'MakeCode Extensions',
   DRAWER_SIM: 'Simulation',
   DRAWER_CODE: 'Code',
   DRAWER_EXTENSIONS: 'Extensions',
@@ -210,6 +229,7 @@ export const EN_MESSAGES = {
   BUTTON_CANCEL: 'Cancel',
   BUTTON_CLOSE: 'Close',
   BUTTON_CONTINUE: 'Continue',
+  BUTTON_RENAME: 'Rename',
   LOCALE_LOAD_FAILED: '{{language}} could not be loaded. Check your internet connection.',
 
   // Toolbox Categories & Subcategories
