@@ -1,0 +1,77 @@
+/* Robot platform cards on the landing page and in the robot selector. */
+.edu-platform-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 16px 16px;
+  background: var(--edu-surface);
+  border: 3px solid transparent;
+  border-radius: 18px;
+  box-shadow: var(--edu-shadow-md);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.edu-platform-card:hover {
+  transform: translateY(-4px);
+}
+
+.edu-platform-card.selected {
+  border-color: var(--edu-teal);
+}
+
+.edu-platform-photo {
+  width: 100%;
+  max-width: 170px;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+span.edu-platform-photo {
+  display: grid;
+  place-items: center;
+  font-size: 96px;
+  color: var(--edu-disabled);
+}
+
+.edu-platform-card-name {
+  flex: 1;
+  margin: 8px 0 14px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.edu-platform-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 3px 9px;
+  border-radius: var(--edu-radius-pill);
+  background: var(--edu-brand-yellow);
+  color: var(--edu-brand-indigo);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.edu-platform-start {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--edu-radius-pill);
+  background: var(--edu-teal);
+  color: var(--edu-on-brand);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.edu-platform-start:hover {
+  background: var(--edu-teal-dark);
+}

@@ -1,39 +1,16 @@
-/* Robot selector cards. */
+/* Robot selector: the landing page's platform cards in a wider modal. */
+.edu-robot-selector {
+  width: 1080px;
+}
+
+.edu-robot-selector .edu-modal-body {
+  background: var(--edu-bg);
+}
+
+/* The top padding leaves room for a card lifted on hover. */
 .edu-robot-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px;
-}
-
-.edu-robot-card {
-  border: 2px solid var(--edu-border-subtle);
-  border-radius: 6px;
-  padding: 12px;
-  background: var(--edu-surface-raised);
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    transform 0.1s;
-}
-
-.edu-robot-card:hover,
-.edu-robot-card.selected {
-  border-color: var(--edu-teal);
-  background: var(--edu-surface-highlight);
-  transform: translateY(-1px);
-}
-
-.edu-robot-card-title {
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--edu-teal-dark);
-}
-
-.edu-robot-card-meta {
-  font-size: 11px;
-  margin-top: 4px;
-}
-
-.edu-robot-card-meta.muted {
-  color: var(--edu-muted);
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+  padding-top: 4px;
 }

@@ -219,6 +219,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   START_PLATFORMS_LABEL: 'Robotersysteme',
 
   // Robot selection
+  ROBOT_SELECT_TITLE: 'Roboter auswählen',
   ROBOT_CHANGE_TITLE: 'Roboter wechseln',
   ROBOT_CHANGE_WARNING:
     'Beim Wechsel zu „{{robot}}“ werden das Programm, die Roboter-Konfiguration und die Simulation zurückgesetzt. Nicht gespeicherte Änderungen gehen verloren. Möchtest du fortfahren?',

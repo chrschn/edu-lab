@@ -1,13 +1,11 @@
 import { t } from '@edulab/i18n';
 import type { MessageKey } from '@edulab/i18n';
 import { getVisiblePlatforms } from '@edulab/platforms';
-import type { RobotId } from '@edulab/protocol';
 import type { ReactElement } from 'react';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
-import { setRobotParams } from '../share/share_params.js';
 import { useLabStore } from '../store/use_lab_store.js';
-import { platformPhotoUrl } from './platform_photos.js';
+import { openPlatform, PlatformCard } from './platform_card.js';
 import './landing_page.css';
 
 /** A feature card of the landing page; none of them is available yet. */
@@ -23,20 +21,9 @@ const ACTIONS: readonly LandingAction[] = [
   { icon: 'tour', headline: 'START_TOUR_HEADLINE', text: 'START_TOUR_TEXT' },
 ];
 
-/** Opens the lab with `robotId` and puts it into the URL, so a reload keeps it. */
-function startWith(robotId: RobotId): void {
-  const { setRobotPlatform, setShowLanding } = useLabStore.getState();
-  setRobotPlatform(robotId);
-  setShowLanding(false);
-  const url = new URL(window.location.href);
-  setRobotParams(url, robotId, useLabStore.getState().configuration.presetId);
-  window.history.replaceState(window.history.state, '', url);
-}
-
 /** Welcome page with the choice of robot platform, shown when the URL names no robot. */
 export function LandingPage(): ReactElement {
   const locale = useLabStore((s) => s.locale);
-  const start = t('START_START', undefined, locale);
 
   return (
     <div className="edu-landing">
@@ -76,28 +63,9 @@ export function LandingPage(): ReactElement {
         className="edu-landing-platforms"
         aria-label={t('START_PLATFORMS_LABEL', undefined, locale)}
       >
-        {getVisiblePlatforms().map((p) => {
-          const photo = platformPhotoUrl(p.id);
-          return (
-            <div key={p.id} className="edu-landing-card" onClick={() => startWith(p.id)}>
-              {p.announcement !== 'none' && (
-                <span className="edu-landing-badge">{p.announcement}</span>
-              )}
-              {photo ? (
-                <img className="edu-landing-photo" src={photo} alt="" />
-              ) : (
-                <span className="edu-landing-photo">
-                  <Icon name="robot" />
-                </span>
-              )}
-              <div className="edu-landing-card-name">{p.displayName}</div>
-              <button className="edu-landing-start" aria-label={`${start}: ${p.displayName}`}>
-                {start}
-                <Icon name="forward" />
-              </button>
-            </div>
-          );
-        })}
+        {getVisiblePlatforms().map((p) => (
+          <PlatformCard key={p.id} platform={p} onSelect={() => openPlatform(p.id)} />
+        ))}
       </section>
     </div>
   );

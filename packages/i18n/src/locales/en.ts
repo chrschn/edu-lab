@@ -203,6 +203,7 @@ export const EN_MESSAGES = {
   START_PLATFORMS_LABEL: 'Robot systems',
 
   // Robot Selection
+  ROBOT_SELECT_TITLE: 'Choose a robot',
   ROBOT_CHANGE_TITLE: 'Change robot',
   ROBOT_CHANGE_WARNING:
     'Switching to "{{robot}}" resets the program, the robot configuration, and the simulation. Unsaved changes will be lost. Do you want to continue?',
