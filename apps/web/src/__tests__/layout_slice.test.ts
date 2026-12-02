@@ -37,4 +37,10 @@ describe('lab changes', () => {
     useLabStore.getState().markLabChanged();
     expect(useLabStore.getState().labChanged).toBe(true);
   });
+
+  it('are cleared by saving', () => {
+    useLabStore.getState().markLabChanged();
+    useLabStore.getState().markLabUnchanged();
+    expect(useLabStore.getState().labChanged).toBe(false);
+  });
 });

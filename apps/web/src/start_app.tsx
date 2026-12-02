@@ -5,6 +5,7 @@ import { App } from './app.js';
 import { fetchChatAvailable } from './chat/chat_api.js';
 import { loadLabLocale } from './blockly/blockly_locale.js';
 import { initRobotLink } from './hardware/robot_link.js';
+import { initLeaveGuard } from './leave_guard.js';
 import { loadSharedProgramFromUrl } from './share/share_link.js';
 import { useLabStore } from './store/use_lab_store.js';
 
@@ -28,6 +29,7 @@ export async function startApp(): Promise<void> {
   }
   await loadSharedProgramFromUrl();
   initRobotLink();
+  initLeaveGuard();
   // The chat drawer appears once the server says it offers the chat.
   void fetchChatAvailable().then((available) => useLabStore.getState().setChatAvailable(available));
   mount();

@@ -65,6 +65,7 @@ export interface ProgramSlice {
   nativeCodeOverride: string | null;
   labChanged: boolean;
   markLabChanged: () => void;
+  markLabUnchanged: () => void;
   setRobotPlatform: (robotId: string, presetName?: string) => void;
   /** Replaces robot, configuration, extensions, program and simulation start by `shared`. */
   loadSharedProgram: (shared: SharedProgram) => void;
@@ -307,5 +308,6 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
 
     setNativeCodeOverride: (nativeCodeOverride) => set({ nativeCodeOverride, labChanged: true }),
     markLabChanged: () => set({ labChanged: true }),
+    markLabUnchanged: () => set({ labChanged: false }),
   };
 };
