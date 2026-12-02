@@ -175,7 +175,7 @@ function buildSpikeManifest(
     chassis: { file: 'spike.svg', ids: SPIKE_SVG_IDS },
     robotView: {
       file: 'spike.svg',
-      name: 'LEGO Education SPIKE Prime',
+      name: 'Spike Prime',
       matrix: {
         elementId: 'matrix',
         rows: 5,
@@ -231,8 +231,8 @@ function buildSpikeManifest(
 }
 
 export const SPIKE_PLATFORMS: RobotPluginManifest[] = [
-  buildSpikeManifest('spikePybricks', 'LEGO Education SPIKE Prime (Pybricks BLE)'),
-  buildSpikeManifest('spike', 'LEGO Education SPIKE Prime / Robot Inventor'),
+  buildSpikeManifest('spikePybricks', 'Spike Prime (Pybricks)'),
+  buildSpikeManifest('spike', 'Spike Prime (LEGO)'),
   {
     id: 'rcj',
     group: 'rcj',

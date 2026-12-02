@@ -35,7 +35,7 @@ export const WEDO_PLATFORMS: RobotPluginManifest[] = [
   {
     id: 'wedo',
     group: 'wedo',
-    displayName: 'LEGO Education WeDo 2.0',
+    displayName: 'WeDo 2.0',
     announcement: 'none',
     targetLanguage: 'json',
     codegen: { runtime: 'stack-machine' },

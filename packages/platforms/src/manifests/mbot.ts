@@ -60,7 +60,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
   {
     id: 'mbot',
     group: 'mbot',
-    displayName: 'Makeblock mBot',
+    displayName: 'mBot',
     announcement: 'none',
     targetLanguage: 'cpp',
     codegen: {
@@ -95,7 +95,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
     chassis: { file: 'mbot.svg', ids: MBOT_SVG_IDS },
     robotView: {
       file: 'mbot.svg',
-      name: 'Makeblock mBot',
+      name: 'mBot',
       // The optional LED matrix module, whose LEDs are on or off; the whole matrix dims.
       matrix: {
         elementId: 'matrix',

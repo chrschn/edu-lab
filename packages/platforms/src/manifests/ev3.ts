@@ -204,7 +204,7 @@ function buildEv3Manifest(
     chassis: { file: 'ev3.svg', ids: EV3_SVG_IDS },
     robotView: {
       file: 'ev3.svg',
-      name: 'LEGO Mindstorms EV3',
+      name: 'EV3',
       display: { elementId: 'display', lineHeight: 16, pictures: EV3_PICTURE_PATHS },
       leds: [{ port: '_L', elementId: 'led' }],
       keys: [
@@ -229,7 +229,7 @@ function buildEv3Manifest(
 }
 
 export const EV3_PLATFORMS: RobotPluginManifest[] = [
-  buildEv3Manifest('ev3lejosv1', 'LEGO Mindstorms EV3 (LeJOS 0.9.1)'),
-  buildEv3Manifest('ev3dev', 'LEGO Mindstorms EV3 (ev3dev Python)'),
+  buildEv3Manifest('ev3lejosv1', 'EV3 (leJOS)'),
+  buildEv3Manifest('ev3dev', 'EV3 (ev3dev)'),
   buildEv3Manifest('xNN', 'xNN (Neural Networks & EV3 Simulator)'),
 ];

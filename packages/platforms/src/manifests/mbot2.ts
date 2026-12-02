@@ -84,7 +84,7 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
   {
     id: 'mbot2',
     group: 'mbot2',
-    displayName: 'Makeblock mBot2 / CyberPi',
+    displayName: 'mBot 2',
     announcement: 'none',
     targetLanguage: 'python',
     codegen: { runtime: 'mbot2', features: ['volume', 'volume-reading', 'type-casts'] },
