@@ -161,14 +161,19 @@
   color: var(--edu-teal-dark);
 }
 
-.edu-chat-ui-nav {
+.edu-chat-ui-nav,
+.edu-chat-ui-select {
   border-color: transparent;
   border-radius: var(--edu-radius-md);
   background: var(--edu-navbar-gradient);
   color: var(--edu-on-brand);
 }
 
-.edu-chat-ui-select,
+/* The language menu sits on the top bar's darker end. */
+.edu-chat-ui-select {
+  background: var(--edu-teal-deep);
+}
+
 .edu-chat-ui-search {
   font-weight: 400;
   color: var(--edu-text-secondary);
