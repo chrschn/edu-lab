@@ -98,12 +98,11 @@ export const SPIKE_SVG_IDS: SvgAnchorContract = {
 };
 
 /**
- * Makeblock mBot: its two RGB LEDs, ultrasonic sensors and line followers, whose left and right
+ * Makeblock mBot: its two RGB LEDs, ultrasonic sensors, one line follower, whose left and right
  * sensors are the children `<id>-left` and `<id>-right`, and the LED matrix module, which is
  * hidden unless configured.
  */
-const { ULTRASONIC: MBOT_ULTRASONIC, INFRARED: MBOT_INFRARED } =
-  MOBILE_DIFF_DRIVE_SVG_IDS.sensorMounts;
+const { ULTRASONIC: MBOT_ULTRASONIC } = MOBILE_DIFF_DRIVE_SVG_IDS.sensorMounts;
 export const MBOT_SVG_IDS: SvgAnchorContract = {
   chassis: 'robot-chassis',
   wheelLeft: 'wheel-left',
@@ -116,7 +115,10 @@ export const MBOT_SVG_IDS: SvgAnchorContract = {
   pins: {},
   sensorMounts: {
     ...(MBOT_ULTRASONIC && { ULTRASONIC: MBOT_ULTRASONIC }),
-    ...(MBOT_INFRARED && { INFRARED: MBOT_INFRARED }),
+    INFRARED: {
+      candidates: ['sensor-infrared-center'],
+      cardinalityMap: { '1': ['sensor-infrared-center'] },
+    },
     LEDMATRIX: {
       candidates: ['display-matrix-16x8'],
       cardinalityMap: { '1': ['display-matrix-16x8'] },

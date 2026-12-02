@@ -9,176 +9,162 @@
     <rect x="52" y="144" width="10" height="6" rx="1" fill="#f2f2f2" stroke="#9a9a9a" stroke-width="0.5"/>
     <rect x="74" y="144" width="10" height="6" rx="1" fill="#f2f2f2" stroke="#9a9a9a" stroke-width="0.5"/>
     <rect x="90" y="144" width="10" height="6" rx="1" fill="#f2f2f2" stroke="#9a9a9a" stroke-width="0.5"/>
-    <circle cx="44" cy="112" r="5" fill="#1a1a1a"/>
-    <rect x="63" y="118" width="10" height="10" rx="2" fill="#e8e8e8" stroke="#888888" stroke-width="0.6"/>
-    <circle cx="68" cy="123" r="3" fill="#222222"/>
-    <circle cx="92" cy="112" r="2.5" fill="#2b2b2b"/>
     <circle id="led-rgb-left" cx="56" cy="102" r="3.5" fill="#e6e6e6" stroke="#9a9a9a" stroke-width="0.8"/>
     <circle id="led-rgb-right" cx="80" cy="102" r="3.5" fill="#e6e6e6" stroke="#9a9a9a" stroke-width="0.8"/>
-    <g id="display-matrix-16x8">
-      <rect x="42.4" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="45.6" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="48.8" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="52.0" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="55.2" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="58.4" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="61.6" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="64.8" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="68.0" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="71.2" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="74.4" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="77.6" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="80.8" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="84.0" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="87.2" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="90.4" y="54.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+    <g id="display-matrix-16x8" transform="matrix(1.444618,0,0,1.444618,-30.100641,-29.567099)">
+      <rect x="42.4" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="45.6" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="48.8" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="52" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="55.2" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="58.4" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="61.6" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="64.8" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="68" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="71.2" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="74.4" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="77.6" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="80.8" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="84" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="87.2" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="90.4" y="54" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="42.4" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="45.6" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="48.8" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="52.0" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="52" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="55.2" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="58.4" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="61.6" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="64.8" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="68.0" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="68" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="71.2" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="74.4" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="77.6" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="80.8" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="84.0" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="84" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="87.2" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="90.4" y="57.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="42.4" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="45.6" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="48.8" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="52.0" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="52" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="55.2" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="58.4" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="61.6" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="64.8" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="68.0" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="68" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="71.2" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="74.4" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="77.6" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="80.8" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="84.0" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="84" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="87.2" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="90.4" y="60.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="42.4" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="45.6" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="48.8" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="52.0" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="52" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="55.2" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="58.4" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="61.6" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="64.8" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="68.0" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="68" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="71.2" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="74.4" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="77.6" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="80.8" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="84.0" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="84" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="87.2" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="90.4" y="63.6" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="42.4" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="45.6" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="48.8" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="52.0" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="52" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="55.2" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="58.4" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="61.6" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="64.8" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="68.0" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="68" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="71.2" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="74.4" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="77.6" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="80.8" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="84.0" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="84" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="87.2" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="90.4" y="66.8" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="42.4" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="45.6" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="48.8" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="52.0" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="55.2" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="58.4" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="61.6" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="64.8" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="68.0" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="71.2" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="74.4" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="77.6" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="80.8" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="84.0" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="87.2" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="90.4" y="70.0" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="42.4" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="45.6" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="48.8" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="52" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="55.2" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="58.4" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="61.6" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="64.8" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="68" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="71.2" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="74.4" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="77.6" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="80.8" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="84" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="87.2" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="90.4" y="70" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="42.4" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="45.6" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="48.8" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="52.0" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="52" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="55.2" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="58.4" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="61.6" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="64.8" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="68.0" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="68" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="71.2" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="74.4" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="77.6" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="80.8" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="84.0" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="84" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="87.2" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="90.4" y="73.2" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="42.4" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="45.6" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="48.8" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="52.0" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="52" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="55.2" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="58.4" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="61.6" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="64.8" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="68.0" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="68" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="71.2" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="74.4" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="77.6" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="80.8" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
-      <rect x="84.0" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
+      <rect x="84" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="87.2" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
       <rect x="90.4" y="76.4" width="2.6" height="2.6" rx="0.4" fill="#3a3a3a"/>
     </g>
     <g id="sensor-ultrasonic-center" transform="translate(68, 6) rotate(0)">
       <rect x="-16" y="-5" width="32" height="10" rx="2" fill="#1e6fb8" stroke="#123f6b" stroke-width="0.8"/>
-      <circle cx="-8" cy="-1" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
-      <circle cx="8" cy="-1" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
+      <circle cx="-8" cy="0" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
+      <circle cx="8" cy="0" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
     </g>
     <g id="sensor-ultrasonic-left" transform="translate(32, 16) rotate(-45)">
       <rect x="-16" y="-5" width="32" height="10" rx="2" fill="#1e6fb8" stroke="#123f6b" stroke-width="0.8"/>
-      <circle cx="-8" cy="-1" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
-      <circle cx="8" cy="-1" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
+      <circle cx="-8" cy="0" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
+      <circle cx="8" cy="0" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
     </g>
     <g id="sensor-ultrasonic-right" transform="translate(104, 16) rotate(45)">
       <rect x="-16" y="-5" width="32" height="10" rx="2" fill="#1e6fb8" stroke="#123f6b" stroke-width="0.8"/>
-      <circle cx="-8" cy="-1" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
-      <circle cx="8" cy="-1" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
+      <circle cx="-8" cy="0" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
+      <circle cx="8" cy="0" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
     </g>
     <g id="sensor-ultrasonic-rear" transform="translate(68, 164) rotate(180)">
       <rect x="-16" y="-5" width="32" height="10" rx="2" fill="#1e6fb8" stroke="#123f6b" stroke-width="0.8"/>
-      <circle cx="-8" cy="-1" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
-      <circle cx="8" cy="-1" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
+      <circle cx="-8" cy="0" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
+      <circle cx="8" cy="0" r="4.5" fill="#d9d9d9" stroke="#555555" stroke-width="0.8"/>
     </g>
     <g id="sensor-infrared-center">
       <rect x="54" y="18" width="28" height="12" rx="2" fill="#1e6fb8" stroke="#123f6b" stroke-width="0.8"/>
-      <circle id="sensor-infrared-center-left" cx="60.5" cy="24" r="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.6"/>
-      <circle id="sensor-infrared-center-right" cx="75.5" cy="24" r="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.6"/>
-    </g>
-    <g id="sensor-infrared-left">
-      <rect x="24" y="18" width="28" height="12" rx="2" fill="#1e6fb8" stroke="#123f6b" stroke-width="0.8"/>
-      <circle id="sensor-infrared-left-left" cx="30.5" cy="24" r="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.6"/>
-      <circle id="sensor-infrared-left-right" cx="45.5" cy="24" r="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.6"/>
-    </g>
-    <g id="sensor-infrared-right">
-      <rect x="84" y="18" width="28" height="12" rx="2" fill="#1e6fb8" stroke="#123f6b" stroke-width="0.8"/>
-      <circle id="sensor-infrared-right-left" cx="90.5" cy="24" r="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.6"/>
-      <circle id="sensor-infrared-right-right" cx="105.5" cy="24" r="3" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.6"/>
+      <circle id="sensor-infrared-center-left" cx="60.63" cy="24" r="4.7" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.6"/>
+      <circle id="sensor-infrared-center-right" cx="75.37" cy="24" r="4.7" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.6"/>
     </g>
   </g>
 </svg>

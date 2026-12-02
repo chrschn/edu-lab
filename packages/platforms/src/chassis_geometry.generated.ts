@@ -214,15 +214,13 @@ export const CHASSIS_GEOMETRY: Record<string, ChassisGeometry> = {
   },
   'mbot': {
     widthCm: 13.6, lengthCm: 17, pivotXCm: 6.8, pivotYCm: 12,
-    outline: [[2.83, -6.72], [10.27, -4.2], [10.6, -3.87], [11.89, -1.46], [11.95, -0.8], [11.9, 1.44], [10.66, 3.77], [10.36, 4.13], [9.96, 4.35], [2.65, 6.75], [-2.83, 6.72], [-3.18, 6.44], [-4.38, 3.44], [-4.39, -3.32], [-3.07, -6.57], [-2.65, -6.75]],
+    outline: [[2.83, -6.72], [10.27, -4.2], [10.6, -3.87], [11.89, -1.46], [11.88, 1.48], [10.53, 3.96], [10.17, 4.26], [2.77, 6.74], [-2.71, 6.75], [-3.11, 6.53], [-4.31, 3.67], [-4.4, 3.2], [-4.35, -3.56], [-3.15, -6.49], [-2.77, -6.74]],
     sensors: {
-      'sensor-ultrasonic-center': { forward: 11.43, right: 0, headingRad: 0 },
+      'sensor-ultrasonic-center': { forward: 11.4, right: 0, headingRad: 0 },
       'sensor-ultrasonic-left': { forward: 10.4, right: -3.6, headingRad: -0.7854 },
       'sensor-ultrasonic-right': { forward: 10.4, right: 3.6, headingRad: 0.7854 },
-      'sensor-ultrasonic-rear': { forward: -4.42, right: 0, headingRad: 3.1416 },
+      'sensor-ultrasonic-rear': { forward: -4.4, right: 0, headingRad: 3.1416 },
       'sensor-infrared-center': { forward: 9.6, right: 0 },
-      'sensor-infrared-left': { forward: 9.6, right: -3 },
-      'sensor-infrared-right': { forward: 9.6, right: 3 },
       'display-matrix-16x8': { forward: 5.35, right: -0.03 },
     },
     matrixCells: [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47], [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63], [64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79], [80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95], [96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111], [112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127]],
