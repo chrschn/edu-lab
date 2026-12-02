@@ -120,6 +120,7 @@
 }
 
 .edu-chat-ui-ref,
+.edu-chat-category-ref,
 .edu-chat-block-ref {
   display: inline-flex;
   align-items: center;
@@ -133,9 +134,19 @@
   vertical-align: middle;
 }
 
-.edu-chat-ui-ref {
+.edu-chat-ui-ref,
+.edu-chat-category-ref {
   cursor: default;
   font-weight: 700;
+}
+
+/* A toolbox category, in its colour like its toolbox button. */
+.edu-chat-category-ref {
+  border-color: transparent;
+  border-radius: calc(var(--edu-radius-md) / 2);
+  background: var(--edu-category-colour);
+  color: var(--edu-on-color);
+  box-shadow: var(--edu-shadow-sm);
 }
 
 /* The looks below follow the lab controls they stand for (tab bar, drawer strip, top bar, …). */

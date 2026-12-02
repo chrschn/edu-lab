@@ -1,7 +1,12 @@
 /** The AI chat buddy's API: what the web app sends and what the server answers. */
 import { z } from 'zod';
 import { LocaleCodeSchema } from './locale.js';
-import { ConfigurationModelSchema, ExtensionIdSchema, TierSchema } from './manifest.js';
+import {
+  CategoryIdSchema,
+  ConfigurationModelSchema,
+  ExtensionIdSchema,
+  TierSchema,
+} from './manifest.js';
 
 /** The chat buddy's name, shown in the drawer and given to the model. */
 export const CHAT_BOT_NAME = 'Eddi';
@@ -150,6 +155,13 @@ export const ChatSegmentSchema = z.discriminatedUnion('kind', [
     ),
   }),
   z.object({ kind: z.literal('ui'), id: ChatUiIdSchema }),
+  /** A toolbox category or subcategory, from a `[[cat:<category>/<subcategory>]]` reference. */
+  z.object({
+    kind: z.literal('category'),
+    category: CategoryIdSchema,
+    // Manifests define their subcategories, so the set is open.
+    subcategory: z.string().optional(),
+  }),
   /** A block of the program, by its `#<n>` reference in the request's program. */
   z.object({ kind: z.literal('block_ref'), ref: z.number().int().positive(), blockId: z.string() }),
 ]);

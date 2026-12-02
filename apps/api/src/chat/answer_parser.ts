@@ -15,6 +15,7 @@ import { ChatUiIdSchema } from '@edulab/protocol';
 export interface AnswerContext {
   context: DslContext;
   refs: ReadonlyMap<number, string>;
+  categories: ReadonlyMap<string, string>;
   symbols: { variables: DslVariable[]; functions: DslFunction[] };
   locale: string;
 }
@@ -31,8 +32,8 @@ export interface ParsedAnswer {
 }
 
 const FENCE = /```([\w-]*)[^\S\n]*\n([\s\S]*?)```/g;
-// The kind may be missing, as in `[[tab_program]]`; such a reference is a UI element.
-const TOKEN = /\[\[(?:(ui|block):)?([\w-]+)\]\]/g;
+// The kind may be missing, as in `[[tab_program]]`; such a reference is a UI element or a category.
+const TOKEN = /\[\[(?:(ui|block|cat):)?([\w/-]+)\]\]/g;
 
 /**
  * Text without what the chat must not show: HTML tags, links and images. Markdown links keep
@@ -46,7 +47,23 @@ export function sanitizeText(text: string): string {
     .replace(/https?:\/\/\S+/g, '');
 }
 
-/** The text segments with their UI and block references. */
+/**
+ * The known category reference for `ref`; a subcategory that the list doesn't have, as in the
+ * beginner tier, falls back to its category.
+ */
+function knownCategory(ref: string, answer: AnswerContext): string | undefined {
+  if (answer.categories.has(ref)) return ref;
+  const category = ref.split('/')[0] ?? '';
+  return ref.includes('/') && answer.categories.has(category) ? category : undefined;
+}
+
+/** The segment of a known category reference. */
+function categorySegment(ref: string): ChatSegment {
+  const [category = '', subcategory] = ref.split('/');
+  return { kind: 'category', category, ...(subcategory && { subcategory }) };
+}
+
+/** The text segments with their UI, category and block references. */
 function textSegments(text: string, answer: AnswerContext): ChatSegment[] {
   const segments: ChatSegment[] = [];
   const pushText = (part: string) => {
@@ -60,11 +77,13 @@ function textSegments(text: string, answer: AnswerContext): ChatSegment[] {
   for (const match of text.matchAll(TOKEN)) {
     pushText(text.slice(index, match.index));
     index = match.index + match[0].length;
-    const [, kind = 'ui', value = ''] = match;
-    if (kind === 'ui') {
-      const id = ChatUiIdSchema.safeParse(value);
+    const [, kind, value = ''] = match;
+    if (kind === undefined || kind === 'ui' || kind === 'cat') {
+      const id = kind === 'cat' ? undefined : ChatUiIdSchema.safeParse(value).data;
+      const category = kind === 'ui' || id ? undefined : knownCategory(value, answer);
+      if (id) segments.push({ kind: 'ui', id });
+      else if (category) segments.push(categorySegment(category));
       // An unknown element is only named.
-      if (id.success) segments.push({ kind: 'ui', id: id.data });
       else pushText(value);
     } else {
       const ref = Number(value);
@@ -78,10 +97,12 @@ function textSegments(text: string, answer: AnswerContext): ChatSegment[] {
 }
 
 /** A code fence as text; its references are plain text, since code can't hold UI elements. */
-function codeText(language: string, body: string): string {
-  const code = body.replace(TOKEN, (_match, kind: string, value: string) =>
-    kind === 'block' ? `#${value}` : value,
-  );
+function codeText(language: string, body: string, answer: AnswerContext): string {
+  const code = body.replace(TOKEN, (_match, kind: string | undefined, value: string) => {
+    if (kind === 'block') return `#${value}`;
+    const category = kind === 'ui' ? undefined : knownCategory(value, answer);
+    return category ? (answer.categories.get(category) ?? value) : value;
+  });
   return sanitizeText(`\`\`\`${language}\n${code}\`\`\``);
 }
 
@@ -144,7 +165,7 @@ export function parseAnswer(raw: string, answer: AnswerContext): ParsedAnswer {
     const [, language = '', body = ''] = match;
     if (language !== 'blocks') {
       // Other code, e.g. a line of the generated Python, is shown as code in one piece.
-      push({ kind: 'text', text: codeText(language, body) });
+      push({ kind: 'text', text: codeText(language, body, answer) });
       continue;
     }
     const result = parseDsl(body, answer.context, symbols);

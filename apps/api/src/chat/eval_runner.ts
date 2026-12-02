@@ -98,6 +98,7 @@ async function runCase(
   const answerContext = {
     context: prompt.context,
     refs: prompt.refs,
+    categories: prompt.categories,
     symbols: prompt.symbols,
     locale: evalCase.locale,
   };

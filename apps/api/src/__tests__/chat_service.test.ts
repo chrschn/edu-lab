@@ -170,6 +170,31 @@ describe('chat service', () => {
     await conn.close();
   });
 
+  it('answers with toolbox categories from the block list', async () => {
+    const model = new StubModel([
+      'In [[cat:ACTION]] or [[cat:ACTION/DRIVE]], not [[cat:SPACESHIP]]; `[[cat:CONTROL]]`\n```python\n# [[cat:ACTION]]\n```',
+    ]);
+    const { chat, conn } = await service(model);
+    const beginner = await chat.answer(request(), '192.0.2.1');
+    const expert = await chat.answer({ ...request(), tier: 'expert' }, '192.0.2.1');
+    expect(segmentsOf(beginner)).toEqual([
+      { kind: 'text', text: 'In ' },
+      { kind: 'category', category: 'ACTION' },
+      // The beginner tier has no subcategories, so its category stands in.
+      { kind: 'text', text: ' or ' },
+      { kind: 'category', category: 'ACTION' },
+      { kind: 'text', text: ', not SPACESHIP; `' },
+      { kind: 'category', category: 'CONTROL' },
+      { kind: 'text', text: '`\n```python\n# Aktion\n```' },
+    ]);
+    expect(segmentsOf(expert)).toContainEqual({
+      kind: 'category',
+      category: 'ACTION',
+      subcategory: 'DRIVE',
+    });
+    await conn.close();
+  });
+
   it('lists the blocks and fills in their defaults in the language of the request', async () => {
     const model = new StubModel(['```blocks\ndisplay_text\n```']);
     const { chat, conn } = await service(model);

@@ -8,16 +8,15 @@ import type {
   BlockPlacement,
   ConfigurationModel,
   RobotPluginManifest,
-  StandardCategory,
   Tier,
 } from '@edulab/protocol';
 import type * as Blockly from 'blockly';
-import { STANDARD_CATEGORY_COLORS } from '@edulab/blocks';
 import { FUNCTIONS_CATEGORY, setFunctionToolboxBlocks } from './procedure_blocks.js';
 import { VARIABLES_CATEGORY } from './variable_blocks.js';
 import { toolboxCategoryId } from './toolbox_category.js';
 import { sensorCondition } from './sensor_choices.js';
 import { categoryIcon, subcategoryIcon } from './toolbox_icons.js';
+import { categoryColour, categoryName, subcategoryName } from './toolbox_category_info.js';
 import { toolboxCategory } from './blockly_typing.js';
 
 /** `value` with every string that is a whole message reference (`%{BKY_KEY}`) translated. */
@@ -87,15 +86,11 @@ export function buildDynamicBlocklyToolbox(
     ...pxtExtensions.flatMap((e) => e.customCategories.map((c) => c.id)),
   ];
 
-  const customColorMap = new Map<string, { colour: string; nameKey: string }>();
-  for (const c of manifest.customCategories) {
-    customColorMap.set(c.id, { colour: c.colour, nameKey: c.nameI18nKey });
-  }
-  for (const ext of pxtExtensions) {
-    for (const c of ext.customCategories) {
-      customColorMap.set(c.id, { colour: c.colour, nameKey: c.nameI18nKey });
-    }
-  }
+  // An extension's category comes first, so it wins over a robot's one with the same ID.
+  const customCategories = [
+    ...pxtExtensions.flatMap((e) => e.customCategories),
+    ...manifest.customCategories,
+  ];
 
   const contents: Blockly.utils.toolbox.ToolboxItemInfo[] = [];
 
@@ -103,12 +98,8 @@ export function buildDynamicBlocklyToolbox(
     const inCat = filteredPlacements.filter((p) => p.category === catId);
     if (inCat.length === 0) continue;
 
-    const colour =
-      STANDARD_CATEGORY_COLORS[catId as StandardCategory] ??
-      customColorMap.get(catId)?.colour ??
-      '#33B8CA';
-    const nameKey = customColorMap.get(catId)?.nameKey ?? `TOOLBOX_${catId}`;
-    const name = t(nameKey, undefined, locale);
+    const colour = categoryColour(catId, customCategories);
+    const name = categoryName(catId, customCategories, locale);
     const eduIcon = categoryIcon(catId);
     const toolboxitemid = toolboxCategoryId(catId);
 
@@ -142,7 +133,7 @@ export function buildDynamicBlocklyToolbox(
       for (const [subName, subBlocks] of bySub.entries()) {
         subContents.push(
           toolboxCategory({
-            name: t(`SUBCATEGORY_${subName.toUpperCase()}`, undefined, locale),
+            name: subcategoryName(subName, locale),
             colour,
             eduIcon: subcategoryIcon(subName, catId),
             toolboxitemid: toolboxCategoryId(catId, subName),

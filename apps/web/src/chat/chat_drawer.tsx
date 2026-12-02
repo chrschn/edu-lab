@@ -1,12 +1,15 @@
 /** The chat drawer: onboarding, then the chat with the AI buddy. */
 import { t } from '@edulab/i18n';
-import type { ChatDebug, ChatResponse, ChatUiId } from '@edulab/protocol';
+import { getPlatformManifest } from '@edulab/platforms';
+import type { CategoryId, ChatDebug, ChatResponse, ChatUiId } from '@edulab/protocol';
 import { CHAT_BOT_NAME, CHAT_MESSAGE_MAX_LENGTH, containsPersonalData } from '@edulab/protocol';
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent, ReactElement, ReactNode } from 'react';
+import type { CSSProperties, FormEvent, KeyboardEvent, ReactElement, ReactNode } from 'react';
 import logoUrl from '../assets/edu_lab_logo.svg';
 import type * as Blockly from 'blockly';
 import { withLabWorkspace } from '../blockly/lab_workspace.js';
+import { categoryColour, categoryName, subcategoryName } from '../blockly/toolbox_category_info.js';
+import { categoryIcon, subcategoryIcon } from '../blockly/toolbox_icons.js';
 import { Icon } from '../icons/icon.js';
 import type { ChatEntry } from '../store/use_lab_store.js';
 import { useLabStore } from '../store/use_lab_store.js';
@@ -167,6 +170,8 @@ function AnswerSegments({
       r.inlines.push(
         segment.kind === 'ui' ? (
           <ChatUiRef id={segment.id} />
+        ) : segment.kind === 'category' ? (
+          <ChatCategoryRef category={segment.category} subcategory={segment.subcategory} />
         ) : (
           <button
             className="edu-chat-block-ref"
@@ -224,6 +229,46 @@ function ChatUiRef({ id }: { id: ChatUiId }): ReactElement {
       {look !== 'tab' && look !== 'select' && <Icon name={icon} />}
       {label}
       {look === 'select' && <Icon name={icon} />}
+    </span>
+  );
+}
+
+/** A toolbox category an answer points to, drawn like its toolbox button; only a label. */
+function ChatCategoryRef({
+  category,
+  subcategory,
+}: {
+  category: CategoryId;
+  subcategory?: string;
+}): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const robot = useLabStore((s) => s.configuration.robot);
+  const customCategories = getPlatformManifest(robot)?.customCategories ?? [];
+  const name = categoryName(category, customCategories, locale);
+  const colour: CSSProperties = {
+    '--edu-category-colour': categoryColour(category, customCategories),
+  };
+  if (!subcategory) {
+    return (
+      <span className="edu-chat-category-ref" style={colour} aria-disabled="true">
+        <Icon name={categoryIcon(category)} />
+        {name}
+      </span>
+    );
+  }
+  // A subcategory shows its own name, as in the toolbox; its category shows on hover.
+  const subName = subcategoryName(subcategory, locale);
+  const path = `${name} > ${subName}`;
+  return (
+    <span
+      className="edu-chat-category-ref"
+      style={colour}
+      title={path}
+      aria-label={path}
+      aria-disabled="true"
+    >
+      <Icon name={subcategoryIcon(subcategory, category)} />
+      {subName}
     </span>
   );
 }

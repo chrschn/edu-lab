@@ -455,7 +455,7 @@ describe('DSL signatures', () => {
 
   it('lists the toolbox blocks with their parameters, defaults and labels by toolbox category', () => {
     const text = printDslSignatures(manifest, configuration, context, { locale: 'de' });
-    expect(text).toContain('# Aktion / Fahren\n');
+    expect(text).toContain('# Aktion / Fahren [[cat:ACTION/DRIVE]]\n');
     expect(text).toContain(
       'motorDiff_on(DIRECTION: FOREWARD|BACKWARD, POWER: Number = 30)  # "Fahre … Tempo % …"',
     );
@@ -474,7 +474,7 @@ describe('DSL signatures', () => {
       tier: 'beginner',
     });
     expect(text).not.toContain(' / ');
-    expect(text).toMatch(/^# Aktion\nmotorDiff_on_for\(/m);
+    expect(text).toMatch(/^# Aktion \[\[cat:ACTION\]\]\nmotorDiff_on_for\(/m);
     expect(text).toMatch(/^motorDiff_on\(.*# "Fahre … Tempo % …"$/m);
     expect(text).toMatch(/^motorDiff_curve_for\(.*# "[^"]+" \[expert\]$/m);
   });

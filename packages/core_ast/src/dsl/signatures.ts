@@ -160,7 +160,7 @@ function signature(
 }
 
 /** The toolbox's name of a category, with its subcategory after a slash. */
-function categoryHeading(
+export function categoryHeading(
   manifest: RobotPluginManifest,
   category: string,
   subcategory: string,
@@ -186,16 +186,26 @@ export interface DslSignatureOptions {
 /** Marks a block that only the expert tier's toolbox shows. */
 export const EXPERT_ONLY_MARK = '[expert]';
 
+/** The reference of a category in a chat answer, e.g. `ACTION` or `ACTION/DRIVE`. */
+export function categoryRef(category: string, subcategory?: string): string {
+  return subcategory ? `${category}/${subcategory}` : category;
+}
+
+export interface DslSignatures {
+  text: string;
+  /** The headings by their category references, see {@link categoryRef}. */
+  categories: Map<string, string>;
+}
+
 /**
- * The signatures of the blocks of the robot's toolbox, under the toolbox's category names in the
- * locale and the tier, with the block's label in the locale as a comment.
+ * The text of {@link printDslSignatures}, with the headings of its categories by reference.
  */
-export function printDslSignatures(
+export function dslSignatures(
   manifest: RobotPluginManifest,
   configuration: ConfigurationModel,
   context: DslContext,
   options: DslSignatureOptions = {},
-): string {
+): DslSignatures {
   const locale = options.locale ?? 'en';
   const tier = options.tier ?? 'expert';
   const placements = (shown: Tier) =>
@@ -242,11 +252,30 @@ export function printDslSignatures(
     groups.set(subcategory, lines);
     lines.push(comment ? `${line}  # ${comment}` : line);
   }
-  return [...byCategory]
+  const categories = new Map<string, string>();
+  const text = [...byCategory]
     .flatMap(([category, groups]) =>
-      [...groups].map(([subcategory, lines]) =>
-        [`# ${categoryHeading(manifest, category, subcategory, locale)}`, ...lines].join('\n'),
-      ),
+      [...groups].map(([subcategory, lines]) => {
+        const ref = categoryRef(category, subcategory);
+        const heading = categoryHeading(manifest, category, subcategory, locale);
+        categories.set(ref, heading);
+        return [`# ${heading} [[cat:${ref}]]`, ...lines].join('\n');
+      }),
     )
     .join('\n\n');
+  return { text, categories };
+}
+
+/**
+ * The signatures of the blocks of the robot's toolbox, under the toolbox's category names in the
+ * locale and the tier with their `[[cat:…]]` references, with the block's label in the locale as
+ * a comment.
+ */
+export function printDslSignatures(
+  manifest: RobotPluginManifest,
+  configuration: ConfigurationModel,
+  context: DslContext,
+  options: DslSignatureOptions = {},
+): string {
+  return dslSignatures(manifest, configuration, context, options).text;
 }

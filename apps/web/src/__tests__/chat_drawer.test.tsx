@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { STANDARD_CATEGORY_COLORS } from '@edulab/blocks';
 import type { ChatRequest, ChatResponse } from '@edulab/protocol';
 import { CHAT_TURN_MAX_LENGTH, ChatRequestSchema } from '@edulab/protocol';
 import { act } from 'react';
@@ -275,6 +276,31 @@ describe('chat drawer', () => {
       'Share program as link',
     );
     expect(bubble?.querySelector('.edu-chat-block-ref')?.textContent).toBe('#2');
+  });
+
+  it('shows toolbox categories as labels in their colour', async () => {
+    await onboard();
+    answers.push({
+      kind: 'answer',
+      raw: 'See [[cat:ACTION]] and [[cat:ACTION/DRIVE]]',
+      droppedSnippet: false,
+      segments: [
+        { kind: 'text', text: 'See ' },
+        { kind: 'category', category: 'ACTION' },
+        { kind: 'text', text: ' and ' },
+        { kind: 'category', category: 'ACTION', subcategory: 'DRIVE' },
+      ],
+    });
+    await type('Where are the drive blocks?');
+    const refs = container.querySelectorAll<HTMLElement>('.edu-chat-category-ref');
+    expect([...refs].map((r) => r.textContent)).toEqual(['Action', 'Drive']);
+    expect([...refs].map((r) => r.tagName)).toEqual(['SPAN', 'SPAN']);
+    expect(refs[0]?.style.getPropertyValue('--edu-category-colour')).toBe(
+      STANDARD_CATEGORY_COLORS.ACTION,
+    );
+    expect(refs[0]?.querySelector('svg')).not.toBeNull();
+    // A subcategory names its category on hover.
+    expect(refs[1]?.getAttribute('title')).toBe('Action > Drive');
   });
 
   it('switches the toolbox tier from a tier button in an answer', async () => {

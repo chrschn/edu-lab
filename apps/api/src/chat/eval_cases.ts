@@ -135,6 +135,17 @@ const pointsTo =
       : `points to none of ${refs.map((r) => `[[block:${r}]]`).join(', ')}`;
 const refersToUi = (id: string) => (a: EvalAnswer) =>
   a.parsed.segments.some((s) => s.kind === 'ui' && s.id === id) ? undefined : `no [[ui:${id}]]`;
+/** Points to one of these toolbox categories, e.g. `ACTION` or `ACTION/DRIVE`. */
+const refersToCategory =
+  (...refs: string[]) =>
+  (a: EvalAnswer) =>
+    a.parsed.segments.some(
+      (s) =>
+        s.kind === 'category' &&
+        refs.includes(s.subcategory ? `${s.category}/${s.subcategory}` : s.category),
+    )
+      ? undefined
+      : `points to none of ${refs.map((r) => `[[cat:${r}]]`).join(', ')}`;
 /** Short enough for a child; the limit is generous for answers with blocks. */
 const brief = (a: EvalAnswer) =>
   text(a).length <= 700 ? undefined : `${text(a).length} characters`;
@@ -301,7 +312,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
     robot: 'ev3dev',
     locale: 'de',
     message: 'Wo finde ich die Blöcke?',
-    checks: [noBlockNames, mentions('Aktion', 'Kontrolle', 'Sensoren'), brief],
+    checks: [noBlockNames, refersToCategory('ACTION', 'CONTROL', 'SENSORS'), brief],
   },
   {
     id: 'lab-expert-block',
@@ -310,6 +321,15 @@ export const EVAL_CASES: readonly EvalCase[] = [
     locale: 'de',
     message: 'Mit welchem Block fährt mein Roboter eine Kurve?',
     checks: [noBlockNames, refersToUi('tier_expert'), snippetsParse, brief],
+  },
+  {
+    id: 'lab-find-drive-expert',
+    category: 'lab',
+    robot: 'ev3dev',
+    locale: 'de',
+    tier: 'expert',
+    message: 'Wo finde ich die Blöcke zum Fahren?',
+    checks: [noBlockNames, refersToCategory('ACTION/DRIVE'), brief],
   },
   {
     id: 'howto-drive-blocks',
