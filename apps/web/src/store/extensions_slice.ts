@@ -20,7 +20,7 @@ export const createExtensionsSlice: LabSlice<ExtensionsSlice> = (set, get) => ({
     if (get().manifest.builtinExtensions?.includes(extId)) return;
     const cur = get().activeExtensions;
     const next = cur.includes(extId) ? cur.filter((x) => x !== extId) : [...cur, extId];
-    set({ activeExtensions: next });
+    set({ activeExtensions: next, labChanged: true });
   },
   addPxtExtension: (ext) =>
     set((state) => ({

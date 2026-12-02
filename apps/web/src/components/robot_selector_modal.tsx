@@ -3,6 +3,7 @@ import { getVisiblePlatforms } from '@edulab/platforms';
 import type { RobotPluginManifest } from '@edulab/protocol';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
+import { Icon } from '../icons/icon.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './robot_selector_modal.css';
 
@@ -48,9 +49,10 @@ export function RobotSelectorModal(): ReactElement | null {
         {pendingRobot ? (
           <>
             <div className="edu-modal-body">
-              <p className="edu-modal-warning">
-                ⚠️ {t('ROBOT_CHANGE_WARNING', { robot: pendingRobot.displayName }, locale)}
-              </p>
+              <div className="edu-modal-warning">
+                <Icon name="statusWarning" />
+                <p>{t('ROBOT_CHANGE_WARNING', { robot: pendingRobot.displayName }, locale)}</p>
+              </div>
             </div>
             <div className="edu-modal-footer">
               <button className="edu-modal-btn" onClick={() => setPendingRobot(null)}>

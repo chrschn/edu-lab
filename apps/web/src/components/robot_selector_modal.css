@@ -1,11 +1,3 @@
-/* The robot change warning. */
-.edu-modal-warning {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--edu-text);
-}
-
 /* Robot selector cards. */
 .edu-robot-grid {
   display: grid;

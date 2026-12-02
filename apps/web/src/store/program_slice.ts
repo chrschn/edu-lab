@@ -63,6 +63,8 @@ export interface ProgramSlice {
   generatedSourceCode: string;
   simBytecode: StackMachineProgram;
   nativeCodeOverride: string | null;
+  labChanged: boolean;
+  markLabChanged: () => void;
   setRobotPlatform: (robotId: string, presetName?: string) => void;
   /** Replaces robot, configuration, extensions, program and simulation start by `shared`. */
   loadSharedProgram: (shared: SharedProgram) => void;
@@ -135,6 +137,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
     configuration: initial.configuration,
     savedConfigurations: [],
     nativeCodeOverride: null,
+    labChanged: false,
     ...computeArtifacts(DEFAULT_START_WORKSPACE, initial.configuration, initial.manifest, {
       programName: DEFAULT_PROGRAM_NAME,
     }),
@@ -160,6 +163,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
         workspaceRevision: state.workspaceRevision + 1,
         activeExtensions: [...(manifest.builtinExtensions ?? [])],
         nativeCodeOverride: null,
+        labChanged: false,
         activeDrawer: null,
         simRunning: false,
         simBackgroundIndex: 0,
@@ -205,6 +209,8 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
         simBackgroundIndex: Math.max(0, backgroundIndex),
         simStartLayout:
           !missingBackground && (robotPose || obstacles) ? { robotPose, obstacles } : null,
+        // Not a fresh lab: leaving it would lose the shared program.
+        labChanged: true,
         ...artifacts,
       }));
       if (missingBackground) {
@@ -227,7 +233,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
         programName,
         locale: get().locale,
       });
-      set({ configuration, ...artifacts });
+      set({ configuration, labChanged: true, ...artifacts });
     },
 
     updateConfiguration: (configuration) => {
@@ -236,7 +242,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
         programName,
         locale: get().locale,
       });
-      set({ configuration, ...artifacts });
+      set({ configuration, labChanged: true, ...artifacts });
     },
 
     addConfigComponent: (comp) => {
@@ -299,6 +305,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
       set({ workspaceState, ...artifacts });
     },
 
-    setNativeCodeOverride: (nativeCodeOverride) => set({ nativeCodeOverride }),
+    setNativeCodeOverride: (nativeCodeOverride) => set({ nativeCodeOverride, labChanged: true }),
+    markLabChanged: () => set({ labChanged: true }),
   };
 };

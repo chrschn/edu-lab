@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { LandingPage } from './components/landing_page.js';
 import { RightDrawerShell } from './components/right_drawer_shell.js';
 import { RobotSelectorModal } from './components/robot_selector_modal.js';
 import { ToastRegion } from './components/toast_region.js';
@@ -17,6 +18,7 @@ import './app.css';
 /** Layout of the lab; its parts share their state through {@link useLabStore}. */
 export function App(): ReactElement {
   const ActiveTab = TAB_PANELS[useLabStore((state) => state.activeTab)].component;
+  const showLanding = useLabStore((state) => state.showLanding);
   // Here rather than in the SIM drawer, so the scene is kept while the drawer is closed.
   useSimulationEngine();
 
@@ -24,19 +26,23 @@ export function App(): ReactElement {
     <div className="edu-shell">
       <TopNavbar />
 
-      <main className="edu-main">
-        <div className="edu-workspace-column">
-          <SubheaderTabBar />
-          <div className="edu-workspace-pane">
-            <ActiveTab />
+      {showLanding ? (
+        <LandingPage />
+      ) : (
+        <main className="edu-main">
+          <div className="edu-workspace-column">
+            <SubheaderTabBar />
+            <div className="edu-workspace-pane">
+              <ActiveTab />
+            </div>
           </div>
-        </div>
 
-        <RightDrawerShell />
-        {/* Children of the main area, which they can be moved over. */}
-        <SimRobotViewWindow />
-        <SimValuesWindow />
-      </main>
+          <RightDrawerShell />
+          {/* Children of the main area, which they can be moved over. */}
+          <SimRobotViewWindow />
+          <SimValuesWindow />
+        </main>
+      )}
 
       <ToastRegion />
       <RobotSelectorModal />

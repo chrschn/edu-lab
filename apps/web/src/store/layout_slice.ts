@@ -3,6 +3,7 @@ import { validateConfiguration } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
 import type { Tier } from '@edulab/protocol';
 import { TierSchema } from '@edulab/protocol';
+import { opensWithoutRobot } from '../share/share_params.js';
 import type { LabSlice } from './lab_state.js';
 import { CONFIGURATION_ERROR_TOAST } from './toast_slice.js';
 
@@ -22,6 +23,7 @@ export interface LayoutSlice {
   /** User-chosen right drawer width; null for the automatic default width. */
   drawerWidthPx: number | null;
   showRobotModal: boolean;
+  showLanding: boolean;
   /** The floating windows from bottom to top. */
   floatingWindowOrder: FloatingWindowId[];
   setTier: (tier: Tier) => void;
@@ -30,6 +32,8 @@ export interface LayoutSlice {
   setActiveDrawer: (drawer: DrawerId | null) => void;
   setDrawerWidthPx: (widthPx: number | null) => void;
   setShowRobotModal: (show: boolean) => void;
+  setShowLanding: (show: boolean) => void;
+  openLanding: () => void;
   raiseFloatingWindow: (id: FloatingWindowId) => void;
 }
 
@@ -46,6 +50,9 @@ export const createLayoutSlice: LabSlice<LayoutSlice> = (set, get) => ({
   activeDrawer: null,
   drawerWidthPx: null,
   showRobotModal: false,
+  showLanding:
+    typeof window !== 'undefined' &&
+    opensWithoutRobot(window.location.search, window.location.hash),
   floatingWindowOrder: [],
 
   setTier: (tier) => set({ tier }),
@@ -70,6 +77,8 @@ export const createLayoutSlice: LabSlice<LayoutSlice> = (set, get) => ({
     set(activeDrawer === 'sim' ? { activeDrawer } : { activeDrawer, simRunning: false }),
   setDrawerWidthPx: (drawerWidthPx) => set({ drawerWidthPx }),
   setShowRobotModal: (showRobotModal) => set({ showRobotModal }),
+  setShowLanding: (showLanding) => set({ showLanding }),
+  openLanding: () => set({ showLanding: true, showRobotModal: false, simRunning: false }),
   raiseFloatingWindow: (id) =>
     set((state) =>
       state.floatingWindowOrder.at(-1) === id

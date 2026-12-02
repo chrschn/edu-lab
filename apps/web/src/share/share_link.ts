@@ -4,12 +4,10 @@ import { getPresetConfiguration, simBackgroundsFor } from '@edulab/platforms';
 import type { SharedProgram, SharedSimLayout, SharedSimRect } from '@edulab/protocol';
 import { SharedProgramSchema } from '@edulab/protocol';
 import { SimulationScene } from '@edulab/simulator';
+import { SHARE_HASH_KEY, setRobotParams } from './share_params.js';
 import { stripBlockIds } from './shared_blocks.js';
 import { getSimulationScene } from '../simulation/simulation_engine.js';
 import { useLabStore } from '../store/use_lab_store.js';
-
-/** The URL fragment key of a shared program. */
-const SHARE_HASH_KEY = 'share';
 
 /** Links longer than this may be cut off by email and chat apps. */
 export const LONG_SHARE_LINK_LENGTH = 8192;
@@ -101,16 +99,6 @@ export async function decodeSharedProgram(text: string): Promise<SharedProgram |
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
-  }
-}
-
-/** Sets the standard `loadSystem` and `loadConfig` parameters of `url`; without a preset, clears it. */
-function setRobotParams(url: URL, robotId: string, presetId: string | undefined): void {
-  url.searchParams.set('loadSystem', robotId);
-  if (presetId) {
-    url.searchParams.set('loadConfig', presetId);
-  } else {
-    url.searchParams.delete('loadConfig');
   }
 }
 

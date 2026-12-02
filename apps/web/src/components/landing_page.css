@@ -1,0 +1,239 @@
+/* Landing page: welcome hero on the navbar's gradient, platform cards overlapping its lower edge. */
+.edu-landing {
+  flex: 1;
+  overflow: auto;
+  background: var(--edu-bg);
+  color: var(--edu-text);
+}
+
+.edu-landing-hero {
+  background: var(--edu-navbar-gradient);
+  color: var(--edu-on-brand);
+  padding: 52px 24px 120px;
+  text-align: center;
+}
+
+/* The headline words as tiles like the EDU wordmark. */
+.edu-landing-headline {
+  margin: 0 0 26px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  font-size: 36px;
+  font-weight: 700;
+}
+
+.edu-landing-tile {
+  padding: 6px 18px 8px;
+  border: 3px solid var(--edu-on-brand);
+  border-radius: 14px;
+  box-shadow: var(--edu-on-brand-shadow);
+}
+
+.edu-landing-tile:nth-child(4n + 1) {
+  background: var(--edu-brand-indigo);
+  transform: rotate(-2.5deg);
+}
+
+.edu-landing-tile:nth-child(4n + 2) {
+  background: var(--edu-brand-yellow);
+  transform: rotate(2deg) translateY(5px);
+}
+
+.edu-landing-tile:nth-child(4n + 3) {
+  background: var(--edu-brand-light-blue);
+  transform: rotate(-1.5deg) translateY(-2px);
+}
+
+.edu-landing-tile:nth-child(4n + 4) {
+  background: var(--edu-brand-coral);
+  transform: rotate(2.5deg) translateY(3px);
+}
+
+.edu-landing-title {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.edu-landing-teaser {
+  max-width: 560px;
+  margin: 0 auto 30px;
+  font-size: 16px;
+  line-height: 1.5;
+  opacity: 0.92;
+}
+
+/* Feature cards that are not available yet. */
+.edu-landing-actions {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 1100px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.edu-landing-action {
+  width: 320px;
+  display: flex;
+  gap: 14px;
+  padding: 16px 18px;
+  text-align: left;
+  background: var(--edu-on-brand-shade);
+  border: 2px solid var(--edu-on-brand-border);
+  border-radius: 14px;
+}
+
+.edu-landing-action-icon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  border: 2px solid var(--edu-on-brand);
+  border-radius: 10px;
+}
+
+.edu-landing-action:nth-child(3n + 1) .edu-landing-action-icon {
+  background: var(--edu-brand-indigo);
+}
+
+.edu-landing-action:nth-child(3n + 2) .edu-landing-action-icon {
+  background: var(--edu-brand-yellow);
+}
+
+.edu-landing-action:nth-child(3n + 3) .edu-landing-action-icon {
+  background: var(--edu-brand-light-blue);
+}
+
+/* A column, so the badges of cards of equal height line up at the bottom. */
+.edu-landing-action-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.edu-landing-action h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.edu-landing-action p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0.85;
+}
+
+.edu-landing-soon {
+  margin-top: auto;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--edu-radius-pill);
+  background: var(--edu-brand-yellow);
+  color: var(--edu-brand-indigo);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.edu-landing-soon .edu-icon {
+  font-size: 13px;
+}
+
+/* Platform cards */
+.edu-landing-platforms {
+  /* Room for five cards beside the side padding. */
+  max-width: calc(1160px + 2 * 24px);
+  margin: -84px auto 0;
+  padding: 0 24px 56px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 18px;
+}
+
+.edu-landing-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 16px 16px;
+  background: var(--edu-surface);
+  border-radius: 18px;
+  box-shadow: var(--edu-shadow-md);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.edu-landing-card:hover {
+  transform: translateY(-4px);
+}
+
+.edu-landing-photo {
+  width: 100%;
+  max-width: 170px;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+span.edu-landing-photo {
+  display: grid;
+  place-items: center;
+  font-size: 96px;
+  color: var(--edu-disabled);
+}
+
+.edu-landing-card-name {
+  flex: 1;
+  margin: 8px 0 14px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.edu-landing-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 3px 9px;
+  border-radius: var(--edu-radius-pill);
+  background: var(--edu-brand-yellow);
+  color: var(--edu-brand-indigo);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.edu-landing-start {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--edu-radius-pill);
+  background: var(--edu-teal);
+  color: var(--edu-on-brand);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.edu-landing-start:hover {
+  background: var(--edu-teal-dark);
+}
+
+@media (max-width: 600px) {
+  .edu-landing-headline {
+    font-size: 26px;
+  }
+}

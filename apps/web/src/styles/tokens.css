@@ -3,6 +3,11 @@
   /* Brand */
   --edu-teal: #33b8ca;
   --edu-teal-dark: #258d9c;
+  /* The tiles of the EDU wordmark and the logo's coral */
+  --edu-brand-indigo: #39378b;
+  --edu-brand-yellow: #fdc300;
+  --edu-brand-light-blue: #88bce2;
+  --edu-brand-coral: #f0705a;
 
   /* Text */
   --edu-text: #333333;
@@ -27,6 +32,9 @@
   --edu-teal-deep: #1f8ea3;
   --edu-navbar-gradient: linear-gradient(90deg, var(--edu-teal) 0%, var(--edu-teal-deep) 100%);
   --edu-on-brand: #ffffff;
+  --edu-on-brand-shade: rgba(10, 55, 66, 0.38); /* Darker panels on the gradient */
+  --edu-on-brand-border: rgba(255, 255, 255, 0.55);
+  --edu-on-brand-shadow: 0 3px 8px rgba(16, 60, 70, 0.25);
 
   /* Text and icons on coloured surfaces: status colours, category colours */
   --edu-on-color: #ffffff;

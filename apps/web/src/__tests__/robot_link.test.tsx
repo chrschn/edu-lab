@@ -64,6 +64,7 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
   useLabStore.getState().setRobotPlatform('ev3dev');
+  useLabStore.getState().setShowLanding(false);
   useLabStore.getState().clearRobotLink();
   useLabStore.getState().dismissToast();
 });

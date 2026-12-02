@@ -213,6 +213,8 @@ export function BlocklyWorkspacePane(): ReactElement {
       if (evt.type === Blockly.Events.BLOCK_FIELD_INTERMEDIATE_CHANGE) return;
       // The store recompiles the program on every edit.
       markDetachedStacks(ws);
+      // Loading a program records no undo steps, so only edits mark the lab as changed.
+      if (evt.recordUndo) useLabStore.getState().markLabChanged();
       updateWorkspaceState(saveWorkspaceState(ws));
     };
     ws.addChangeListener(listener);

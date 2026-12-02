@@ -311,3 +311,23 @@
 .edu-modal-btn.primary:hover {
   background: var(--edu-teal-dark);
 }
+
+/* A warning in a modal, e.g. before a robot change. */
+.edu-modal-warning {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--edu-text);
+}
+
+.edu-modal-warning .edu-icon {
+  flex: none;
+  font-size: 40px;
+  color: var(--edu-warning);
+}
+
+.edu-modal-warning p {
+  margin: 0;
+}

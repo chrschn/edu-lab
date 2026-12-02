@@ -7,6 +7,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   MENU_HELP: 'Hilfe',
   MENU_USER: 'Benutzer',
   MENU_GALLERY: 'Galerie',
+  MENU_HOME_TOOLTIP: 'Zurück zur Startseite',
   MENU_LANGUAGE: 'Sprache',
   MENU_ROBOT_SWITCH_TOOLTIP: 'Robotersystem wechseln ({{count}} aktive Plattformen)',
   DRAWER_RESIZE_TOOLTIP: 'Ziehen zum Ändern der Breite, Doppelklick zum Zurücksetzen',
@@ -195,6 +196,27 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   TOOLBOX_SEARCH_PLACEHOLDER: 'Blöcke suchen',
   TOOLBOX_SEARCH_CLEAR: 'Suche löschen',
   TOOLBOX_SEARCH_NO_RESULTS: 'Keine Blöcke zu „{{query}}“ gefunden.',
+
+  // Landing page
+  LANDING_LEAVE_TITLE: 'Zurück zur Startseite',
+  LANDING_LEAVE_WARNING:
+    'Wenn du zur Startseite zurückkehrst, gehen alle nicht gespeicherten Änderungen verloren. Das Programm, die Roboter-Konfiguration und die Simulation werden zurückgesetzt. Möchtest du fortfahren?',
+  START_HEADLINE: 'Programmiere|deine|Robots &|Boards',
+  START_STARTUP_TITLE: 'Willkommen im EDU Lab',
+  START_TEASER:
+    'Auf unserer Open-Source-Plattform erstellst du im Handumdrehen deine ersten Programme per Drag-and-drop.',
+  START_LOGIN_HEADLINE: 'Melde dich an',
+  START_LOGIN_TEXT:
+    'Logge dich ein und habe Zugriff auf deine gespeicherten Programme und Einstellungen.',
+  START_IMPORT_HEADLINE: 'Importiere dein NEPO-Programm',
+  START_IMPORT_TEXT:
+    'Lade deine XML-Datei in unser Lab hoch und mache dort weiter, wo du aufgehört hast.',
+  START_TOUR_HEADLINE: 'Mache eine interaktive Tour',
+  START_TOUR_TEXT:
+    'Möchtest du gleich loslegen, weißt aber nicht genau wie? Wir zeigen dir die ersten Schritte in einer interaktiven Anleitung.',
+  START_COMING_SOON: 'Bald verfügbar',
+  START_START: 'Loslegen',
+  START_PLATFORMS_LABEL: 'Robotersysteme',
 
   // Robot selection
   ROBOT_CHANGE_TITLE: 'Roboter wechseln',

@@ -545,3 +545,11 @@ describe('timed motors', () => {
     }
   });
 });
+
+describe('platform photos', () => {
+  it('has a photo for every robot but the one without a legacy photo', () => {
+    const dir = path.resolve(import.meta.dirname, '../../assets/platform_photos');
+    const missing = ROBOT_IDS.filter((id) => !fs.existsSync(path.join(dir, `${id}.jpg`)));
+    expect(missing).toEqual(['festobionicv2']);
+  });
+});
