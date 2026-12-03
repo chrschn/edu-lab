@@ -1,4 +1,5 @@
 import type { BlocklyWorkspaceState } from '@edulab/core-ast';
+import { restoreBlockIds, stripBlockIds } from '@edulab/core-ast';
 import { getRequiredPlatformManifest, simBackgroundsFor } from '@edulab/platforms';
 import type { SharedProgram } from '@edulab/protocol';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -9,7 +10,6 @@ import {
   encodeSharedProgram,
   loadSharedProgramFromUrl,
 } from '../share/share_link.js';
-import { restoreBlockIds, stripBlockIds } from '../share/shared_blocks.js';
 import { getSimulationScene, resetSimulationScene } from '../simulation/simulation_engine.js';
 import { useLabStore } from '../store/use_lab_store.js';
 

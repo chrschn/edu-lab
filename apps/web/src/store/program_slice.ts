@@ -4,6 +4,7 @@ import {
   generateStackMachineBytecode,
   generateTargetSourceCode,
   parseBlocklyWorkspaceToAst,
+  restoreBlockIds,
   validateProgramAgainstConfiguration,
 } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
@@ -23,7 +24,6 @@ import type {
   StackMachineProgram,
   ValidationDiagnostic,
 } from '@edulab/protocol';
-import { restoreBlockIds } from '../share/shared_blocks.js';
 import type { LabSlice } from './lab_state.js';
 
 /** The name of a new program. */

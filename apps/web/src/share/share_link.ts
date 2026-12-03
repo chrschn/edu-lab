@@ -3,9 +3,10 @@ import { t } from '@edulab/i18n';
 import { getPresetConfiguration, simBackgroundsFor } from '@edulab/platforms';
 import type { SharedProgram, SharedSimLayout, SharedSimRect } from '@edulab/protocol';
 import { SharedProgramSchema } from '@edulab/protocol';
+import { stripBlockIds } from '@edulab/core-ast';
 import { SimulationScene } from '@edulab/simulator';
 import { SHARE_HASH_KEY, setRobotParams } from './share_params.js';
-import { stripBlockIds } from './shared_blocks.js';
+
 import { getSimulationScene } from '../simulation/simulation_engine.js';
 import { useLabStore } from '../store/use_lab_store.js';
 

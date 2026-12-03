@@ -1,8 +1,8 @@
-/** Block IDs of shared programs: removed for the link, re-created on load. */
-import type { BlocklyWorkspaceState } from '@edulab/core-ast';
+/** Block IDs of shared and stored programs: removed for the link or version, re-created on load. */
+import type { BlocklyWorkspaceState } from '../parser/block_state.js';
 
 /** Returns a copy of the blocks of `program` (any workspace state), with `fn` applied to each. */
-function mapBlocks(
+export function mapBlocks(
   program: Record<string, unknown>,
   fn: (block: Record<string, unknown>) => Record<string, unknown>,
 ): Record<string, unknown> {
@@ -47,6 +47,7 @@ export function restoreBlockIds(program: Record<string, unknown>): BlocklyWorksp
   return restored as unknown as BlocklyWorkspaceState;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+/** Whether `value` is a non-array object. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

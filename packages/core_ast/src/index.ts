@@ -8,3 +8,5 @@ export * from './visitors/stack_machine_visitor.js';
 export * from './visitors/codegens/index.js';
 export * from './visitors/configuration_validator.js';
 export * from './dsl/index.js';
+export * from './program/block_ids.js';
+export * from './program/program_canonical.js';

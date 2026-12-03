@@ -34,3 +34,10 @@ export const SharedProgramSchema = z.object({
   program: z.record(z.string(), z.unknown()),
 });
 export type SharedProgram = z.infer<typeof SharedProgramSchema>;
+
+/**
+ * A program as stored in a version: a shared program without its simulation start, in canonical
+ * form (no block IDs, no workspace positions), so equal programs have equal content.
+ */
+export const ProgramDocumentSchema = SharedProgramSchema.omit({ sim: true });
+export type ProgramDocument = z.infer<typeof ProgramDocumentSchema>;
