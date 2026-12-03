@@ -73,10 +73,19 @@ class SmtpMailer implements Mailer {
 
 /** Writes mails to the log instead of sending them, for development. */
 export class LogMailer implements Mailer {
-  constructor(readonly publicBaseUrl: string = DEV_PUBLIC_BASE_URL) {}
+  /** @param outbox A file the dev server also appends each mail to. */
+  constructor(
+    readonly publicBaseUrl: string = DEV_PUBLIC_BASE_URL,
+    private readonly outbox?: string,
+  ) {}
 
   send(message: MailMessage): Promise<void> {
-    console.log(`📧 Mail to ${message.to}: ${message.subject}\n${message.text}\n`);
+    const text = `📧 Mail to ${message.to}: ${message.subject}\n${message.text}\n`;
+    console.log(text);
+    if (this.outbox) {
+      fs.mkdirSync(path.dirname(this.outbox), { recursive: true });
+      fs.appendFileSync(this.outbox, `${new Date().toISOString()} ${text}\n`);
+    }
     return Promise.resolve();
   }
 }
@@ -92,11 +101,11 @@ export class MemoryMailer implements Mailer {
   }
 }
 
-/** The SMTP mailer of the configuration, or a logging one without it. */
-export function createMailer(config: MailConfig | undefined): Mailer {
+/** The SMTP mailer of the configuration, or a logging one without it, which may keep an outbox. */
+export function createMailer(config: MailConfig | undefined, outbox?: string): Mailer {
   if (config) return new SmtpMailer(config);
   console.warn('⚠️ No mail configuration: account mails are written to the log.');
-  return new LogMailer();
+  return new LogMailer(DEV_PUBLIC_BASE_URL, outbox);
 }
 
 /** The account mails, in the user's language. */

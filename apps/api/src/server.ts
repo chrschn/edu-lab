@@ -53,7 +53,11 @@ const app = await buildFastifyApp({
   platformAvailability: loadPlatformAvailabilityConfig(),
   chat: chatService(),
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
-  mailer: createMailer(loadMailConfig()),
+  // In development, the mails are also kept in a file next to the database.
+  mailer: createMailer(
+    loadMailConfig(),
+    process.argv.includes('--dev') ? './.local-data/dev_mail.log' : undefined,
+  ),
   // Only for a test deployment over plain HTTP that isn't localhost.
   secureCookies: process.env.COOKIE_SECURE !== 'false',
 });

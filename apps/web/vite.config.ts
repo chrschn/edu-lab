@@ -123,9 +123,10 @@ export default defineConfig({
     host: true,
     allowedHosts: [fqdn],
     port: 1999,
+    // The API compares the browser's `Origin` with `Host`, so the proxy keeps the host.
     proxy: {
-      '/api': 'http://localhost:3000',
-      '/rest': 'http://localhost:3000',
+      '/api': { target: 'http://localhost:3000', changeOrigin: false },
+      '/rest': { target: 'http://localhost:3000', changeOrigin: false },
     },
   },
 });
