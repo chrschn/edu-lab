@@ -23,6 +23,8 @@ export interface ChatEntry {
 export interface ChatSlice {
   /** Whether the server offers the chat. */
   chatAvailable: boolean;
+  /** Whether it offers the chat only to logged-in users. */
+  chatNeedsLogin: boolean;
   chatEntries: ChatEntry[];
   /** Whether an answer is on its way. */
   chatPending: boolean;
@@ -58,6 +60,7 @@ function historyOf(entries: readonly ChatEntry[]): ChatTurn[] {
 
 export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
   chatAvailable: false,
+  chatNeedsLogin: false,
   chatEntries: [],
   chatPending: false,
   setChatAvailable: (chatAvailable) => set({ chatAvailable }),

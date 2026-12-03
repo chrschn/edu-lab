@@ -48,7 +48,8 @@ export const DRAWER_PANELS: Readonly<Record<DrawerId, DrawerPanel>> = {
     labelKey: 'DRAWER_CHAT',
     icon: 'chat',
     component: ChatDrawer,
-    isAvailable: (state) => state.chatAvailable,
+    isAvailable: (state) =>
+      state.chatAvailable && (!state.chatNeedsLogin || state.sessionUser !== null),
   },
 };
 

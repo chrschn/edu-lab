@@ -3,8 +3,8 @@ import { fetchChatAvailable } from '../chat/chat_api.js';
 
 const fetchMock = vi.fn<typeof fetch>();
 
-function initResponse(enabled: boolean): Response {
-  return new Response(JSON.stringify({ chat: { enabled } }), { status: 200 });
+function initResponse(enabled: boolean, access = 'anonymous'): Response {
+  return new Response(JSON.stringify({ chat: { enabled, access } }), { status: 200 });
 }
 
 beforeEach(() => {
@@ -19,9 +19,14 @@ afterEach(() => {
 });
 
 describe('fetchChatAvailable', () => {
+  it('tells when the chat is only for logged-in users', async () => {
+    fetchMock.mockResolvedValueOnce(initResponse(true, 'login'));
+    await expect(fetchChatAvailable()).resolves.toBe('login');
+  });
+
   it('reads the chat flag from the server', async () => {
     fetchMock.mockResolvedValueOnce(initResponse(true));
-    await expect(fetchChatAvailable()).resolves.toBe(true);
+    await expect(fetchChatAvailable()).resolves.toBe('anonymous');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -32,7 +37,7 @@ describe('fetchChatAvailable', () => {
       .mockResolvedValueOnce(initResponse(true));
     const available = fetchChatAvailable();
     await vi.runAllTimersAsync();
-    await expect(available).resolves.toBe(true);
+    await expect(available).resolves.toBe('anonymous');
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
@@ -40,15 +45,15 @@ describe('fetchChatAvailable', () => {
     fetchMock.mockImplementation(() => Promise.resolve(new Response('', { status: 503 })));
     const available = fetchChatAvailable();
     await vi.runAllTimersAsync();
-    await expect(available).resolves.toBe(false);
+    await expect(available).resolves.toBe(null);
     expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 
   it('does not retry an answer from the server', async () => {
     fetchMock.mockResolvedValueOnce(new Response('', { status: 404 }));
-    await expect(fetchChatAvailable()).resolves.toBe(false);
+    await expect(fetchChatAvailable()).resolves.toBe(null);
     fetchMock.mockResolvedValueOnce(initResponse(false));
-    await expect(fetchChatAvailable()).resolves.toBe(false);
+    await expect(fetchChatAvailable()).resolves.toBe(null);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

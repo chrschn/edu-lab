@@ -59,6 +59,9 @@ export async function startApp(): Promise<void> {
   initCloudPrograms();
   void refreshSession();
   // The chat drawer appears once the server says it offers the chat.
-  void fetchChatAvailable().then((available) => useLabStore.getState().setChatAvailable(available));
+  void fetchChatAvailable().then((access) => {
+    useLabStore.setState({ chatNeedsLogin: access === 'login' });
+    useLabStore.getState().setChatAvailable(access !== null);
+  });
   mount(<App />);
 }

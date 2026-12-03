@@ -43,19 +43,22 @@ const INIT_FIRST_RETRY_DELAY_MS = 500;
 /** Statuses a proxy answers with while the API is down or restarting. */
 const UNREACHABLE_STATUSES = new Set([502, 503, 504]);
 
-/** Whether the server offers the chat buddy. */
-export async function fetchChatAvailable(): Promise<boolean> {
+/** Who the server offers the chat buddy to: everyone, logged-in users, or no one (null). */
+export type ChatAccess = 'anonymous' | 'login';
+
+/** Who the server offers the chat buddy to, or null if it doesn't. */
+export async function fetchChatAvailable(): Promise<ChatAccess | null> {
   for (let attempt = 0; ; attempt++) {
     const available = await fetchChatAvailableOnce();
     // Only an unreachable server is worth asking again; its answer counts at once.
     if (available !== 'unreachable') return available;
-    if (attempt >= INIT_RETRIES) return false;
+    if (attempt >= INIT_RETRIES) return null;
     const delay = INIT_FIRST_RETRY_DELAY_MS * 2 ** attempt;
     await new Promise((resolve) => setTimeout(resolve, delay));
   }
 }
 
-async function fetchChatAvailableOnce(): Promise<boolean | 'unreachable'> {
+async function fetchChatAvailableOnce(): Promise<ChatAccess | null | 'unreachable'> {
   let response: Response;
   try {
     response = await fetch('/api/init');
@@ -63,13 +66,21 @@ async function fetchChatAvailableOnce(): Promise<boolean | 'unreachable'> {
     return 'unreachable';
   }
   if (UNREACHABLE_STATUSES.has(response.status)) return 'unreachable';
-  if (!response.ok) return false;
+  if (!response.ok) return null;
   try {
     const init: unknown = await response.json();
-    if (typeof init !== 'object' || init === null || !('chat' in init)) return false;
+    if (typeof init !== 'object' || init === null || !('chat' in init)) return null;
     const chat = init.chat;
-    return typeof chat === 'object' && chat !== null && 'enabled' in chat && chat.enabled === true;
+    if (
+      typeof chat !== 'object' ||
+      chat === null ||
+      !('enabled' in chat) ||
+      chat.enabled !== true
+    ) {
+      return null;
+    }
+    return 'access' in chat && chat.access === 'login' ? 'login' : 'anonymous';
   } catch {
-    return false;
+    return null;
   }
 }
