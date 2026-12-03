@@ -1,0 +1,708 @@
+import { t } from '@edulab/i18n';
+import type { GroupDetail, GroupSummary, MemberCard, ProgramSummary } from '@edulab/protocol';
+import {
+  GroupDetailResponseSchema,
+  GroupListResponseSchema,
+  MemberCardsResponseSchema,
+  NicknameSchema,
+  OkResponseSchema,
+  ProgramListResponseSchema,
+  ProgramResponseSchema,
+  formatClassCode,
+} from '@edulab/protocol';
+import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent, ReactElement, ReactNode } from 'react';
+import { apiErrorKey, apiRequest } from '../api/api_client.js';
+import { openCloudProgram, refreshSession } from '../api/cloud_programs.js';
+import { Icon } from '../icons/icon.js';
+import type { IconName } from '../icons/icons.js';
+import { useLabStore } from '../store/use_lab_store.js';
+import { CardsDialog, joinUrl } from './login_cards.js';
+import { formatTime, robotName } from './program_dialogs.js';
+import './account.css';
+
+type AccountPanel = 'profile' | 'programs' | 'groups';
+
+/** The logged-in user's profile, programs and, for own accounts, groups. */
+export function AccountView(): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const kind = useLabStore((s) => s.sessionUser?.kind);
+  const [panel, setPanel] = useState<AccountPanel>('profile');
+  const panels: ReadonlyArray<readonly [AccountPanel, IconName, string]> = [
+    ['profile', 'account', 'ACCOUNT_PROFILE'],
+    ['programs', 'openProgram', 'ACCOUNT_PROGRAMS'],
+    // Groups are for own accounts, not for group members.
+    ...(kind === 'account' ? [['groups', 'group', 'ACCOUNT_GROUPS'] as const] : []),
+  ];
+
+  if (!kind) {
+    return (
+      <div className="edu-account-view">
+        <p className="edu-empty-note">{t('ACCOUNT_ERROR_not_logged_in', undefined, locale)}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="edu-account-view">
+      <div className="edu-account-view-inner">
+        <nav className="edu-account-nav">
+          {panels.map(([id, icon, key]) => (
+            <button
+              key={id}
+              type="button"
+              className={panel === id ? 'active' : ''}
+              onClick={() => setPanel(id)}
+            >
+              <Icon name={icon} />
+              {t(key, undefined, locale)}
+            </button>
+          ))}
+        </nav>
+        <div className="edu-account-panel">
+          {panel === 'profile' && <ProfilePanel />}
+          {panel === 'programs' && <ProgramsPanel />}
+          {panel === 'groups' && <GroupsPanel />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** An error or success line under a form. */
+function Feedback({ error, done }: { error: string | null; done?: string | null }): ReactNode {
+  if (error) {
+    return (
+      <p className="edu-account-error" role="alert">
+        {error}
+      </p>
+    );
+  }
+  return done ? (
+    <p className="edu-verified" role="status">
+      <Icon name="statusSuccess" />
+      {done}
+    </p>
+  ) : null;
+}
+
+/** Name, email, password, and deleting the account. */
+function ProfilePanel(): ReactElement | null {
+  const locale = useLabStore((s) => s.locale);
+  const user = useLabStore((s) => s.sessionUser);
+  if (!user) return null;
+  return (
+    <>
+      <section className="edu-card">
+        <h2>{t('ACCOUNT_PROFILE', undefined, locale)}</h2>
+        <p>
+          {t('ACCOUNT_NAME', undefined, locale)}: <strong>{user.account}</strong>
+        </p>
+        {user.group && (
+          <p>
+            {t('ACCOUNT_GROUP', undefined, locale)}: <strong>{user.group.name}</strong> ·{' '}
+            <span className="edu-class-code-label">{formatClassCode(user.group.classCode)}</span>
+          </p>
+        )}
+      </section>
+      {user.kind === 'account' && user.ageConfirmed16 && <EmailCard />}
+      {user.kind === 'account' && <PasswordCard />}
+      {user.kind === 'account' && <DeleteAccountCard />}
+    </>
+  );
+}
+
+function EmailCard(): ReactElement | null {
+  const locale = useLabStore((s) => s.locale);
+  const email = useLabStore((s) => s.sessionUser?.email ?? null);
+  const verified = useLabStore((s) => s.sessionUser?.emailVerified ?? false);
+  const [value, setValue] = useState(email ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setDone(null);
+    apiRequest(OkResponseSchema, 'POST', '/api/account/email', { email: value.trim() })
+      .then(() => {
+        setDone(t('ACCOUNT_EMAIL_SENT', undefined, locale));
+        void refreshSession();
+      })
+      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
+  };
+
+  return (
+    <form className="edu-card edu-account-form" onSubmit={submit}>
+      <h2>{t('ACCOUNT_EMAIL', undefined, locale)}</h2>
+      {email &&
+        (verified ? (
+          <span className="edu-verified">
+            <Icon name="statusSuccess" />
+            {t('ACCOUNT_EMAIL_VERIFIED', undefined, locale)}
+          </span>
+        ) : (
+          <span className="edu-unverified">{t('ACCOUNT_EMAIL_UNVERIFIED', undefined, locale)}</span>
+        ))}
+      <p className="edu-account-hint">{t('ACCOUNT_EMAIL_HINT', undefined, locale)}</p>
+      <label className="edu-account-field">
+        {t('ACCOUNT_EMAIL', undefined, locale)}
+        <input
+          type="email"
+          value={value}
+          autoComplete="email"
+          onChange={(e) => setValue(e.target.value)}
+        />
+      </label>
+      <div className="edu-account-actions">
+        <button type="submit" className="edu-modal-btn primary" disabled={!value.trim()}>
+          {t(
+            email === value.trim() && !verified ? 'ACCOUNT_EMAIL_RESEND' : 'ACCOUNT_EMAIL_SAVE',
+            undefined,
+            locale,
+          )}
+        </button>
+      </div>
+      <Feedback error={error} done={done} />
+    </form>
+  );
+}
+
+function PasswordCard(): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setDone(null);
+    apiRequest(OkResponseSchema, 'POST', '/api/account/password', {
+      currentPassword: current,
+      newPassword: next,
+    })
+      .then(() => {
+        setCurrent('');
+        setNext('');
+        setDone(t('ACCOUNT_PASSWORD_CHANGED', undefined, locale));
+      })
+      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
+  };
+
+  return (
+    <form className="edu-card edu-account-form" onSubmit={submit}>
+      <h2>{t('ACCOUNT_PASSWORD', undefined, locale)}</h2>
+      <label className="edu-account-field">
+        {t('PASSWORD', undefined, locale)}
+        <input
+          type="password"
+          value={current}
+          autoComplete="current-password"
+          onChange={(e) => setCurrent(e.target.value)}
+        />
+      </label>
+      <label className="edu-account-field">
+        {t('PASSWORD_NEW', undefined, locale)}
+        <input
+          type="password"
+          value={next}
+          minLength={8}
+          autoComplete="new-password"
+          onChange={(e) => setNext(e.target.value)}
+        />
+      </label>
+      <p className="edu-account-hint">{t('PASSWORD_MIN_LENGTH', undefined, locale)}</p>
+      <div className="edu-account-actions">
+        <button
+          type="submit"
+          className="edu-modal-btn primary"
+          disabled={!current || next.length < 8}
+        >
+          {t('ACCOUNT_PASSWORD_CHANGE', undefined, locale)}
+        </button>
+      </div>
+      <Feedback error={error} done={done} />
+    </form>
+  );
+}
+
+function DeleteAccountCard(): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!window.confirm(t('ACCOUNT_DELETE_CONFIRM', undefined, locale))) return;
+    apiRequest(OkResponseSchema, 'DELETE', '/api/account', { password })
+      .then(() => {
+        useLabStore.getState().setSessionUser(null);
+        useLabStore.getState().showToast('info', t('ACCOUNT_DELETED', undefined, locale));
+      })
+      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
+  };
+
+  return (
+    <form className="edu-card edu-account-form" onSubmit={submit}>
+      <h2>{t('ACCOUNT_DELETE', undefined, locale)}</h2>
+      <p className="edu-account-hint">{t('ACCOUNT_DELETE_HINT', undefined, locale)}</p>
+      <label className="edu-account-field">
+        {t('PASSWORD', undefined, locale)}
+        <input
+          type="password"
+          value={password}
+          autoComplete="current-password"
+          onChange={(e) => setPassword(e.target.value)}
+        />
+      </label>
+      <div className="edu-account-actions">
+        <button type="submit" className="edu-modal-btn danger" disabled={!password}>
+          <Icon name="trash" />
+          {t('ACCOUNT_DELETE', undefined, locale)}
+        </button>
+      </div>
+      <Feedback error={error} />
+    </form>
+  );
+}
+
+/** Opens a cloud program in the lab, after asking if that would lose the lab's changes. */
+function openInLab(id: string, locale: string, onError: (message: string) => void): void {
+  const { labChanged, cloudProgram } = useLabStore.getState();
+  if (
+    !cloudProgram &&
+    labChanged &&
+    !window.confirm(t('PROGRAM_REPLACE_CONFIRM', undefined, locale))
+  )
+    return;
+  openCloudProgram(id)
+    .then(() => useLabStore.getState().setSection('lab'))
+    .catch((err: unknown) => onError(t(apiErrorKey(err), undefined, locale)));
+}
+
+/** A list of programs, each opened in the lab with `onOpen`. */
+function ProgramList({
+  programs,
+  onOpen,
+  openLabel,
+}: {
+  programs: readonly ProgramSummary[] | null;
+  onOpen: (program: ProgramSummary) => void;
+  openLabel: string;
+}): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  if (programs === null) return <p className="edu-empty-note">{t('LOADING', undefined, locale)}</p>;
+  if (programs.length === 0) {
+    return <p className="edu-empty-note">{t('PROGRAM_NONE', undefined, locale)}</p>;
+  }
+  return (
+    <div className="edu-open-list">
+      {programs.map((p) => (
+        <div key={p.id} className="edu-open-item">
+          <div className="edu-open-item-main">
+            <strong>{p.name}</strong>
+            <span>
+              {robotName(p.robot)} · {formatTime(p.updatedAt, locale)} ·{' '}
+              {t('PROGRAM_VERSION_COUNT', { count: p.versionCount }, locale)}
+            </span>
+          </div>
+          <button type="button" className="edu-link-btn" onClick={() => onOpen(p)}>
+            {openLabel}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ProgramsPanel(): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const [programs, setPrograms] = useState<ProgramSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiRequest(ProgramListResponseSchema, 'GET', '/api/programs')
+      .then((list) => setPrograms(list.programs))
+      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
+  }, [locale]);
+
+  return (
+    <section className="edu-card">
+      <h2>{t('ACCOUNT_PROGRAMS', undefined, locale)}</h2>
+      <Feedback error={error} />
+      <ProgramList
+        programs={programs}
+        openLabel={t('PROGRAM_OPEN', undefined, locale)}
+        onOpen={(p) => openInLab(p.id, locale, setError)}
+      />
+    </section>
+  );
+}
+
+/** Nicknames from a pasted list: one per line or comma, without blanks and duplicates. */
+function parseNicknames(text: string): string[] {
+  const names = text
+    .split(/[\n,;]/)
+    .map((name) => name.trim())
+    .filter((name) => name.length > 0);
+  return [...new Set(names)];
+}
+
+/** Whether every pasted nickname is allowed. */
+function validNicknames(names: readonly string[]): boolean {
+  return (
+    names.length > 0 &&
+    names.length <= 60 &&
+    names.every((n) => NicknameSchema.safeParse(n).success)
+  );
+}
+
+interface PrintedCards {
+  groupName: string;
+  classCode: string;
+  cards: MemberCard[];
+}
+
+/** The teacher's groups: creating them, their members and login cards. */
+function GroupsPanel(): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const verified = useLabStore((s) => s.sessionUser?.emailVerified ?? false);
+  const [groups, setGroups] = useState<GroupSummary[] | null>(null);
+  // A group's ID, or 'new' for the form that creates one.
+  const [selected, setSelected] = useState<string | null>(null);
+  const [cards, setCards] = useState<PrintedCards | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    apiRequest(GroupListResponseSchema, 'GET', '/api/groups')
+      .then((list) => {
+        setGroups(list.groups);
+        setSelected((current) => current ?? list.groups[0]?.id ?? 'new');
+      })
+      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
+  }, [locale]);
+
+  useEffect(() => {
+    if (verified) load();
+  }, [verified, load]);
+
+  if (!verified) {
+    return (
+      <section className="edu-card">
+        <h2>{t('ACCOUNT_GROUPS', undefined, locale)}</h2>
+        <p className="edu-account-hint">{t('GROUPS_NEED_EMAIL', undefined, locale)}</p>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <section className="edu-card">
+        <h2>{t('ACCOUNT_GROUPS', undefined, locale)}</h2>
+        <p className="edu-account-hint">{t('GROUPS_HINT', undefined, locale)}</p>
+        <div className="edu-group-chips">
+          {groups?.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              className={`edu-group-chip ${selected === g.id ? 'active' : ''}`}
+              onClick={() => setSelected(g.id)}
+            >
+              <strong>{g.name}</strong>
+              <span>
+                {formatClassCode(g.classCode)} ·{' '}
+                {t('GROUP_MEMBER_COUNT', { count: g.memberCount }, locale)}
+              </span>
+            </button>
+          ))}
+          <button
+            type="button"
+            className={`edu-group-chip ${selected === 'new' ? 'active' : ''}`}
+            onClick={() => setSelected('new')}
+          >
+            <strong>+ {t('GROUP_NEW', undefined, locale)}</strong>
+          </button>
+        </div>
+        <Feedback error={error} />
+      </section>
+      {selected === 'new' ? (
+        <NewGroupCard
+          onCreated={(group, newCards) => {
+            setCards({ groupName: group.name, classCode: group.classCode, cards: newCards });
+            setSelected(group.id);
+            load();
+          }}
+        />
+      ) : selected ? (
+        <GroupCard
+          key={selected}
+          groupId={selected}
+          onCards={setCards}
+          onChanged={load}
+          onDeleted={() => {
+            setSelected(null);
+            load();
+          }}
+        />
+      ) : null}
+      {cards && <CardsDialog {...cards} onClose={() => setCards(null)} />}
+    </>
+  );
+}
+
+function NewGroupCard({
+  onCreated,
+}: {
+  onCreated: (group: GroupSummary, cards: MemberCard[]) => void;
+}): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const robotId = useLabStore((s) => s.robotId);
+  const [name, setName] = useState('');
+  const [members, setMembers] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const nicknames = parseNicknames(members);
+  const valid = name.trim().length > 0 && validNicknames(nicknames);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    apiRequest(MemberCardsResponseSchema, 'POST', '/api/groups', {
+      name: name.trim(),
+      robot: robotId,
+      members: nicknames,
+    })
+      .then((result) => onCreated(result.group, result.cards))
+      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
+  };
+
+  return (
+    <form className="edu-card edu-account-form" onSubmit={submit}>
+      <h2>{t('GROUP_NEW', undefined, locale)}</h2>
+      <label className="edu-account-field">
+        {t('GROUP_NAME', undefined, locale)}
+        <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <label className="edu-account-field">
+        {t('GROUP_NICKNAMES', { count: nicknames.length }, locale)}
+        <textarea value={members} onChange={(e) => setMembers(e.target.value)} />
+      </label>
+      <p className="edu-account-hint">{t('GROUP_NICKNAMES_HINT', undefined, locale)}</p>
+      <div className="edu-account-actions">
+        <button type="submit" className="edu-modal-btn primary" disabled={!valid}>
+          {t('GROUP_CREATE', undefined, locale)}
+        </button>
+      </div>
+      <Feedback error={error} />
+    </form>
+  );
+}
+
+function GroupCard({
+  groupId,
+  onCards,
+  onChanged,
+  onDeleted,
+}: {
+  groupId: string;
+  onCards: (cards: PrintedCards) => void;
+  onChanged: () => void;
+  onDeleted: () => void;
+}): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const [group, setGroup] = useState<GroupDetail | null>(null);
+  const [adding, setAdding] = useState('');
+  const [memberPrograms, setMemberPrograms] = useState<{
+    nickname: string;
+    programs: ProgramSummary[] | null;
+  } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+  const fail = (err: unknown) => setError(t(apiErrorKey(err), undefined, locale));
+
+  useEffect(() => {
+    apiRequest(GroupDetailResponseSchema, 'GET', `/api/groups/${groupId}`)
+      .then((detail) => setGroup(detail.group))
+      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
+  }, [groupId, locale, reload]);
+
+  if (!group) {
+    return (
+      <section className="edu-card">
+        {error ? (
+          <Feedback error={error} />
+        ) : (
+          <p className="edu-empty-note">{t('LOADING', undefined, locale)}</p>
+        )}
+      </section>
+    );
+  }
+
+  const changed = () => {
+    setReload((n) => n + 1);
+    onChanged();
+  };
+  const showCards = (cards: MemberCard[]) =>
+    onCards({ groupName: group.name, classCode: group.classCode, cards });
+
+  const newCard = (memberId: string, nickname: string) => {
+    if (!window.confirm(t('GROUP_NEW_CARD_CONFIRM', { name: nickname }, locale))) return;
+    apiRequest(
+      MemberCardsResponseSchema,
+      'POST',
+      `/api/groups/${groupId}/members/${memberId}/reset`,
+      {},
+    )
+      .then((result) => showCards(result.cards))
+      .catch(fail);
+  };
+
+  const removeMember = (memberId: string, nickname: string) => {
+    if (!window.confirm(t('GROUP_REMOVE_MEMBER_CONFIRM', { name: nickname }, locale))) return;
+    apiRequest(OkResponseSchema, 'DELETE', `/api/groups/${groupId}/members/${memberId}`)
+      .then(changed)
+      .catch(fail);
+  };
+
+  const showPrograms = (memberId: string, nickname: string) => {
+    setMemberPrograms({ nickname, programs: null });
+    apiRequest(
+      ProgramListResponseSchema,
+      'GET',
+      `/api/groups/${groupId}/members/${memberId}/programs`,
+    )
+      .then((list) => setMemberPrograms({ nickname, programs: list.programs }))
+      .catch(fail);
+  };
+
+  // A member's program opens as a copy that isn't saved, so the teacher can't change it.
+  const viewProgram = (programId: string) => {
+    const { labChanged, cloudProgram } = useLabStore.getState();
+    if (
+      !cloudProgram &&
+      labChanged &&
+      !window.confirm(t('PROGRAM_REPLACE_CONFIRM', undefined, locale))
+    )
+      return;
+    apiRequest(ProgramResponseSchema, 'GET', `/api/programs/${programId}`)
+      .then(({ program, draft }) => {
+        const store = useLabStore.getState();
+        store.loadSharedProgram(draft);
+        store.setProgramName(program.name);
+        store.markLabUnchanged();
+        store.setSection('lab');
+      })
+      .catch(fail);
+  };
+
+  const addMembers = (e: FormEvent) => {
+    e.preventDefault();
+    apiRequest(MemberCardsResponseSchema, 'POST', `/api/groups/${groupId}/members`, {
+      members: parseNicknames(adding),
+    })
+      .then((result) => {
+        setAdding('');
+        showCards(result.cards);
+        changed();
+      })
+      .catch(fail);
+  };
+
+  const deleteGroup = () => {
+    if (!window.confirm(t('GROUP_DELETE_CONFIRM', { name: group.name }, locale))) return;
+    apiRequest(OkResponseSchema, 'DELETE', `/api/groups/${groupId}`).then(onDeleted).catch(fail);
+  };
+
+  return (
+    <section className="edu-card">
+      <h2>
+        {group.name} ·{' '}
+        <span className="edu-class-code-label">{formatClassCode(group.classCode)}</span>
+      </h2>
+      <p className="edu-account-hint">
+        {t('GROUP_JOIN_HINT', undefined, locale)} <code>{joinUrl(group.classCode)}</code>
+      </p>
+      <Feedback error={error} />
+      <table className="edu-member-table">
+        <thead>
+          <tr>
+            <th>{t('GROUP_NICKNAME', undefined, locale)}</th>
+            <th>{t('GROUP_LAST_LOGIN', undefined, locale)}</th>
+            <th>{t('ACCOUNT_PROGRAMS', undefined, locale)}</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {group.members.map((m) => (
+            <tr key={m.id}>
+              <td>{m.nickname}</td>
+              <td>{m.lastLoginAt ? formatTime(m.lastLoginAt, locale) : '–'}</td>
+              <td>
+                <button
+                  type="button"
+                  className="edu-link-btn"
+                  disabled={m.programCount === 0}
+                  onClick={() => showPrograms(m.id, m.nickname)}
+                >
+                  {m.programCount}
+                </button>
+              </td>
+              <td>
+                <div className="edu-member-actions">
+                  <button
+                    type="button"
+                    className="edu-icon-btn"
+                    title={t('GROUP_NEW_CARD', undefined, locale)}
+                    aria-label={t('GROUP_NEW_CARD', undefined, locale)}
+                    onClick={() => newCard(m.id, m.nickname)}
+                  >
+                    <Icon name="print" />
+                  </button>
+                  <button
+                    type="button"
+                    className="edu-icon-btn"
+                    title={t('GROUP_REMOVE_MEMBER', undefined, locale)}
+                    aria-label={t('GROUP_REMOVE_MEMBER', undefined, locale)}
+                    onClick={() => removeMember(m.id, m.nickname)}
+                  >
+                    <Icon name="trash" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {memberPrograms && (
+        <div className="edu-member-programs">
+          <h3>{t('GROUP_MEMBER_PROGRAMS', { name: memberPrograms.nickname }, locale)}</h3>
+          <ProgramList
+            programs={memberPrograms.programs}
+            openLabel={t('GROUP_VIEW_PROGRAM', undefined, locale)}
+            onOpen={(p) => viewProgram(p.id)}
+          />
+        </div>
+      )}
+      <form className="edu-account-form" onSubmit={addMembers}>
+        <label className="edu-account-field">
+          {t('GROUP_ADD_MEMBERS', undefined, locale)}
+          <textarea value={adding} onChange={(e) => setAdding(e.target.value)} />
+        </label>
+        <div className="edu-account-actions">
+          <button
+            type="submit"
+            className="edu-modal-btn primary"
+            disabled={!validNicknames(parseNicknames(adding))}
+          >
+            {t('GROUP_ADD', undefined, locale)}
+          </button>
+          <button type="button" className="edu-modal-btn danger" onClick={deleteGroup}>
+            <Icon name="trash" />
+            {t('GROUP_DELETE', undefined, locale)}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}

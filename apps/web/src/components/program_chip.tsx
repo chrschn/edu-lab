@@ -2,7 +2,11 @@ import { t } from '@edulab/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { FormEvent, ReactElement } from 'react';
+import { OkResponseSchema } from '@edulab/protocol';
+import { apiErrorKey, apiRequest } from '../api/api_client.js';
 import { Icon } from '../icons/icon.js';
+import type { IconName } from '../icons/icons.js';
+import type { SaveStatus } from '../store/cloud_slice.js';
 import { isValidProgramName } from '../store/program_slice.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './program_chip.css';
@@ -14,6 +18,9 @@ type ProgramDialog = 'rename' | 'new';
 export function ProgramChip(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const programName = useLabStore((s) => s.programName);
+  const loggedIn = useLabStore((s) => s.sessionUser !== null);
+  const canShare = useLabStore((s) => s.sessionUser?.kind === 'account');
+  const inCloud = useLabStore((s) => s.cloudProgram !== null);
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState<ProgramDialog | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -37,12 +44,17 @@ export function ProgramChip(): ReactElement {
 
   const choose = (next: ProgramDialog) => {
     setOpen(false);
-    // An unchanged program is replaced without asking.
-    if (next === 'new' && !useLabStore.getState().labChanged) {
-      useLabStore.getState().newProgram();
+    // An unchanged or saved program is replaced without asking.
+    const { labChanged, cloudProgram } = useLabStore.getState();
+    if (next === 'new' && (!labChanged || cloudProgram)) {
+      startNewProgram();
     } else {
       setDialog(next);
     }
+  };
+  const openCloudDialog = (dialog: 'save' | 'open' | 'version' | 'share') => {
+    setOpen(false);
+    useLabStore.getState().setProgramDialog(dialog);
   };
 
   return (
@@ -58,6 +70,7 @@ export function ProgramChip(): ReactElement {
         <span>{programName}</span>
         <Icon name="chevronDown" />
       </button>
+      {loggedIn && <SaveStatusBadge />}
       {open && (
         <div className="edu-program-menu" role="menu" aria-label={menuLabel}>
           <button type="button" role="menuitem" onClick={() => choose('rename')}>
@@ -68,6 +81,32 @@ export function ProgramChip(): ReactElement {
             <Icon name="newProgram" />
             {t('PROGRAM_NEW', undefined, locale)}
           </button>
+          {loggedIn && (
+            <>
+              {!inCloud && (
+                <button type="button" role="menuitem" onClick={() => openCloudDialog('save')}>
+                  <Icon name="save" />
+                  {t('PROGRAM_SAVE', undefined, locale)}
+                </button>
+              )}
+              <button type="button" role="menuitem" onClick={() => openCloudDialog('open')}>
+                <Icon name="openProgram" />
+                {t('PROGRAM_OPEN', undefined, locale)}
+              </button>
+              {inCloud && (
+                <button type="button" role="menuitem" onClick={() => openCloudDialog('version')}>
+                  <Icon name="versions" />
+                  {t('VERSION_SAVE_TITLE', undefined, locale)}
+                </button>
+              )}
+              {inCloud && canShare && (
+                <button type="button" role="menuitem" onClick={() => openCloudDialog('share')}>
+                  <Icon name="group" />
+                  {t('SHARE_GROUP_TITLE', undefined, locale)}
+                </button>
+              )}
+            </>
+          )}
         </div>
       )}
       {/* In the body, as the tab bar's stacking context would keep them below the top bar. */}
@@ -83,14 +122,27 @@ export function ProgramChip(): ReactElement {
 function RenameDialog({ onClose }: { onClose: () => void }): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const [name, setName] = useState(() => useLabStore.getState().programName);
+  const [error, setError] = useState<string | null>(null);
   // Spaces at the ends are dropped, not counted as a mistake.
   const valid = isValidProgramName(name.trim());
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    useLabStore.getState().setProgramName(name.trim());
-    onClose();
+    const { cloudProgram, setProgramName } = useLabStore.getState();
+    if (!cloudProgram) {
+      setProgramName(name.trim());
+      onClose();
+      return;
+    }
+    apiRequest(OkResponseSchema, 'PATCH', `/api/programs/${cloudProgram.id}`, {
+      name: name.trim(),
+    })
+      .then(() => {
+        setProgramName(name.trim());
+        onClose();
+      })
+      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
   };
 
   return (
@@ -118,6 +170,11 @@ function RenameDialog({ onClose }: { onClose: () => void }): ReactElement {
           {!valid && (
             <p className="edu-program-name-error" role="alert">
               {t('PROGRAM_NAME_INVALID', undefined, locale)}
+            </p>
+          )}
+          {error && (
+            <p className="edu-program-name-error" role="alert">
+              {error}
             </p>
           )}
         </div>
@@ -158,7 +215,7 @@ function NewProgramDialog({ onClose }: { onClose: () => void }): ReactElement {
             type="button"
             className="edu-modal-btn primary"
             onClick={() => {
-              useLabStore.getState().newProgram();
+              startNewProgram();
               onClose();
             }}
             autoFocus
@@ -168,5 +225,41 @@ function NewProgramDialog({ onClose }: { onClose: () => void }): ReactElement {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Replaces the program with a new one, which a logged-in user names and saves right away. */
+function startNewProgram(): void {
+  const store = useLabStore.getState();
+  store.newProgram();
+  if (store.sessionUser) store.setProgramDialog('save');
+}
+
+const SAVE_STATUS_ICONS: Readonly<Record<SaveStatus, IconName>> = {
+  local: 'statusInfo',
+  saved: 'statusSuccess',
+  saving: 'save',
+  unsaved: 'save',
+  retrying: 'statusWarning',
+  conflict: 'statusError',
+};
+
+/** Whether the program is saved in the cloud; a click on an unsaved one asks for a name. */
+function SaveStatusBadge(): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const status = useLabStore((s) => s.saveStatus);
+  const label = t(`SAVE_STATUS_${status}`, undefined, locale);
+  return (
+    <button
+      type="button"
+      className={`edu-save-status ${status}`}
+      title={label}
+      onClick={() => {
+        if (status === 'local') useLabStore.getState().setProgramDialog('save');
+      }}
+    >
+      <Icon name={SAVE_STATUS_ICONS[status]} />
+      <span>{label}</span>
+    </button>
   );
 }

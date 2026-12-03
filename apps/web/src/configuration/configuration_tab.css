@@ -63,3 +63,14 @@
 .edu-config-save-row .edu-input {
   flex: 1;
 }
+
+/* A saved configuration, with a button to offer it to a group. */
+.edu-config-saved {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.edu-config-saved .edu-config-option {
+  flex: 1;
+}

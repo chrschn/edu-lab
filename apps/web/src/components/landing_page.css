@@ -111,6 +111,32 @@
   background: var(--edu-brand-light-blue);
 }
 
+/* An available card: its headline's button covers the whole card. */
+.edu-landing-action.available {
+  position: relative;
+  cursor: pointer;
+}
+
+.edu-landing-action.available:hover {
+  border-color: var(--edu-on-brand);
+}
+
+.edu-landing-action.available h3 button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.edu-landing-action.available h3 button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
 /* A column, so the badges of cards of equal height line up at the bottom. */
 .edu-landing-action-body {
   display: flex;

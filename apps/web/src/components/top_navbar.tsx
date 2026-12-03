@@ -3,6 +3,7 @@ import type { MessageKey } from '@edulab/i18n';
 import { getVisiblePlatforms } from '@edulab/platforms';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
+import { AccountMenu } from '../account/account_menu.js';
 import eduLabLogoUrl from '../assets/edu_lab_logo.svg';
 import eduWordmarkUrl from '../assets/edu_wordmark.svg';
 import { robotTransport } from '../hardware/hardware_runner.js';
@@ -116,15 +117,7 @@ export function TopNavbar(): ReactElement {
             </button>
           )}
 
-          {/* Until the login dialog exists. */}
-          <button
-            className="edu-nav-btn"
-            disabled
-            title={t('START_COMING_SOON', undefined, locale)}
-          >
-            <Icon name="login" />
-            {t('MENU_LOGIN', undefined, locale)}
-          </button>
+          <AccountMenu />
 
           <select
             aria-label={t('MENU_LANGUAGE', undefined, locale)}

@@ -1,7 +1,11 @@
 /** Mounts the {@link App} once its initial language is loaded. */
+import { normalizeClassCode } from '@edulab/protocol';
 import { StrictMode } from 'react';
+import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app.js';
+import { PrivacyPage, ResetPage, VerifyPage } from './account/standalone_pages.js';
+import { initCloudPrograms, refreshSession } from './api/cloud_programs.js';
 import { fetchChatAvailable } from './chat/chat_api.js';
 import { loadLabLocale } from './blockly/blockly_locale.js';
 import { initRobotLink } from './hardware/robot_link.js';
@@ -9,14 +13,30 @@ import { initLeaveGuard } from './leave_guard.js';
 import { loadSharedProgramFromUrl } from './share/share_link.js';
 import { useLabStore } from './store/use_lab_store.js';
 
-function mount(): void {
+function mount(page: ReactElement): void {
   const container = document.getElementById('root');
   if (!container) return;
-  createRoot(container).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  );
+  createRoot(container).render(<StrictMode>{page}</StrictMode>);
+}
+
+/** The page a path outside the lab shows, e.g. from a link in a mail; null for the lab. */
+function standalonePage(): ReactElement | null {
+  const { pathname, search } = window.location;
+  const token = new URLSearchParams(search).get('token') ?? '';
+  if (pathname === '/privacy') return <PrivacyPage />;
+  if (pathname === '/verify') return <VerifyPage token={token} />;
+  if (pathname === '/reset') return <ResetPage token={token} />;
+  return null;
+}
+
+/** A card's QR code opens `/join/<class code>`: the lab, with the group's login. */
+function openJoinLink(): void {
+  const match = /^\/join\/([^/]+)\/?$/.exec(window.location.pathname);
+  if (!match?.[1]) return;
+  const classCode = normalizeClassCode(decodeURIComponent(match[1]));
+  window.history.replaceState(window.history.state, '', '/');
+  if (!classCode) return;
+  useLabStore.setState({ accountDialog: 'login', loginClassCode: classCode });
 }
 
 export async function startApp(): Promise<void> {
@@ -27,10 +47,18 @@ export async function startApp(): Promise<void> {
     // English is bundled.
     useLabStore.setState({ locale: 'en' });
   }
+  const page = standalonePage();
+  if (page) {
+    mount(page);
+    return;
+  }
+  openJoinLink();
   await loadSharedProgramFromUrl();
   initRobotLink();
   initLeaveGuard();
+  initCloudPrograms();
+  void refreshSession();
   // The chat drawer appears once the server says it offers the chat.
   void fetchChatAvailable().then((available) => useLabStore.getState().setChatAvailable(available));
-  mount();
+  mount(<App />);
 }

@@ -1,0 +1,754 @@
+/* The login dialog, the account menu and view, the program dialogs, and the login cards. */
+
+.edu-modal.edu-account-dialog {
+  width: min(460px, calc(100vw - 32px));
+}
+
+.edu-account-tabs {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--edu-border-subtle);
+}
+
+.edu-account-tabs [role='tab'] {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--edu-space-2);
+  padding: 14px 12px 12px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--edu-text-secondary);
+  cursor: pointer;
+}
+
+.edu-account-tabs [role='tab'].active {
+  border-bottom-color: var(--edu-teal);
+  color: var(--edu-teal-dark);
+}
+
+.edu-account-tabs [role='tab'] .edu-icon {
+  font-size: 20px;
+}
+
+.edu-account-close {
+  align-self: center;
+  margin: 0 8px;
+}
+
+.edu-account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edu-account-title {
+  margin: 0;
+  font-size: 18px;
+  color: var(--edu-text);
+}
+
+.edu-account-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--edu-text-secondary);
+}
+
+.edu-account-field input,
+.edu-account-input {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--edu-border);
+  border-radius: var(--edu-radius-sm);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--edu-text);
+  background: var(--edu-surface);
+}
+
+.edu-account-field input:focus,
+.edu-account-input:focus {
+  border-color: var(--edu-teal);
+  outline: none;
+}
+
+.edu-account-hint {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--edu-muted);
+}
+
+.edu-account-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--edu-radius-sm);
+  background: var(--edu-surface-highlight);
+  font-size: 13px;
+  color: var(--edu-text-secondary);
+}
+
+.edu-account-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--edu-text);
+}
+
+.edu-account-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--edu-danger);
+}
+
+.edu-account-submit {
+  align-self: stretch;
+  height: 40px;
+}
+
+.edu-account-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.edu-account-links button,
+.edu-link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--edu-teal-dark);
+  cursor: pointer;
+}
+
+.edu-account-links button:hover,
+.edu-link-btn:hover {
+  text-decoration: underline;
+}
+
+/* Class code: three letters and three digits in large type. */
+.edu-class-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 28px;
+  color: var(--edu-muted);
+}
+
+.edu-class-code input {
+  width: 4.2ch;
+  height: 56px;
+  border: 2px solid var(--edu-border);
+  border-radius: var(--edu-radius-md);
+  font-family: 'Roboto Mono', 'Roboto', monospace;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--edu-text);
+}
+
+.edu-class-code input:focus {
+  border-color: var(--edu-teal);
+  outline: none;
+}
+
+.edu-member-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.edu-member-grid button {
+  min-height: 48px;
+  padding: 8px;
+  border: 1px solid var(--edu-border);
+  border-radius: var(--edu-radius-md);
+  background: var(--edu-surface-muted);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--edu-text);
+  cursor: pointer;
+}
+
+.edu-member-grid button:hover {
+  border-color: var(--edu-teal);
+  background: var(--edu-surface-hover);
+}
+
+.edu-picture-slots {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.edu-picture-slots span {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--edu-teal-dark);
+  border-radius: 50%;
+}
+
+.edu-picture-slots span.filled {
+  background: var(--edu-teal-dark);
+}
+
+.edu-picture-pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.edu-picture-pad button {
+  aspect-ratio: 1;
+  padding: 6px;
+  border: 1px solid var(--edu-border);
+  border-radius: var(--edu-radius-md);
+  background: var(--edu-surface);
+  cursor: pointer;
+}
+
+.edu-picture-pad button:hover {
+  border-color: var(--edu-teal);
+  background: var(--edu-surface-hover);
+}
+
+.edu-picture-pad img {
+  width: 100%;
+  height: 100%;
+}
+
+/* The top bar's account button and its menu. */
+.edu-account-menu {
+  position: relative;
+}
+
+.edu-account-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  min-width: 240px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--edu-radius-md);
+  background: var(--edu-surface);
+  box-shadow: var(--edu-shadow-md);
+}
+
+.edu-account-popover-head {
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--edu-border-subtle);
+  margin-bottom: 4px;
+}
+
+.edu-account-popover-head strong {
+  display: block;
+  font-size: 15px;
+  color: var(--edu-text);
+}
+
+.edu-account-popover-head span {
+  font-size: 12px;
+  color: var(--edu-muted);
+}
+
+.edu-account-popover button,
+.edu-account-popover a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--edu-radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--edu-text);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.edu-account-popover button:hover,
+.edu-account-popover a:hover {
+  background: var(--edu-surface-hover);
+}
+
+.edu-account-popover .edu-icon {
+  font-size: 20px;
+  color: var(--edu-text-secondary);
+}
+
+/* The save state next to the program's name. */
+.edu-save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: var(--edu-space-2);
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--edu-muted);
+}
+
+.edu-save-status.local {
+  cursor: pointer;
+}
+
+.edu-save-status.retrying,
+.edu-save-status.conflict {
+  color: var(--edu-danger);
+}
+
+.edu-save-status .edu-icon {
+  font-size: 16px;
+}
+
+/* The program dialogs: open, versions, share. */
+.edu-modal.edu-open-dialog {
+  width: min(880px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+}
+
+.edu-open-dialog .edu-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.edu-open-filters {
+  display: flex;
+  gap: 8px;
+}
+
+.edu-open-filters .edu-account-input {
+  flex: 1;
+}
+
+.edu-open-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+}
+
+.edu-open-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.edu-open-list h3 {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--edu-muted);
+}
+
+.edu-open-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--edu-radius-sm);
+  background: var(--edu-surface-muted);
+  cursor: pointer;
+}
+
+.edu-open-item:hover {
+  border-color: var(--edu-surface-tint-strong);
+}
+
+.edu-open-item.selected {
+  border-color: var(--edu-teal);
+  background: var(--edu-surface-highlight);
+}
+
+.edu-open-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.edu-open-item-main strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--edu-text);
+}
+
+.edu-open-item-main span {
+  font-size: 12px;
+  color: var(--edu-muted);
+}
+
+.edu-version-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.edu-version-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--edu-radius-sm);
+  font-size: 13px;
+  color: var(--edu-text);
+}
+
+.edu-version-item:nth-child(odd) {
+  background: var(--edu-surface-muted);
+}
+
+.edu-version-item .edu-icon {
+  font-size: 18px;
+  color: var(--edu-text-secondary);
+}
+
+.edu-version-item span {
+  flex: 1;
+}
+
+.edu-version-item em {
+  font-style: normal;
+  font-weight: 700;
+}
+
+.edu-empty-note {
+  margin: 12px 0;
+  font-size: 13px;
+  color: var(--edu-muted);
+}
+
+.edu-share-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The account view. */
+.edu-account-view {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--edu-space-5);
+  background: var(--edu-bg);
+}
+
+.edu-account-view-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--edu-space-5);
+}
+
+.edu-account-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.edu-account-nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--edu-radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--edu-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.edu-account-nav button.active {
+  background: var(--edu-surface);
+  font-weight: 700;
+  color: var(--edu-teal-dark);
+  box-shadow: var(--edu-shadow-sm);
+}
+
+.edu-account-nav .edu-icon {
+  font-size: 20px;
+}
+
+.edu-account-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--edu-space-4);
+}
+
+.edu-account-panel .edu-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edu-account-panel h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.edu-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edu-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--edu-success);
+}
+
+.edu-unverified {
+  font-size: 13px;
+  color: var(--edu-danger);
+}
+
+.edu-group-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edu-group-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 14px;
+  border: 1px solid var(--edu-border);
+  border-radius: var(--edu-radius-md);
+  background: var(--edu-surface);
+  font: inherit;
+  cursor: pointer;
+}
+
+.edu-group-chip.active {
+  border-color: var(--edu-teal);
+  background: var(--edu-surface-highlight);
+}
+
+.edu-group-chip strong {
+  font-size: 14px;
+  color: var(--edu-text);
+}
+
+.edu-group-chip span,
+.edu-class-code-label {
+  font-family: 'Roboto Mono', 'Roboto', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--edu-teal-dark);
+}
+
+.edu-account-panel textarea {
+  min-height: 120px;
+  padding: 8px 12px;
+  border: 1px solid var(--edu-border);
+  border-radius: var(--edu-radius-sm);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+/* Printable login cards: eight per A4 page. */
+.edu-cards-sheet {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8mm;
+}
+
+.edu-login-card {
+  display: grid;
+  grid-template-columns: 30mm 1fr;
+  gap: 4mm;
+  padding: 5mm;
+  border: 1px dashed var(--edu-border);
+  border-radius: var(--edu-radius-md);
+  break-inside: avoid;
+  background: var(--edu-surface);
+}
+
+.edu-login-card svg.edu-qr {
+  width: 30mm;
+  height: 30mm;
+}
+
+.edu-login-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+  min-width: 0;
+}
+
+.edu-login-card-text strong {
+  font-size: 16px;
+  color: var(--edu-text);
+}
+
+.edu-login-card-code {
+  font-family: 'Roboto Mono', 'Roboto', monospace;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--edu-text);
+}
+
+.edu-login-card-pictures {
+  display: flex;
+  gap: 2mm;
+}
+
+.edu-login-card-pictures img {
+  width: 11mm;
+  height: 11mm;
+}
+
+.edu-login-card-site,
+.edu-login-card-credit {
+  font-size: 9px;
+  color: var(--edu-muted);
+}
+
+.edu-cards-print {
+  display: none;
+}
+
+/* Wide enough for two cards side by side. */
+.edu-modal.edu-cards-dialog {
+  width: min(900px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+}
+
+.edu-cards-dialog .edu-modal-body {
+  overflow-y: auto;
+}
+
+@media print {
+  body > :not(.edu-cards-print) {
+    display: none !important;
+  }
+
+  .edu-cards-print {
+    display: block;
+  }
+}
+
+/* Standalone pages: privacy, email confirmation, new password. */
+.edu-standalone-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 16px;
+  background: var(--edu-bg);
+}
+
+.edu-standalone-page .edu-card {
+  width: min(720px, 100%);
+  padding: var(--edu-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edu-standalone-page h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.edu-standalone-page h2 {
+  margin: 12px 0 0;
+  font-size: 17px;
+}
+
+.edu-standalone-page p,
+.edu-standalone-page li {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--edu-text);
+}
+
+.edu-placeholder {
+  color: var(--edu-muted);
+  font-style: italic;
+}
+
+/* A group's members. */
+.edu-member-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.edu-member-table th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--edu-border);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--edu-muted);
+}
+
+.edu-member-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--edu-surface-tint);
+}
+
+.edu-member-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.edu-member-programs h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}

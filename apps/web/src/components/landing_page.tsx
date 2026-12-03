@@ -8,15 +8,21 @@ import { useLabStore } from '../store/use_lab_store.js';
 import { openPlatform, PlatformCard } from './platform_card.js';
 import './landing_page.css';
 
-/** A feature card of the landing page; none of them is available yet. */
+/** A feature card of the landing page; those without an action are coming soon. */
 interface LandingAction {
   icon: IconName;
   headline: MessageKey;
   text: MessageKey;
+  action?: () => void;
 }
 
 const ACTIONS: readonly LandingAction[] = [
-  { icon: 'login', headline: 'START_LOGIN_HEADLINE', text: 'START_LOGIN_TEXT' },
+  {
+    icon: 'login',
+    headline: 'START_LOGIN_HEADLINE',
+    text: 'START_LOGIN_TEXT',
+    action: () => useLabStore.getState().setAccountDialog('login'),
+  },
   { icon: 'importProgram', headline: 'START_IMPORT_HEADLINE', text: 'START_IMPORT_TEXT' },
   { icon: 'tour', headline: 'START_TOUR_HEADLINE', text: 'START_TOUR_TEXT' },
 ];
@@ -24,6 +30,9 @@ const ACTIONS: readonly LandingAction[] = [
 /** Welcome page with the choice of robot platform, shown when the URL names no robot. */
 export function LandingPage(): ReactElement {
   const locale = useLabStore((s) => s.locale);
+  const loggedIn = useLabStore((s) => s.sessionUser !== null);
+  // Logging in is offered only to those not logged in.
+  const actions = ACTIONS.filter((a) => !(loggedIn && a.headline === 'START_LOGIN_HEADLINE'));
 
   return (
     <div className="edu-landing">
@@ -41,18 +50,32 @@ export function LandingPage(): ReactElement {
         <p className="edu-landing-teaser">{t('START_TEASER', undefined, locale)}</p>
 
         <ul className="edu-landing-actions">
-          {ACTIONS.map((action) => (
-            <li key={action.headline} className="edu-landing-action" aria-disabled="true">
+          {actions.map((action) => (
+            <li
+              key={action.headline}
+              className={`edu-landing-action ${action.action ? 'available' : ''}`}
+              aria-disabled={!action.action}
+            >
               <span className="edu-landing-action-icon">
                 <Icon name={action.icon} />
               </span>
               <div className="edu-landing-action-body">
-                <h3>{t(action.headline, undefined, locale)}</h3>
+                <h3>
+                  {action.action ? (
+                    <button type="button" onClick={action.action}>
+                      {t(action.headline, undefined, locale)}
+                    </button>
+                  ) : (
+                    t(action.headline, undefined, locale)
+                  )}
+                </h3>
                 <p>{t(action.text, undefined, locale)}</p>
-                <span className="edu-landing-soon">
-                  <Icon name="comingSoon" />
-                  {t('START_COMING_SOON', undefined, locale)}
-                </span>
+                {!action.action && (
+                  <span className="edu-landing-soon">
+                    <Icon name="comingSoon" />
+                    {t('START_COMING_SOON', undefined, locale)}
+                  </span>
+                )}
               </div>
             </li>
           ))}

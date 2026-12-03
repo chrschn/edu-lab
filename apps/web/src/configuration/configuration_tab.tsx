@@ -1,6 +1,11 @@
 import { t } from '@edulab/i18n';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
+import { createPortal } from 'react-dom';
+import { apiErrorKey } from '../api/api_client.js';
+import { loadCloudConfigurations, saveConfigurationAs } from '../api/cloud_configurations.js';
+import { ShareDialog } from '../account/program_dialogs.js';
+import { Icon } from '../icons/icon.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import { ComponentEditor } from './component_editor.js';
 import './configuration_tab.css';
@@ -13,7 +18,26 @@ export function ConfigurationTab(): ReactElement {
   const savedConfigurations = useLabStore((s) => s.savedConfigurations);
   const selectPresetConfiguration = useLabStore((s) => s.selectPresetConfiguration);
   const updateConfiguration = useLabStore((s) => s.updateConfiguration);
-  const saveCurrentConfigurationAs = useLabStore((s) => s.saveCurrentConfigurationAs);
+  const robotId = useLabStore((s) => s.robotId);
+  const userId = useLabStore((s) => s.sessionUser?.id);
+  // Only verified own accounts have groups to offer configurations to.
+  const canShare = useLabStore(
+    (s) => s.sessionUser?.kind === 'account' && s.sessionUser.emailVerified,
+  );
+  const [sharing, setSharing] = useState<string | null>(null);
+
+  // A logged-in user's saved configurations are those in the cloud.
+  useEffect(() => {
+    if (userId) void loadCloudConfigurations().catch(() => undefined);
+  }, [robotId, userId]);
+
+  const save = (name: string) => {
+    saveConfigurationAs(name)
+      .then(() => setNewConfigSaveName(''))
+      .catch((err: unknown) =>
+        useLabStore.getState().showToast('error', t(apiErrorKey(err), undefined, locale)),
+      );
+  };
 
   const [newConfigSaveName, setNewConfigSaveName] = useState('');
 
@@ -47,13 +71,30 @@ export function ConfigurationTab(): ReactElement {
           ))}
 
           {savedConfigurations.map((saved) => (
-            <button
-              key={saved.name}
-              onClick={() => selectPresetConfiguration(saved.name)}
-              className="edu-config-option saved"
-            >
-              ☁️ {saved.name}
-            </button>
+            <div key={saved.id ?? saved.name} className="edu-config-saved">
+              <button
+                onClick={() => selectPresetConfiguration(saved.name)}
+                className="edu-config-option saved"
+              >
+                <div className="edu-config-option-title">{saved.name}</div>
+                {saved.groupName && (
+                  <div className="edu-config-option-desc edu-meta-text">
+                    {t('PROGRAM_FROM_TEACHER', undefined, locale)} · {saved.groupName}
+                  </div>
+                )}
+              </button>
+              {canShare && saved.id && !saved.groupName && (
+                <button
+                  type="button"
+                  className="edu-icon-btn"
+                  title={t('SHARE_GROUP_TITLE', undefined, locale)}
+                  aria-label={t('SHARE_GROUP_TITLE', undefined, locale)}
+                  onClick={() => setSharing(saved.id ?? null)}
+                >
+                  <Icon name="group" />
+                </button>
+              )}
+            </div>
           ))}
         </div>
 
@@ -105,10 +146,7 @@ export function ConfigurationTab(): ReactElement {
           <button
             className="edu-tier-btn active"
             onClick={() => {
-              if (newConfigSaveName.trim()) {
-                saveCurrentConfigurationAs(newConfigSaveName.trim());
-                setNewConfigSaveName('');
-              }
+              if (newConfigSaveName.trim()) save(newConfigSaveName.trim());
             }}
           >
             Save
@@ -117,6 +155,11 @@ export function ConfigurationTab(): ReactElement {
       </div>
 
       <ComponentEditor />
+      {sharing &&
+        createPortal(
+          <ShareDialog kind="configurations" itemId={sharing} onClose={() => setSharing(null)} />,
+          document.body,
+        )}
     </div>
   );
 }

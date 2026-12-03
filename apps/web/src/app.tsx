@@ -1,4 +1,7 @@
 import type { ReactElement } from 'react';
+import { AccountView } from './account/account_view.js';
+import { LoginDialog } from './account/login_dialog.js';
+import { ProgramDialogs } from './account/program_dialogs.js';
 import { GalleryView, TutorialsView } from './components/catalog_view.js';
 import { LandingPage } from './components/landing_page.js';
 import { RightDrawerShell } from './components/right_drawer_shell.js';
@@ -28,7 +31,9 @@ export function App(): ReactElement {
     <div className="edu-shell">
       <TopNavbar />
 
-      {section === 'tutorials' ? (
+      {section === 'account' ? (
+        <AccountView />
+      ) : section === 'tutorials' ? (
         <TutorialsView />
       ) : section === 'gallery' ? (
         <GalleryView />
@@ -55,6 +60,8 @@ export function App(): ReactElement {
       <RobotConnectDialog />
       <TransportUnsupportedDialog />
       <CompilerOutputDialog />
+      <LoginDialog />
+      <ProgramDialogs />
     </div>
   );
 }
