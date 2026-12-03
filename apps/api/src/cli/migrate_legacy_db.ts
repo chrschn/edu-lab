@@ -1,27 +1,16 @@
 import * as fs from 'node:fs';
 import { migrateLegacyXml } from '@edulab/core-ast';
-import type { RobotId } from '@edulab/protocol';
-import {
-  DEFAULT_ROBOT_ID,
-  GroupAccessRightSchema,
-  isRobotId,
-  ShareRelationSchema,
-  UserRoleSchema,
-} from '@edulab/protocol';
-import { eq } from 'drizzle-orm';
+import type { RobotId, SharedProgram } from '@edulab/protocol';
+import { DEFAULT_ROBOT_ID, isRobotId, ShareRelationSchema, UserRoleSchema } from '@edulab/protocol';
 import { wrapLegacyPasswordHash } from '../auth/password.js';
 import type { AppDatabase } from '../db/client.js';
 import { createDatabaseClient } from '../db/client.js';
+import { configurations, programs, programShares, programVersions, users } from '../db/schema.js';
 import {
-  configurations,
-  lostPasswords,
-  pendingConfirmations,
-  programs,
-  programShares,
-  userGroupPrograms,
-  userGroups,
-  users,
-} from '../db/schema.js';
+  packJson,
+  storeConfigurationContent,
+  storeProgramContent,
+} from '../storage/content_store.js';
 
 /** Parses an HSQLDB timestamp (`'2022-01-01 00:00:00'` or ISO), or `undefined` if invalid. */
 function parseLegacyTimestamp(value: unknown): Date | undefined {
@@ -92,47 +81,44 @@ function parseHsqldbValuesTuple(tupleRaw: string): Array<string | number | boole
 
 export interface MigrationReport {
   usersMigrated: number;
-  userGroupsMigrated: number;
+  /** Members of legacy groups, which teachers create anew. */
+  groupMembersSkipped: number;
+  groupsSkipped: number;
   configurationsMigrated: number;
   programsMigrated: number;
+  /** Programs of skipped group members, and duplicates of a name. */
+  programsSkipped: number;
   programSharesMigrated: number;
-  userGroupProgramsMigrated: number;
-  pendingConfirmationsMigrated: number;
-  lostPasswordsMigrated: number;
   errors: string[];
 }
 
-/** Migrates the content of a legacy HSQLDB `.script` file into the database. */
+/**
+ * Migrates the content of a legacy HSQLDB `.script` file into the database. Groups and their
+ * members are left out, as are pending email confirmations and password resets.
+ */
 export async function migrateHsqldbScriptContent(
   scriptContent: string,
   db: AppDatabase,
 ): Promise<MigrationReport> {
   const report: MigrationReport = {
     usersMigrated: 0,
-    userGroupsMigrated: 0,
+    groupMembersSkipped: 0,
+    groupsSkipped: 0,
     configurationsMigrated: 0,
     programsMigrated: 0,
+    programsSkipped: 0,
     programSharesMigrated: 0,
-    userGroupProgramsMigrated: 0,
-    pendingConfirmationsMigrated: 0,
-    lostPasswordsMigrated: 0,
     errors: [],
   };
 
   const legacyUserIdToUuid = new Map<number, string>();
-  const legacyGroupIdToUuid = new Map<number, string>();
   const legacyProgramIdToUuid = new Map<number, string>();
   const legacyRobotIdToName = new Map<number, string>();
   const likesByLegacyProgramId = new Map<number, number>();
   const configHashToXml = new Map<string, string>();
-  const pendingUserGroupLinks: Array<{ legacyUserId: number; legacyGroupId: number }> = [];
-  const rawGroupRows: Array<Array<string | number | boolean | null>> = [];
   const rawConfigRows: Array<Array<string | number | boolean | null>> = [];
   const rawProgramRows: Array<Array<string | number | boolean | null>> = [];
   const rawUserProgramRows: Array<Array<string | number | boolean | null>> = [];
-  const rawGroupProgramRows: Array<Array<string | number | boolean | null>> = [];
-  const rawPendingEmailRows: Array<Array<string | number | boolean | null>> = [];
-  const rawLostPasswordRows: Array<Array<string | number | boolean | null>> = [];
 
   const resolveRobotName = (rawRobotField: unknown): string => {
     const byId =
@@ -173,6 +159,10 @@ export async function migrateHsqldbScriptContent(
       }
       case 'USER': {
         // Legacy USER columns: ID(0), ACCOUNT(1), PASSWORD(2), EMAIL(3), ROLE(4), CREATED(5), LAST_LOGIN(6), TAGS(7), USERNAME(8), YOUNGER_THEN_14(9), ACTIVATED(10), USERGROUP_ID(11)
+        if (tuple[11] !== null && tuple[11] !== undefined) {
+          report.groupMembersSkipped++;
+          break;
+        }
         const legacyId = Number(tuple[0]);
         const account = String(tuple[1] ?? '');
         const rawPassword = String(tuple[2] ?? '');
@@ -182,9 +172,8 @@ export async function migrateHsqldbScriptContent(
         const lastLoginAt = parseLegacyTimestamp(tuple[6]) ?? null;
         const userName = String(tuple[8] ?? '');
         const youngerThan14 = Boolean(tuple[9]);
-        const isActivated = Boolean(tuple[10]);
-        const legacyGroupId =
-          tuple[11] !== null && tuple[11] !== undefined ? Number(tuple[11]) : null;
+        // An activated account with an email address had confirmed it.
+        const emailVerifiedAt = tuple[10] && email ? (createdAt ?? new Date()) : null;
 
         const wrapped = wrapLegacyPasswordHash(rawPassword);
         const [inserted] = await db
@@ -196,9 +185,9 @@ export async function migrateHsqldbScriptContent(
             legacySaltHex: wrapped.legacySaltHex,
             hashAlgorithm: wrapped.hashAlgorithm,
             email,
+            emailVerifiedAt,
             userName,
             role,
-            isActivated,
             youngerThan14,
             ...(createdAt ? { createdAt } : {}),
             lastLoginAt,
@@ -206,14 +195,11 @@ export async function migrateHsqldbScriptContent(
           .returning({ id: users.id });
 
         legacyUserIdToUuid.set(legacyId, inserted.id);
-        if (legacyGroupId !== null) {
-          pendingUserGroupLinks.push({ legacyUserId: legacyId, legacyGroupId });
-        }
         report.usersMigrated++;
         break;
       }
       case 'USERGROUP':
-        rawGroupRows.push(tuple);
+        report.groupsSkipped++;
         break;
       case 'CONFIGURATION_DATA': {
         // CONFIGURATION_DATA: CONFIGURATION_HASH(0), CONFIGURATION_TEXT(1)
@@ -239,49 +225,8 @@ export async function migrateHsqldbScriptContent(
         }
         break;
       }
-      case 'USERGROUP_PROGRAM':
-        rawGroupProgramRows.push(tuple);
-        break;
-      case 'PENDING_EMAIL_CONFIRMATIONS':
-        rawPendingEmailRows.push(tuple);
-        break;
-      case 'LOST_PASSWORD':
-        rawLostPasswordRows.push(tuple);
-        break;
       default:
         break;
-    }
-  }
-
-  // Insert USERGROUP rows now that Owner user UUIDs exist
-  for (const row of rawGroupRows) {
-    // USERGROUP: ID(0), NAME(1), OWNER_ID(2), ACCESS_RIGHT(3), CREATED(4)
-    const legacyId = Number(row[0]);
-    const name = String(row[1] ?? '');
-    const ownerUuid = legacyUserIdToUuid.get(Number(row[2]));
-    const accessRight = GroupAccessRightSchema.catch('ADMIN_READ').parse(row[3]);
-    const createdAt = parseLegacyTimestamp(row[4]);
-    if (!ownerUuid) continue;
-    const [inserted] = await db
-      .insert(userGroups)
-      .values({
-        legacyId,
-        name,
-        ownerId: ownerUuid,
-        accessRight,
-        ...(createdAt ? { createdAt } : {}),
-      })
-      .returning({ id: userGroups.id });
-    legacyGroupIdToUuid.set(legacyId, inserted.id);
-    report.userGroupsMigrated++;
-  }
-
-  // Link users to their migrated user groups
-  for (const link of pendingUserGroupLinks) {
-    const userUuid = legacyUserIdToUuid.get(link.legacyUserId);
-    const groupUuid = legacyGroupIdToUuid.get(link.legacyGroupId);
-    if (userUuid && groupUuid) {
-      await db.update(users).set({ userGroupId: groupUuid }).where(eq(users.id, userUuid));
     }
   }
 
@@ -301,19 +246,23 @@ export async function migrateHsqldbScriptContent(
       ? migrateLegacyXml(xml, asRobotId(robot)).configuration
       : { robot: asRobotId(robot), components: {} };
 
-    await db.insert(configurations).values({
-      name,
-      robot,
-      ownerId: ownerUuid,
-      configHash,
-      configurationJson: migrated,
-      ...(createdAt ? { createdAt } : {}),
-      ...(updatedAt ? { updatedAt } : {}),
-    });
-    report.configurationsMigrated++;
+    const contentHash = await storeConfigurationContent(db, robot, migrated);
+    const inserted = await db
+      .insert(configurations)
+      .values({
+        name,
+        robot,
+        ownerId: ownerUuid,
+        contentHash,
+        ...(createdAt ? { createdAt } : {}),
+        ...(updatedAt ? { updatedAt } : {}),
+      })
+      .onConflictDoNothing()
+      .returning({ id: configurations.id });
+    if (inserted.length > 0) report.configurationsMigrated++;
   }
 
-  // Insert PROGRAM rows, converting their XML to Blockly JSON and a ConfigurationModel
+  // Insert PROGRAM rows, converting their XML to a draft and its first version
   for (const row of rawProgramRows) {
     // PROGRAM: ID(0), NAME(1), OWNER_ID(2), PROGRAM_TEXT(3), CREATED(4), LAST_CHANGED(5), LAST_CHECKED(6), LAST_ERRORFREE(7), NUMBER_OF_BLOCKS(8), TAGS(9), ICON_NUMBER(10), ROBOT_ID(11), AUTHOR_ID(12), CONFIG_NAME(13), CONFIG_HASH(14), HITS(15), LIKES(16)
     const legacyId = Number(row[0]);
@@ -322,26 +271,32 @@ export async function migrateHsqldbScriptContent(
     const programXml = String(row[3] ?? '');
     const createdAt = parseLegacyTimestamp(row[4]);
     const updatedAt = parseLegacyTimestamp(row[5]) ?? createdAt;
-    const lastCheckedAt = parseLegacyTimestamp(row[6]) ?? null;
-    const numberOfBlocks = Number(row[8] ?? 0);
     const tags = String(row[9] ?? '');
     const iconNumber = Number(row[10] ?? 0);
     const robot = resolveRobotName(row[11]);
-    const authorUuid = legacyUserIdToUuid.get(Number(row[12])) ?? ownerUuid;
-    const configName = row[13] ? String(row[13]) : null;
+    const authorUuid = legacyUserIdToUuid.get(Number(row[12])) ?? ownerUuid ?? null;
     const configHash = row[14] ? String(row[14]) : null;
     const galleryHits = Number(row[15] ?? 0);
     const galleryLikes = Number(row[16] ?? 0) + (likesByLegacyProgramId.get(legacyId) ?? 0);
 
-    if (!ownerUuid || !authorUuid) continue;
+    if (!ownerUuid) {
+      report.programsSkipped++;
+      continue;
+    }
 
     const migratedProg = migrateLegacyXml(programXml, asRobotId(robot));
     const confXml = configHash ? configHashToXml.get(configHash) : undefined;
     const migratedConf = confXml
       ? migrateLegacyXml(confXml, asRobotId(robot)).configuration
       : migratedProg.configuration;
+    const draft: SharedProgram = {
+      v: 1,
+      robot: asRobotId(robot),
+      configuration: migratedConf,
+      program: { ...migratedProg.programWorkspace },
+    };
 
-    const [inserted] = await db
+    const inserted = await db
       .insert(programs)
       .values({
         legacyId,
@@ -349,22 +304,30 @@ export async function migrateHsqldbScriptContent(
         robot,
         ownerId: ownerUuid,
         authorId: authorUuid,
-        programJson: migratedProg.programWorkspace,
-        configName,
-        configHash,
-        configurationJson: migratedConf,
-        numberOfBlocks,
+        draft: packJson(draft),
         tags,
         iconNumber,
         galleryHits,
         galleryLikes,
         ...(createdAt ? { createdAt } : {}),
         ...(updatedAt ? { updatedAt } : {}),
-        lastCheckedAt,
       })
+      .onConflictDoNothing()
       .returning({ id: programs.id });
+    const programId = inserted[0]?.id;
+    if (!programId) {
+      report.programsSkipped++;
+      continue;
+    }
+    const { hash } = await storeProgramContent(db, draft);
+    await db.insert(programVersions).values({
+      programId,
+      contentHash: hash,
+      trigger: 'import',
+      ...(updatedAt ? { createdAt: updatedAt } : {}),
+    });
 
-    legacyProgramIdToUuid.set(legacyId, inserted.id);
+    legacyProgramIdToUuid.set(legacyId, programId);
     report.programsMigrated++;
   }
 
@@ -381,54 +344,6 @@ export async function migrateHsqldbScriptContent(
         relation,
       });
       report.programSharesMigrated++;
-    }
-  }
-
-  // Insert USERGROUP_PROGRAM shares
-  for (const row of rawGroupProgramRows) {
-    // USERGROUP_PROGRAM: ID(0), USERGROUP_ID(1), PROGRAM_ID(2), RELATION(3)
-    const groupUuid = legacyGroupIdToUuid.get(Number(row[1]));
-    const progUuid = legacyProgramIdToUuid.get(Number(row[2]));
-    const relation = ShareRelationSchema.catch('READ').parse(row[3]);
-    if (groupUuid && progUuid) {
-      await db.insert(userGroupPrograms).values({
-        userGroupId: groupUuid,
-        programId: progUuid,
-        relation,
-      });
-      report.userGroupProgramsMigrated++;
-    }
-  }
-
-  // Insert PENDING_EMAIL_CONFIRMATIONS
-  for (const row of rawPendingEmailRows) {
-    // ID(0), USER_ID(1), URL_POSTFIX(2), CREATED(3)
-    const userUuid = legacyUserIdToUuid.get(Number(row[1]));
-    const urlPostfix = String(row[2] ?? '');
-    const createdAt = parseLegacyTimestamp(row[3]);
-    if (userUuid && urlPostfix) {
-      await db.insert(pendingConfirmations).values({
-        userId: userUuid,
-        urlPostfix,
-        ...(createdAt ? { createdAt } : {}),
-      });
-      report.pendingConfirmationsMigrated++;
-    }
-  }
-
-  // Insert LOST_PASSWORD
-  for (const row of rawLostPasswordRows) {
-    // ID(0), USER_ID(1), URL_POSTFIX(2), CREATED(3)
-    const userUuid = legacyUserIdToUuid.get(Number(row[1]));
-    const urlPostfix = String(row[2] ?? '');
-    const createdAt = parseLegacyTimestamp(row[3]);
-    if (userUuid && urlPostfix) {
-      await db.insert(lostPasswords).values({
-        userId: userUuid,
-        urlPostfix,
-        ...(createdAt ? { createdAt } : {}),
-      });
-      report.lostPasswordsMigrated++;
     }
   }
 

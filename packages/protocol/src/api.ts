@@ -57,20 +57,6 @@ export const USER_ROLES = ['STUDENT', 'TEACHER', 'ADMIN'] as const;
 export const UserRoleSchema = z.enum(USER_ROLES);
 export type UserRole = z.infer<typeof UserRoleSchema>;
 
-export const UserProfileSchema = z.object({
-  id: z.string().uuid(),
-  account: z.string().min(1),
-  email: z.string().email().nullable(),
-  userName: z.string(),
-  role: UserRoleSchema,
-  userGroupId: z.string().uuid().nullable(),
-  userGroupName: z.string().nullable(),
-  isAccountActivated: z.boolean(),
-  youngerThen14: z.boolean(),
-  createdAt: z.string(),
-});
-export type UserProfile = z.infer<typeof UserProfileSchema>;
-
 /** Who may read the programs of a group's members, as in the legacy `USERGROUP.ACCESS_RIGHT`. */
 export const GROUP_ACCESS_RIGHTS = ['NO_OTHER_READ', 'ADMIN_READ', 'ALL_READ'] as const;
 export const GroupAccessRightSchema = z.enum(GROUP_ACCESS_RIGHTS);
@@ -80,52 +66,6 @@ export type GroupAccessRight = z.infer<typeof GroupAccessRightSchema>;
 export const SHARE_RELATIONS = ['READ', 'WRITE', 'X_WRITE'] as const;
 export const ShareRelationSchema = z.enum(SHARE_RELATIONS);
 export type ShareRelation = z.infer<typeof ShareRelationSchema>;
-
-export const UserGroupSummarySchema = z.object({
-  id: z.string().uuid(),
-  name: z.string().min(1),
-  ownerId: z.string().uuid(),
-  accessRight: GroupAccessRightSchema,
-  memberCount: z.number().int().nonnegative(),
-  createdAt: z.string(),
-});
-export type UserGroupSummary = z.infer<typeof UserGroupSummarySchema>;
-
-/** A saved program. */
-export const SavedProgramSchema = z.object({
-  id: z.string().uuid(),
-  name: z.string().min(1),
-  robot: z.string().min(1),
-  ownerId: z.string().uuid(),
-  ownerAccount: z.string(),
-  authorId: z.string().uuid(),
-  programJson: z.record(z.string(), z.unknown()),
-  configName: z.string().nullable(),
-  configHash: z.string().nullable(),
-  configuration: ConfigurationModelSchema.optional(),
-  numberOfBlocks: z.number().int().nonnegative(),
-  tags: z.string().default(''),
-  iconNumber: z.number().int().default(0),
-  galleryHits: z.number().int().nonnegative().default(0),
-  galleryLikes: z.number().int().nonnegative().default(0),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  lastCheckedAt: z.string().nullable(),
-});
-export type SavedProgram = z.infer<typeof SavedProgramSchema>;
-
-/** A named configuration saved per user and robot. */
-export const SavedConfigurationSchema = z.object({
-  id: z.string().uuid(),
-  name: z.string().min(1),
-  robot: z.string().min(1),
-  ownerId: z.string().uuid(),
-  configHash: z.string(),
-  configuration: ConfigurationModelSchema,
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
-export type SavedConfiguration = z.infer<typeof SavedConfigurationSchema>;
 
 /** Workflow requests and responses (`/api/projectWorkflow/*`). */
 export const WorkflowKindSchema = z.enum([
@@ -266,47 +206,7 @@ export const RobotApproveErrorResponseSchema = z.object({
 });
 export type RobotApproveErrorResponse = z.infer<typeof RobotApproveErrorResponseSchema>;
 
-/** Requests of the user, storage, legacy import and download endpoints. */
-export const RegisterRequestSchema = z.object({
-  account: z.string().min(1),
-  password: z.string().min(4),
-  email: z.string().email().optional(),
-  userName: z.string().default(''),
-});
-export type RegisterRequest = z.infer<typeof RegisterRequestSchema>;
-
-export const LoginRequestSchema = z.object({
-  account: z.string().min(1),
-  password: z.string().min(1),
-});
-export type LoginRequest = z.infer<typeof LoginRequestSchema>;
-
-/** Filters of a listing of saved programs or configurations. */
-export const SavedItemsQuerySchema = z.object({
-  ownerId: z.string().uuid().optional(),
-  robot: z.enum(ROBOT_IDS).optional(),
-});
-export type SavedItemsQuery = z.infer<typeof SavedItemsQuerySchema>;
-
-export const SaveConfigurationRequestSchema = z.object({
-  ownerId: z.string().uuid(),
-  name: z.string().min(1),
-  robot: z.enum(ROBOT_IDS),
-  configuration: ConfigurationModelSchema,
-});
-export type SaveConfigurationRequest = z.infer<typeof SaveConfigurationRequestSchema>;
-
-export const SaveProgramRequestSchema = z.object({
-  ownerId: z.string().uuid(),
-  name: z.string().min(1),
-  robot: z.enum(ROBOT_IDS),
-  programJson: z.record(z.string(), z.unknown()),
-  configuration: ConfigurationModelSchema,
-  configName: z.string().nullable().default(null),
-  tags: z.string().default(''),
-});
-export type SaveProgramRequest = z.infer<typeof SaveProgramRequestSchema>;
-
+/** Requests of the legacy import and download endpoints. */
 export const LegacyImportRequestSchema = z.object({
   xml: z.string().min(1),
   /** The robot of XML that names none; any string, since legacy XML names retired robots. */

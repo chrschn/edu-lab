@@ -7,10 +7,10 @@ import {
   createDatabaseClient,
   loadPlatformAvailabilityConfig,
   migrateHsqldbScriptContent,
-  userGroups,
   users,
 } from '../index.js';
 import { eq } from 'drizzle-orm';
+import { sessionCookie } from './test_session.js';
 
 describe('@edulab/api (Fastify + Drizzle PGlite + Legacy HSQLDB Migration)', () => {
   it('migrates legacy HSQLDB .script dump, verifies legacy SHA-1 password, and transparently upgrades hash on login', async () => {
@@ -33,12 +33,15 @@ describe('@edulab/api (Fastify + Drizzle PGlite + Legacy HSQLDB Migration)', () 
       ].join('\n');
 
       const report = await migrateHsqldbScriptContent(sampleHsqldbScript, conn.db);
-      expect(report.usersMigrated).toBe(2);
-      expect(report.userGroupsMigrated).toBe(1);
-      expect(report.configurationsMigrated).toBe(1);
-      expect(report.programsMigrated).toBe(1);
-      expect(report.programSharesMigrated).toBe(1);
-      expect(report.userGroupProgramsMigrated).toBe(1);
+      expect(report).toMatchObject({
+        usersMigrated: 1,
+        groupMembersSkipped: 1,
+        groupsSkipped: 1,
+        configurationsMigrated: 1,
+        programsMigrated: 1,
+        // The share went to the skipped group member.
+        programSharesMigrated: 0,
+      });
 
       const app = await buildFastifyApp({ db: conn.db });
 
@@ -47,55 +50,51 @@ describe('@edulab/api (Fastify + Drizzle PGlite + Legacy HSQLDB Migration)', () 
       expect(initRes.statusCode).toBe(200);
       expect(initRes.json<{ robots: unknown[] }>().robots).toHaveLength(31);
 
-      // Verify teacher1 can log in with their original plaintext password
+      // teacher1 logs in with the original password, which is upgraded to plain scrypt
       const loginRes = await app.inject({
         method: 'POST',
-        url: '/api/users/login',
+        url: '/api/account/login',
         payload: { account: 'teacher1', password: plainPass },
       });
       expect(loginRes.statusCode).toBe(200);
-      expect(loginRes.json<{ rc: string }>().rc).toBe('ok');
+      const cookie = sessionCookie(loginRes);
+      const [teacher] = await conn.db.select().from(users).where(eq(users.account, 'teacher1'));
+      expect(teacher.hashAlgorithm).toBe('scrypt');
+      expect(teacher.legacySaltHex).toBeNull();
+      // An activated account with an email counts as verified.
+      expect(teacher.emailVerifiedAt).not.toBeNull();
+      expect(new Date(teacher.createdAt).toISOString()).toBe('2022-01-01T00:00:00.000Z');
 
-      // Verify teacher1's password hash was transparently upgraded from `scrypt-over-sha1` to direct `scrypt`
-      const [updatedTeacher] = await conn.db
-        .select()
-        .from(users)
-        .where(eq(users.account, 'teacher1'));
-      expect(updatedTeacher.hashAlgorithm).toBe('scrypt');
-      expect(updatedTeacher.legacySaltHex).toBeNull();
-
-      // Verify migrated cloud configuration & program are queryable via REST API
       const confRes = await app.inject({
         method: 'GET',
-        url: `/api/configurations?ownerId=${updatedTeacher.id}`,
+        url: '/api/configurations',
+        headers: { cookie },
       });
       const { configurations } = confRes.json<{ configurations: Array<{ name: string }> }>();
-      expect(configurations).toHaveLength(1);
-      expect(configurations[0].name).toBe('MyCallibotConf');
+      expect(configurations.map((c) => c.name)).toEqual(['MyCallibotConf']);
 
       const progRes = await app.inject({
         method: 'GET',
-        url: `/api/programs?ownerId=${updatedTeacher.id}`,
+        url: '/api/programs',
+        headers: { cookie },
       });
       const { programs } = progRes.json<{
-        programs: Array<{ name: string; galleryHits: number; galleryLikes: number }>;
+        programs: Array<{ id: string; name: string; versionCount: number }>;
       }>();
-      expect(programs).toHaveLength(1);
-      expect(programs[0].name).toBe('HelloProg');
-      expect(programs[0].galleryHits).toBe(5);
-      expect(programs[0].galleryLikes).toBe(2);
+      expect(programs).toMatchObject([{ name: 'HelloProg', versionCount: 1 }]);
 
-      // Verify student1 was linked to classA's userGroupId and timestamps were preserved
+      // The imported program opens with its blocks, as draft and as its first version.
+      const open = await app.inject({
+        method: 'GET',
+        url: `/api/programs/${programs[0].id}`,
+        headers: { cookie },
+      });
+      expect(JSON.stringify(open.json())).toContain('robActions_display_text');
       const [student] = await conn.db
         .select()
         .from(users)
         .where(eq(users.account, 'classA:student1'));
-      const [group] = await conn.db.select().from(userGroups).where(eq(userGroups.name, 'classA'));
-      expect(student.userGroupId).toBe(group.id);
-      expect(new Date(student.createdAt).toISOString()).toBe('2022-01-01T00:00:00.000Z');
-      expect(student.lastLoginAt && new Date(student.lastLoginAt).toISOString()).toBe(
-        '2022-01-02T00:00:00.000Z',
-      );
+      expect(student).toBeUndefined();
     } finally {
       await conn.close();
     }
@@ -146,104 +145,18 @@ describe('platform availability', () => {
       expect((await workflow('microbit')).statusCode).toBe(404);
       expect((await workflow('calliope2016')).statusCode).toBe(200);
 
+      const signUp = await app.inject({
+        method: 'POST',
+        url: '/api/account/signup',
+        payload: { account: 'ada', password: 'long enough', ageConfirmed16: true },
+      });
       const saveRes = await app.inject({
         method: 'POST',
         url: '/api/programs',
-        payload: {
-          ownerId: '00000000-0000-4000-8000-000000000000',
-          name: 'Prog',
-          robot: 'microbit',
-          programJson: {},
-          configuration: getPresetConfiguration('calliope2016').configuration,
-        },
+        headers: { cookie: sessionCookie(signUp) },
+        payload: { name: 'Prog', draft: { v: 1, robot: 'microbit', program: {} } },
       });
-      expect(saveRes.statusCode).toBe(404);
-    } finally {
-      await conn.close();
-    }
-  });
-});
-
-describe('users', () => {
-  it('registers students only, records logins and rejects malformed requests', async () => {
-    const conn = await createDatabaseClient('memory://');
-    try {
-      const app = await buildFastifyApp({ db: conn.db });
-      const registerRes = await app.inject({
-        method: 'POST',
-        url: '/api/users/register',
-        payload: { account: 'eve', password: 'secret', role: 'TEACHER' },
-      });
-      expect(registerRes.statusCode).toBe(200);
-      expect(registerRes.json<{ user: { role: string } }>().user.role).toBe('STUDENT');
-
-      const loginRes = await app.inject({
-        method: 'POST',
-        url: '/api/users/login',
-        payload: { account: 'eve', password: 'secret' },
-      });
-      expect(loginRes.statusCode).toBe(200);
-      const [eve] = await conn.db.select().from(users).where(eq(users.account, 'eve'));
-      expect(eve.lastLoginAt).not.toBeNull();
-
-      const badRes = await app.inject({
-        method: 'POST',
-        url: '/api/users/register',
-        payload: { account: '' },
-      });
-      expect(badRes.statusCode).toBe(400);
-    } finally {
-      await conn.close();
-    }
-  });
-});
-
-describe('saved programs', () => {
-  it('lists the programs of an owner and robot', async () => {
-    const conn = await createDatabaseClient('memory://');
-    try {
-      const app = await buildFastifyApp({ db: conn.db });
-      const registered = await app.inject({
-        method: 'POST',
-        url: '/api/users/register',
-        payload: { account: 'ada', password: 'secret' },
-      });
-      const ownerId = registered.json<{ user: { id: string } }>().user.id;
-      const save = (robot: string) =>
-        app.inject({
-          method: 'POST',
-          url: '/api/programs',
-          payload: {
-            ownerId,
-            name: `Prog ${robot}`,
-            robot,
-            programJson: {},
-            configuration: getPresetConfiguration('calliope2016').configuration,
-          },
-        });
-      expect((await save('calliope2016')).statusCode).toBe(200);
-      expect((await save('ev3dev')).statusCode).toBe(200);
-      expect((await save('noSuchRobot')).statusCode).toBe(400);
-      const strangerSave = await app.inject({
-        method: 'POST',
-        url: '/api/programs',
-        payload: {
-          ownerId: '00000000-0000-4000-8000-000000000002',
-          name: 'Prog',
-          robot: 'ev3dev',
-          programJson: {},
-          configuration: getPresetConfiguration('ev3dev').configuration,
-        },
-      });
-      expect(strangerSave.statusCode).toBe(404);
-
-      const list = async (query: string) =>
-        (await app.inject({ method: 'GET', url: `/api/programs?${query}` }))
-          .json<{ programs: Array<{ name: string }> }>()
-          .programs.map((p) => p.name);
-      expect(await list(`ownerId=${ownerId}`)).toEqual(['Prog calliope2016', 'Prog ev3dev']);
-      expect(await list(`ownerId=${ownerId}&robot=ev3dev`)).toEqual(['Prog ev3dev']);
-      expect(await list('ownerId=00000000-0000-4000-8000-000000000002')).toEqual([]);
+      expect(saveRes.statusCode).toBe(400);
     } finally {
       await conn.close();
     }

@@ -17,7 +17,7 @@ export function registerChatRoutes(app: FastifyInstance, chat: ChatService | und
     if (!parsed.success || !getPlatformManifest(parsed.data.configuration.robot)) {
       return reply.status(400).send({ rc: 'error', message: 'Invalid chat request' });
     }
-    return chat.answer(parsed.data, request.ip);
+    return chat.answer(parsed.data, request.ip, request.user !== null);
   });
 
   app.post('/api/chat/feedback', async (request, reply) => {

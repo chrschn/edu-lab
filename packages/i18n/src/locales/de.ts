@@ -1010,4 +1010,13 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CHAT_DEBUG_REASON: 'Warum diese Bewertung? (optional)',
   CHAT_DEBUG_REASON_SEND: 'Bewertung senden',
   CHAT_DEBUG_REASON_FAILED: 'Der Server hat die Bewertung nicht gespeichert.',
+
+  // Account emails
+  MAIL_SIGNATURE: 'Dein EDU Lab',
+  MAIL_VERIFY_SUBJECT: 'Bestätige deine E-Mail-Adresse für EDU Lab',
+  MAIL_VERIFY_TEXT:
+    'Hallo {{account}},\n\nbitte bestätige, dass diese E-Mail-Adresse zu deinem EDU-Lab-Konto gehört, indem du diesen Link öffnest:\n\n{{link}}\n\nDer Link gilt 48 Stunden. Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren.',
+  MAIL_RESET_SUBJECT: 'Dein Code zum Zurücksetzen des EDU-Lab-Passworts: {{code}}',
+  MAIL_RESET_TEXT:
+    'Hallo {{account}},\n\ndein Code für ein neues Passwort lautet:\n\n    {{code}}\n\nGib ihn im geöffneten EDU-Lab-Tab ein. Oder öffne diesen Link, um ein neues Passwort zu wählen:\n\n{{link}}\n\nCode und Link gelten eine Stunde. Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren; dein Passwort bleibt dann gleich.',
 };

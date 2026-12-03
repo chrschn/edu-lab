@@ -1,0 +1,115 @@
+/** Sends the account emails over SMTP, as configured in `config/mail.json`. */
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { loadLocale, t } from '@edulab/i18n';
+import type { LocaleCode } from '@edulab/protocol';
+import type { Transporter } from 'nodemailer';
+import nodemailer from 'nodemailer';
+import { z } from 'zod';
+
+const DEFAULT_MAIL_CONFIG_PATH = path.resolve(import.meta.dirname, '../../../../config/mail.json');
+
+/** Where mail links point without a configuration: the dev server. */
+const DEV_PUBLIC_BASE_URL = 'http://localhost:1999';
+
+export const MailConfigSchema = z.object({
+  host: z.string().min(1),
+  port: z.number().int().positive(),
+  /** TLS from the start (port 465); otherwise STARTTLS when the server offers it. */
+  secure: z.boolean().default(false),
+  user: z.string().optional(),
+  /** The environment variable holding the SMTP password. */
+  passwordEnv: z.string().optional(),
+  from: z.string().min(1),
+  /** The address of the web app, which mail links point to. */
+  publicBaseUrl: z.url(),
+});
+export type MailConfig = z.infer<typeof MailConfigSchema>;
+
+export interface MailMessage {
+  to: string;
+  subject: string;
+  text: string;
+}
+
+export interface Mailer {
+  /** The address of the web app, for links in mails. */
+  readonly publicBaseUrl: string;
+  send(message: MailMessage): Promise<void>;
+}
+
+/** Reads the mail configuration, or returns undefined if there is none. */
+export function loadMailConfig(
+  configPath = process.env.EDU_LAB_MAIL_CONFIG || DEFAULT_MAIL_CONFIG_PATH,
+): MailConfig | undefined {
+  if (!fs.existsSync(configPath)) return undefined;
+  const parsed = MailConfigSchema.safeParse(JSON.parse(fs.readFileSync(configPath, 'utf-8')));
+  if (!parsed.success) {
+    throw new Error(`Invalid mail configuration in ${configPath}: ${parsed.error.message}`);
+  }
+  return parsed.data;
+}
+
+/** Sends mails with SMTP. */
+class SmtpMailer implements Mailer {
+  private readonly transport: Transporter;
+  readonly publicBaseUrl: string;
+
+  constructor(private readonly config: MailConfig) {
+    const password = config.passwordEnv ? process.env[config.passwordEnv] : undefined;
+    this.transport = nodemailer.createTransport({
+      host: config.host,
+      port: config.port,
+      secure: config.secure,
+      ...(config.user ? { auth: { user: config.user, pass: password ?? '' } } : {}),
+    });
+    this.publicBaseUrl = config.publicBaseUrl.replace(/\/$/, '');
+  }
+
+  async send(message: MailMessage): Promise<void> {
+    await this.transport.sendMail({ from: this.config.from, ...message });
+  }
+}
+
+/** Writes mails to the log instead of sending them, for development. */
+export class LogMailer implements Mailer {
+  constructor(readonly publicBaseUrl: string = DEV_PUBLIC_BASE_URL) {}
+
+  send(message: MailMessage): Promise<void> {
+    console.log(`📧 Mail to ${message.to}: ${message.subject}\n${message.text}\n`);
+    return Promise.resolve();
+  }
+}
+
+/** Keeps mails in memory, for tests. */
+export class MemoryMailer implements Mailer {
+  readonly sent: MailMessage[] = [];
+  readonly publicBaseUrl = DEV_PUBLIC_BASE_URL;
+
+  send(message: MailMessage): Promise<void> {
+    this.sent.push(message);
+    return Promise.resolve();
+  }
+}
+
+/** The SMTP mailer of the configuration, or a logging one without it. */
+export function createMailer(config: MailConfig | undefined): Mailer {
+  if (config) return new SmtpMailer(config);
+  console.warn('⚠️ No mail configuration: account mails are written to the log.');
+  return new LogMailer();
+}
+
+/** The account mails, in the user's language. */
+export async function composeMail(
+  kind: 'verify' | 'reset',
+  locale: LocaleCode,
+  params: { account: string; link: string; code?: string },
+): Promise<Pick<MailMessage, 'subject' | 'text'>> {
+  await loadLocale(locale);
+  const values = { account: params.account, link: params.link, code: params.code ?? '' };
+  const prefix = kind === 'verify' ? 'MAIL_VERIFY' : 'MAIL_RESET';
+  return {
+    subject: t(`${prefix}_SUBJECT`, values, locale),
+    text: `${t(`${prefix}_TEXT`, values, locale)}\n\n${t('MAIL_SIGNATURE', undefined, locale)}`,
+  };
+}

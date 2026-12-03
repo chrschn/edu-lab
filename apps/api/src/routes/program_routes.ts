@@ -1,58 +1,448 @@
-import { SaveProgramRequestSchema, SavedItemsQuerySchema } from '@edulab/protocol';
-import { and, eq, inArray } from 'drizzle-orm';
-import type { FastifyInstance } from 'fastify';
-import { programs } from '../db/schema.js';
-import type { RouteContext } from './route_context.js';
+import { workspaceFromCanonical } from '@edulab/core-ast';
+import type {
+  ProgramDocument,
+  ProgramDraft,
+  ProgramSummary,
+  ProgramVersion,
+  TemplateSummary,
+} from '@edulab/protocol';
 import {
-  configurationHash,
-  isLoadableRobot,
-  loadableRobotIds,
-  userExists,
-  unknownRobotReply,
-} from './route_context.js';
+  AddVersionRequestSchema,
+  CreateProgramRequestSchema,
+  ProgramDocumentSchema,
+  ProgramDraftSchema,
+  ProgramListQuerySchema,
+  RenameRequestSchema,
+  SaveDraftRequestSchema,
+} from '@edulab/protocol';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import { z } from 'zod';
+import type { AuthUser } from '../auth/session.js';
+import { requireUser, sendError } from '../auth/session.js';
+import type { WindowLimit } from '../auth/throttle.js';
+import {
+  contents,
+  programVersions,
+  programs,
+  userGroupPrograms,
+  userGroups,
+  users,
+} from '../db/schema.js';
+import type { Queryable } from '../storage/content_store.js';
+import {
+  packJson,
+  readContent,
+  storeProgramContent,
+  unpackJson,
+  writeWithContent,
+} from '../storage/content_store.js';
+import type { RouteContext } from './route_context.js';
+import { isLoadableRobot, loadableRobotIds } from './route_context.js';
 
-/** Programs saved in the cloud (`/api/programs`). */
-export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  app.get('/api/programs', async (request) => {
-    const query = SavedItemsQuerySchema.parse(request.query);
-    const filtered = await ctx.db
+/** Saves and versions per user; autosave and runs stay far below. */
+export const WRITE_LIMIT: WindowLimit = { perMinute: 60, perHour: 1500 };
+
+/** The largest draft or version: a big program and its configuration. */
+const PROGRAM_BODY_LIMIT = 2 * 1024 * 1024;
+
+const IdParamsSchema = z.object({ id: z.uuid() });
+const VersionParamsSchema = z.object({ id: z.uuid(), versionId: z.uuid() });
+
+type ProgramRow = typeof programs.$inferSelect;
+
+/** The number of versions of a program, as a column; table names are spelled out, since Drizzle leaves them off inside `sql`. */
+const versionCount = sql<number>`(SELECT count(*) FROM program_versions v WHERE v.program_id = programs.id)::int`;
+
+function summary(row: ProgramRow, versions: number, owner?: string): ProgramSummary {
+  return {
+    id: row.id,
+    name: row.name,
+    robot: row.robot,
+    revision: row.revision,
+    updatedAt: row.updatedAt.toISOString(),
+    versionCount: versions,
+    ...(owner !== undefined ? { owner } : {}),
+  };
+}
+
+function versionOf(row: typeof programVersions.$inferSelect, blockCount: number): ProgramVersion {
+  return {
+    id: row.id,
+    trigger: row.trigger,
+    label: row.label,
+    blockCount,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+/** Whether `user` may read `program`: their own, a template of their group, or a member's. */
+export async function canReadProgram(
+  ctx: RouteContext,
+  user: AuthUser,
+  program: ProgramRow,
+): Promise<boolean> {
+  if (program.ownerId === user.id) return true;
+  if (user.group) {
+    const [template] = await ctx.db
       .select()
-      .from(programs)
+      .from(userGroupPrograms)
       .where(
         and(
-          inArray(programs.robot, loadableRobotIds()),
-          query.ownerId ? eq(programs.ownerId, query.ownerId) : undefined,
-          query.robot ? eq(programs.robot, query.robot) : undefined,
+          eq(userGroupPrograms.userGroupId, user.group.id),
+          eq(userGroupPrograms.programId, program.id),
         ),
       );
-    return { rc: 'ok', programs: filtered };
+    if (template) return true;
+  }
+  // A teacher reads the programs of their groups' members.
+  const [teacherOf] = await ctx.db
+    .select({ id: userGroups.id })
+    .from(users)
+    .innerJoin(userGroups, eq(userGroups.id, users.userGroupId))
+    .where(
+      and(
+        eq(users.id, program.ownerId),
+        eq(userGroups.ownerId, user.id),
+        eq(userGroups.accessRight, 'ADMIN_READ'),
+      ),
+    );
+  return teacherOf !== undefined;
+}
+
+/** The program `id` if `user` may read it (or own it), or undefined after replying 404. */
+async function findProgram(
+  ctx: RouteContext,
+  user: AuthUser,
+  id: string,
+  reply: FastifyReply,
+  access: 'read' | 'own',
+): Promise<ProgramRow | undefined> {
+  const [program] = await ctx.db.select().from(programs).where(eq(programs.id, id));
+  const allowed =
+    program &&
+    (access === 'own' ? program.ownerId === user.id : await canReadProgram(ctx, user, program));
+  if (allowed) return program;
+  // Programs of others are as unknown as missing ones.
+  sendError(reply, 404, 'not_found');
+  return undefined;
+}
+
+/** Whether `name` is free among the user's programs for `robot`. */
+async function nameIsFree(
+  db: Queryable,
+  ownerId: string,
+  robot: string,
+  name: string,
+): Promise<boolean> {
+  const found = await db
+    .select({ id: programs.id })
+    .from(programs)
+    .where(and(eq(programs.ownerId, ownerId), eq(programs.robot, robot), eq(programs.name, name)));
+  return found.length === 0;
+}
+
+/** `name`, or `name (2)`, `name (3)`, … if the user has a program of that name. */
+async function freeName(db: Queryable, ownerId: string, robot: string, name: string) {
+  let candidate = name;
+  for (let n = 2; !(await nameIsFree(db, ownerId, robot, candidate)); n++) {
+    candidate = `${name} (${n})`;
+  }
+  return candidate;
+}
+
+/** The latest version of a program, or undefined if it has none. */
+async function latestVersion(db: Queryable, programId: string) {
+  const [latest] = await db
+    .select()
+    .from(programVersions)
+    .where(eq(programVersions.programId, programId))
+    .orderBy(desc(programVersions.seq))
+    .limit(1);
+  return latest;
+}
+
+/** Creates a program of `ownerId` with a draft and, if given, a first version's content. */
+async function createProgram(
+  ctx: RouteContext,
+  options: {
+    ownerId: string;
+    authorId: string | null;
+    name: string;
+    draft: ProgramDraft;
+    firstVersion?: { contentHash: string; trigger: 'save' };
+  },
+): Promise<ProgramRow> {
+  const [created] = await ctx.db
+    .insert(programs)
+    .values({
+      name: options.name,
+      robot: options.draft.robot,
+      ownerId: options.ownerId,
+      authorId: options.authorId,
+      draft: packJson(options.draft),
+    })
+    .returning();
+  if (options.firstVersion) {
+    await ctx.db.insert(programVersions).values({ programId: created.id, ...options.firstVersion });
+  }
+  return created;
+}
+
+/** Cloud programs with drafts and versions (`/api/programs`). */
+export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): void {
+  const writeThrottled = (user: AuthUser, reply: FastifyReply): FastifyReply | undefined => {
+    const wait = ctx.throttle.check([[`write:${user.id}`, WRITE_LIMIT]]);
+    return wait > 0 ? sendError(reply, 429, 'too_many_requests', wait) : undefined;
+  };
+
+  app.get('/api/programs', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const query = ProgramListQuerySchema.parse(request.query);
+    const robots = query.robot ? [query.robot] : loadableRobotIds();
+    const own = await ctx.db
+      .select({ program: programs, versions: versionCount })
+      .from(programs)
+      .where(and(eq(programs.ownerId, user.id), inArray(programs.robot, robots)))
+      .orderBy(desc(programs.updatedAt));
+    const group = user.group;
+    const templates: TemplateSummary[] = group
+      ? (
+          await ctx.db
+            .select({ program: programs })
+            .from(userGroupPrograms)
+            .innerJoin(programs, eq(programs.id, userGroupPrograms.programId))
+            .where(
+              and(eq(userGroupPrograms.userGroupId, group.id), inArray(programs.robot, robots)),
+            )
+            .orderBy(programs.name)
+        ).map(({ program }) => ({
+          id: program.id,
+          name: program.name,
+          robot: program.robot,
+          group,
+        }))
+      : [];
+    return {
+      rc: 'ok',
+      programs: own.map((row) => summary(row.program, row.versions)),
+      templates,
+    };
   });
 
-  app.post('/api/programs', async (request, reply) => {
-    const body = SaveProgramRequestSchema.parse(request.body);
-    if (!isLoadableRobot(body.robot)) {
-      return reply.status(404).send(unknownRobotReply(body.robot));
+  app.post('/api/programs', { bodyLimit: PROGRAM_BODY_LIMIT }, async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const body = CreateProgramRequestSchema.parse(request.body);
+    if (!isLoadableRobot(body.draft.robot)) return sendError(reply, 400, 'invalid_request');
+    const limited = writeThrottled(user, reply);
+    if (limited) return limited;
+    if (!(await nameIsFree(ctx.db, user.id, body.draft.robot, body.name))) {
+      return sendError(reply, 409, 'name_taken');
     }
-    if (!(await userExists(ctx, body.ownerId))) {
-      return reply.status(404).send({ rc: 'error', message: 'Unknown owner' });
-    }
-    const configHash = configurationHash(body.configuration);
+    const created = await createProgram(ctx, {
+      ownerId: user.id,
+      authorId: user.id,
+      name: body.name,
+      draft: body.draft,
+    });
+    return { rc: 'ok', program: summary(created, 0), draft: body.draft };
+  });
 
-    const [saved] = await ctx.db
-      .insert(programs)
-      .values({
-        ownerId: body.ownerId,
-        authorId: body.ownerId,
-        name: body.name,
-        robot: body.robot,
-        programJson: body.programJson,
-        configName: body.configName,
-        configHash,
-        configurationJson: body.configuration,
-        tags: body.tags,
+  app.get('/api/programs/:id', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const { id } = IdParamsSchema.parse(request.params);
+    const program = await findProgram(ctx, user, id, reply, 'read');
+    if (!program) return reply;
+    const [counted] = await ctx.db
+      .select({ versions: versionCount })
+      .from(programs)
+      .where(eq(programs.id, id));
+    const [owner] = await ctx.db
+      .select({ account: users.account })
+      .from(users)
+      .where(eq(users.id, program.ownerId));
+    return {
+      rc: 'ok',
+      program: summary(
+        program,
+        counted?.versions ?? 0,
+        program.ownerId === user.id ? undefined : owner?.account,
+      ),
+      draft: ProgramDraftSchema.parse(unpackJson(program.draft)),
+    };
+  });
+
+  app.put('/api/programs/:id/draft', { bodyLimit: PROGRAM_BODY_LIMIT }, async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const { id } = IdParamsSchema.parse(request.params);
+    const body = SaveDraftRequestSchema.parse(request.body);
+    const limited = writeThrottled(user, reply);
+    if (limited) return limited;
+    // Only a save of the latest revision wins; another tab's save makes this one a conflict.
+    const updated = await ctx.db
+      .update(programs)
+      .set({
+        draft: packJson(body.draft),
+        revision: body.revision + 1,
+        updatedAt: new Date(ctx.clock()),
       })
-      .returning();
+      .where(
+        and(
+          eq(programs.id, id),
+          eq(programs.ownerId, user.id),
+          eq(programs.revision, body.revision),
+          eq(programs.robot, body.draft.robot),
+        ),
+      )
+      .returning({ revision: programs.revision });
+    if (updated[0]) return { rc: 'ok', revision: updated[0].revision };
+    const program = await findProgram(ctx, user, id, reply, 'own');
+    if (!program) return reply;
+    if (program.robot !== body.draft.robot) return sendError(reply, 400, 'invalid_request');
+    return sendError(reply, 409, 'conflict');
+  });
 
-    return { rc: 'ok', program: saved };
+  app.patch('/api/programs/:id', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const { id } = IdParamsSchema.parse(request.params);
+    const { name } = RenameRequestSchema.parse(request.body);
+    const program = await findProgram(ctx, user, id, reply, 'own');
+    if (!program) return reply;
+    if (name !== program.name && !(await nameIsFree(ctx.db, user.id, program.robot, name))) {
+      return sendError(reply, 409, 'name_taken');
+    }
+    const [renamed] = await ctx.db
+      .update(programs)
+      .set({ name, updatedAt: new Date(ctx.clock()) })
+      .where(eq(programs.id, id))
+      .returning();
+    return { rc: 'ok', program: summary(renamed, 0) };
+  });
+
+  // Copies a program the user may read: their own, a template, or a member's.
+  app.post('/api/programs/:id/copy', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const { id } = IdParamsSchema.parse(request.params);
+    const body = z
+      .object({ name: z.string().trim().min(1).max(80).optional() })
+      .parse(request.body ?? {});
+    const program = await findProgram(ctx, user, id, reply, 'read');
+    if (!program) return reply;
+    const limited = writeThrottled(user, reply);
+    if (limited) return limited;
+    const latest = await latestVersion(ctx.db, program.id);
+    const draft = ProgramDraftSchema.parse(unpackJson(program.draft));
+    const created = await createProgram(ctx, {
+      ownerId: user.id,
+      authorId: program.authorId,
+      name: await freeName(ctx.db, user.id, program.robot, body.name ?? program.name),
+      draft,
+      // The copy starts with the original's content, which is stored only once.
+      ...(latest ? { firstVersion: { contentHash: latest.contentHash, trigger: 'save' } } : {}),
+    });
+    return { rc: 'ok', program: summary(created, latest ? 1 : 0), draft };
+  });
+
+  app.delete('/api/programs/:id', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const { id } = IdParamsSchema.parse(request.params);
+    const program = await findProgram(ctx, user, id, reply, 'own');
+    if (!program) return reply;
+    // Its versions go too; contents no one refers to any more are swept later.
+    await ctx.db.delete(programs).where(eq(programs.id, id));
+    return { rc: 'ok' };
+  });
+
+  app.post(
+    '/api/programs/:id/versions',
+    { bodyLimit: PROGRAM_BODY_LIMIT },
+    async (request, reply) => {
+      const user = requireUser(request, reply);
+      if (!user) return reply;
+      const { id } = IdParamsSchema.parse(request.params);
+      const body = AddVersionRequestSchema.parse(request.body);
+      const program = await findProgram(ctx, user, id, reply, 'own');
+      if (!program) return reply;
+      if (program.robot !== body.program.robot) return sendError(reply, 400, 'invalid_request');
+      const limited = writeThrottled(user, reply);
+      if (limited) return limited;
+
+      const version = await writeWithContent(ctx.db, async (tx) => {
+        const { hash, blockCount } = await storeProgramContent(tx, body.program);
+        const latest = await latestVersion(tx, id);
+        const simLayout = body.program.sim ?? null;
+        // A run of an unchanged program adds nothing; a label names the latest version.
+        if (
+          latest?.contentHash === hash &&
+          JSON.stringify(latest.simLayout) === JSON.stringify(simLayout)
+        ) {
+          if (!body.label) return null;
+          const [labelled] = await tx
+            .update(programVersions)
+            .set({ label: body.label })
+            .where(eq(programVersions.id, latest.id))
+            .returning();
+          return versionOf(labelled, blockCount);
+        }
+        const [created] = await tx
+          .insert(programVersions)
+          .values({
+            programId: id,
+            contentHash: hash,
+            trigger: body.trigger,
+            label: body.label ?? null,
+            simLayout,
+            createdAt: new Date(ctx.clock()),
+          })
+          .returning();
+        return versionOf(created, blockCount);
+      });
+      return { rc: 'ok', version };
+    },
+  );
+
+  app.get('/api/programs/:id/versions', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const { id } = IdParamsSchema.parse(request.params);
+    const program = await findProgram(ctx, user, id, reply, 'read');
+    if (!program) return reply;
+    const rows = await ctx.db
+      .select({ version: programVersions, blockCount: contents.blockCount })
+      .from(programVersions)
+      .innerJoin(contents, eq(contents.hash, programVersions.contentHash))
+      .where(eq(programVersions.programId, id))
+      .orderBy(desc(programVersions.seq));
+    return { rc: 'ok', versions: rows.map((row) => versionOf(row.version, row.blockCount)) };
+  });
+
+  app.get('/api/programs/:id/versions/:versionId', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const { id, versionId } = VersionParamsSchema.parse(request.params);
+    const program = await findProgram(ctx, user, id, reply, 'read');
+    if (!program) return reply;
+    const [row] = await ctx.db
+      .select({ version: programVersions, blockCount: contents.blockCount })
+      .from(programVersions)
+      .innerJoin(contents, eq(contents.hash, programVersions.contentHash))
+      .where(and(eq(programVersions.id, versionId), eq(programVersions.programId, id)));
+    if (!row) return sendError(reply, 404, 'not_found');
+    const document: ProgramDocument = ProgramDocumentSchema.parse(
+      await readContent(ctx.db, row.version.contentHash),
+    );
+    const restored: ProgramDraft = {
+      ...document,
+      program: { ...workspaceFromCanonical(document.program) },
+      ...(row.version.simLayout ? { sim: row.version.simLayout } : {}),
+    };
+    return { rc: 'ok', version: versionOf(row.version, row.blockCount), program: restored };
   });
 }

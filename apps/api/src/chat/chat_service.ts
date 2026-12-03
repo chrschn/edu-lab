@@ -55,7 +55,7 @@ export class ChatService {
     return this.options.config.access;
   }
 
-  async answer(request: ChatRequest, ip: string): Promise<ChatResponse> {
+  async answer(request: ChatRequest, ip: string, loggedIn = false): Promise<ChatResponse> {
     const started = this.clock();
     const entry: Omit<ChatRequestLogEntry, 'outcome'> = {
       event: 'chat_request',
@@ -76,8 +76,7 @@ export class ChatService {
       return response;
     };
 
-    // The API has no login sessions yet, so a deployment that requires login can't chat.
-    if (this.options.config.access === 'login') {
+    if (this.options.config.access === 'login' && !loggedIn) {
       return done('login_required', { kind: 'error', code: 'login_required' });
     }
     const wait = this.limiter.check(request.sessionId, ip);

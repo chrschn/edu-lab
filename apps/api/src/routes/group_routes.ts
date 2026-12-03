@@ -1,0 +1,453 @@
+import type { GroupSummary, MemberCard } from '@edulab/protocol';
+import {
+  AddMembersRequestSchema,
+  ClassCodeSchema,
+  CreateGroupRequestSchema,
+  GroupLoginRequestSchema,
+  RenameRequestSchema,
+  normalizeClassCode,
+} from '@edulab/protocol';
+import { and, desc, eq, sql } from 'drizzle-orm';
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import { z } from 'zod';
+import { reserveClassCode } from '../auth/class_code.js';
+import {
+  hashPicturePassword,
+  randomPicturePassword,
+  verifyPicturePassword,
+} from '../auth/picture_password.js';
+import type { AuthUser } from '../auth/session.js';
+import {
+  endAllSessions,
+  requireUser,
+  requireVerified,
+  sendError,
+  startSession,
+} from '../auth/session.js';
+import type { WindowLimit } from '../auth/throttle.js';
+import {
+  configurations,
+  programs,
+  userGroupConfigurations,
+  userGroupPrograms,
+  userGroups,
+  users,
+} from '../db/schema.js';
+import type { Queryable } from '../storage/content_store.js';
+import type { RouteContext } from './route_context.js';
+
+/** Wrong pictures per member, and attempts per class and IP; a class logs in at once. */
+const MEMBER_LOGIN_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
+const CLASS_LOGIN_LIMIT: WindowLimit = { perMinute: 60, perHour: 600 };
+const LOOKUP_IP_LIMIT: WindowLimit = { perMinute: 30, perHour: 300 };
+
+const GroupParamsSchema = z.object({ id: z.uuid() });
+const MemberParamsSchema = z.object({ id: z.uuid(), memberId: z.uuid() });
+const ProgramShareParamsSchema = z.object({ id: z.uuid(), programId: z.uuid() });
+const ConfigurationShareParamsSchema = z.object({ id: z.uuid(), configurationId: z.uuid() });
+
+type GroupRow = typeof userGroups.$inferSelect;
+
+/** The number of members of a group, as a column. */
+const memberCount = sql<number>`(SELECT count(*) FROM users m WHERE m.user_group_id = user_groups.id)::int`;
+
+function summary(group: GroupRow, members: number): GroupSummary {
+  return {
+    id: group.id,
+    name: group.name,
+    classCode: group.classCode,
+    robot: group.robot,
+    memberCount: members,
+    createdAt: group.createdAt.toISOString(),
+  };
+}
+
+/** Creates members with new picture passwords and returns their cards. */
+async function addMembers(
+  db: Queryable,
+  groupId: string,
+  nicknames: readonly string[],
+): Promise<MemberCard[]> {
+  const cards: MemberCard[] = [];
+  for (const nickname of nicknames) {
+    const pictures = randomPicturePassword();
+    const [member] = await db
+      .insert(users)
+      .values({
+        account: nickname,
+        passwordHash: hashPicturePassword(pictures),
+        userGroupId: groupId,
+      })
+      .returning({ id: users.id });
+    cards.push({ memberId: member.id, nickname, pictures });
+  }
+  return cards;
+}
+
+/** Whether `nicknames` has the same name twice, ignoring case. */
+function hasDuplicates(nicknames: readonly string[]): boolean {
+  return new Set(nicknames.map((n) => n.toLowerCase())).size !== nicknames.length;
+}
+
+/** Teachers' groups with class codes and picture passwords, and the members' login (`/api/groups`, `/api/class`). */
+export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): void {
+  /** The group `id` of the teacher, or undefined after replying 404. */
+  const ownGroup = async (
+    user: AuthUser,
+    id: string,
+    reply: FastifyReply,
+  ): Promise<GroupRow | undefined> => {
+    const [group] = await ctx.db
+      .select()
+      .from(userGroups)
+      .where(and(eq(userGroups.id, id), eq(userGroups.ownerId, user.id)));
+    if (!group) sendError(reply, 404, 'not_found');
+    return group;
+  };
+
+  /** The member of the teacher's group, or undefined after replying 404. */
+  const ownMember = async (
+    user: AuthUser,
+    groupId: string,
+    memberId: string,
+    reply: FastifyReply,
+  ) => {
+    const group = await ownGroup(user, groupId, reply);
+    if (!group) return undefined;
+    const [member] = await ctx.db
+      .select()
+      .from(users)
+      .where(and(eq(users.id, memberId), eq(users.userGroupId, group.id)));
+    if (!member) sendError(reply, 404, 'not_found');
+    return member;
+  };
+
+  /** The nicknames of a group's members, lower case. */
+  const nicknamesOf = async (groupId: string): Promise<Set<string>> => {
+    const rows = await ctx.db
+      .select({ account: users.account })
+      .from(users)
+      .where(eq(users.userGroupId, groupId));
+    return new Set(rows.map((row) => row.account.toLowerCase()));
+  };
+
+  app.get('/api/groups', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const rows = await ctx.db
+      .select({ group: userGroups, members: memberCount })
+      .from(userGroups)
+      .where(eq(userGroups.ownerId, user.id))
+      .orderBy(desc(userGroups.createdAt));
+    return { rc: 'ok', groups: rows.map((row) => summary(row.group, row.members)) };
+  });
+
+  app.post('/api/groups', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const body = CreateGroupRequestSchema.parse(request.body);
+    if (hasDuplicates(body.members)) return sendError(reply, 400, 'name_taken');
+    const result = await ctx.db.transaction(async (tx) => {
+      const classCode = await reserveClassCode(tx);
+      const [group] = await tx
+        .insert(userGroups)
+        .values({ name: body.name, ownerId: user.id, classCode, robot: body.robot ?? null })
+        .returning();
+      const cards = await addMembers(tx, group.id, body.members);
+      return { group: summary(group, cards.length), cards };
+    });
+    return { rc: 'ok', ...result };
+  });
+
+  app.get('/api/groups/:id', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const { id } = GroupParamsSchema.parse(request.params);
+    const group = await ownGroup(user, id, reply);
+    if (!group) return reply;
+    const members = await ctx.db
+      .select({
+        id: users.id,
+        nickname: users.account,
+        lastLoginAt: users.lastLoginAt,
+        programCount: sql<number>`(SELECT count(*) FROM programs p WHERE p.owner_id = users.id)::int`,
+      })
+      .from(users)
+      .where(eq(users.userGroupId, id))
+      .orderBy(users.account);
+    return {
+      rc: 'ok',
+      group: {
+        ...summary(group, members.length),
+        members: members.map((m) => ({ ...m, lastLoginAt: m.lastLoginAt?.toISOString() ?? null })),
+      },
+    };
+  });
+
+  app.patch('/api/groups/:id', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const { id } = GroupParamsSchema.parse(request.params);
+    const { name } = RenameRequestSchema.parse(request.body);
+    const group = await ownGroup(user, id, reply);
+    if (!group) return reply;
+    await ctx.db.update(userGroups).set({ name }).where(eq(userGroups.id, id));
+    return { rc: 'ok' };
+  });
+
+  app.delete('/api/groups/:id', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const { id } = GroupParamsSchema.parse(request.params);
+    const group = await ownGroup(user, id, reply);
+    if (!group) return reply;
+    // The members, their sessions and programs go with the group; its code is never reused.
+    await ctx.db.delete(userGroups).where(eq(userGroups.id, id));
+    return { rc: 'ok' };
+  });
+
+  app.post('/api/groups/:id/members', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const { id } = GroupParamsSchema.parse(request.params);
+    const body = AddMembersRequestSchema.parse(request.body);
+    const group = await ownGroup(user, id, reply);
+    if (!group) return reply;
+    const taken = await nicknamesOf(id);
+    if (hasDuplicates(body.members) || body.members.some((n) => taken.has(n.toLowerCase()))) {
+      return sendError(reply, 409, 'name_taken');
+    }
+    const cards = await ctx.db.transaction((tx) => addMembers(tx, id, body.members));
+    return { rc: 'ok', group: summary(group, taken.size + cards.length), cards };
+  });
+
+  // A new card: new pictures, and the member's open sessions end.
+  app.post('/api/groups/:id/members/:memberId/reset', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const { id, memberId } = MemberParamsSchema.parse(request.params);
+    const member = await ownMember(user, id, memberId, reply);
+    if (!member) return reply;
+    const pictures = randomPicturePassword();
+    await ctx.db
+      .update(users)
+      .set({ passwordHash: hashPicturePassword(pictures) })
+      .where(eq(users.id, memberId));
+    await endAllSessions(ctx.db, memberId);
+    const [group] = await ctx.db
+      .select({ group: userGroups, members: memberCount })
+      .from(userGroups)
+      .where(eq(userGroups.id, id));
+    return {
+      rc: 'ok',
+      group: summary(group.group, group.members),
+      cards: [{ memberId, nickname: member.account, pictures }],
+    };
+  });
+
+  app.delete('/api/groups/:id/members/:memberId', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const { id, memberId } = MemberParamsSchema.parse(request.params);
+    const member = await ownMember(user, id, memberId, reply);
+    if (!member) return reply;
+    await ctx.db.delete(users).where(eq(users.id, memberId));
+    return { rc: 'ok' };
+  });
+
+  app.get('/api/groups/:id/members/:memberId/programs', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const { id, memberId } = MemberParamsSchema.parse(request.params);
+    const member = await ownMember(user, id, memberId, reply);
+    if (!member) return reply;
+    const rows = await ctx.db
+      .select({
+        program: programs,
+        versions: sql<number>`(SELECT count(*) FROM program_versions v WHERE v.program_id = programs.id)::int`,
+      })
+      .from(programs)
+      .where(eq(programs.ownerId, memberId))
+      .orderBy(desc(programs.updatedAt));
+    return {
+      rc: 'ok',
+      programs: rows.map(({ program, versions }) => ({
+        id: program.id,
+        name: program.name,
+        robot: program.robot,
+        revision: program.revision,
+        updatedAt: program.updatedAt.toISOString(),
+        versionCount: versions,
+        owner: member.account,
+      })),
+      templates: [],
+    };
+  });
+
+  // Templates: the teacher offers their own programs and configurations to a group.
+  app.put('/api/groups/:id/programs/:programId', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const { id, programId } = ProgramShareParamsSchema.parse(request.params);
+    const group = await ownGroup(user, id, reply);
+    if (!group) return reply;
+    const [program] = await ctx.db
+      .select({ id: programs.id })
+      .from(programs)
+      .where(and(eq(programs.id, programId), eq(programs.ownerId, user.id)));
+    if (!program) return sendError(reply, 404, 'not_found');
+    await ctx.db
+      .insert(userGroupPrograms)
+      .values({ userGroupId: id, programId })
+      .onConflictDoNothing();
+    return { rc: 'ok' };
+  });
+
+  app.delete('/api/groups/:id/programs/:programId', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const { id, programId } = ProgramShareParamsSchema.parse(request.params);
+    const group = await ownGroup(user, id, reply);
+    if (!group) return reply;
+    await ctx.db
+      .delete(userGroupPrograms)
+      .where(
+        and(eq(userGroupPrograms.userGroupId, id), eq(userGroupPrograms.programId, programId)),
+      );
+    return { rc: 'ok' };
+  });
+
+  app.put('/api/groups/:id/configurations/:configurationId', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const { id, configurationId } = ConfigurationShareParamsSchema.parse(request.params);
+    const group = await ownGroup(user, id, reply);
+    if (!group) return reply;
+    const [configuration] = await ctx.db
+      .select({ id: configurations.id })
+      .from(configurations)
+      .where(and(eq(configurations.id, configurationId), eq(configurations.ownerId, user.id)));
+    if (!configuration) return sendError(reply, 404, 'not_found');
+    await ctx.db
+      .insert(userGroupConfigurations)
+      .values({ userGroupId: id, configurationId })
+      .onConflictDoNothing();
+    return { rc: 'ok' };
+  });
+
+  app.delete('/api/groups/:id/configurations/:configurationId', async (request, reply) => {
+    const user = requireVerified(request, reply);
+    if (!user) return reply;
+    const { id, configurationId } = ConfigurationShareParamsSchema.parse(request.params);
+    const group = await ownGroup(user, id, reply);
+    if (!group) return reply;
+    await ctx.db
+      .delete(userGroupConfigurations)
+      .where(
+        and(
+          eq(userGroupConfigurations.userGroupId, id),
+          eq(userGroupConfigurations.configurationId, configurationId),
+        ),
+      );
+    return { rc: 'ok' };
+  });
+
+  // The groups a program or configuration is offered to, for the share dialog.
+  app.get('/api/programs/:id/groups', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const { id } = GroupParamsSchema.parse(request.params);
+    const rows = await ctx.db
+      .select({ groupId: userGroupPrograms.userGroupId })
+      .from(userGroupPrograms)
+      .innerJoin(userGroups, eq(userGroups.id, userGroupPrograms.userGroupId))
+      .where(and(eq(userGroupPrograms.programId, id), eq(userGroups.ownerId, user.id)));
+    return { rc: 'ok', groupIds: rows.map((row) => row.groupId) };
+  });
+
+  app.get('/api/configurations/:id/groups', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const { id } = GroupParamsSchema.parse(request.params);
+    const rows = await ctx.db
+      .select({ groupId: userGroupConfigurations.userGroupId })
+      .from(userGroupConfigurations)
+      .innerJoin(userGroups, eq(userGroups.id, userGroupConfigurations.userGroupId))
+      .where(and(eq(userGroupConfigurations.configurationId, id), eq(userGroups.ownerId, user.id)));
+    return { rc: 'ok', groupIds: rows.map((row) => row.groupId) };
+  });
+
+  /** The group with a typed class code, or undefined. */
+  const groupByCode = async (typed: string): Promise<GroupRow | undefined> => {
+    const code = ClassCodeSchema.safeParse(normalizeClassCode(typed));
+    if (!code.success) return undefined;
+    const [group] = await ctx.db
+      .select()
+      .from(userGroups)
+      .where(eq(userGroups.classCode, code.data));
+    return group;
+  };
+
+  // What a student sees after typing or scanning the class code: the members to pick from.
+  app.get('/api/class/:code', async (request, reply) => {
+    const { code } = z.object({ code: z.string().max(20) }).parse(request.params);
+    const wait = ctx.throttle.check([[`class:${ctx.throttle.ipKey(request.ip)}`, LOOKUP_IP_LIMIT]]);
+    if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
+    const group = await groupByCode(code);
+    if (!group) return sendError(reply, 404, 'not_found');
+    const members = await ctx.db
+      .select({ nickname: users.account })
+      .from(users)
+      .where(eq(users.userGroupId, group.id))
+      .orderBy(users.account);
+    return {
+      rc: 'ok',
+      group: { name: group.name, classCode: group.classCode },
+      members: members.map((m) => m.nickname),
+    };
+  });
+
+  app.post('/api/class/login', async (request, reply) => {
+    const body = GroupLoginRequestSchema.parse(request.body);
+    const group = await groupByCode(body.classCode);
+    if (!group) return sendError(reply, 401, 'invalid_credentials');
+    const keys: Array<[string, WindowLimit]> = [
+      [`member:${group.id}:${body.nickname.toLowerCase()}`, MEMBER_LOGIN_LIMIT],
+      [`classlogin:${group.id}`, CLASS_LOGIN_LIMIT],
+    ];
+    const wait = ctx.throttle.peek(keys);
+    if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
+    const [member] = await ctx.db
+      .select()
+      .from(users)
+      .where(
+        and(
+          eq(users.userGroupId, group.id),
+          sql`lower(${users.account}) = lower(${body.nickname})`,
+        ),
+      );
+    if (!member || !verifyPicturePassword(body.pictures, member.passwordHash)) {
+      ctx.throttle.record(keys.map(([key]) => key));
+      return sendError(reply, 401, 'invalid_credentials');
+    }
+    await startSession(ctx.db, reply, {
+      userId: member.id,
+      kind: 'group',
+      persistent: false,
+      now: ctx.clock(),
+      secure: ctx.secureCookies,
+    });
+    return {
+      rc: 'ok',
+      user: {
+        id: member.id,
+        account: member.account,
+        kind: 'group',
+        email: null,
+        emailVerified: false,
+        ageConfirmed16: false,
+        group: { id: group.id, name: group.name, classCode: group.classCode },
+      },
+    };
+  });
+}

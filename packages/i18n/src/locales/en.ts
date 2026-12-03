@@ -986,6 +986,15 @@ export const EN_MESSAGES = {
   CHAT_DEBUG_REASON: 'Why this rating? (optional)',
   CHAT_DEBUG_REASON_SEND: 'Send the rating',
   CHAT_DEBUG_REASON_FAILED: 'The server did not store the rating.',
+
+  // Account emails
+  MAIL_SIGNATURE: 'Your EDU Lab',
+  MAIL_VERIFY_SUBJECT: 'Confirm your email address for EDU Lab',
+  MAIL_VERIFY_TEXT:
+    'Hello {{account}},\n\nplease confirm that this email address belongs to your EDU Lab account by opening this link:\n\n{{link}}\n\nThe link works for 48 hours. If you did not ask for this, you can ignore this email.',
+  MAIL_RESET_SUBJECT: 'Your EDU Lab password reset code: {{code}}',
+  MAIL_RESET_TEXT:
+    'Hello {{account}},\n\nyour code for a new password is:\n\n    {{code}}\n\nType it into the open EDU Lab tab. Or open this link to choose a new password:\n\n{{link}}\n\nCode and link work for one hour. If you did not ask for this, you can ignore this email; your password stays the same.',
 } satisfies Record<string, string>;
 
 /** The key of a translated message. */

@@ -1,0 +1,231 @@
+/** Login sessions in an `HttpOnly` cookie, set only at login; the table keeps the token's hash. */
+import * as crypto from 'node:crypto';
+import cookie from '@fastify/cookie';
+import type { AccountErrorCode, SessionKind } from '@edulab/protocol';
+import { and, eq, lt, ne, or, isNull } from 'drizzle-orm';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { AppDatabase } from '../db/client.js';
+import { sessions, userGroups, users } from '../db/schema.js';
+
+export const SESSION_COOKIE = 'edu_session';
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+/** How long sessions last: "Remember me" slides, the others end at a fixed time. */
+export const SESSION_LIFETIME_MS = {
+  persistent: 30 * DAY_MS,
+  browser: 12 * HOUR_MS,
+  group: 2 * HOUR_MS,
+};
+
+/** The logged-in user of a request. */
+export interface AuthUser {
+  id: string;
+  account: string;
+  kind: SessionKind;
+  email: string | null;
+  emailVerified: boolean;
+  ageConfirmed16: boolean;
+  group: { id: string; name: string; classCode: string } | null;
+  /** The SHA-256 of the session's token. */
+  sessionHash: string;
+}
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    user: AuthUser | null;
+  }
+}
+
+export interface SessionOptions {
+  /** Whether cookies need HTTPS; browsers treat `http://localhost` as secure too. */
+  secureCookies: boolean;
+  clock?: () => number;
+}
+
+/** Returns the SHA-256 of a token as hex. */
+export function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+/** Returns a random token for links and cookies. */
+export function randomToken(): string {
+  return crypto.randomBytes(32).toString('base64url');
+}
+
+/** Starts a session for `userId` and sets its cookie. */
+export async function startSession(
+  db: AppDatabase,
+  reply: FastifyReply,
+  options: { userId: string; kind: SessionKind; persistent: boolean; now: number; secure: boolean },
+): Promise<void> {
+  const token = randomToken();
+  const persistent = options.kind === 'account' && options.persistent;
+  const lifetime = persistent
+    ? SESSION_LIFETIME_MS.persistent
+    : options.kind === 'group'
+      ? SESSION_LIFETIME_MS.group
+      : SESSION_LIFETIME_MS.browser;
+  await db.insert(sessions).values({
+    tokenHash: hashToken(token),
+    userId: options.userId,
+    kind: options.kind,
+    persistent,
+    createdAt: new Date(options.now),
+    expiresAt: new Date(options.now + lifetime),
+  });
+  setSessionCookie(reply, token, persistent, options.secure);
+  await db
+    .update(users)
+    .set({ lastLoginAt: new Date(options.now), lastSeenAt: new Date(options.now) })
+    .where(eq(users.id, options.userId));
+}
+
+function setSessionCookie(
+  reply: FastifyReply,
+  token: string,
+  persistent: boolean,
+  secure: boolean,
+): void {
+  reply.setCookie(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure,
+    sameSite: 'lax',
+    path: '/',
+    // Without a max age the cookie ends with the browser.
+    ...(persistent ? { maxAge: SESSION_LIFETIME_MS.persistent / 1000 } : {}),
+  });
+}
+
+/** Ends the request's session and clears its cookie. */
+export async function endSession(
+  db: AppDatabase,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  if (request.user) {
+    await db.delete(sessions).where(eq(sessions.tokenHash, request.user.sessionHash));
+  }
+  reply.clearCookie(SESSION_COOKIE, { path: '/' });
+}
+
+/** Ends all sessions of a user, except the one with `keepHash`. */
+export async function endAllSessions(
+  db: AppDatabase,
+  userId: string,
+  keepHash?: string,
+): Promise<void> {
+  await db
+    .delete(sessions)
+    .where(
+      and(eq(sessions.userId, userId), keepHash ? ne(sessions.tokenHash, keepHash) : undefined),
+    );
+}
+
+const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/** Registers the cookie parser, the `Origin` check, and the hook that sets `request.user`. */
+export async function registerSessions(
+  app: FastifyInstance,
+  db: AppDatabase,
+  options: SessionOptions,
+): Promise<void> {
+  const clock = options.clock ?? Date.now;
+  await app.register(cookie);
+  app.decorateRequest('user', null);
+
+  app.addHook('onRequest', async (request, reply) => {
+    // Browsers send `Origin` with every cross-site POST, so a foreign one is refused (CSRF).
+    const origin = request.headers.origin;
+    if (!SAFE_METHODS.has(request.method) && origin && !sameHost(origin, request.host)) {
+      return reply.status(403).send({ rc: 'error', code: 'forbidden' });
+    }
+
+    const token = request.cookies[SESSION_COOKIE];
+    if (!token) return;
+    const tokenHash = hashToken(token);
+    const now = clock();
+    const [row] = await db
+      .select({ session: sessions, user: users, group: userGroups })
+      .from(sessions)
+      .innerJoin(users, eq(users.id, sessions.userId))
+      .leftJoin(userGroups, eq(userGroups.id, users.userGroupId))
+      .where(eq(sessions.tokenHash, tokenHash));
+    if (!row || row.session.expiresAt.getTime() <= now) {
+      if (row) await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
+      reply.clearCookie(SESSION_COOKIE, { path: '/' });
+      return;
+    }
+
+    // "Remember me" sessions slide, renewed at most once a day.
+    const { session, user, group } = row;
+    if (
+      session.persistent &&
+      session.expiresAt.getTime() < now + SESSION_LIFETIME_MS.persistent - DAY_MS
+    ) {
+      await db
+        .update(sessions)
+        .set({ expiresAt: new Date(now + SESSION_LIFETIME_MS.persistent) })
+        .where(eq(sessions.tokenHash, tokenHash));
+      setSessionCookie(reply, token, true, options.secureCookies);
+    }
+    // The last day of use, for pruning unused accounts; written at most once a day.
+    const today = new Date(now - (now % DAY_MS));
+    await db
+      .update(users)
+      .set({ lastSeenAt: new Date(now) })
+      .where(and(eq(users.id, user.id), or(isNull(users.lastSeenAt), lt(users.lastSeenAt, today))));
+
+    request.user = {
+      id: user.id,
+      account: user.account,
+      kind: session.kind,
+      email: user.email,
+      emailVerified: user.emailVerifiedAt !== null,
+      ageConfirmed16: user.ageConfirmed16,
+      group: group ? { id: group.id, name: group.name, classCode: group.classCode } : null,
+      sessionHash: tokenHash,
+    };
+  });
+}
+
+function sameHost(origin: string, host: string): boolean {
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+/** Sends an error reply with a code from the protocol. */
+export function sendError(
+  reply: FastifyReply,
+  status: number,
+  code: AccountErrorCode,
+  retryAfter?: number,
+): FastifyReply {
+  if (retryAfter !== undefined) reply.header('Retry-After', String(retryAfter));
+  return reply
+    .status(status)
+    .send({ rc: 'error', code, ...(retryAfter !== undefined ? { retryAfter } : {}) });
+}
+
+/** The request's user, or undefined after replying 401. */
+export function requireUser(request: FastifyRequest, reply: FastifyReply): AuthUser | undefined {
+  if (request.user) return request.user;
+  sendError(reply, 401, 'not_logged_in');
+  return undefined;
+}
+
+/** The request's user with a verified email (no group member), or undefined after replying. */
+export function requireVerified(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): AuthUser | undefined {
+  const user = requireUser(request, reply);
+  if (!user) return undefined;
+  if (user.kind === 'account' && user.emailVerified) return user;
+  sendError(reply, 403, 'email_not_verified');
+  return undefined;
+}

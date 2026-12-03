@@ -1,0 +1,431 @@
+import type { BlocklyWorkspaceState } from '@edulab/core-ast';
+import type {
+  AddVersionResponse,
+  ClassLookupResponse,
+  MemberCardsResponse,
+  ProgramDraft,
+  ProgramListResponse,
+  ProgramResponse,
+  SessionResponse,
+  VersionContentResponse,
+  VersionListResponse,
+} from '@edulab/protocol';
+import { eq } from 'drizzle-orm';
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { DatabaseConnection } from '../db/client.js';
+import { createDatabaseClient } from '../db/client.js';
+import { contents, users } from '../db/schema.js';
+import { buildFastifyApp } from '../app.js';
+import { MemoryMailer } from '../mail/mailer.js';
+import { SESSION_LIFETIME_MS } from '../auth/session.js';
+import { sweepContents, SWEEP_GRACE_MS } from '../storage/content_sweep.js';
+import { sessionCookie } from './test_session.js';
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** A program with a start block and one wait block; `id` varies the block IDs. */
+function draft(waitMs: number, id = 'a', x = 370): ProgramDraft {
+  const workspace: BlocklyWorkspaceState = {
+    blocks: {
+      languageVersion: 0,
+      blocks: [
+        {
+          type: 'robControls_start',
+          id: `${id}-start`,
+          x,
+          y: 70,
+          next: {
+            block: {
+              type: 'robControls_wait_time',
+              id: `${id}-wait`,
+              inputs: {
+                WAIT: {
+                  shadow: { type: 'math_number', id: `${id}-n`, fields: { NUM: waitMs } },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+  };
+  return { v: 1, robot: 'calliope2017NoBlue', program: { ...workspace } };
+}
+
+describe('accounts, programs and groups', () => {
+  let conn: DatabaseConnection;
+  let app: FastifyInstance;
+  let mailer: MemoryMailer;
+  let now: number;
+
+  beforeEach(async () => {
+    conn = await createDatabaseClient('memory://');
+    mailer = new MemoryMailer();
+    now = Date.parse('2026-12-01T08:00:00Z');
+    app = await buildFastifyApp({ db: conn.db, mailer, clock: () => now });
+  });
+
+  afterEach(async () => {
+    await conn.close();
+  });
+
+  const post = (url: string, payload: object, cookie?: string) =>
+    app.inject({ method: 'POST', url, payload, headers: cookie ? { cookie } : {} });
+  const get = (url: string, cookie?: string) =>
+    app.inject({ method: 'GET', url, headers: cookie ? { cookie } : {} });
+  const put = (url: string, payload: object, cookie: string) =>
+    app.inject({ method: 'PUT', url, payload, headers: { cookie } });
+  const me = async (cookie: string) =>
+    (await get('/api/account/me', cookie)).json<SessionResponse>().user;
+
+  const signUp = async (account: string, email?: string) => {
+    const res = await post('/api/account/signup', {
+      account,
+      password: 'a good password',
+      ageConfirmed16: true,
+      ...(email ? { email } : {}),
+    });
+    expect(res.statusCode).toBe(200);
+    return sessionCookie(res);
+  };
+
+  /** Follows the last mailed link of `kind`. */
+  const tokenFromMail = (kind: 'verify' | 'reset') => {
+    const text = mailer.sent.at(-1)?.text ?? '';
+    const match = new RegExp(`/${kind}\\?token=([\\w-]+)`).exec(text);
+    if (!match?.[1]) throw new Error(`No ${kind} link in: ${text}`);
+    return match[1];
+  };
+
+  /** A teacher with a verified email. */
+  const teacher = async () => {
+    const cookie = await signUp('teacher', 'teacher@school.example');
+    expect((await post('/api/account/verify', { token: tokenFromMail('verify') })).statusCode).toBe(
+      200,
+    );
+    return cookie;
+  };
+
+  it('signs up, logs in and out, and refuses requests without a session', async () => {
+    const cookie = await signUp('ada');
+    expect(await me(cookie)).toMatchObject({ account: 'ada', kind: 'account' });
+    expect((await get('/api/programs')).statusCode).toBe(401);
+    expect(
+      (
+        await post('/api/account/signup', {
+          account: 'ADA',
+          password: 'another one',
+          ageConfirmed16: false,
+        })
+      ).json(),
+    ).toMatchObject({ code: 'account_taken' });
+    // Under 16, no email address.
+    expect(
+      (
+        await post('/api/account/signup', {
+          account: 'kid',
+          password: 'a good password',
+          ageConfirmed16: false,
+          email: 'kid@example.org',
+        })
+      ).statusCode,
+    ).toBe(400);
+
+    const wrong = await post('/api/account/login', { account: 'ada', password: 'nope' });
+    expect(wrong.json()).toMatchObject({ code: 'invalid_credentials' });
+    await post('/api/account/logout', {}, cookie);
+    expect(await me(cookie)).toBeNull();
+  });
+
+  it('keeps "Remember me" sessions 30 days and others 12 hours', async () => {
+    await signUp('ada');
+    const login = (remember: boolean) =>
+      post('/api/account/login', { account: 'ada', password: 'a good password', remember });
+    const remembered = await login(true);
+    const browser = await login(false);
+    const maxAge = (res: LightMyRequestResponse) =>
+      res.cookies.find((c) => c.name === 'edu_session')?.maxAge;
+    expect(maxAge(remembered)).toBe(SESSION_LIFETIME_MS.persistent / 1000);
+    expect(maxAge(browser)).toBeUndefined();
+
+    now += 13 * HOUR_MS;
+    expect(await me(sessionCookie(remembered))).not.toBeNull();
+    expect(await me(sessionCookie(browser))).toBeNull();
+  });
+
+  it('refuses mutating requests from a foreign origin', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/account/login',
+      headers: { origin: 'https://evil.example', host: 'lab.example' },
+      payload: { account: 'x', password: 'y' },
+    });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('locks an account out after failed logins, with Retry-After', async () => {
+    await signUp('ada');
+    for (let i = 0; i < 5; i++) {
+      await post('/api/account/login', { account: 'ada', password: 'wrong' });
+    }
+    const locked = await post('/api/account/login', {
+      account: 'ada',
+      password: 'a good password',
+    });
+    expect(locked.statusCode).toBe(429);
+    expect(Number(locked.headers['retry-after'])).toBeGreaterThan(0);
+  });
+
+  it('verifies an email and resets the password with the mailed code, once', async () => {
+    const cookie = await signUp('ada', 'ada@example.org');
+    expect(await me(cookie)).toMatchObject({ emailVerified: false });
+    // Unverified addresses get no reset mail.
+    const before = mailer.sent.length;
+    await post('/api/account/forgot', { account: 'ada' });
+    expect(mailer.sent.length).toBe(before);
+
+    expect((await post('/api/account/verify', { token: tokenFromMail('verify') })).statusCode).toBe(
+      200,
+    );
+    expect(await me(cookie)).toMatchObject({ emailVerified: true });
+
+    await post('/api/account/forgot', { account: 'ada' });
+    const code = /\b(\d{6})\b/.exec(mailer.sent.at(-1)?.text ?? '')?.[1] ?? '';
+    const wrongCode = code === '000000' ? '111111' : '000000';
+    expect(
+      (
+        await post('/api/account/reset', {
+          account: 'ada',
+          code: wrongCode,
+          password: 'new password',
+        })
+      ).statusCode,
+    ).toBe(400);
+    const reset = await post('/api/account/reset', {
+      account: 'ada',
+      code,
+      password: 'new password',
+    });
+    expect(reset.statusCode).toBe(200);
+    // The code logs in the tab it was typed in; other sessions end.
+    expect(await me(sessionCookie(reset))).toMatchObject({ account: 'ada' });
+    expect(await me(cookie)).toBeNull();
+    expect(
+      (await post('/api/account/reset', { account: 'ada', code, password: 'third password' }))
+        .statusCode,
+    ).toBe(400);
+    expect(
+      (await post('/api/account/login', { account: 'ada', password: 'new password' })).statusCode,
+    ).toBe(200);
+  });
+
+  it('expires the reset link after an hour', async () => {
+    await signUp('ada', 'ada@example.org');
+    await post('/api/account/verify', { token: tokenFromMail('verify') });
+    await post('/api/account/forgot', { account: 'ada' });
+    const token = tokenFromMail('reset');
+    now += 2 * HOUR_MS;
+    expect((await post('/api/account/reset', { token, password: 'new password' })).statusCode).toBe(
+      400,
+    );
+  });
+
+  it('saves drafts with revisions and adds a version only when a run changed the program', async () => {
+    const cookie = await signUp('ada');
+    const created = await post('/api/programs', { name: 'Square', draft: draft(500) }, cookie);
+    const { program } = created.json<ProgramResponse>();
+    expect(program.revision).toBe(0);
+    expect(
+      (await post('/api/programs', { name: 'Square', draft: draft(500) }, cookie)).json(),
+    ).toMatchObject({ code: 'name_taken' });
+
+    const save = (revision: number, ms: number) =>
+      put(`/api/programs/${program.id}/draft`, { revision, draft: draft(ms) }, cookie);
+    expect((await save(0, 600)).json()).toMatchObject({ revision: 1 });
+    // A tab that saves an old revision gets a conflict.
+    expect((await save(0, 700)).statusCode).toBe(409);
+
+    const run = async (ms: number, id: string, x: number) =>
+      (
+        await post(
+          `/api/programs/${program.id}/versions`,
+          { trigger: 'run_sim', program: draft(ms, id, x) },
+          cookie,
+        )
+      ).json<AddVersionResponse>().version;
+    expect(await run(500, 'a', 370)).not.toBeNull();
+    // Moved blocks with new IDs are the same program.
+    expect(await run(500, 'b', 10)).toBeNull();
+    expect(await run(800, 'b', 10)).toMatchObject({ trigger: 'run_sim', blockCount: 3 });
+
+    const versions = (
+      await get(`/api/programs/${program.id}/versions`, cookie)
+    ).json<VersionListResponse>().versions;
+    expect(versions).toHaveLength(2);
+    const opened = (
+      await get(`/api/programs/${program.id}/versions/${versions[1]?.id}`, cookie)
+    ).json<VersionContentResponse>();
+    expect(JSON.stringify(opened.program)).toContain('"NUM":500');
+    expect(JSON.stringify(opened.program)).toContain('"x":370');
+  });
+
+  it('stores equal programs of different users once, and sweeps unreferenced contents', async () => {
+    const ada = await signUp('ada');
+    const bob = await signUp('bob');
+    for (const [cookie, id] of [
+      [ada, 'a'],
+      [bob, 'b'],
+    ] as const) {
+      const { program } = (
+        await post('/api/programs', { name: 'Square', draft: draft(500, id) }, cookie)
+      ).json<ProgramResponse>();
+      await post(
+        `/api/programs/${program.id}/versions`,
+        { trigger: 'run_sim', program: draft(500, id, id === 'a' ? 0 : 900) },
+        cookie,
+      );
+    }
+    expect(await conn.db.select().from(contents)).toHaveLength(1);
+
+    // Deleting the accounts leaves the content; the sweep removes it after the grace time.
+    for (const cookie of [ada, bob]) {
+      await app.inject({
+        method: 'DELETE',
+        url: '/api/account',
+        headers: { cookie },
+        payload: { password: 'a good password' },
+      });
+    }
+    // Contents get the database's time, not the test clock.
+    expect((await sweepContents(conn.db, new Date())).rows).toBe(0);
+    const swept = await sweepContents(conn.db, new Date(Date.now() + SWEEP_GRACE_MS + 1000));
+    expect(swept).toMatchObject({ rows: 1, ran: true });
+    expect(await conn.db.select().from(contents)).toHaveLength(0);
+  });
+
+  it('keeps contents that a configuration still refers to', async () => {
+    const cookie = await signUp('ada');
+    const { configuration } = (
+      await put(
+        '/api/configurations',
+        {
+          name: 'Mine',
+          robot: 'calliope2017NoBlue',
+          configuration: { robot: 'calliope2017NoBlue', components: {} },
+        },
+        cookie,
+      )
+    ).json<{ configuration: { id: string } }>();
+    expect(configuration.id).toBeDefined();
+    const swept = await sweepContents(conn.db, new Date(Date.now() + 2 * SWEEP_GRACE_MS));
+    expect(swept.rows).toBe(0);
+  });
+
+  it('lets a verified teacher create a group whose members log in with pictures', async () => {
+    const unverified = await signUp('nobody');
+    expect(
+      (await post('/api/groups', { name: '5b', members: ['Mia'] }, unverified)).statusCode,
+    ).toBe(403);
+
+    const cookie = await teacher();
+    const created = await post('/api/groups', { name: '5b', members: ['Mia', 'Ben'] }, cookie);
+    const { group, cards } = created.json<MemberCardsResponse>();
+    expect(group.classCode).toMatch(/^[B-DF-HJ-NP-TV-Z]{3}\d{3}$/);
+    expect(cards.map((c) => c.nickname)).toEqual(['Mia', 'Ben']);
+
+    const typed = `${group.classCode.slice(0, 3).toLowerCase()} ${group.classCode.slice(3)}`;
+    const lookup = (
+      await get(`/api/class/${encodeURIComponent(typed)}`)
+    ).json<ClassLookupResponse>();
+    expect(lookup.members).toEqual(['Ben', 'Mia']);
+
+    const mia = cards[0];
+    const wrong = await post('/api/class/login', {
+      classCode: group.classCode,
+      nickname: 'Mia',
+      pictures: mia.pictures.map((p) => (p === 'fox' ? 'cat' : 'fox')),
+    });
+    expect(wrong.statusCode).toBe(401);
+    const login = await post('/api/class/login', {
+      classCode: typed,
+      nickname: 'mia',
+      pictures: mia.pictures,
+    });
+    expect(login.statusCode).toBe(200);
+    const student = sessionCookie(login);
+    expect(await me(student)).toMatchObject({ kind: 'group', group: { name: '5b' } });
+    // Members can't create groups or change an email.
+    expect((await post('/api/groups', { name: 'x', members: ['y'] }, student)).statusCode).toBe(
+      403,
+    );
+
+    // Group sessions end after two hours.
+    now += SESSION_LIFETIME_MS.group + 1;
+    expect(await me(student)).toBeNull();
+
+    // A new card ends the member's sessions and changes the pictures.
+    const relogin = sessionCookie(
+      await post('/api/class/login', {
+        classCode: group.classCode,
+        nickname: 'Mia',
+        pictures: mia.pictures,
+      }),
+    );
+    const reset = (
+      await post(`/api/groups/${group.id}/members/${mia.memberId}/reset`, {}, cookie)
+    ).json<MemberCardsResponse>();
+    expect(reset.cards).toHaveLength(1);
+    expect(await me(relogin)).toBeNull();
+  });
+
+  it('offers templates that members copy into their own programs', async () => {
+    const cookie = await teacher();
+    const { group, cards } = (
+      await post('/api/groups', { name: '5b', members: ['Mia'] }, cookie)
+    ).json<MemberCardsResponse>();
+    const { program } = (
+      await post('/api/programs', { name: 'Square task', draft: draft(500) }, cookie)
+    ).json<ProgramResponse>();
+    await post(
+      `/api/programs/${program.id}/versions`,
+      { trigger: 'save', program: draft(500) },
+      cookie,
+    );
+    expect(
+      (await put(`/api/groups/${group.id}/programs/${program.id}`, {}, cookie)).statusCode,
+    ).toBe(200);
+
+    const student = sessionCookie(
+      await post('/api/class/login', {
+        classCode: group.classCode,
+        nickname: 'Mia',
+        pictures: cards[0].pictures,
+      }),
+    );
+    const list = (await get('/api/programs', student)).json<ProgramListResponse>();
+    expect(list.programs).toEqual([]);
+    expect(list.templates).toMatchObject([{ name: 'Square task', group: { name: '5b' } }]);
+
+    const copy = (
+      await post(`/api/programs/${program.id}/copy`, {}, student)
+    ).json<ProgramResponse>();
+    expect(copy.program).toMatchObject({ name: 'Square task', versionCount: 1 });
+    // The copy's first version shares the template's content.
+    expect(await conn.db.select().from(contents)).toHaveLength(1);
+
+    // The teacher reads the member's programs; others can't.
+    const members = await get(
+      `/api/groups/${group.id}/members/${cards[0].memberId}/programs`,
+      cookie,
+    );
+    expect(members.json<ProgramListResponse>().programs).toHaveLength(1);
+    const stranger = await signUp('stranger');
+    expect((await get(`/api/programs/${copy.program.id}`, stranger)).statusCode).toBe(404);
+    expect((await get(`/api/programs/${copy.program.id}`, cookie)).statusCode).toBe(200);
+
+    // Deleting the group deletes its members.
+    await app.inject({ method: 'DELETE', url: `/api/groups/${group.id}`, headers: { cookie } });
+    expect(await conn.db.select().from(users).where(eq(users.account, 'Mia'))).toHaveLength(0);
+  });
+});

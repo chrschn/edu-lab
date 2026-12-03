@@ -7,15 +7,20 @@ import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import Fastify from 'fastify';
 import { z } from 'zod';
 import type { AppDatabase } from './db/client.js';
+import { registerSessions } from './auth/session.js';
+import { Throttle } from './auth/throttle.js';
 import type { ChatService } from './chat/chat_service.js';
+import type { Mailer } from './mail/mailer.js';
+import { LogMailer } from './mail/mailer.js';
+import { registerAccountRoutes } from './routes/account_routes.js';
 import { registerChatRoutes } from './routes/chat_routes.js';
 import { registerConfigurationRoutes } from './routes/configuration_routes.js';
 import { registerDaemonRoutes } from './routes/daemon_routes.js';
+import { registerGroupRoutes } from './routes/group_routes.js';
 import { registerLegacyRoutes } from './routes/legacy_routes.js';
 import { registerProgramRoutes } from './routes/program_routes.js';
 import type { RouteContext } from './routes/route_context.js';
 import { registerRobotRoutes } from './routes/robot_routes.js';
-import { registerUserRoutes } from './routes/user_routes.js';
 import { registerWorkflowRoutes } from './routes/workflow_routes.js';
 import { RobotCommunicator } from './services/robot_communicator.js';
 
@@ -28,6 +33,12 @@ export interface BuildAppOptions {
   chat?: ChatService;
   /** Which proxies to trust for the client's IP (Fastify's `trustProxy`); none without it. */
   trustProxy?: boolean | string[];
+  /** Sends the account mails; without it, they are logged. */
+  mailer?: Mailer;
+  /** Whether the session cookie needs HTTPS; true by default. */
+  secureCookies?: boolean;
+  /** The time, for tests. */
+  clock?: () => number;
 }
 
 /** Parses `TRUST_PROXY`: `true`, or a comma-separated list of proxy IPs and CIDRs. */
@@ -61,14 +72,23 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
     return reply.send(error);
   });
 
+  const clock = options.clock ?? Date.now;
+  const secureCookies = options.secureCookies ?? true;
+  await registerSessions(app, options.db, { secureCookies, clock });
+
   const ctx: RouteContext = {
     db: options.db,
+    mailer: options.mailer ?? new LogMailer(),
+    throttle: new Throttle(clock),
+    secureCookies,
+    clock,
     chatAccess: options.chat?.access,
     compiler: options.compilerRunner ?? new LocalProcessCompilerRunner(),
     communicator: options.robotCommunicator ?? new RobotCommunicator(),
   };
   registerWorkflowRoutes(app, ctx);
-  registerUserRoutes(app, ctx);
+  registerAccountRoutes(app, ctx);
+  registerGroupRoutes(app, ctx);
   registerConfigurationRoutes(app, ctx);
   registerProgramRoutes(app, ctx);
   registerLegacyRoutes(app, ctx);
