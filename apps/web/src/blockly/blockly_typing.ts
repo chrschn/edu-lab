@@ -1,6 +1,7 @@
 /** Typed access to Blockly APIs whose typings use `any` or don't match the runtime. */
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '@edulab/core-ast';
 import * as Blockly from 'blockly';
+import { placeUnplacedStacks } from './stack_layout.js';
 import type { IconName } from '../icons/icons.js';
 
 /** The value of a dropdown, text, or variable field, or `''` if the block has no such field. */
@@ -22,9 +23,10 @@ export function saveBlockState(block: Blockly.Block, addInputBlocks: boolean): B
   }) as BlocklyBlockState;
 }
 
-/** Replaces the workspace contents with the serialized state. */
+/** Replaces the workspace contents with the serialized state; unplaced stacks are laid out. */
 export function loadWorkspaceState(state: BlocklyWorkspaceState, ws: Blockly.Workspace): void {
   Blockly.serialization.workspaces.load({ ...state }, ws);
+  placeUnplacedStacks(state, ws);
 }
 
 /** A toolbox category with static `contents` or a `custom` flyout callback key. */

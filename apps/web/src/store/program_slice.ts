@@ -27,7 +27,7 @@ import type {
 import type { LabSlice } from './lab_state.js';
 
 /** The name of a new program. */
-const DEFAULT_PROGRAM_NAME = 'NEPOprog';
+export const DEFAULT_PROGRAM_NAME = 'NEPOprog';
 
 // Rules that produce valid file names.
 const PROGRAM_NAME_PATTERN =
@@ -53,10 +53,14 @@ const DEFAULT_START_WORKSPACE: BlocklyWorkspaceState = {
   },
 };
 
-/** A configuration that the user saved under a name, for this session only. */
+/** A configuration saved under a name: in the cloud when logged in, else for this session. */
 export interface SavedConfiguration {
   name: string;
   configuration: ConfigurationModel;
+  /** The cloud configuration's ID. */
+  id?: string;
+  /** The group whose teacher offers it. */
+  groupName?: string;
 }
 
 export interface ProgramSlice {
@@ -178,6 +182,9 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
         activeExtensions: [...(manifest.builtinExtensions ?? [])],
         nativeCodeOverride: null,
         labChanged: false,
+        // A new or loaded program isn't the open cloud program any more.
+        cloudProgram: null,
+        saveStatus: 'local',
         activeDrawer: null,
         simRunning: false,
         simBackgroundIndex: 0,

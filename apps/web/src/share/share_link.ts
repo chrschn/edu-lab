@@ -56,14 +56,20 @@ function currentSimLayout(): SharedSimLayout | undefined {
   return Object.keys(layout).length > 0 ? layout : undefined;
 }
 
-/** The current program, robot, configuration and simulation start. */
+/** The current program, robot, configuration and simulation start, without block IDs. */
 export function currentSharedProgram(): SharedProgram {
+  const shared = currentProgramDraft();
+  return { ...shared, program: stripBlockIds(useLabStore.getState().workspaceState) };
+}
+
+/** The current program as the cloud keeps it: like a shared one, with block IDs. */
+export function currentProgramDraft(): SharedProgram {
   const { manifest, configuration, activeExtensions, workspaceState } = useLabStore.getState();
   const preset = getPresetConfiguration(manifest.id, configuration.presetId);
   const shared: SharedProgram = {
     v: 1,
     robot: manifest.id,
-    program: stripBlockIds(workspaceState),
+    program: { ...workspaceState },
   };
   if (configuration.presetId) shared.preset = configuration.presetId;
   if (JSON.stringify(configuration) !== JSON.stringify(preset.configuration)) {

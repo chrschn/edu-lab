@@ -10,8 +10,8 @@ import { CONFIGURATION_ERROR_TOAST } from './toast_slice.js';
 /** The tabs of the main area. */
 export type TabId = 'program' | 'configuration' | 'nn';
 
-/** The sections of the site, chosen in the top bar. */
-export type SectionId = 'lab' | 'tutorials' | 'gallery';
+/** The sections of the site, chosen in the top bar; `account` is opened from the avatar. */
+export type SectionId = 'lab' | 'tutorials' | 'gallery' | 'account';
 
 /** The drawers on the right. */
 export type DrawerId = 'sim' | 'code' | 'pxt' | 'chat';

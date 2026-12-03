@@ -3,6 +3,7 @@ import { blocksRobotRun } from '@edulab/core-ast';
 import type { FlashPayload } from '@edulab/hardware-web';
 import { t } from '@edulab/i18n';
 import type { RobotPluginManifest, TransportDescriptor } from '@edulab/protocol';
+import { recordVersion } from '../api/cloud_programs.js';
 import { revealDiagnostics, runError, useLabStore } from '../store/use_lab_store.js';
 import { hardwareManager, runOnDirectRobot, stopDirectRobot } from './direct_link.js';
 import { compileMpy, toBase64 } from './mpy_compiler.js';
@@ -34,6 +35,7 @@ export function runProgramOnRobot(): void {
     return;
   }
 
+  recordVersion('run_robot');
   // Code edited by hand in the CODE drawer takes precedence.
   const sourceCode = nativeCodeOverride ?? generatedSourceCode;
   const transport = robotTransport(manifest);
