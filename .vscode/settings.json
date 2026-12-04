@@ -4,11 +4,13 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit"
   },
+  "git.autofetch": false,
   "prettier.requireConfig": true,
   "typescript.tsdk": "node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
   "files.exclude": {
     "**/.claude": true,
+    "**/.jj": true,
     "**/.pnpm": true,
     "**/.turbo": true,
     "**/node_modules": true

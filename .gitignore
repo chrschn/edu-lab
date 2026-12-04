@@ -8,7 +8,8 @@ yarn-debug.log*
 yarn-error.log*
 *.log
 
-# Monorepo & Build Outputs (Turborepo / TypeScript / Vite)
+# Monorepo (Jujutsu) & Build Outputs (Turborepo / TypeScript / Vite)
+.jj/
 .turbo/
 dist/
 dist-ssr/
@@ -62,15 +63,11 @@ __pycache__/
 *.tmp
 *~
 .DS_Store
-.agents
 .bash_profile
 .bashrc
-.claude
 .gitconfig
 .gitmodules
 .idea
-.mcp.json
-.playwright-mcp
 .profile
 .ripgreprc
 .vscode/*
@@ -78,8 +75,15 @@ __pycache__/
 !.vscode/settings.json
 .zprofile
 .zshrc
-scratchpad.md
 Thumbs.db
+
+# Agents
+.agents/*
+!.agents/skills/
+.claude
+.mcp.json
+.playwright-mcp
+scratchpad.md
 
 # Terraform & Cloud Infrastructure
 .terraform/

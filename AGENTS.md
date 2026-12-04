@@ -35,7 +35,12 @@ AST/codegen core, a 2D simulator, browser drivers for robots, and a Fastify/Driz
 - `pnpm run db:generate`: after editing `apps/api/src/db/schema.ts`
 - `pnpm run migrate:legacy /path/to/openroberta-db.script`
 
-Before finishing a change, run `typecheck`, `lint`, `format:check` and `test`. There are no git hooks.
+Before finishing a change, run `typecheck`, `lint`, `format:check` and `test`. There are no commit hooks.
+
+## Version control
+
+Use Jujutsu (`jj`) for version control (the `jj` skill); fall back to `git` only if `jj` fails with
+"command not found" or "there is no jj repo".
 
 ## Rules
 
