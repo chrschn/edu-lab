@@ -226,7 +226,7 @@ function ChatUiRef({ id }: { id: ChatUiId }): ReactElement {
   }
   return (
     <span className={className} aria-disabled="true">
-      {look !== 'tab' && look !== 'select' && <Icon name={icon} />}
+      {look !== 'tab' && look !== 'select' && look !== 'link' && <Icon name={icon} />}
       {label}
       {look === 'select' && <Icon name={icon} />}
     </span>

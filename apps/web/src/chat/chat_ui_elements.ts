@@ -17,7 +17,9 @@ export type ChatUiLook =
   | 'fab-secondary'
   | 'tool'
   | 'tier'
-  | 'search';
+  | 'search'
+  | 'menu'
+  | 'link';
 
 export interface ChatUiElement {
   icon: IconName;
@@ -38,8 +40,20 @@ export const CHAT_UI_ELEMENTS: Readonly<Record<ChatUiId, ChatUiElement>> = {
   section_tutorials: { icon: 'tutorials', labelKey: 'MENU_TUTORIALS', look: 'nav' },
   section_gallery: { icon: 'gallery', labelKey: 'MENU_GALLERY', look: 'nav' },
   login: { icon: 'login', labelKey: 'MENU_LOGIN', look: 'nav' },
+  login_group: { icon: 'group', labelKey: 'LOGIN_TAB_GROUP', look: 'menu' },
+  signup: { icon: 'account', labelKey: 'LOGIN_CREATE_ACCOUNT', look: 'link' },
+  forgot_password: { icon: 'login', labelKey: 'LOGIN_FORGOT', look: 'link' },
+  account_menu: { icon: 'account', labelKey: 'ACCOUNT_MENU', look: 'nav' },
+  account_view: { icon: 'account', labelKey: 'ACCOUNT_VIEW', look: 'menu' },
+  logout: { icon: 'logout', labelKey: 'LOGOUT', look: 'menu' },
   robot_selector: { icon: 'robot', labelKey: 'MENU_ROBOT', look: 'nav' },
   program_menu: { icon: 'chevronDown', labelKey: 'PROGRAM_MENU', look: 'select' },
+  save_program: { icon: 'save', labelKey: 'PROGRAM_SAVE', look: 'menu' },
+  open_program: { icon: 'openProgram', labelKey: 'PROGRAM_OPEN', look: 'menu' },
+  save_version: { icon: 'versions', labelKey: 'VERSION_SAVE_TITLE', look: 'menu' },
+  share_group: { icon: 'group', labelKey: 'SHARE_GROUP_TITLE', look: 'menu' },
+  save_status: { icon: 'statusInfo', labelKey: 'SAVE_STATUS_local', look: 'menu' },
+  save_configuration: { icon: 'save', labelKey: 'PROGRAM_SAVE', look: 'link' },
   language: { icon: 'chevronDown', labelKey: 'MENU_LANGUAGE', look: 'select' },
   run_on_robot: { icon: 'play', labelKey: 'MENU_RUN_ON_ROBOT', look: 'fab' },
   stop_robot: { icon: 'stop', labelKey: 'MENU_STOP_ROBOT', look: 'fab-stop' },

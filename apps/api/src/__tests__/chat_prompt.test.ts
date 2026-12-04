@@ -1,6 +1,6 @@
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import type { ChatRequest } from '@edulab/protocol';
-import { ChatRequestSchema } from '@edulab/protocol';
+import { ChatRequestSchema, ChatUiIdSchema } from '@edulab/protocol';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadChatLocale } from '../chat/chat_locale.js';
 import { buildChatPrompt } from '../chat/prompt_builder.js';
@@ -51,6 +51,16 @@ describe('chat prompt', () => {
     expect(system).toContain('controls_repeat_ext(TIMES: Number = 10):  # "wiederhole …-mal:"');
     expect(system).not.toMatch(/^# ACTION/m);
     expect(system).toContain('The user sees the expert toolbox, "Blockebene 2 (Experten)".');
+  });
+
+  it('says how the user is logged in and points only to known UI elements', () => {
+    const anonymous = buildChatPrompt(request()).messages[0]?.content ?? '';
+    expect(anonymous).toContain('The user is not logged in.');
+    const member = buildChatPrompt(request(), { historyTokenBudget: 2000, user: 'group' });
+    expect(member.messages[0]?.content).toContain('The user is logged in as a member of a group.');
+    for (const [, id] of anonymous.matchAll(/\[\[ui:(\w+)\]\]/g)) {
+      expect(ChatUiIdSchema.options).toContain(id);
+    }
   });
 
   it('tells the buddy to point to the expert tier for blocks the beginner tier lacks', () => {

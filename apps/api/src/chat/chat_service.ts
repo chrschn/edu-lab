@@ -1,6 +1,12 @@
 /** Answers chat requests: limits, prompt, model, block snippets and the budget. */
 import * as crypto from 'node:crypto';
-import type { ChatDebugFeedback, ChatFeedback, ChatRequest, ChatResponse } from '@edulab/protocol';
+import type {
+  ChatDebugFeedback,
+  ChatFeedback,
+  ChatRequest,
+  ChatResponse,
+  SessionKind,
+} from '@edulab/protocol';
 import { redactPersonalData } from '@edulab/protocol';
 import { sql } from 'drizzle-orm';
 import type { AppDatabase } from '../db/client.js';
@@ -55,7 +61,12 @@ export class ChatService {
     return this.options.config.access;
   }
 
-  async answer(request: ChatRequest, ip: string, loggedIn = false): Promise<ChatResponse> {
+  /** @param user How the user is logged in, or null if not. */
+  async answer(
+    request: ChatRequest,
+    ip: string,
+    user: SessionKind | null = null,
+  ): Promise<ChatResponse> {
     const started = this.clock();
     const entry: Omit<ChatRequestLogEntry, 'outcome'> = {
       event: 'chat_request',
@@ -76,7 +87,7 @@ export class ChatService {
       return response;
     };
 
-    if (this.options.config.access === 'login' && !loggedIn) {
+    if (this.options.config.access === 'login' && !user) {
       return done('login_required', { kind: 'error', code: 'login_required' });
     }
     const wait = this.limiter.check(request.sessionId, ip);
@@ -93,7 +104,7 @@ export class ChatService {
         message: redactPersonalData(request.message),
         history: request.history.map((t) => ({ ...t, text: redactPersonalData(t.text) })),
       },
-      { historyTokenBudget: this.options.config.historyTokenBudget },
+      { historyTokenBudget: this.options.config.historyTokenBudget, user },
     );
     const answerContext = {
       context: prompt.context,

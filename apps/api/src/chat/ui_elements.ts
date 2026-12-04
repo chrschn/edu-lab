@@ -5,7 +5,7 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
   tab_program:
     'Tab "Program" below the top bar: the block workspace with the toolbox. To delete blocks, drag them onto the trash can at the lower right of the workspace or back onto the toolbox, or select them and press Delete.',
   tab_configuration:
-    'Tab "Robot Configuration" below the top bar: which sensors and motors the robot has and on which ports.',
+    'Tab "Robot Configuration" below the top bar: which sensors and motors the robot has and on which ports. Its list loads a ready-made configuration or a saved one with a click; a saved one from the teacher says "From your teacher". With the group button next to a saved configuration, a user who may create groups offers it to a group.',
   tab_nn:
     'Tab "Neural Network (xNN)" below the top bar, shown when the neural network extension is active. For robots that support it, the "+ xNN" button after the tabs adds it, and the x next to the tab removes it.',
   drawer_sim:
@@ -20,11 +20,35 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
     'Button "Tutorials" in the top bar: opens the tutorials page, filtered by title and robot. There are no tutorials yet.',
   section_gallery:
     'Button "Gallery" in the top bar: opens the page of programs that others have published, filtered by title and robot. The gallery is still empty.',
-  login: 'Button "Log in" in the top bar. Logging in is not available yet; the button is disabled.',
+  login:
+    'Button "Log in" in the top bar, shown when nobody is logged in: opens the login dialog. Its tab "My account" logs in with user name and password ("Stay logged in" keeps the login for 30 days); its tab "Group" is login_group.',
+  login_group:
+    'Tab "Group" in the login dialog: a group member types the group code from their login card, then taps their nickname and their 4 pictures. Scanning the QR code on the card opens the same login.',
+  signup:
+    'Text button "Create an account" below the login button in the login dialog: user name, password, the box "I am 16 or older" and an optional email address.',
+  forgot_password:
+    'Text button "Forgot your password?" below the login button in the login dialog: sends a 6-digit code to the confirmed email address of the account, which is typed into the dialog with a new password.',
+  account_menu:
+    "The user's name with a person icon in the top bar, in place of the Log in button once logged in: opens the account menu with Open program, My account (account_view), Privacy and Log out (logout).",
+  account_view:
+    'Entry "My account" in the account menu ("My account and groups" for own accounts): a page with Profile (email address, password change, delete account), Programs (the saved programs), and for own accounts Groups.',
+  logout: 'Entry "Log out" in the account menu.',
   robot_selector:
     "The robot's name with a down arrow at the right of the top bar: picks another robot.",
   program_menu:
-    "The program's name with a down arrow at the start of the tab bar: renames the program or starts a new, empty one.",
+    "The program's name with a down arrow at the start of the tab bar: renames the program or starts a new, empty one. Once logged in, it also has save_program, open_program, save_version and share_group.",
+  save_program:
+    'Entry "Save" in the program menu, logged in and not yet saved: names the program and saves it in the account; from then on it saves itself.',
+  open_program:
+    'Entry "Open program" in the program menu and the account menu, logged in: lists the saved programs with a search, of this robot or all robots, with "From your teacher" at the top for group members. Each one can be opened, renamed, duplicated or deleted, and its Versions panel restores an earlier version.',
+  save_version:
+    'Entry "Save a version" in the program menu, for a saved program: keeps the program as it is now as a version, with an optional label. Each run in the simulation or on the robot also keeps a version.',
+  share_group:
+    'Entry "Share with a group" in the program menu, for a saved program of a user who may create groups: offers it to their groups, whose members open their own copy.',
+  save_status:
+    'Badge next to the program\'s name, logged in: "Not saved" (only in this browser tab; a click saves it), "Saving…", "Saved", "Changed", "Not saved, retrying" or "Changed elsewhere" (saved meanwhile in another tab).',
+  save_configuration:
+    'Button "Save" under "Save Custom Configuration" in the Robot Configuration tab: saves the configuration under the name typed next to it, in the account when logged in, otherwise only in this browser tab.',
   language: 'Language menu in the top bar.',
   run_on_robot:
     "Round play button at the lower left of the program: transfers the program to the robot and runs it. If no robot is connected yet, it first connects one (the robot's connection is below); the lab has no other connect button.",

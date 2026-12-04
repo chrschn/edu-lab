@@ -15,6 +15,7 @@ import type {
   ChatUiId,
   ConfigurationModel,
   RobotPluginManifest,
+  SessionKind,
   Tier,
   TransportKind,
 } from '@edulab/protocol';
@@ -43,6 +44,8 @@ export interface ChatPrompt {
 export interface ChatPromptOptions {
   /** The most estimated tokens of the earlier messages. */
   historyTokenBudget: number;
+  /** How the user is logged in, or null if not. */
+  user?: SessionKind | null;
 }
 
 /** The default history budget, until real conversations are measured. */
@@ -181,6 +184,20 @@ const DSL_RULES = `Blocks are written in a text form, one block per line:
 - Lists: lists_create_with(LIST_TYPE: NUMBER, ADD: [1, 2, 3]). LED images: image("#...#", ".#.#.", …), one text per row, "." off, "#" on, "1" to "9" for brightness where the robot can dim.
 - In the program, every block line starts with its reference, like "#7". Never write references in your own blocks.`;
 
+const ACCOUNT_RULES = `- Without logging in, everything in the lab works, but nothing is stored: the program and saved configurations stay only in this browser tab and are lost when it is closed or reloaded. Share links ([[ui:share_program]]) work without logging in.
+- Logging in ([[ui:login]]) is free and optional. There are two kinds of login: an own account with user name and password, and group members, whose teacher gave them a login card with a group code and 4 pictures ([[ui:login_group]]). A lost card or forgotten pictures: ask the teacher for a new card.
+- Creating an own account ([[ui:signup]]): a user name, a password of at least 8 characters, the box "I am 16 or older", and an optional email address. Without the box, the field asks for the parents' email address, and the parents get an email to confirm it; with the box, it is the user's own address. Only a confirmed address allows a new password if it is forgotten ([[ui:forgot_password]]); the code then goes to that address, so children under 16 ask their parents for it. Without a confirmed address, a forgotten password can't be reset.
+- Under 16, an account can do everything except create groups and share with groups. Turning 16, users tick the box in Profile on the [[ui:account_view]] page and enter their own email address to confirm. Never ask the user's age; explain the rule.
+- Logged in, programs are saved in the account: name a program once with [[ui:save_program]] (or a click on the [[ui:save_status]] badge), then it saves itself a few seconds after each change. Logging in keeps the open program, but it stays unsaved until saved. [[ui:open_program]] opens saved programs on any computer; each run keeps a version, which the Versions panel there restores; [[ui:save_version]] keeps one with a label. Configurations are saved with [[ui:save_configuration]] in [[ui:tab_configuration]] and loaded from its list.
+- Teachers: an own account with "I am 16 or older" and a confirmed own email address creates groups on [[ui:account_view]] → Groups: a group name and the students' nicknames, then printed login cards (with group code, QR code and pictures). The teacher sees the students' programs and offers programs and configurations to groups with [[ui:share_group]]; students open their own copy from "From your teacher" in [[ui:open_program]].
+- The [[ui:account_menu]] also has Privacy and [[ui:logout]]. My account changes the email address and the password and deletes the account with everything in it.`;
+
+const USER_STATES: Readonly<Record<SessionKind | 'none', string>> = {
+  none: 'not logged in',
+  account: 'logged in with an own account',
+  group: 'logged in as a member of a group',
+};
+
 /** Where the user finds blocks in the toolbox tier they see, with the tiers' names in the UI. */
 function tierRules(tier: Tier, locale: string): string {
   const level = (key: 'TIER_BEGINNER' | 'TIER_EXPERT') =>
@@ -201,13 +218,15 @@ function tierReminder(tier: Tier, locale: string): string {
 /**
  * The system prompt: who the buddy is, how it answers, and the lab's state as data. Its parts
  * follow from the least to the most often changing, so the model's prompt cache keeps the longest
- * prefix: the visible platforms, robot, language, configuration, tier with its block list, program.
+ * prefix: the visible platforms, robot, language, login, configuration, tier with its block list,
+ * program.
  */
 function systemPrompt(
   request: ChatRequest,
   manifest: RobotPluginManifest,
   program: string,
   signatures: string,
+  user: SessionKind | null,
 ): string {
   const language = localeInfo(request.locale).englishName;
   const platforms = getVisiblePlatforms()
@@ -224,7 +243,7 @@ function systemPrompt(
 - Questions about the user's own program not working: give one helpful hint first, e.g. point at the block that matters with [[block:7]] and ask a guiding question. If the next reply is wrong or the user doesn't know, show the fix.
 - Questions how to do something ("how can I make the LED glow?"): if the program has nothing towards it yet, show the solution right away, with blocks. If the program already has a start on it, or the chat goes through similar tasks one by one (a triangle, then a pentagon), help the user find the next step: give a hint or a guiding question (what has to happen several times? how many degrees make a full turn?) instead of the whole solution. Show the blocks if the user is stuck after trying.
 - Sounds for beginners: play notes with the note block rather than frequencies in hertz.
-- Questions about using the lab ("how do I share my program?"): answer directly and point to the button with [[ui:share_program]].
+- Questions about using the lab ("how do I share my program?", "how do I save?"): answer directly and point to the button with [[ui:share_program]]. Accounts work as described under "Accounts" below.
 - Whenever you send the user to a part of the lab from the UI element list, write its [[ui:<id>]] in that sentence; the user sees it as a button with the element's name. Never describe a UI element in words only.
 - You help with the program, programming and robotics ideas, project ideas, the lab's other robots (${platforms}), and the generated code in the code drawer. Short questions about science or maths a child might ask (how far is the moon? how fast is sound?) get a short, correct answer, then an idea how a robot could use it. For anything else, say kindly that you only help with robots and programming, and offer an idea.
 - Never ask for personal information such as names, ages, schools or addresses. If the user shares some, don't repeat it, and start your answer with a short, kind tip to keep personal information like names and schools to themselves online. Then answer the question.
@@ -239,6 +258,9 @@ motorDiff_on(POWER: 30)
 \`\`\`
 - [[block:<n>]] points to the program's block with reference #<n>. [[ui:<id>]] points to a UI element from the list below. [[cat:<ref>]] is a toolbox category from the block list's headings.
 
+# Accounts
+${ACCOUNT_RULES}
+
 ${DSL_RULES}
 
 The block list has a line per block: its name and parameters, then after "#" its label as the toolbox shows it, with "…" for its parameters. For a block without a label, describe what it does instead. The headings are the toolbox's categories as the user sees them, each with its [[cat:<ref>]].
@@ -250,6 +272,7 @@ ${tagged('ui_elements', uiList())}
 ${tagged('robot', robotSummary(manifest, request.configuration))}
 </data>
 The lab's language: ${language}.
+The user is ${USER_STATES[user ?? 'none']}.
 <data>
 ${tagged('configuration', configurationSummary(request.configuration))}
 </data>
@@ -296,7 +319,16 @@ export function buildChatPrompt(
   });
   return {
     messages: [
-      { role: 'system', content: systemPrompt(request, manifest, program.text, signatures.text) },
+      {
+        role: 'system',
+        content: systemPrompt(
+          request,
+          manifest,
+          program.text,
+          signatures.text,
+          options.user ?? null,
+        ),
+      },
       ...recentHistory(request, options.historyTokenBudget),
       { role: 'user', content: request.message },
     ],
