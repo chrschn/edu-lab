@@ -94,6 +94,9 @@ Use Jujutsu (`jj`) for version control (the `jj` skill); fall back to `git` only
   SVG, a block, sensor or actuator
 - [docs/conventions.md](docs/conventions.md): styling layers, full code style, third-party assets
   and licenses
+- [docs/user_accounts.md](docs/user_accounts.md): accounts, sessions, groups with class codes and
+  picture passwords, templates, cloud programs with autosave and versions, the content store, rate
+  limits, routes and deployment settings
 
 ## Turborepo
 

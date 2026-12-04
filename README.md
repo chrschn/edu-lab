@@ -62,6 +62,7 @@ Directories and source/asset files (`.ts`, `.tsx`, `.css`, `.svg`) are named in 
 - [Supported robot platforms](docs/robot_platforms.md): languages, compilers, simulation, and transports of each robot
 - [Playbooks](docs/playbooks.md): adding a robot platform, simulation support, a block, or a browser driver
 - [Conventions](docs/conventions.md): styling, code style, and third-party assets
+- [Accounts, groups and cloud programs](docs/user_accounts.md): logins, teacher groups, templates, autosave and versions, and their deployment settings
 
 ## Getting Started
 
