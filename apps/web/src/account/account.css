@@ -334,6 +334,48 @@
   flex: 1;
 }
 
+.edu-robot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.edu-robot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border: 1px solid var(--edu-surface-tint-strong);
+  border-radius: 999px;
+  background: var(--edu-surface);
+  color: var(--edu-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.edu-robot-chip:has(img) {
+  padding-left: 3px;
+}
+
+.edu-robot-chip:hover {
+  border-color: var(--edu-teal);
+}
+
+.edu-robot-chip.active {
+  border-color: var(--edu-teal);
+  background: var(--edu-teal);
+  color: var(--edu-on-brand);
+}
+
+.edu-robot-chip img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--edu-surface);
+}
+
 .edu-open-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

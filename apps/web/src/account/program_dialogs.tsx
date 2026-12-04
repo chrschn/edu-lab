@@ -14,6 +14,7 @@ import {
   TemplateGroupsResponseSchema,
   VersionListResponseSchema,
   formatClassCode,
+  isRobotId,
 } from '@edulab/protocol';
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
@@ -28,6 +29,7 @@ import {
   saveAsCopy,
   saveToCloud,
 } from '../api/cloud_programs.js';
+import { platformPhotoUrl } from '../components/platform_photos.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import { DEFAULT_PROGRAM_NAME, isValidProgramName } from '../store/program_slice.js';
@@ -167,10 +169,12 @@ const TRIGGER_ICONS: Readonly<Record<VersionTrigger, IconName>> = {
 /** The user's programs and their teacher's templates, with the versions of the chosen one. */
 function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
   const locale = useLabStore((s) => s.locale);
-  const robotId = useLabStore((s) => s.robotId);
   const openId = useLabStore((s) => s.cloudProgram?.id);
-  // On the landing page no robot is chosen yet, so its default must not filter the list.
-  const [allRobots, setAllRobots] = useState(() => useLabStore.getState().showLanding);
+  // The robot whose programs are listed, null for all; on the landing page no robot is chosen yet.
+  const [robotFilter, setRobotFilter] = useState<string | null>(() => {
+    const { showLanding, robotId } = useLabStore.getState();
+    return showLanding ? null : robotId;
+  });
   const [filter, setFilter] = useState('');
   const [programs, setPrograms] = useState<ProgramSummary[] | null>(null);
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
@@ -180,14 +184,13 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    const query = allRobots ? '' : `?robot=${encodeURIComponent(robotId)}`;
-    apiRequest(ProgramListResponseSchema, 'GET', `/api/programs${query}`)
+    apiRequest(ProgramListResponseSchema, 'GET', '/api/programs')
       .then((list) => {
         setPrograms(list.programs);
         setTemplates(list.templates);
       })
       .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
-  }, [allRobots, robotId, locale, reload]);
+  }, [locale, reload]);
 
   useEffect(() => {
     setVersions(null);
@@ -215,9 +218,16 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
       .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
   };
 
-  const shown = (programs ?? []).filter((p) =>
-    p.name.toLowerCase().includes(filter.trim().toLowerCase()),
+  const usedRobots = [...new Set([...(programs ?? []), ...templates].map((p) => p.robot))].sort(
+    (a, b) => robotName(a).localeCompare(robotName(b), locale),
   );
+  // A robot without programs, such as the lab's robot before its first save, filters nothing.
+  const shownRobot = robotFilter && usedRobots.includes(robotFilter) ? robotFilter : null;
+  const matches = (p: { name: string; robot: string }) =>
+    (!shownRobot || p.robot === shownRobot) &&
+    p.name.toLowerCase().includes(filter.trim().toLowerCase());
+  const shown = (programs ?? []).filter(matches);
+  const shownTemplates = templates.filter(matches);
   const selectedProgram = programs?.find((p) => p.id === selected);
 
   return (
@@ -244,15 +254,34 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
               onChange={(e) => setFilter(e.target.value)}
               autoFocus
             />
-            <label className="edu-account-check">
-              <input
-                type="checkbox"
-                checked={allRobots}
-                onChange={(e) => setAllRobots(e.target.checked)}
-              />
-              {t('PROGRAM_ALL_ROBOTS', undefined, locale)}
-            </label>
           </div>
+          {usedRobots.length > 1 && (
+            <div className="edu-robot-chips" role="group">
+              <button
+                type="button"
+                className={`edu-robot-chip ${shownRobot === null ? 'active' : ''}`}
+                aria-pressed={shownRobot === null}
+                onClick={() => setRobotFilter(null)}
+              >
+                {t('PROGRAM_ALL_ROBOTS', undefined, locale)}
+              </button>
+              {usedRobots.map((robot) => {
+                const photo = isRobotId(robot) ? platformPhotoUrl(robot) : undefined;
+                return (
+                  <button
+                    key={robot}
+                    type="button"
+                    className={`edu-robot-chip ${shownRobot === robot ? 'active' : ''}`}
+                    aria-pressed={shownRobot === robot}
+                    onClick={() => setRobotFilter(robot)}
+                  >
+                    {photo && <img src={photo} alt="" />}
+                    {robotName(robot)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {error && (
             <p className="edu-account-error" role="alert">
               {error}
@@ -260,10 +289,10 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
           )}
           <div className="edu-open-columns">
             <div className="edu-open-list">
-              {templates.length > 0 && (
+              {shownTemplates.length > 0 && (
                 <>
                   <h3>{t('PROGRAM_FROM_TEACHER', undefined, locale)}</h3>
-                  {templates.map((tpl) => (
+                  {shownTemplates.map((tpl) => (
                     <div key={tpl.id} className="edu-open-item">
                       <button
                         type="button"
