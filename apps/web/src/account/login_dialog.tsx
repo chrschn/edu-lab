@@ -65,6 +65,12 @@ export function LoginDialog(): ReactElement | null {
             <Icon name="close" />
           </button>
         </div>
+        {dialog === 'save' && (
+          <p className="edu-account-notice edu-login-reason">
+            <Icon name="fileSave" />
+            {t('LOGIN_TO_SAVE', undefined, locale)}
+          </p>
+        )}
         {shownTab === 'account' ? (
           <AccountTab initialMode={dialog === 'signup' ? 'signup' : 'login'} onDone={close} />
         ) : (
@@ -75,11 +81,14 @@ export function LoginDialog(): ReactElement | null {
   );
 }
 
-/** Greets the user who just logged in. */
+/** Greets the user who just logged in, and asks for the program's name if they log in to save. */
 function welcome(user: SessionUser | null): void {
-  const { showToast, locale, setSessionUser } = useLabStore.getState();
+  const { showToast, locale, setSessionUser, accountDialog, setProgramDialog } =
+    useLabStore.getState();
   setSessionUser(user);
-  if (user) showToast('success', t('LOGIN_WELCOME', { name: user.account }, locale));
+  if (!user) return;
+  showToast('success', t('LOGIN_WELCOME', { name: user.account }, locale));
+  if (accountDialog === 'save') setProgramDialog('save');
 }
 
 /** A labelled text field. */

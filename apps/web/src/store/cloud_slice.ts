@@ -12,8 +12,8 @@ export interface CloudProgram {
   revision: number;
 }
 
-/** The account dialogs: logging in (also as a group member) and signing up. */
-export type AccountDialog = 'login' | 'signup';
+/** The account dialogs: logging in (also as a group member), signing up, or logging in to save. */
+export type AccountDialog = 'login' | 'signup' | 'save';
 
 /** The program dialogs of the chip's menu. */
 export type ProgramDialog = 'save' | 'open' | 'version' | 'share';

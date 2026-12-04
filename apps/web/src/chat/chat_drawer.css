@@ -182,7 +182,9 @@
 .edu-chat-ui-fab,
 .edu-chat-ui-fab-stop,
 .edu-chat-ui-fab-secondary,
-.edu-chat-ui-tool {
+.edu-chat-ui-tool,
+.edu-chat-ui-save-icon,
+.edu-chat-ui-saved-icon {
   justify-content: center;
   width: 22px;
   height: 22px;
@@ -211,6 +213,22 @@
   border-color: var(--edu-teal);
   border-radius: var(--edu-radius-sm);
   color: var(--edu-teal-dark);
+}
+
+/* The program's name box, with its save state at the left. */
+.edu-chat-ui-name-box {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--edu-muted);
+}
+
+.edu-chat-ui-name-box .edu-icon,
+.edu-chat-ui-saved-icon {
+  color: var(--edu-teal-dark);
+}
+
+.edu-chat-ui-save-icon {
+  color: var(--edu-brand-coral);
 }
 
 .edu-chat-block-ref,

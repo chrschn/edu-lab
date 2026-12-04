@@ -97,6 +97,20 @@
   color: var(--edu-text-secondary);
 }
 
+/* Why the login dialog opened, above its tabs' content. */
+.edu-login-reason {
+  display: flex;
+  align-items: center;
+  gap: var(--edu-space-2);
+  margin: 18px 18px 0;
+}
+
+.edu-login-reason .edu-icon {
+  flex: none;
+  font-size: 20px;
+  color: var(--edu-teal-dark);
+}
+
 .edu-account-check {
   display: flex;
   align-items: center;
@@ -296,34 +310,6 @@
 .edu-account-popover .edu-icon {
   font-size: 20px;
   color: var(--edu-text-secondary);
-}
-
-/* The save state next to the program's name. */
-.edu-save-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: var(--edu-space-2);
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 12px;
-  white-space: nowrap;
-  color: var(--edu-muted);
-}
-
-.edu-save-status.local {
-  cursor: pointer;
-}
-
-.edu-save-status.retrying,
-.edu-save-status.conflict {
-  color: var(--edu-danger);
-}
-
-.edu-save-status .edu-icon {
-  font-size: 16px;
 }
 
 /* The program dialogs: open, versions, share. */

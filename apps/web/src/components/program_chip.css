@@ -9,32 +9,95 @@
   border-right: 1px solid var(--edu-surface-tint-strong);
 }
 
-.edu-program-chip-btn {
+.edu-program-chip-box {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  max-width: 260px;
-  padding: 6px 10px 6px 16px;
+  max-width: 280px;
   border: 1px solid var(--edu-surface-tint-strong);
   border-radius: var(--edu-radius-pill);
   background: var(--edu-surface);
+}
+
+.edu-program-chip-box:focus-within {
+  border-color: var(--edu-teal);
+}
+
+/* The save state at the start of the name box: coral while there is something to save. */
+.edu-save-status {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  margin: 2px 0 2px 6px;
+  padding: 4px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--edu-brand-coral);
+  cursor: pointer;
+}
+
+.edu-save-status .edu-icon {
+  font-size: 20px;
+}
+
+.edu-save-status:hover {
+  background: var(--edu-surface-highlight);
+}
+
+.edu-save-status.saved {
+  color: var(--edu-teal-dark);
+}
+
+.edu-save-status.retrying,
+.edu-save-status.conflict {
+  color: var(--edu-danger);
+}
+
+.edu-program-name {
+  field-sizing: content;
+  min-width: 4ch;
+  max-width: 100%;
+  padding: 6px 0 6px 4px;
+  border: none;
+  outline: none;
+  background: transparent;
   font-family: 'Roboto', sans-serif;
   font-weight: 700;
   font-size: 15px;
   color: var(--edu-text);
+  text-overflow: ellipsis;
+}
+
+.edu-program-name::placeholder {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--edu-muted);
+}
+
+/* Typing starts on an empty box, which keeps the hint's width. */
+.edu-program-name:focus::placeholder {
+  color: transparent;
+}
+
+.edu-program-name[aria-invalid='true'] {
+  color: var(--edu-danger);
+}
+
+.edu-program-chip-btn {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  margin: 2px 4px 2px 2px;
+  padding: 4px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--edu-teal-dark);
   cursor: pointer;
 }
 
-.edu-program-chip-btn span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .edu-program-chip-btn .edu-icon {
-  flex: none;
   font-size: 20px;
-  color: var(--edu-teal-dark);
 }
 
 .edu-program-chip-btn:hover,

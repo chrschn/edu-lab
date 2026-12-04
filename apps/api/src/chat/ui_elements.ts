@@ -36,9 +36,9 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
   robot_selector:
     "The robot's name with a down arrow at the right of the top bar: picks another robot.",
   program_menu:
-    "The program's name with a down arrow at the start of the tab bar: renames the program or starts a new, empty one. Once logged in, it also has save_program, open_program, save_version and share_group.",
+    'The program\'s name box at the start of the tab bar, with save_program or save_status at its left and a down arrow at its right. A new program shows "Unnamed program". Logged in, a click on the name lets the user type one: an unsaved program is saved under it, a saved one renamed; not logged in, the click opens the login dialog. The down arrow renames the program or starts a new, empty one; once logged in, it also has open_program, save_version and share_group.',
   save_program:
-    'Entry "Save" in the program menu, logged in and not yet saved: names the program and saves it in the account; from then on it saves itself.',
+    "Coral file icon at the left of the program's name box, while the program is not saved in the account: asks for a name and saves it there; from then on it saves itself. Not logged in, it opens the login dialog first. Ctrl+S (⌘S on a Mac) does the same.",
   open_program:
     'Entry "Open program" in the program menu and the account menu, logged in: lists the saved programs with a search, of this robot or all robots, with "From your teacher" at the top for group members. Each one can be opened, renamed, duplicated or deleted, and its Versions panel restores an earlier version.',
   save_version:
@@ -46,7 +46,7 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
   share_group:
     'Entry "Share with a group" in the program menu, for a saved program of a user who may create groups: offers it to their groups, whose members open their own copy.',
   save_status:
-    'Badge next to the program\'s name, logged in: "Not saved" (only in this browser tab; a click saves it), "Saving…", "Saved", "Changed", "Not saved, retrying" or "Changed elsewhere" (saved meanwhile in another tab).',
+    'Icon at the left of the program\'s name box, in place of save_program once the program is saved; its tooltip names the state: a check mark for "Saved", the coral file icon for "Changed" or "Saving…" (a click saves at once), a warning for "Not saved, retrying" and an error for "Changed elsewhere" (saved meanwhile in another tab).',
   save_configuration:
     'Button "Save" under "Save Custom Configuration" in the Robot Configuration tab: saves the configuration under the name typed next to it, in the account when logged in, otherwise only in this browser tab.',
   language: 'Language menu in the top bar.',

@@ -4,8 +4,9 @@ import type { ChatUiId, Tier } from '@edulab/protocol';
 import type { IconName } from '../icons/icons.js';
 
 /**
- * The lab control an element looks like: `tab` shows only the label, `fab*` and `tool` only the
- * icon (the label becomes the hint text), `select` puts the icon after the label.
+ * The lab control an element looks like: `tab` shows only the label, `fab*`, `tool` and
+ * `*-icon` only the icon (the label becomes the hint text), `select` and `name-box` put the icon
+ * after the label.
  */
 export type ChatUiLook =
   | 'tab'
@@ -16,6 +17,9 @@ export type ChatUiLook =
   | 'fab-stop'
   | 'fab-secondary'
   | 'tool'
+  | 'name-box'
+  | 'save-icon'
+  | 'saved-icon'
   | 'tier'
   | 'search'
   | 'menu'
@@ -47,12 +51,12 @@ export const CHAT_UI_ELEMENTS: Readonly<Record<ChatUiId, ChatUiElement>> = {
   account_view: { icon: 'account', labelKey: 'ACCOUNT_VIEW', look: 'menu' },
   logout: { icon: 'logout', labelKey: 'LOGOUT', look: 'menu' },
   robot_selector: { icon: 'robot', labelKey: 'MENU_ROBOT', look: 'nav' },
-  program_menu: { icon: 'chevronDown', labelKey: 'PROGRAM_MENU', look: 'select' },
-  save_program: { icon: 'save', labelKey: 'PROGRAM_SAVE', look: 'menu' },
+  program_menu: { icon: 'chevronDown', labelKey: 'PROGRAM_UNNAMED', look: 'name-box' },
+  save_program: { icon: 'fileSave', labelKey: 'PROGRAM_SAVE_TOOLTIP', look: 'save-icon' },
   open_program: { icon: 'openProgram', labelKey: 'PROGRAM_OPEN', look: 'menu' },
   save_version: { icon: 'versions', labelKey: 'VERSION_SAVE_TITLE', look: 'menu' },
   share_group: { icon: 'group', labelKey: 'SHARE_GROUP_TITLE', look: 'menu' },
-  save_status: { icon: 'statusInfo', labelKey: 'SAVE_STATUS_local', look: 'menu' },
+  save_status: { icon: 'check', labelKey: 'SAVE_STATUS_saved', look: 'saved-icon' },
   save_configuration: { icon: 'save', labelKey: 'PROGRAM_SAVE', look: 'link' },
   language: { icon: 'chevronDown', labelKey: 'MENU_LANGUAGE', look: 'select' },
   run_on_robot: { icon: 'play', labelKey: 'MENU_RUN_ON_ROBOT', look: 'fab' },

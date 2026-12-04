@@ -30,6 +30,7 @@ import {
   setChatAvatar,
 } from './chat_session.js';
 import { CHAT_UI_ELEMENTS } from './chat_ui_elements.js';
+import type { ChatUiLook } from './chat_ui_elements.js';
 import { INLINE_MARK, SimpleMarkdown } from './simple_markdown.js';
 import './chat_drawer.css';
 
@@ -200,6 +201,19 @@ function AnswerSegments({
   );
 }
 
+/** The looks drawn as their icon alone, with the label as the hint text. */
+const ICON_ONLY_LOOKS: ReadonlySet<ChatUiLook> = new Set([
+  'fab',
+  'fab-stop',
+  'fab-secondary',
+  'tool',
+  'save-icon',
+  'saved-icon',
+]);
+
+/** The looks that put their icon after the label. */
+const LABEL_FIRST_LOOKS: ReadonlySet<ChatUiLook> = new Set(['select', 'name-box']);
+
 /** A UI element an answer points to, drawn like in the lab: a button for the tier switches. */
 function ChatUiRef({ id }: { id: ChatUiId }): ReactElement {
   const locale = useLabStore((s) => s.locale);
@@ -217,7 +231,7 @@ function ChatUiRef({ id }: { id: ChatUiId }): ReactElement {
       </button>
     );
   }
-  if (look === 'fab' || look === 'fab-stop' || look === 'fab-secondary' || look === 'tool') {
+  if (ICON_ONLY_LOOKS.has(look)) {
     return (
       <span className={className} role="img" title={label} aria-label={label}>
         <Icon name={icon} />
@@ -226,9 +240,9 @@ function ChatUiRef({ id }: { id: ChatUiId }): ReactElement {
   }
   return (
     <span className={className} aria-disabled="true">
-      {look !== 'tab' && look !== 'select' && look !== 'link' && <Icon name={icon} />}
+      {!LABEL_FIRST_LOOKS.has(look) && look !== 'tab' && look !== 'link' && <Icon name={icon} />}
       {label}
-      {look === 'select' && <Icon name={icon} />}
+      {LABEL_FIRST_LOOKS.has(look) && <Icon name={icon} />}
     </span>
   );
 }

@@ -1,18 +1,39 @@
 import { t } from '@edulab/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { FormEvent, ReactElement } from 'react';
+import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
 import { OkResponseSchema, canOwnGroups } from '@edulab/protocol';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
+import { flushAutosave, saveToCloud } from '../api/cloud_programs.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import type { SaveStatus } from '../store/cloud_slice.js';
-import { isValidProgramName } from '../store/program_slice.js';
+import { DEFAULT_PROGRAM_NAME, isValidProgramName } from '../store/program_slice.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './program_chip.css';
 
 /** The dialog the chip's menu has opened. */
 type ProgramDialog = 'rename' | 'new';
+
+/**
+ * Saves the program: asks for its name, after a login if no one is logged in, or saves the
+ * changes of a cloud program right away.
+ */
+export function requestSave(): void {
+  const { sessionUser, cloudProgram, setAccountDialog, setProgramDialog } = useLabStore.getState();
+  if (!sessionUser) setAccountDialog('save');
+  else if (!cloudProgram) setProgramDialog('save');
+  else void flushAutosave();
+}
+
+/** Renames the program, in the cloud too if it is saved there; throws if the server refuses. */
+async function renameProgram(name: string): Promise<void> {
+  const { cloudProgram, setProgramName } = useLabStore.getState();
+  if (cloudProgram) {
+    await apiRequest(OkResponseSchema, 'PATCH', `/api/programs/${cloudProgram.id}`, { name });
+  }
+  setProgramName(name);
+}
 
 /** The program's name at the start of the tab bar, with a menu of what acts on the program. */
 export function ProgramChip(): ReactElement {
@@ -42,6 +63,20 @@ export function ProgramChip(): ReactElement {
     };
   }, [open]);
 
+  // Ctrl+S (⌘S) saves instead of the browser's "save page".
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 's') {
+        return;
+      }
+      e.preventDefault();
+      const { accountDialog, programDialog } = useLabStore.getState();
+      if (!accountDialog && !programDialog) requestSave();
+    };
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
+  }, []);
+
   const choose = (next: ProgramDialog) => {
     setOpen(false);
     // An unchanged or saved program is replaced without asking.
@@ -59,18 +94,21 @@ export function ProgramChip(): ReactElement {
 
   return (
     <div ref={rootRef} className="edu-program-chip">
-      <button
-        type="button"
-        className="edu-program-chip-btn"
-        title={menuLabel}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <span>{programName}</span>
-        <Icon name="chevronDown" />
-      </button>
-      {loggedIn && <SaveStatusBadge />}
+      <div className="edu-program-chip-box">
+        <SaveStatusIcon />
+        <ProgramNameInput key={programName} />
+        <button
+          type="button"
+          className="edu-program-chip-btn"
+          title={menuLabel}
+          aria-label={menuLabel}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <Icon name="chevronDown" />
+        </button>
+      </div>
       {open && (
         <div className="edu-program-menu" role="menu" aria-label={menuLabel}>
           <button type="button" role="menuitem" onClick={() => choose('rename')}>
@@ -85,7 +123,7 @@ export function ProgramChip(): ReactElement {
             <>
               {!inCloud && (
                 <button type="button" role="menuitem" onClick={() => openCloudDialog('save')}>
-                  <Icon name="save" />
+                  <Icon name="fileSave" />
                   {t('PROGRAM_SAVE', undefined, locale)}
                 </button>
               )}
@@ -118,6 +156,69 @@ export function ProgramChip(): ReactElement {
   );
 }
 
+/**
+ * The program's name, edited in place; a name for an unsaved program saves it. Without a login,
+ * focusing it asks to log in instead.
+ */
+function ProgramNameInput(): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const programName = useLabStore((s) => s.programName);
+  // The default name stays in generated code, but shows here as the "unnamed" hint.
+  const shown = programName === DEFAULT_PROGRAM_NAME ? '' : programName;
+  const [draft, setDraft] = useState(shown);
+  const cancelled = useRef(false);
+  const valid = draft.trim() === '' || isValidProgramName(draft.trim());
+
+  const commit = () => {
+    const name = draft.trim();
+    if (cancelled.current || name === '' || name === shown || !isValidProgramName(name)) {
+      cancelled.current = false;
+      setDraft(shown);
+      return;
+    }
+    const { cloudProgram, sessionUser, showToast } = useLabStore.getState();
+    const done = !cloudProgram && sessionUser ? saveToCloud(name) : renameProgram(name);
+    done
+      .then(() => {
+        if (!cloudProgram) showToast('success', t('PROGRAM_SAVED', undefined, locale));
+      })
+      .catch((err: unknown) => {
+        setDraft(shown);
+        showToast('error', t(apiErrorKey(err), undefined, locale));
+      });
+  };
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.currentTarget.blur();
+    } else if (e.key === 'Escape') {
+      cancelled.current = true;
+      e.currentTarget.blur();
+    }
+  };
+
+  return (
+    <input
+      className="edu-program-name"
+      value={draft}
+      placeholder={t('PROGRAM_UNNAMED', undefined, locale)}
+      aria-label={t('PROGRAM_NAME_LABEL', undefined, locale)}
+      aria-invalid={!valid}
+      title={valid ? undefined : t('PROGRAM_NAME_INVALID', undefined, locale)}
+      maxLength={80}
+      size={Math.max(draft.length, t('PROGRAM_UNNAMED', undefined, locale).length, 4)}
+      onFocus={(e) => {
+        if (useLabStore.getState().sessionUser) return;
+        e.currentTarget.blur();
+        requestSave();
+      }}
+      onChange={(e) => setDraft(e.target.value)}
+      onKeyDown={onKeyDown}
+      onBlur={commit}
+    />
+  );
+}
+
 /** Asks for the program's new name. */
 function RenameDialog({ onClose }: { onClose: () => void }): ReactElement {
   const locale = useLabStore((s) => s.locale);
@@ -129,19 +230,8 @@ function RenameDialog({ onClose }: { onClose: () => void }): ReactElement {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    const { cloudProgram, setProgramName } = useLabStore.getState();
-    if (!cloudProgram) {
-      setProgramName(name.trim());
-      onClose();
-      return;
-    }
-    apiRequest(OkResponseSchema, 'PATCH', `/api/programs/${cloudProgram.id}`, {
-      name: name.trim(),
-    })
-      .then(() => {
-        setProgramName(name.trim());
-        onClose();
-      })
+    renameProgram(name.trim())
+      .then(onClose)
       .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
   };
 
@@ -236,30 +326,32 @@ function startNewProgram(): void {
 }
 
 const SAVE_STATUS_ICONS: Readonly<Record<SaveStatus, IconName>> = {
-  local: 'statusInfo',
-  saved: 'statusSuccess',
-  saving: 'save',
-  unsaved: 'save',
+  local: 'fileSave',
+  saved: 'check',
+  saving: 'fileSave',
+  unsaved: 'fileSave',
   retrying: 'statusWarning',
   conflict: 'statusError',
 };
 
-/** Whether the program is saved in the cloud; a click on an unsaved one asks for a name. */
-function SaveStatusBadge(): ReactElement {
+/** The save state at the start of the name box; a click saves the program. */
+function SaveStatusIcon(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const status = useLabStore((s) => s.saveStatus);
-  const label = t(`SAVE_STATUS_${status}`, undefined, locale);
+  // A program not in the cloud is offered for saving, also before a login.
+  const label =
+    status === 'local'
+      ? t('PROGRAM_SAVE_TOOLTIP', undefined, locale)
+      : t(`SAVE_STATUS_${status}`, undefined, locale);
   return (
     <button
       type="button"
       className={`edu-save-status ${status}`}
       title={label}
-      onClick={() => {
-        if (status === 'local') useLabStore.getState().setProgramDialog('save');
-      }}
+      aria-label={label}
+      onClick={requestSave}
     >
       <Icon name={SAVE_STATUS_ICONS[status]} />
-      <span>{label}</span>
     </button>
   );
 }
