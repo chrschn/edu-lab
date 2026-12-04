@@ -338,14 +338,15 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
-  min-height: 0;
+  /* Fixed, so filtering the list doesn't resize the dialog. */
+  height: 60vh;
 }
 
 .edu-open-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 55vh;
+  min-height: 0;
   overflow-y: auto;
 }
 
