@@ -1,6 +1,7 @@
 import { t } from '@edulab/i18n';
 import { getPlatformManifest } from '@edulab/platforms';
 import type {
+  ProgramDraft,
   ProgramSummary,
   ProgramVersion,
   TemplateSummary,
@@ -12,23 +13,26 @@ import {
   ProgramListResponseSchema,
   ProgramResponseSchema,
   TemplateGroupsResponseSchema,
+  VersionContentResponseSchema,
   VersionListResponseSchema,
   formatClassCode,
   isRobotId,
 } from '@edulab/protocol';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiError, apiErrorKey, apiRequest } from '../api/api_client.js';
 import {
   copyCloudProgram,
   openCloudProgram,
+  openVersion,
   recordVersion,
   reloadCloudProgram,
-  restoreVersion,
   saveAsCopy,
+  saveVersionNow,
   saveToCloud,
 } from '../api/cloud_programs.js';
+import { showProgramPreview } from '../blockly/program_preview.js';
 import { platformPhotoUrl } from '../components/platform_photos.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
@@ -166,7 +170,35 @@ const TRIGGER_ICONS: Readonly<Record<VersionTrigger, IconName>> = {
   import: 'importProgram',
 };
 
-/** The user's programs and their teacher's templates, with the versions of the chosen one. */
+/** The versions a program shows until all are asked for. */
+const SHOWN_VERSIONS = 5;
+
+/** A program, or one of its versions, shown in Blockly. */
+function ProgramPreview({ draft }: { draft: ProgramDraft }): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    try {
+      const dispose = showProgramPreview(host, draft, locale);
+      setFailed(false);
+      return dispose;
+    } catch {
+      setFailed(true);
+      return undefined;
+    }
+  }, [draft, locale]);
+  return (
+    <div className="edu-open-preview">
+      <div ref={hostRef} className="edu-open-preview-blocks" />
+      {failed && <p className="edu-empty-note">{t('PROGRAM_NO_PREVIEW', undefined, locale)}</p>}
+    </div>
+  );
+}
+
+/** The user's programs and their teacher's templates; the chosen one, or a version, is previewed. */
 function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const openId = useLabStore((s) => s.cloudProgram?.id);
@@ -178,27 +210,74 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
   const [filter, setFilter] = useState('');
   const [programs, setPrograms] = useState<ProgramSummary[] | null>(null);
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
+  // The chosen program or template, and the chosen version of it; null for a program without
+  // versions, which opens as it is.
   const [selected, setSelected] = useState<string | null>(openId ?? null);
+  const [selectedVersion, setSelectedVersion] = useState<string | null>(null);
+  // The open program is kept as a version first, so the list shows it as it is now.
+  const [ready, setReady] = useState(false);
   const [versions, setVersions] = useState<ProgramVersion[] | null>(null);
+  const [allVersions, setAllVersions] = useState(false);
+  const [preview, setPreview] = useState<ProgramDraft | 'failed' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
+    saveVersionNow()
+      .catch(() => undefined)
+      .finally(() => setReady(true));
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
     apiRequest(ProgramListResponseSchema, 'GET', '/api/programs')
       .then((list) => {
         setPrograms(list.programs);
         setTemplates(list.templates);
       })
       .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
-  }, [locale, reload]);
+  }, [ready, locale, reload]);
 
+  const isTemplate = templates.some((tpl) => tpl.id === selected);
   useEffect(() => {
     setVersions(null);
-    if (!selected) return;
+    if (!ready || !selected || isTemplate) return;
     apiRequest(VersionListResponseSchema, 'GET', `/api/programs/${selected}/versions`)
-      .then((list) => setVersions(list.versions))
+      .then((list) => {
+        setVersions(list.versions);
+        // The latest version is chosen, unless the user chose another meanwhile.
+        setSelectedVersion((current) => current ?? list.versions[0]?.id ?? null);
+      })
       .catch(() => setVersions([]));
-  }, [selected, reload]);
+  }, [ready, selected, isTemplate, reload]);
+
+  useEffect(() => {
+    setPreview(null);
+    // A program's versions are listed first, to preview the latest one.
+    if (!selected || (!isTemplate && versions === null)) return;
+    let stale = false;
+    const request = selectedVersion
+      ? apiRequest(
+          VersionContentResponseSchema,
+          'GET',
+          `/api/programs/${selected}/versions/${selectedVersion}`,
+        ).then((response) => response.program)
+      : apiRequest(ProgramResponseSchema, 'GET', `/api/programs/${selected}`).then(
+          (response) => response.draft,
+        );
+    request
+      .then((draft) => !stale && setPreview(draft))
+      .catch(() => !stale && setPreview('failed'));
+    return () => {
+      stale = true;
+    };
+  }, [selected, selectedVersion, isTemplate, versions, reload]);
+
+  const choose = (id: string | null, versionId: string | null = null) => {
+    if (id !== selected) setAllVersions(false);
+    setSelected(id);
+    setSelectedVersion(versionId);
+  };
 
   // The open program, unless saved in the cloud, is lost by opening another one.
   const confirmReplace = () => {
@@ -218,6 +297,14 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
       .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
   };
 
+  /** Opens the chosen program, version or a copy of the chosen template. */
+  const load = (id: string, versionId: string | null) => {
+    if (!confirmReplace()) return;
+    if (templates.some((tpl) => tpl.id === id)) act(() => copyCloudProgram(id));
+    else if (versionId) act(() => openVersion(id, versionId, versionId === versions?.[0]?.id));
+    else act(() => openCloudProgram(id));
+  };
+
   const usedRobots = [...new Set([...(programs ?? []), ...templates].map((p) => p.robot))].sort(
     (a, b) => robotName(a).localeCompare(robotName(b), locale),
   );
@@ -228,7 +315,6 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
     p.name.toLowerCase().includes(filter.trim().toLowerCase());
   const shown = (programs ?? []).filter(matches);
   const shownTemplates = templates.filter(matches);
-  const selectedProgram = programs?.find((p) => p.id === selected);
 
   return (
     <div className="edu-modal-backdrop" onClick={onClose}>
@@ -293,11 +379,16 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
                 <>
                   <h3>{t('PROGRAM_FROM_TEACHER', undefined, locale)}</h3>
                   {shownTemplates.map((tpl) => (
-                    <div key={tpl.id} className="edu-open-item">
+                    <div
+                      key={tpl.id}
+                      className={`edu-open-item ${tpl.id === selected ? 'selected' : ''}`}
+                    >
                       <button
                         type="button"
                         className="edu-open-item-main"
-                        onClick={() => confirmReplace() && act(() => copyCloudProgram(tpl.id))}
+                        aria-pressed={tpl.id === selected}
+                        onClick={() => choose(tpl.id)}
+                        onDoubleClick={() => load(tpl.id, null)}
                       >
                         <strong>{tpl.name}</strong>
                         <span>
@@ -315,127 +406,129 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
                 <p className="edu-empty-note">{t('PROGRAM_NONE', undefined, locale)}</p>
               ) : (
                 shown.map((p) => (
-                  <div
-                    key={p.id}
-                    className={`edu-open-item ${p.id === selected ? 'selected' : ''}`}
-                  >
-                    <button
-                      type="button"
-                      className="edu-open-item-main"
-                      onClick={() => setSelected(p.id)}
-                      onDoubleClick={() => confirmReplace() && act(() => openCloudProgram(p.id))}
-                    >
-                      <strong>
-                        {p.name}
-                        {p.id === openId ? ` · ${t('PROGRAM_IS_OPEN', undefined, locale)}` : ''}
-                      </strong>
-                      <span>
-                        {robotName(p.robot)} · {formatTime(p.updatedAt, locale)} ·{' '}
-                        {t('PROGRAM_VERSION_COUNT', { count: p.versionCount }, locale)}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="edu-icon-btn"
-                      title={t('PROGRAM_DUPLICATE', undefined, locale)}
-                      aria-label={t('PROGRAM_DUPLICATE', undefined, locale)}
-                      onClick={() =>
-                        act(async () => {
-                          await apiRequest(
-                            ProgramResponseSchema,
-                            'POST',
-                            `/api/programs/${p.id}/copy`,
-                            {},
-                          );
-                        }, false)
-                      }
-                    >
-                      <Icon name="copy" />
-                    </button>
-                    <button
-                      type="button"
-                      className="edu-icon-btn"
-                      title={t('PROGRAM_DELETE', undefined, locale)}
-                      aria-label={t('PROGRAM_DELETE', undefined, locale)}
-                      onClick={() => {
-                        if (!window.confirm(t('PROGRAM_DELETE_CONFIRM', { name: p.name }, locale)))
-                          return;
-                        act(async () => {
-                          await apiRequest(OkResponseSchema, 'DELETE', `/api/programs/${p.id}`);
-                          if (p.id === useLabStore.getState().cloudProgram?.id) {
-                            useLabStore.getState().setCloudProgram(null);
-                          }
-                          if (p.id === selected) setSelected(null);
-                        }, false);
-                      }}
-                    >
-                      <Icon name="trash" />
-                    </button>
+                  <div key={p.id} className="edu-open-entry">
+                    <div className={`edu-open-item ${p.id === selected ? 'expanded' : ''}`}>
+                      <button
+                        type="button"
+                        className="edu-open-item-main"
+                        aria-expanded={p.id === selected}
+                        // Clicked again, it keeps the chosen version.
+                        onClick={() => p.id !== selected && choose(p.id)}
+                        onDoubleClick={() => load(p.id, null)}
+                      >
+                        <strong>
+                          {p.name}
+                          {p.id === openId ? ` · ${t('PROGRAM_IS_OPEN', undefined, locale)}` : ''}
+                        </strong>
+                        <span>
+                          {robotName(p.robot)} · {formatTime(p.updatedAt, locale)} ·{' '}
+                          {t('PROGRAM_VERSION_COUNT', { count: p.versionCount }, locale)}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="edu-icon-btn"
+                        title={t('PROGRAM_DUPLICATE', undefined, locale)}
+                        aria-label={t('PROGRAM_DUPLICATE', undefined, locale)}
+                        onClick={() =>
+                          act(async () => {
+                            await apiRequest(
+                              ProgramResponseSchema,
+                              'POST',
+                              `/api/programs/${p.id}/copy`,
+                              {},
+                            );
+                          }, false)
+                        }
+                      >
+                        <Icon name="copy" />
+                      </button>
+                      <button
+                        type="button"
+                        className="edu-icon-btn"
+                        title={t('PROGRAM_DELETE', undefined, locale)}
+                        aria-label={t('PROGRAM_DELETE', undefined, locale)}
+                        onClick={() => {
+                          if (
+                            !window.confirm(t('PROGRAM_DELETE_CONFIRM', { name: p.name }, locale))
+                          )
+                            return;
+                          act(async () => {
+                            await apiRequest(OkResponseSchema, 'DELETE', `/api/programs/${p.id}`);
+                            if (p.id === useLabStore.getState().cloudProgram?.id) {
+                              useLabStore.getState().setCloudProgram(null);
+                            }
+                            if (p.id === selected) choose(null);
+                          }, false);
+                        }}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                    </div>
+                    {p.id === selected && versions && versions.length > 0 && (
+                      <div className="edu-version-list">
+                        {(allVersions ? versions : versions.slice(0, SHOWN_VERSIONS)).map((v) => (
+                          <button
+                            key={v.id}
+                            type="button"
+                            className={`edu-version-item ${v.id === selectedVersion ? 'selected' : ''}`}
+                            aria-pressed={v.id === selectedVersion}
+                            onClick={() => choose(p.id, v.id)}
+                            onDoubleClick={() => load(p.id, v.id)}
+                          >
+                            <Icon name={TRIGGER_ICONS[v.trigger]} />
+                            <span>
+                              {formatTime(v.createdAt, locale)} ·{' '}
+                              {t(`VERSION_TRIGGER_${v.trigger}`, undefined, locale)} ·{' '}
+                              {t('PROGRAM_BLOCK_COUNT', { count: v.blockCount }, locale)}
+                              {v.label && (
+                                <>
+                                  {' · '}
+                                  <em>{v.label}</em>
+                                </>
+                              )}
+                            </span>
+                          </button>
+                        ))}
+                        {!allVersions && versions.length > SHOWN_VERSIONS && (
+                          <button
+                            type="button"
+                            className="edu-link-btn edu-version-more"
+                            onClick={() => setAllVersions(true)}
+                          >
+                            {t('PROGRAM_ALL_VERSIONS', { count: versions.length }, locale)}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))
               )}
             </div>
-            <div className="edu-open-list">
-              {selectedProgram ? (
-                <>
-                  <button
-                    type="button"
-                    className="edu-modal-btn primary"
-                    disabled={selectedProgram.id === openId}
-                    onClick={() =>
-                      confirmReplace() && act(() => openCloudProgram(selectedProgram.id))
-                    }
-                  >
-                    <Icon name="openProgram" />
-                    {t('PROGRAM_OPEN_THIS', { name: selectedProgram.name }, locale)}
-                  </button>
-                  <h3>{t('PROGRAM_VERSIONS', undefined, locale)}</h3>
-                  {selectedProgram.id !== openId && (
-                    <p className="edu-account-hint">
-                      {t('PROGRAM_VERSIONS_OPEN_FIRST', undefined, locale)}
-                    </p>
-                  )}
-                  <div className="edu-version-list">
-                    {versions === null ? (
-                      <p className="edu-empty-note">{t('LOADING', undefined, locale)}</p>
-                    ) : versions.length === 0 ? (
-                      <p className="edu-empty-note">
-                        {t('PROGRAM_NO_VERSIONS', undefined, locale)}
-                      </p>
-                    ) : (
-                      versions.map((v) => (
-                        <div key={v.id} className="edu-version-item">
-                          <Icon name={TRIGGER_ICONS[v.trigger]} />
-                          <span>
-                            {formatTime(v.createdAt, locale)} ·{' '}
-                            {t(`VERSION_TRIGGER_${v.trigger}`, undefined, locale)} ·{' '}
-                            {t('PROGRAM_BLOCK_COUNT', { count: v.blockCount }, locale)}
-                            {v.label && (
-                              <>
-                                {' · '}
-                                <em>{v.label}</em>
-                              </>
-                            )}
-                          </span>
-                          {selectedProgram.id === openId && (
-                            <button
-                              type="button"
-                              className="edu-link-btn"
-                              onClick={() => act(() => restoreVersion(v.id))}
-                            >
-                              {t('VERSION_RESTORE', undefined, locale)}
-                            </button>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </>
-              ) : (
-                <p className="edu-empty-note">{t('PROGRAM_PICK_ONE', undefined, locale)}</p>
-              )}
-            </div>
+            {preview === null ? (
+              <p className="edu-empty-note">
+                {t(selected ? 'LOADING' : 'PROGRAM_PICK_ONE', undefined, locale)}
+              </p>
+            ) : preview === 'failed' ? (
+              <p className="edu-empty-note">{t('PROGRAM_NO_PREVIEW', undefined, locale)}</p>
+            ) : (
+              <ProgramPreview draft={preview} />
+            )}
           </div>
+        </div>
+        <div className="edu-modal-footer">
+          <button type="button" className="edu-modal-btn secondary" onClick={onClose}>
+            {t('BUTTON_CANCEL', undefined, locale)}
+          </button>
+          <button
+            type="button"
+            className="edu-modal-btn primary"
+            disabled={!selected}
+            onClick={() => selected && load(selected, selectedVersion)}
+          >
+            <Icon name="openProgram" />
+            {t('PROGRAM_LOAD', undefined, locale)}
+          </button>
         </div>
       </div>
     </div>

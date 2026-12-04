@@ -312,6 +312,12 @@
   background: var(--edu-teal-dark);
 }
 
+.edu-modal-btn.secondary {
+  border-color: var(--edu-teal);
+  background: var(--edu-surface);
+  color: var(--edu-teal-dark);
+}
+
 .edu-modal-btn.danger {
   border-color: var(--edu-danger);
   color: var(--edu-danger);

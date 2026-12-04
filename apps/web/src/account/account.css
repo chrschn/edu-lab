@@ -415,7 +415,8 @@
   border-color: var(--edu-surface-tint-strong);
 }
 
-.edu-open-item.selected {
+.edu-open-item.selected,
+.edu-open-item.expanded {
   border-color: var(--edu-teal);
   background: var(--edu-surface-highlight);
 }
@@ -447,12 +448,12 @@
   color: var(--edu-muted);
 }
 
+/* The versions of the expanded program, indented below it. */
 .edu-version-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-height: 55vh;
-  overflow-y: auto;
+  gap: 2px;
+  margin: 4px 0 8px 16px;
 }
 
 .edu-version-item {
@@ -460,13 +461,23 @@
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
+  border: 1px solid transparent;
   border-radius: var(--edu-radius-sm);
+  background: none;
+  font: inherit;
   font-size: 13px;
   color: var(--edu-text);
+  text-align: left;
+  cursor: pointer;
 }
 
-.edu-version-item:nth-child(odd) {
-  background: var(--edu-surface-muted);
+.edu-version-item:hover {
+  border-color: var(--edu-surface-tint-strong);
+}
+
+.edu-version-item.selected {
+  border-color: var(--edu-teal);
+  background: var(--edu-surface-highlight);
 }
 
 .edu-version-item .edu-icon {
@@ -481,6 +492,31 @@
 .edu-version-item em {
   font-style: normal;
   font-weight: 700;
+}
+
+.edu-version-more {
+  align-self: flex-start;
+  margin: 4px 10px;
+}
+
+/* The chosen program in Blockly, filling the right column. */
+.edu-open-preview {
+  position: relative;
+  min-height: 0;
+  border: 1px solid var(--edu-border-subtle);
+  border-radius: var(--edu-radius-sm);
+  overflow: hidden;
+}
+
+.edu-open-preview-blocks {
+  position: absolute;
+  inset: 0;
+}
+
+.edu-open-preview .edu-empty-note {
+  position: absolute;
+  inset: 0;
+  margin: 12px;
 }
 
 .edu-empty-note {

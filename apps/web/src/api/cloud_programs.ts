@@ -174,6 +174,8 @@ function openDraft(draft: ProgramDraft, name: string, id: string, revision: numb
   const { activeDrawer } = store;
   store.loadSharedProgram(draft);
   useLabStore.setState({ activeDrawer });
+  // Opened from the landing page, the program is shown in the lab.
+  store.setShowLanding(false);
   store.setProgramName(name);
   store.markLabUnchanged();
   store.setCloudProgram({ id, revision });
@@ -213,19 +215,52 @@ export async function copyCloudProgram(id: string, name?: string): Promise<void>
   openDraft(draft, program.name, program.id, program.revision);
 }
 
-/** Opens a version of the open program, which then becomes its latest version. */
-export async function restoreVersion(versionId: string): Promise<void> {
-  const { cloudProgram, programName } = useLabStore.getState();
-  if (!cloudProgram) return;
-  const { program } = await apiRequest(
-    VersionContentResponseSchema,
-    'GET',
-    `/api/programs/${cloudProgram.id}/versions/${versionId}`,
+/**
+ * Opens a version of a program, which then becomes its latest version.
+ * @param isLatest Whether it is the program's latest version.
+ */
+export async function openVersion(
+  programId: string,
+  versionId: string,
+  isLatest: boolean,
+): Promise<void> {
+  const [{ program, draft }, { program: content }] = await Promise.all([
+    apiRequest(ProgramResponseSchema, 'GET', `/api/programs/${programId}`),
+    apiRequest(
+      VersionContentResponseSchema,
+      'GET',
+      `/api/programs/${programId}/versions/${versionId}`,
+    ),
+  ]);
+  // The draft is replaced, so its changes since the latest version are kept as one; an open
+  // program's are in the lab, possibly not saved yet.
+  const isOpen = useLabStore.getState().cloudProgram?.id === programId;
+  const { version: added } = await apiRequest(
+    AddVersionResponseSchema,
+    'POST',
+    `/api/programs/${programId}/versions`,
+    { trigger: 'save', program: isOpen ? currentProgramDraft() : draft },
   );
-  openDraft(program, programName, cloudProgram.id, cloudProgram.revision);
+  // Unchanged since the chosen version, the draft opens instead, keeping where its blocks are.
+  if (isLatest && !added) {
+    if (!isOpen) openDraft(draft, program.name, program.id, program.revision);
+    return;
+  }
+  openDraft(content, program.name, program.id, program.revision);
   // Not the saved draft any more, so it is saved, and the restore becomes a version.
   lastSavedJson = null;
   recordVersion('restore');
+}
+
+/** Adds a version of the open program now, if it changed since the latest one. */
+export async function saveVersionNow(): Promise<void> {
+  const { cloudProgram } = useLabStore.getState();
+  if (!cloudProgram) return;
+  await apiRequest(AddVersionResponseSchema, 'POST', `/api/programs/${cloudProgram.id}/versions`, {
+    trigger: 'save',
+    program: currentProgramDraft(),
+  });
+  void flushAutosave();
 }
 
 /** Opens the version saved in the cloud, dropping the lab's conflicting changes. */

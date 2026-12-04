@@ -16,16 +16,11 @@ import { shareProgramLink } from '../share/share_button.js';
 import { isDiagnosticShown, useLabStore } from '../store/use_lab_store.js';
 import './blockly_workspace_pane.css';
 import { registerNepoBlocks } from './nepo_blocks.js';
-import { setBlocklyConfigurationSource } from './sensor_ports.js';
-import { setBlocklyRobotSource } from './robot_features.js';
+import { readBlockSourcesFromLab } from './program_preview.js';
 import { buildDynamicBlocklyToolbox } from './toolbox_builder.js';
 import { FUNCTIONS_CATEGORY, functionsFlyout } from './procedure_blocks.js';
 import { updateToolboxKeepingSelection } from './toolbox_category.js';
-import {
-  setBlocklyDataTypeSource,
-  VARIABLES_CATEGORY,
-  variablesFlyout,
-} from './variable_blocks.js';
+import { VARIABLES_CATEGORY, variablesFlyout } from './variable_blocks.js';
 import { flyoutLabel, loadWorkspaceState, saveWorkspaceState } from './blockly_typing.js';
 import { setBlocklyLocale } from './blockly_locale.js';
 import { searchToolbox } from './toolbox_search.js';
@@ -163,9 +158,7 @@ export function BlocklyWorkspacePane(): ReactElement {
   // Inject Blockly.
   useEffect(() => {
     registerNepoBlocks();
-    setBlocklyConfigurationSource(() => useLabStore.getState().configuration);
-    setBlocklyDataTypeSource(() => useLabStore.getState().manifest.dataTypes);
-    setBlocklyRobotSource(() => useLabStore.getState().manifest);
+    readBlockSourcesFromLab();
     setBlocklyLocale(locale);
 
     if (!blocklyDivRef.current) {
