@@ -31,8 +31,8 @@ const ACTIONS: readonly LandingAction[] = [
 export function LandingPage(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const loggedIn = useLabStore((s) => s.sessionUser !== null);
-  // Logging in is offered only to those not logged in.
-  const actions = ACTIONS.filter((a) => !(loggedIn && a.headline === 'START_LOGIN_HEADLINE'));
+  // Logged-in users keep the login card as information, without opening the dialog.
+  const isInfoOnly = (a: LandingAction) => loggedIn && a.headline === 'START_LOGIN_HEADLINE';
 
   return (
     <div className="edu-landing">
@@ -50,35 +50,38 @@ export function LandingPage(): ReactElement {
         <p className="edu-landing-teaser">{t('START_TEASER', undefined, locale)}</p>
 
         <ul className="edu-landing-actions">
-          {actions.map((action) => (
-            <li
-              key={action.headline}
-              className={`edu-landing-action ${action.action ? 'available' : ''}`}
-              aria-disabled={!action.action}
-            >
-              <span className="edu-landing-action-icon">
-                <Icon name={action.icon} />
-              </span>
-              <div className="edu-landing-action-body">
-                <h3>
-                  {action.action ? (
-                    <button type="button" onClick={action.action}>
-                      {t(action.headline, undefined, locale)}
-                    </button>
-                  ) : (
-                    t(action.headline, undefined, locale)
+          {ACTIONS.map((action) => {
+            const onClick = isInfoOnly(action) ? undefined : action.action;
+            return (
+              <li
+                key={action.headline}
+                className={`edu-landing-action ${onClick ? 'available' : ''}`}
+                aria-disabled={!action.action}
+              >
+                <span className="edu-landing-action-icon">
+                  <Icon name={action.icon} />
+                </span>
+                <div className="edu-landing-action-body">
+                  <h3>
+                    {onClick ? (
+                      <button type="button" onClick={onClick}>
+                        {t(action.headline, undefined, locale)}
+                      </button>
+                    ) : (
+                      t(action.headline, undefined, locale)
+                    )}
+                  </h3>
+                  <p>{t(action.text, undefined, locale)}</p>
+                  {!action.action && (
+                    <span className="edu-landing-soon">
+                      <Icon name="comingSoon" />
+                      {t('START_COMING_SOON', undefined, locale)}
+                    </span>
                   )}
-                </h3>
-                <p>{t(action.text, undefined, locale)}</p>
-                {!action.action && (
-                  <span className="edu-landing-soon">
-                    <Icon name="comingSoon" />
-                    {t('START_COMING_SOON', undefined, locale)}
-                  </span>
-                )}
-              </div>
-            </li>
-          ))}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
