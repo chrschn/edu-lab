@@ -185,9 +185,8 @@ any bug. Once a day (first run an hour after start) the API deletes contents old
 that no version or configuration refers to, in batches of 1,000, under a Postgres advisory lock so
 only one instance sweeps. A reference inserted meanwhile locks its content row, so RESTRICT keeps
 it; if the sweep wins, the writer's foreign key check fails and the write is retried once. The
-sweep logs the rows and bytes freed. With them it logs the deduplication counts the writes
-collected since the last run (see [Storage estimate](#storage-estimate)); the sweep itself
-deduplicates nothing. The same instance then deletes expired sessions and account tokens, also in
+sweep logs the rows and bytes freed; it deduplicates nothing, since that happens on write. The same
+instance then deletes expired sessions and account tokens, also in
 batches of 1,000 (`daily_sweep.ts`).
 
 ## Rate limits
@@ -299,9 +298,12 @@ All versions are kept. For a 45-minute session, assuming a program growing to ab
 | 50,000          | 40 GB / 25–32 GB                               | 120 / 75–96 GB   | €24–60 / €15–48                                                          |
 | 200,000         | 160 GB / 100–128 GB                            | 480 / 300–384 GB | €96–240 / €60–192                                                        |
 
-The real reuse ratio replaces the 20–40 % guess: the content store counts how many contents each
-write created and how many it found already stored (`takeContentStats`), and the daily sweep job
-logs these counts and their ratio, then starts counting anew.
+The real reuse ratio, which replaces the 20–40 % guess, can be read from the database: compare the
+number of references (rows of `program_versions` and `configurations`) with the number of distinct
+content hashes among them. That includes template copies, which reference the original's content
+directly. For a trend, count a reference as new content if it is the earliest one to its hash, and
+group by its `created_at`; weighting each hash by its gzipped size gives the bytes saved. The
+numbers describe the data still stored, so versions of deleted programs no longer count.
 
 Autosave adds write load, not storage: about one write every 20 s per active user, ≈ 250 writes/s at
 5,000 concurrent users.

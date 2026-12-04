@@ -15,22 +15,6 @@ import { contents } from '../db/schema.js';
 /** A database or an open transaction on it. */
 export type Queryable = AppDatabase | Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
 
-/** How many stored contents were new, and how many already existed, since the last reset. */
-export interface ContentStats {
-  created: number;
-  reused: number;
-}
-
-const stats: ContentStats = { created: 0, reused: 0 };
-
-/** Returns the counts of new and reused contents, and starts counting anew. */
-export function takeContentStats(): ContentStats {
-  const taken = { ...stats };
-  stats.created = 0;
-  stats.reused = 0;
-  return taken;
-}
-
 /** Returns `value` as gzipped JSON. */
 export function packJson(value: unknown): Buffer {
   return zlib.gzipSync(JSON.stringify(value));
@@ -51,7 +35,7 @@ async function storeCanonical(
 ): Promise<string> {
   const json = canonicalJson(value);
   const hash = crypto.createHash('sha256').update(json).digest('hex');
-  const inserted = await db
+  await db
     .insert(contents)
     .values({
       hash,
@@ -61,10 +45,7 @@ async function storeCanonical(
       byteSize: json.length,
       blockCount,
     })
-    .onConflictDoNothing()
-    .returning({ hash: contents.hash });
-  if (inserted.length > 0) stats.created++;
-  else stats.reused++;
+    .onConflictDoNothing();
   return hash;
 }
 
