@@ -169,7 +169,8 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const robotId = useLabStore((s) => s.robotId);
   const openId = useLabStore((s) => s.cloudProgram?.id);
-  const [allRobots, setAllRobots] = useState(false);
+  // On the landing page no robot is chosen yet, so its default must not filter the list.
+  const [allRobots, setAllRobots] = useState(() => useLabStore.getState().showLanding);
   const [filter, setFilter] = useState('');
   const [programs, setPrograms] = useState<ProgramSummary[] | null>(null);
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
