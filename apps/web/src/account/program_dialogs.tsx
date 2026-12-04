@@ -116,12 +116,9 @@ function SaveDialog({ onClose }: { onClose: () => void }): ReactElement {
   };
 
   return (
-    <div className="edu-modal-backdrop" onClick={onClose}>
-      <form
-        className="edu-modal edu-program-dialog"
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={submit}
-      >
+    // Clicks outside don't close it, so a half-typed name isn't lost.
+    <div className="edu-modal-backdrop">
+      <form className="edu-modal edu-program-dialog" onSubmit={submit}>
         <div className="edu-modal-header">
           <span>{t('PROGRAM_SAVE_TITLE', undefined, locale)}</span>
         </div>
