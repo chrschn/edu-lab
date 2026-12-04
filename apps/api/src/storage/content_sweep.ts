@@ -1,10 +1,8 @@
 /** Deletes stored contents that no version or configuration refers to any more. */
 import { sql } from 'drizzle-orm';
 import type { AppDatabase } from '../db/client.js';
-import { takeContentStats } from './content_store.js';
 
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Contents younger than this stay, since their reference may still be on its way. */
 export const SWEEP_GRACE_MS = DAY_MS;
@@ -49,32 +47,4 @@ export async function sweepContents(
       if (deleted.rows.length < BATCH_SIZE) return result;
     }
   });
-}
-
-/** Sweeps once a day, starting an hour after the start, and logs what it freed. */
-export function scheduleContentSweep(db: AppDatabase): () => void {
-  const run = async () => {
-    try {
-      const result = await sweepContents(db);
-      const stats = takeContentStats();
-      const total = stats.created + stats.reused;
-      const reuse = total > 0 ? Math.round((100 * stats.reused) / total) : 0;
-      if (result.ran) {
-        console.log(
-          `Content sweep: ${result.rows} unreferenced contents (${result.bytes} bytes) deleted; ` +
-            `${stats.created} new and ${stats.reused} reused contents since the last sweep (${reuse} % reused).`,
-        );
-      }
-    } catch (error) {
-      console.error('Content sweep failed:', error);
-    }
-  };
-  const first = setTimeout(() => void run(), HOUR_MS);
-  const daily = setInterval(() => void run(), DAY_MS);
-  first.unref();
-  daily.unref();
-  return () => {
-    clearTimeout(first);
-    clearInterval(daily);
-  };
 }

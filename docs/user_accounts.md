@@ -12,7 +12,8 @@ closes, and nothing is stored about them. Logging in adds:
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `apps/api/src/auth/`          | sessions and guards (`session.ts`), rate limits (`throttle.ts`), passwords, picture passwords, class codes       |
 | `apps/api/src/routes/`        | `account_routes.ts`, `group_routes.ts`, `program_routes.ts`, `configuration_routes.ts`                           |
-| `apps/api/src/storage/`       | the content store (`content_store.ts`) and its daily sweep (`content_sweep.ts`)                                  |
+| `apps/api/src/storage/`       | the content store (`content_store.ts`) and its sweep (`content_sweep.ts`)                                        |
+| `apps/api/src/daily_sweep.ts` | the daily job: the content sweep, then expired sessions and account tokens                                       |
 | `apps/api/src/mail/mailer.ts` | SMTP mail, or a log of the mails without a config                                                                |
 | `apps/api/src/db/schema.ts`   | all tables; see [Data model](#data-model)                                                                        |
 | `packages/protocol/src/`      | `accounts.ts` (requests, replies, error codes, class codes, pictures), `api.ts` (programs, versions)             |
@@ -45,7 +46,9 @@ There is no teacher role: verifying an email unlocks groups for anyone.
   - own account without it: a browser-session cookie that the server ends after 12 h;
   - group member: a browser-session cookie that the server ends after 2 h.
 - The `sessions` table stores only the token's SHA-256. An `onRequest` hook looks it up, sets
-  `request.user` (an `AuthUser`), and deletes the session if it has expired.
+  `request.user` (an `AuthUser`), and deletes the session if it has expired. Sessions and account
+  tokens that expire unused are deleted by the [daily sweep](#content-store)
+  (`purgeExpiredLogins`).
 - Route guards: `requireUser()` replies 401, `requireVerified()` replies 403 for group members and
   unverified accounts.
 - **CSRF**: a mutating request (anything but `GET`, `HEAD`, `OPTIONS`) whose `Origin` names another
@@ -184,7 +187,8 @@ only one instance sweeps. A reference inserted meanwhile locks its content row, 
 it; if the sweep wins, the writer's foreign key check fails and the write is retried once. The
 sweep logs the rows and bytes freed. With them it logs the deduplication counts the writes
 collected since the last run (see [Storage estimate](#storage-estimate)); the sweep itself
-deduplicates nothing.
+deduplicates nothing. The same instance then deletes expired sessions and account tokens, also in
+batches of 1,000 (`daily_sweep.ts`).
 
 ## Rate limits
 

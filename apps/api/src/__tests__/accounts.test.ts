@@ -15,10 +15,10 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DatabaseConnection } from '../db/client.js';
 import { createDatabaseClient } from '../db/client.js';
-import { contents, users } from '../db/schema.js';
+import { accountTokens, contents, sessions, users } from '../db/schema.js';
 import { buildFastifyApp } from '../app.js';
 import { MemoryMailer } from '../mail/mailer.js';
-import { SESSION_LIFETIME_MS } from '../auth/session.js';
+import { purgeExpiredLogins, SESSION_LIFETIME_MS } from '../auth/session.js';
 import { sweepContents, SWEEP_GRACE_MS } from '../storage/content_sweep.js';
 import { sessionCookie } from './test_session.js';
 
@@ -152,6 +152,30 @@ describe('accounts, programs and groups', () => {
     now += 13 * HOUR_MS;
     expect(await me(sessionCookie(remembered))).not.toBeNull();
     expect(await me(sessionCookie(browser))).toBeNull();
+  });
+
+  it('purges expired sessions and account tokens, and keeps the others', async () => {
+    // Signing up starts a 30-day session and mails a 48-hour verify link; the login lasts 12 hours.
+    const remembered = await signUp('ada', 'ada@example.org');
+    await post('/api/account/login', {
+      account: 'ada',
+      password: 'a good password',
+      remember: false,
+    });
+    const count = async () => ({
+      sessions: (await conn.db.select().from(sessions)).length,
+      tokens: (await conn.db.select().from(accountTokens)).length,
+    });
+    expect(await count()).toEqual({ sessions: 2, tokens: 1 });
+
+    expect(await purgeExpiredLogins(conn.db, new Date(now))).toEqual({ sessions: 0, tokens: 0 });
+    const purged = await purgeExpiredLogins(conn.db, new Date(now + 13 * HOUR_MS));
+    expect(purged).toEqual({ sessions: 1, tokens: 0 });
+    expect(await count()).toEqual({ sessions: 1, tokens: 1 });
+    expect(await me(remembered)).not.toBeNull();
+
+    await purgeExpiredLogins(conn.db, new Date(now + SESSION_LIFETIME_MS.persistent + HOUR_MS));
+    expect(await count()).toEqual({ sessions: 0, tokens: 0 });
   });
 
   it('refuses mutating requests from a foreign origin', async () => {

@@ -26,6 +26,7 @@ edu-lab/
 │   │       ├── auth/             # password.ts (scrypt + legacy upgrade), session.ts (cookie, CSRF check, guards), throttle.ts, class_code.ts, picture_password.ts
 │   │       ├── mail/mailer.ts    # Account mails: SMTP from config/mail.json, or the log (and .local-data/dev_mail.log in dev)
 │   │       ├── storage/          # content_store.ts (deduplicated, gzipped program and configuration contents) & content_sweep.ts
+│   │       ├── daily_sweep.ts    # Daily job: unreferenced contents, expired sessions and account tokens
 │   │       ├── db/               # schema.ts (Drizzle tables) & client.ts (pg Pool vs embedded PGlite + auto-migrator)
 │   │       └── cli/migrate_legacy_db.ts # Streaming HSQLDB .script -> PostgreSQL/PGlite migrator
 │   ├── compiler_workers/         # Stateless cross-compiler orchestrator (LocalProcess & CloudHttp runners)

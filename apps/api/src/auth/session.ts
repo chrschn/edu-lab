@@ -2,10 +2,10 @@
 import * as crypto from 'node:crypto';
 import cookie from '@fastify/cookie';
 import type { AccountErrorCode, SessionKind } from '@edulab/protocol';
-import { and, eq, lt, ne, or, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, lte, ne, or } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AppDatabase } from '../db/client.js';
-import { sessions, userGroups, users } from '../db/schema.js';
+import { accountTokens, sessions, userGroups, users } from '../db/schema.js';
 
 export const SESSION_COOKIE = 'edu_session';
 
@@ -121,6 +121,49 @@ export async function endAllSessions(
     .where(
       and(eq(sessions.userId, userId), keepHash ? ne(sessions.tokenHash, keepHash) : undefined),
     );
+}
+
+const PURGE_BATCH_SIZE = 1000;
+
+/** How many expired rows a purge deleted. */
+export interface PurgeResult {
+  sessions: number;
+  tokens: number;
+}
+
+/** Deletes sessions and account tokens that expired by `now`, in batches. */
+export async function purgeExpiredLogins(
+  db: AppDatabase,
+  now: Date = new Date(),
+): Promise<PurgeResult> {
+  const result: PurgeResult = { sessions: 0, tokens: 0 };
+  // Each batch commits on its own, so logins aren't held up by one long delete.
+  for (;;) {
+    const expired = db
+      .select({ tokenHash: sessions.tokenHash })
+      .from(sessions)
+      .where(lte(sessions.expiresAt, now))
+      .limit(PURGE_BATCH_SIZE);
+    const deleted = await db
+      .delete(sessions)
+      .where(inArray(sessions.tokenHash, expired))
+      .returning({ tokenHash: sessions.tokenHash });
+    result.sessions += deleted.length;
+    if (deleted.length < PURGE_BATCH_SIZE) break;
+  }
+  for (;;) {
+    const expired = db
+      .select({ id: accountTokens.id })
+      .from(accountTokens)
+      .where(lte(accountTokens.expiresAt, now))
+      .limit(PURGE_BATCH_SIZE);
+    const deleted = await db
+      .delete(accountTokens)
+      .where(inArray(accountTokens.id, expired))
+      .returning({ id: accountTokens.id });
+    result.tokens += deleted.length;
+    if (deleted.length < PURGE_BATCH_SIZE) return result;
+  }
 }
 
 const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);

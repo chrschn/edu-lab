@@ -7,7 +7,7 @@ import { OpenAiCompatibleModel } from './chat/llm_client.js';
 import { createDatabaseClient } from './db/client.js';
 import { createMailer, loadMailConfig } from './mail/mailer.js';
 import { loadPlatformAvailabilityConfig } from './platform_config.js';
-import { scheduleContentSweep } from './storage/content_sweep.js';
+import { scheduleDailySweep } from './daily_sweep.js';
 
 const port = Number(process.env.PORT ?? 3000);
 const host = process.env.HOST ?? '0.0.0.0';
@@ -61,7 +61,7 @@ const app = await buildFastifyApp({
   // Only for a test deployment over plain HTTP that isn't localhost.
   secureCookies: process.env.COOKIE_SECURE !== 'false',
 });
-scheduleContentSweep(conn.db);
+scheduleDailySweep(conn.db);
 
 await app.listen({ port, host });
 console.log(`EDU Lab API listening on http://${fqdn}:${port}`);
