@@ -75,6 +75,12 @@ function reloadWorkspace(ws: Blockly.WorkspaceSvg, state: BlocklyWorkspaceState)
   markDetachedStacks(ws);
 }
 
+/** Resets the zoom and centers the blocks, as the zoom controls' reset button does. */
+function centerWorkspace(ws: Blockly.WorkspaceSvg): void {
+  ws.setScale(ws.options.zoomOptions.startScale);
+  ws.scrollCenter();
+}
+
 /** Assigns the `DETACHED_CLASS` to block stacks that are not part of the program. */
 function markDetachedStacks(ws: Blockly.WorkspaceSvg): void {
   for (const block of ws.getAllBlocks(false)) {
@@ -205,6 +211,7 @@ export function BlocklyWorkspacePane(): ReactElement {
     // Not subscribed: the Blockly workspace is the source of truth while mounted
     loadWorkspaceState(useLabStore.getState().workspaceState, ws);
     markDetachedStacks(ws);
+    centerWorkspace(ws);
 
     const listener = (evt: Blockly.Events.Abstract) => {
       if (evt instanceof Blockly.Events.ToolboxItemSelect && evt.newItem) setSearchQuery('');
@@ -295,6 +302,7 @@ export function BlocklyWorkspacePane(): ReactElement {
     const ws = workspaceRef.current;
     if (!ws || workspaceRevision === 0) return;
     reloadWorkspace(ws, useLabStore.getState().workspaceState);
+    centerWorkspace(ws);
   }, [workspaceRevision]);
 
   // Blocks take their texts from `Blockly.Msg` when they are created, so a new language re-creates
