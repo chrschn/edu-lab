@@ -2,7 +2,7 @@ import { t } from '@edulab/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { FormEvent, ReactElement } from 'react';
-import { OkResponseSchema } from '@edulab/protocol';
+import { OkResponseSchema, canOwnGroups } from '@edulab/protocol';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
@@ -19,7 +19,7 @@ export function ProgramChip(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const programName = useLabStore((s) => s.programName);
   const loggedIn = useLabStore((s) => s.sessionUser !== null);
-  const canShare = useLabStore((s) => s.sessionUser?.kind === 'account');
+  const canShare = useLabStore((s) => s.sessionUser !== null && canOwnGroups(s.sessionUser));
   const inCloud = useLabStore((s) => s.cloudProgram !== null);
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState<ProgramDialog | null>(null);

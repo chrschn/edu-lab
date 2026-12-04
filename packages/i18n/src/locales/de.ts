@@ -1013,12 +1013,22 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
 
   // Account emails
   MAIL_SIGNATURE: 'Dein EDU Lab',
+  MAIL_PARENTS_SIGNATURE: 'Ihr EDU Lab',
   MAIL_VERIFY_SUBJECT: 'Bestätige deine E-Mail-Adresse für EDU Lab',
   MAIL_VERIFY_TEXT:
     'Hallo {{account}},\n\nbitte bestätige, dass diese E-Mail-Adresse zu deinem EDU-Lab-Konto gehört, indem du diesen Link öffnest:\n\n{{link}}\n\nDer Link gilt 48 Stunden. Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren.',
   MAIL_RESET_SUBJECT: 'Dein Code zum Zurücksetzen des EDU-Lab-Passworts: {{code}}',
   MAIL_RESET_TEXT:
     'Hallo {{account}},\n\ndein Code für ein neues Passwort lautet:\n\n    {{code}}\n\nGib ihn im geöffneten EDU-Lab-Tab ein. Oder öffne diesen Link, um ein neues Passwort zu wählen:\n\n{{link}}\n\nCode und Link gelten eine Stunde. Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren; dein Passwort bleibt dann gleich.',
+
+  MAIL_PARENTS_VERIFY_SUBJECT:
+    'EDU-Lab-Konto Ihres Kindes: Bitte bestätigen Sie Ihre E-Mail-Adresse',
+  MAIL_PARENTS_VERIFY_TEXT:
+    'Guten Tag,\n\njemand hat das EDU-Lab-Konto „{{account}}“ angelegt und Ihre E-Mail-Adresse angegeben, damit Sie helfen können, wenn das Passwort einmal vergessen wird. Wenn es das Konto Ihres Kindes ist und Sie einverstanden sind, bestätigen Sie bitte über diesen Link:\n\n{{link}}\n\nWir verwenden diese Adresse nur für Codes zum Zurücksetzen des Passworts, die das Konto anfordert. Dazu speichern wir den Kontonamen, das Passwort als sicheren Hash und die Programme, die Ihr Kind speichert. Ihr Kind kann das Konto jederzeit in seinem Profil löschen. Mehr dazu: {{privacy}}\n\nDer Link gilt 48 Stunden. Wenn Sie dieses Konto nicht kennen, können Sie diese E-Mail ignorieren; ohne Ihre Bestätigung schicken wir keine Codes an diese Adresse.',
+  MAIL_PARENTS_RESET_SUBJECT:
+    'Code zum Zurücksetzen des Passworts für das EDU-Lab-Konto {{account}}: {{code}}',
+  MAIL_PARENTS_RESET_TEXT:
+    'Guten Tag,\n\nfür das EDU-Lab-Konto „{{account}}“, das Ihre E-Mail-Adresse verwendet, wurde ein neues Passwort angefordert. Der Code lautet:\n\n    {{code}}\n\nIhr Kind kann ihn im geöffneten EDU-Lab-Tab eingeben. Oder öffnen Sie diesen Link, um gemeinsam ein neues Passwort zu wählen:\n\n{{link}}\n\nCode und Link gelten eine Stunde. Wenn niemand das angefordert hat, können Sie diese E-Mail ignorieren; das Passwort bleibt dann gleich.',
 
   // Accounts, groups and cloud programs
   LOGIN_TITLE: 'Anmelden',
@@ -1037,23 +1047,28 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   PASSWORD_STRONG: 'Ein gutes, langes Passwort.',
   SIGNUP_TITLE: 'Konto anlegen',
   SIGNUP_AGE_16: 'Ich bin 16 Jahre oder älter',
-  SIGNUP_EMAIL_OPTIONAL: 'E-Mail (freiwillig)',
+  SIGNUP_EMAIL_OPTIONAL: 'Deine E-Mail-Adresse (freiwillig)',
   SIGNUP_EMAIL_HINT: 'Nur nötig, um ein vergessenes Passwort zurückzusetzen und Gruppen anzulegen.',
+  SIGNUP_PARENTS_EMAIL_OPTIONAL: 'E-Mail-Adresse deiner Eltern (freiwillig)',
+  SIGNUP_PARENTS_EMAIL_HINT:
+    'Nur zum Zurücksetzen eines vergessenen Passworts. Deine Eltern bestätigen sie vorher.',
   SIGNUP_PRIVACY_NOTE: 'Was wir über dich speichern:',
   SIGNUP_SUBMIT: 'Konto anlegen',
   SIGNUP_CHECK_MAIL:
     'Wir haben dir eine E-Mail geschickt. Bestätige deine Adresse über den Link darin.',
+  SIGNUP_CHECK_PARENTS_MAIL:
+    'Wir haben deinen Eltern eine E-Mail geschickt. Bitte sie, den Link darin zu öffnen.',
   FORGOT_TITLE: 'Passwort vergessen?',
   FORGOT_SUBMIT: 'Code senden',
   FORGOT_SENT:
-    'Wenn das Konto eine bestätigte E-Mail-Adresse hat, haben wir einen Code dorthin geschickt.',
+    'Wenn das Konto eine bestätigte E-Mail-Adresse hat, deine oder die deiner Eltern, haben wir einen Code dorthin geschickt.',
   RESET_CODE_TITLE: 'Code aus der E-Mail eingeben',
   RESET_CODE: '6-stelliger Code',
   RESET_SUBMIT: 'Passwort setzen',
   RESET_TITLE: 'Neues Passwort',
   RESET_DONE: 'Dein Passwort ist geändert. Melde dich in deinem EDU-Lab-Tab neu an.',
   VERIFY_TITLE: 'E-Mail bestätigen',
-  VERIFY_DONE: 'Deine E-Mail-Adresse ist bestätigt.',
+  VERIFY_DONE: 'Die E-Mail-Adresse ist bestätigt.',
   PAGE_TO_LAB: 'Zum EDU Lab',
   GROUP_CODE_TITLE: 'Mit deiner Gruppe anmelden',
   GROUP_CODE_HINT: 'Tippe den Code von deiner Karte ein.',
@@ -1092,11 +1107,17 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   ACCOUNT_EMAIL: 'E-Mail',
   ACCOUNT_EMAIL_HINT:
     'Mit einer bestätigten Adresse kannst du ein vergessenes Passwort zurücksetzen und Gruppen anlegen.',
+  ACCOUNT_PARENTS_EMAIL: 'E-Mail-Adresse deiner Eltern',
+  ACCOUNT_PARENTS_EMAIL_HINT:
+    'Deine Eltern können dir helfen, ein vergessenes Passwort zurückzusetzen. Ab 16 kannst du stattdessen deine eigene Adresse verwenden.',
+  ACCOUNT_EMAIL_NEW_OWN:
+    'Gib deine eigene E-Mail-Adresse ein. Wir schicken einen Link, um sie zu bestätigen.',
   ACCOUNT_EMAIL_VERIFIED: 'Bestätigt',
   ACCOUNT_EMAIL_UNVERIFIED: 'Noch nicht bestätigt',
   ACCOUNT_EMAIL_SAVE: 'Speichern und bestätigen',
   ACCOUNT_EMAIL_RESEND: 'Link erneut senden',
   ACCOUNT_EMAIL_SENT: 'Wir haben einen Link zur Bestätigung geschickt.',
+  ACCOUNT_EMAIL_KEPT: 'Gespeichert. Die Adresse ist schon bestätigt.',
   ACCOUNT_PASSWORD: 'Passwort',
   ACCOUNT_PASSWORD_CHANGE: 'Passwort ändern',
   ACCOUNT_PASSWORD_CHANGED: 'Passwort geändert. Andere Geräte sind abgemeldet.',
@@ -1185,6 +1206,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   GROUPS_HINT:
     'Mitglieder melden sich mit dem Gruppencode und ihrem Bilderpasswort von der gedruckten Karte an.',
   GROUPS_NEED_EMAIL: 'Bestätige deine E-Mail-Adresse im Profil, um Gruppen anzulegen.',
+  GROUPS_NEED_AGE:
+    'Gruppen gibt es ab 16 Jahren und mit einer eigenen, bestätigten E-Mail-Adresse.',
   GROUPS_NONE: 'Du hast noch keine Gruppen. Lege eine unter Mein Konto an.',
   GROUP_NEW: 'Neue Gruppe',
   GROUP_NAME: 'Gruppenname',

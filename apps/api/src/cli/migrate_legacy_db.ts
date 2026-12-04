@@ -189,6 +189,9 @@ export async function migrateHsqldbScriptContent(
             userName,
             role,
             youngerThan14,
+            // Despite its name, the legacy box read "I am younger than 16", and those users gave
+            // their parents' address, which is what a missing age confirmation means here too.
+            ageConfirmed16: !youngerThan14,
             ...(createdAt ? { createdAt } : {}),
             lastLoginAt,
           })

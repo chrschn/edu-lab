@@ -120,17 +120,6 @@ describe('accounts, programs and groups', () => {
         })
       ).json(),
     ).toMatchObject({ code: 'account_taken' });
-    // Under 16, no email address.
-    expect(
-      (
-        await post('/api/account/signup', {
-          account: 'kid',
-          password: 'a good password',
-          ageConfirmed16: false,
-          email: 'kid@example.org',
-        })
-      ).statusCode,
-    ).toBe(400);
 
     const wrong = await post('/api/account/login', { account: 'ada', password: 'nope' });
     expect(wrong.json()).toMatchObject({ code: 'invalid_credentials' });
@@ -242,6 +231,54 @@ describe('accounts, programs and groups', () => {
     expect(
       (await post('/api/account/login', { account: 'ada', password: 'new password' })).statusCode,
     ).toBe(200);
+  });
+
+  it('writes to the parents of a user under 16, who get no groups until they confirm their age', async () => {
+    const signup = await post('/api/account/signup', {
+      account: 'kid',
+      password: 'a good password',
+      ageConfirmed16: false,
+      email: 'parents@example.org',
+    });
+    expect(signup.statusCode).toBe(200);
+    const cookie = sessionCookie(signup);
+    expect(mailer.sent.at(-1)).toMatchObject({ to: 'parents@example.org' });
+    expect(mailer.sent.at(-1)?.text).toContain('someone created the EDU Lab account "kid"');
+    expect(mailer.sent.at(-1)?.text).toContain('/privacy');
+    await post('/api/account/verify', { token: tokenFromMail('verify') });
+    expect(await me(cookie)).toMatchObject({ emailVerified: true, ageConfirmed16: false });
+
+    // Resets go to the parents; groups and templates need an address of the user's own.
+    await post('/api/account/forgot', { account: 'kid' });
+    expect(mailer.sent.at(-1)?.subject).toMatch(/^Password reset code for the EDU Lab account kid/);
+    const denied = await post('/api/groups', { name: '5b', members: ['Mia'] }, cookie);
+    expect(denied.json()).toMatchObject({ code: 'forbidden' });
+
+    // Confirming the age with the same, verified address keeps it verified and sends nothing.
+    const before = mailer.sent.length;
+    const confirm = { email: 'parents@example.org', ageConfirmed16: true };
+    expect((await post('/api/account/email', confirm, cookie)).statusCode).toBe(200);
+    expect(mailer.sent.length).toBe(before);
+    expect(await me(cookie)).toMatchObject({ emailVerified: true, ageConfirmed16: true });
+    expect((await post('/api/groups', { name: '5b', members: ['Mia'] }, cookie)).statusCode).toBe(
+      200,
+    );
+
+    // A new address is the user's own, and unverified until its link is followed.
+    const other = sessionCookie(
+      await post('/api/account/signup', {
+        account: 'kid2',
+        password: 'a good password',
+        ageConfirmed16: false,
+      }),
+    );
+    const own = { email: 'kid2@example.org', ageConfirmed16: true };
+    expect((await post('/api/account/email', own, other)).statusCode).toBe(200);
+    expect(mailer.sent.at(-1)).toMatchObject({ to: 'kid2@example.org' });
+    expect(mailer.sent.at(-1)?.text).toMatch(/^Hello kid2,/);
+    expect(await me(other)).toMatchObject({ emailVerified: false, ageConfirmed16: true });
+    const unverified = await post('/api/groups', { name: '6a', members: ['Ben'] }, other);
+    expect(unverified.json()).toMatchObject({ code: 'email_not_verified' });
   });
 
   it('expires the reset link after an hour', async () => {

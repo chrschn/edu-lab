@@ -1,4 +1,5 @@
 import { t } from '@edulab/i18n';
+import { canOwnGroups } from '@edulab/protocol';
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
@@ -20,10 +21,8 @@ export function ConfigurationTab(): ReactElement {
   const updateConfiguration = useLabStore((s) => s.updateConfiguration);
   const robotId = useLabStore((s) => s.robotId);
   const userId = useLabStore((s) => s.sessionUser?.id);
-  // Only verified own accounts have groups to offer configurations to.
-  const canShare = useLabStore(
-    (s) => s.sessionUser?.kind === 'account' && s.sessionUser.emailVerified,
-  );
+  // Only those who may own groups have groups to offer configurations to.
+  const canShare = useLabStore((s) => s.sessionUser !== null && canOwnGroups(s.sessionUser));
   const [sharing, setSharing] = useState<string | null>(null);
 
   // A logged-in user's saved configurations are those in the cloud.

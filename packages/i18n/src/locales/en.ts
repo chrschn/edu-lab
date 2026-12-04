@@ -989,12 +989,20 @@ export const EN_MESSAGES = {
 
   // Account emails
   MAIL_SIGNATURE: 'Your EDU Lab',
+  MAIL_PARENTS_SIGNATURE: 'Your EDU Lab',
   MAIL_VERIFY_SUBJECT: 'Confirm your email address for EDU Lab',
   MAIL_VERIFY_TEXT:
     'Hello {{account}},\n\nplease confirm that this email address belongs to your EDU Lab account by opening this link:\n\n{{link}}\n\nThe link works for 48 hours. If you did not ask for this, you can ignore this email.',
   MAIL_RESET_SUBJECT: 'Your EDU Lab password reset code: {{code}}',
   MAIL_RESET_TEXT:
     'Hello {{account}},\n\nyour code for a new password is:\n\n    {{code}}\n\nType it into the open EDU Lab tab. Or open this link to choose a new password:\n\n{{link}}\n\nCode and link work for one hour. If you did not ask for this, you can ignore this email; your password stays the same.',
+
+  MAIL_PARENTS_VERIFY_SUBJECT: "Your child's EDU Lab account: please confirm your email address",
+  MAIL_PARENTS_VERIFY_TEXT:
+    "Hello,\n\nsomeone created the EDU Lab account \"{{account}}\" and gave your email address, so that you can help if the password is ever forgotten. If this is your child's account and you agree, please confirm by opening this link:\n\n{{link}}\n\nWe use this address only for password reset codes that the account asks for. Along with it, we store the account name, the password as a secure hash, and the programs your child saves. Your child can delete the account at any time in their profile. More about this: {{privacy}}\n\nThe link works for 48 hours. If you don't know this account, you can ignore this email; without your confirmation, we won't send password reset codes to this address.",
+  MAIL_PARENTS_RESET_SUBJECT: 'Password reset code for the EDU Lab account {{account}}: {{code}}',
+  MAIL_PARENTS_RESET_TEXT:
+    'Hello,\n\nthe EDU Lab account "{{account}}", which uses your email address, asked for a new password. The code is:\n\n    {{code}}\n\nYour child can type it into the open EDU Lab tab. Or open this link to choose a new password together:\n\n{{link}}\n\nCode and link work for one hour. If nobody asked for this, you can ignore this email; the password stays the same.',
 
   // Accounts, groups and cloud programs
   LOGIN_TITLE: 'Log in',
@@ -1013,21 +1021,26 @@ export const EN_MESSAGES = {
   PASSWORD_STRONG: 'A good, long password.',
   SIGNUP_TITLE: 'Create an account',
   SIGNUP_AGE_16: 'I am 16 or older',
-  SIGNUP_EMAIL_OPTIONAL: 'Email (optional)',
+  SIGNUP_EMAIL_OPTIONAL: 'Your email address (optional)',
   SIGNUP_EMAIL_HINT: 'Only needed to reset a forgotten password and to create groups.',
+  SIGNUP_PARENTS_EMAIL_OPTIONAL: "Your parents' email address (optional)",
+  SIGNUP_PARENTS_EMAIL_HINT:
+    'Only used to reset a forgotten password. We ask your parents to confirm it first.',
   SIGNUP_PRIVACY_NOTE: 'What we store about you:',
   SIGNUP_SUBMIT: 'Create account',
   SIGNUP_CHECK_MAIL: 'We sent you an email. Follow its link to confirm your address.',
+  SIGNUP_CHECK_PARENTS_MAIL: 'We sent your parents an email. Ask them to follow its link.',
   FORGOT_TITLE: 'Forgot your password?',
   FORGOT_SUBMIT: 'Send code',
-  FORGOT_SENT: 'If the account has a confirmed email address, we sent a code to it.',
+  FORGOT_SENT:
+    "If the account has a confirmed email address, yours or your parents', we sent a code to it.",
   RESET_CODE_TITLE: 'Enter the code from the email',
   RESET_CODE: '6-digit code',
   RESET_SUBMIT: 'Set password',
   RESET_TITLE: 'New password',
   RESET_DONE: 'Your password is changed. Log in again in your EDU Lab tab.',
   VERIFY_TITLE: 'Confirm your email',
-  VERIFY_DONE: 'Your email address is confirmed.',
+  VERIFY_DONE: 'The email address is confirmed.',
   PAGE_TO_LAB: 'To EDU Lab',
   GROUP_CODE_TITLE: 'Log in with your group',
   GROUP_CODE_HINT: 'Type the code from your card.',
@@ -1065,11 +1078,16 @@ export const EN_MESSAGES = {
   ACCOUNT_GROUP: 'Group',
   ACCOUNT_EMAIL: 'Email',
   ACCOUNT_EMAIL_HINT: 'A confirmed address lets you reset a forgotten password and create groups.',
+  ACCOUNT_PARENTS_EMAIL: "Your parents' email address",
+  ACCOUNT_PARENTS_EMAIL_HINT:
+    'Your parents can help you reset a forgotten password. Once you are 16, you can use your own address instead.',
+  ACCOUNT_EMAIL_NEW_OWN: 'Enter your own email address. We send it a link to confirm it.',
   ACCOUNT_EMAIL_VERIFIED: 'Confirmed',
   ACCOUNT_EMAIL_UNVERIFIED: 'Not confirmed yet',
   ACCOUNT_EMAIL_SAVE: 'Save and confirm',
   ACCOUNT_EMAIL_RESEND: 'Send the link again',
   ACCOUNT_EMAIL_SENT: 'We sent a link to confirm the address.',
+  ACCOUNT_EMAIL_KEPT: 'Saved. The address is already confirmed.',
   ACCOUNT_PASSWORD: 'Password',
   ACCOUNT_PASSWORD_CHANGE: 'Change password',
   ACCOUNT_PASSWORD_CHANGED: 'Password changed. Other devices are logged out.',
@@ -1156,6 +1174,7 @@ export const EN_MESSAGES = {
   GROUPS_HINT:
     'Members log in with the group code and their picture password from the printed card.',
   GROUPS_NEED_EMAIL: 'Confirm your email address in your profile to create groups.',
+  GROUPS_NEED_AGE: 'Groups are for users of 16 or older with their own confirmed email address.',
   GROUPS_NONE: 'You have no groups yet. Create one under My account.',
   GROUP_NEW: 'New group',
   GROUP_NAME: 'Group name',

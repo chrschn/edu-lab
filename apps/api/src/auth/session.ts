@@ -2,6 +2,7 @@
 import * as crypto from 'node:crypto';
 import cookie from '@fastify/cookie';
 import type { AccountErrorCode, SessionKind } from '@edulab/protocol';
+import { canOwnGroups } from '@edulab/protocol';
 import { and, eq, inArray, isNull, lt, lte, ne, or } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AppDatabase } from '../db/client.js';
@@ -261,14 +262,16 @@ export function requireUser(request: FastifyRequest, reply: FastifyReply): AuthU
   return undefined;
 }
 
-/** The request's user with a verified email (no group member), or undefined after replying. */
-export function requireVerified(
+/** The request's user if they may own groups and offer templates, or undefined after replying. */
+export function requireGroupOwner(
   request: FastifyRequest,
   reply: FastifyReply,
 ): AuthUser | undefined {
   const user = requireUser(request, reply);
   if (!user) return undefined;
-  if (user.kind === 'account' && user.emailVerified) return user;
-  sendError(reply, 403, 'email_not_verified');
+  if (canOwnGroups(user)) return user;
+  // A user of 16 or older only lacks the confirmation; anyone else may never own groups.
+  const code = user.kind === 'account' && user.ageConfirmed16 ? 'email_not_verified' : 'forbidden';
+  sendError(reply, 403, code);
   return undefined;
 }

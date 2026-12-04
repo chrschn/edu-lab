@@ -152,11 +152,12 @@ function AccountTab(props: { initialMode: AccountMode; onDone: () => void }): Re
           account,
           password,
           ageConfirmed16: adult,
-          ...(adult && email.trim() ? { email: email.trim() } : {}),
+          ...(email.trim() ? { email: email.trim() } : {}),
         });
         welcome(user);
-        if (adult && email.trim()) {
-          useLabStore.getState().showToast('info', t('SIGNUP_CHECK_MAIL', undefined, locale));
+        if (email.trim()) {
+          const key = adult ? 'SIGNUP_CHECK_MAIL' : 'SIGNUP_CHECK_PARENTS_MAIL';
+          useLabStore.getState().showToast('info', t(key, undefined, locale));
         }
         props.onDone();
       } else if (mode === 'forgot') {
@@ -236,17 +237,20 @@ function AccountTab(props: { initialMode: AccountMode; onDone: () => void }): Re
             <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} />
             {t('SIGNUP_AGE_16', undefined, locale)}
           </label>
-          {adult && (
-            <Field
-              label={t('SIGNUP_EMAIL_OPTIONAL', undefined, locale)}
-              value={email}
-              onChange={setEmail}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              hint={t('SIGNUP_EMAIL_HINT', undefined, locale)}
-            />
-          )}
+          {/* Under 16, the address is the parents'. */}
+          <Field
+            label={t(
+              adult ? 'SIGNUP_EMAIL_OPTIONAL' : 'SIGNUP_PARENTS_EMAIL_OPTIONAL',
+              undefined,
+              locale,
+            )}
+            value={email}
+            onChange={setEmail}
+            type="email"
+            inputMode="email"
+            autoComplete={adult ? 'email' : 'off'}
+            hint={t(adult ? 'SIGNUP_EMAIL_HINT' : 'SIGNUP_PARENTS_EMAIL_HINT', undefined, locale)}
+          />
           <p className="edu-account-hint">
             {t('SIGNUP_PRIVACY_NOTE', undefined, locale)}{' '}
             <a href="/privacy" target="_blank" rel="noopener">

@@ -63,15 +63,13 @@ export const PasswordSchema = z.string().min(8).max(200);
 /** The name of a program, configuration or group, as shown to users. */
 export const ItemNameSchema = z.string().trim().min(1).max(80);
 
-export const SignUpRequestSchema = z
-  .object({
-    account: AccountNameSchema,
-    password: PasswordSchema,
-    ageConfirmed16: z.boolean(),
-    email: z.email().optional(),
-  })
-  // Only users of 16 and older may give an email address.
-  .refine((r) => r.ageConfirmed16 || r.email === undefined, { path: ['email'] });
+export const SignUpRequestSchema = z.object({
+  account: AccountNameSchema,
+  password: PasswordSchema,
+  /** The user said they are 16 or older; without it, `email` is their parents' address. */
+  ageConfirmed16: z.boolean(),
+  email: z.email().optional(),
+});
 export type SignUpRequest = z.infer<typeof SignUpRequestSchema>;
 
 export const LoginRequestSchema = z.object({
@@ -103,6 +101,16 @@ export const SessionUserSchema = z.object({
 });
 export type SessionUser = z.infer<typeof SessionUserSchema>;
 
+/**
+ * Whether a user may create groups and offer templates: an own account of 16 or older with a
+ * verified address, which is then their own and not their parents'.
+ */
+export function canOwnGroups(
+  user: Pick<SessionUser, 'kind' | 'emailVerified' | 'ageConfirmed16'>,
+): boolean {
+  return user.kind === 'account' && user.emailVerified && user.ageConfirmed16;
+}
+
 export const SessionResponseSchema = z.object({
   rc: z.literal('ok'),
   user: SessionUserSchema.nullable(),
@@ -112,7 +120,11 @@ export type SessionResponse = z.infer<typeof SessionResponseSchema>;
 export const OkResponseSchema = z.object({ rc: z.literal('ok') });
 export type OkResponse = z.infer<typeof OkResponseSchema>;
 
-export const ChangeEmailRequestSchema = z.object({ email: z.email() });
+export const ChangeEmailRequestSchema = z.object({
+  email: z.email(),
+  /** Confirms, once and for good, that the user is 16 or older and `email` is their own. */
+  ageConfirmed16: z.literal(true).optional(),
+});
 export type ChangeEmailRequest = z.infer<typeof ChangeEmailRequestSchema>;
 
 export const VerifyEmailRequestSchema = z.object({ token: z.string().min(1) });

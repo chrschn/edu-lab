@@ -8,6 +8,7 @@ import {
   OkResponseSchema,
   ProgramListResponseSchema,
   ProgramResponseSchema,
+  canOwnGroups,
   formatClassCode,
 } from '@edulab/protocol';
 import { useCallback, useEffect, useState } from 'react';
@@ -105,28 +106,45 @@ function ProfilePanel(): ReactElement | null {
           </p>
         )}
       </section>
-      {user.kind === 'account' && user.ageConfirmed16 && <EmailCard />}
+      {user.kind === 'account' && <EmailCard />}
       {user.kind === 'account' && <PasswordCard />}
       {user.kind === 'account' && <DeleteAccountCard />}
     </>
   );
 }
 
+/** The user's own address, or under 16 their parents', and the age confirmation. */
 function EmailCard(): ReactElement | null {
   const locale = useLabStore((s) => s.locale);
   const email = useLabStore((s) => s.sessionUser?.email ?? null);
   const verified = useLabStore((s) => s.sessionUser?.emailVerified ?? false);
+  const confirmed = useLabStore((s) => s.sessionUser?.ageConfirmed16 ?? false);
   const [value, setValue] = useState(email ?? '');
+  // Ticked by a user under 16 who now confirms their age; sent along with their own address.
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const own = confirmed || confirming;
+
+  const confirmAge = (checked: boolean) => {
+    setConfirming(checked);
+    // The parents' address isn't taken over as the user's own unless typed again.
+    setValue(checked ? '' : (email ?? ''));
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setDone(null);
-    apiRequest(OkResponseSchema, 'POST', '/api/account/email', { email: value.trim() })
+    // A verified address that stays the same keeps its confirmation, so no link is sent.
+    const kept = verified && value.trim() === email;
+    apiRequest(OkResponseSchema, 'POST', '/api/account/email', {
+      email: value.trim(),
+      ...(confirming ? { ageConfirmed16: true } : {}),
+    })
       .then(() => {
-        setDone(t('ACCOUNT_EMAIL_SENT', undefined, locale));
+        setConfirming(false);
+        setDone(t(kept ? 'ACCOUNT_EMAIL_KEPT' : 'ACCOUNT_EMAIL_SENT', undefined, locale));
         void refreshSession();
       })
       .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
@@ -134,8 +152,9 @@ function EmailCard(): ReactElement | null {
 
   return (
     <form className="edu-card edu-account-form" onSubmit={submit}>
-      <h2>{t('ACCOUNT_EMAIL', undefined, locale)}</h2>
+      <h2>{t(own ? 'ACCOUNT_EMAIL' : 'ACCOUNT_PARENTS_EMAIL', undefined, locale)}</h2>
       {email &&
+        !confirming &&
         (verified ? (
           <span className="edu-verified">
             <Icon name="statusSuccess" />
@@ -144,20 +163,42 @@ function EmailCard(): ReactElement | null {
         ) : (
           <span className="edu-unverified">{t('ACCOUNT_EMAIL_UNVERIFIED', undefined, locale)}</span>
         ))}
-      <p className="edu-account-hint">{t('ACCOUNT_EMAIL_HINT', undefined, locale)}</p>
+      <p className="edu-account-hint">
+        {t(
+          confirming
+            ? 'ACCOUNT_EMAIL_NEW_OWN'
+            : confirmed
+              ? 'ACCOUNT_EMAIL_HINT'
+              : 'ACCOUNT_PARENTS_EMAIL_HINT',
+          undefined,
+          locale,
+        )}
+      </p>
+      {!confirmed && (
+        <label className="edu-account-check">
+          <input
+            type="checkbox"
+            checked={confirming}
+            onChange={(e) => confirmAge(e.target.checked)}
+          />
+          {t('SIGNUP_AGE_16', undefined, locale)}
+        </label>
+      )}
       <label className="edu-account-field">
-        {t('ACCOUNT_EMAIL', undefined, locale)}
+        {t(own ? 'ACCOUNT_EMAIL' : 'ACCOUNT_PARENTS_EMAIL', undefined, locale)}
         <input
           type="email"
           value={value}
-          autoComplete="email"
+          autoComplete={own ? 'email' : 'off'}
           onChange={(e) => setValue(e.target.value)}
         />
       </label>
       <div className="edu-account-actions">
         <button type="submit" className="edu-modal-btn primary" disabled={!value.trim()}>
           {t(
-            email === value.trim() && !verified ? 'ACCOUNT_EMAIL_RESEND' : 'ACCOUNT_EMAIL_SAVE',
+            email === value.trim() && !verified && !confirming
+              ? 'ACCOUNT_EMAIL_RESEND'
+              : 'ACCOUNT_EMAIL_SAVE',
             undefined,
             locale,
           )}
@@ -368,7 +409,9 @@ interface PrintedCards {
 /** The teacher's groups: creating them, their members and login cards. */
 function GroupsPanel(): ReactElement {
   const locale = useLabStore((s) => s.locale);
-  const verified = useLabStore((s) => s.sessionUser?.emailVerified ?? false);
+  const allowed = useLabStore((s) => s.sessionUser !== null && canOwnGroups(s.sessionUser));
+  // Without the age confirmation, a verified address is the parents', which allows no groups.
+  const confirmed = useLabStore((s) => s.sessionUser?.ageConfirmed16 ?? false);
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
   // A group's ID, or 'new' for the form that creates one.
   const [selected, setSelected] = useState<string | null>(null);
@@ -385,14 +428,16 @@ function GroupsPanel(): ReactElement {
   }, [locale]);
 
   useEffect(() => {
-    if (verified) load();
-  }, [verified, load]);
+    if (allowed) load();
+  }, [allowed, load]);
 
-  if (!verified) {
+  if (!allowed) {
     return (
       <section className="edu-card">
         <h2>{t('ACCOUNT_GROUPS', undefined, locale)}</h2>
-        <p className="edu-account-hint">{t('GROUPS_NEED_EMAIL', undefined, locale)}</p>
+        <p className="edu-account-hint">
+          {t(confirmed ? 'GROUPS_NEED_EMAIL' : 'GROUPS_NEED_AGE', undefined, locale)}
+        </p>
       </section>
     );
   }

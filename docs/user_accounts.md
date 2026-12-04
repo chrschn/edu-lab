@@ -27,12 +27,13 @@ closes, and nothing is stored about them. Logging in adds:
 | User                                   | Can                                                                                                 |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Anonymous                              | everything in the lab, nothing stored; no prompts to sign up                                        |
-| Own account                            | cloud programs and configurations, password change, account deletion                                |
-| Own account, 16 or older               | additionally add an email address                                                                   |
-| Own account with a verified email      | additionally reset a forgotten password, create groups, offer templates                             |
+| Own account                            | cloud programs and configurations, password change, account deletion, an email address              |
+| Own account with a verified email      | additionally reset a forgotten password                                                             |
+| … and 16 or older                      | additionally create groups and offer templates                                                      |
 | Group member (`users.userGroupId` set) | cloud programs and configurations, the group's templates; no email, no password change, no deletion |
 
-There is no teacher role: verifying an email unlocks groups for anyone.
+There is no teacher role: an own, verified email unlocks groups for anyone of 16 or older. Under 16,
+the address is the parents' (see below), which allows password resets but no groups.
 
 ## Sessions
 
@@ -49,8 +50,10 @@ There is no teacher role: verifying an email unlocks groups for anyone.
   `request.user` (an `AuthUser`), and deletes the session if it has expired. Sessions and account
   tokens that expire unused are deleted by the [daily sweep](#content-store)
   (`purgeExpiredLogins`).
-- Route guards: `requireUser()` replies 401, `requireVerified()` replies 403 for group members and
-  unverified accounts.
+- Route guards: `requireUser()` replies 401. `requireGroupOwner()` lets through only users who may
+  own groups (`canOwnGroups()` in the protocol, which the web app uses too); it replies 403
+  `email_not_verified` to a user of 16 or older without a verified address, and `forbidden` to
+  everyone else.
 - **CSRF**: a mutating request (anything but `GET`, `HEAD`, `OPTIONS`) whose `Origin` names another
   host than `Host` gets 403.
 - `users.lastLoginAt` is set at login; `users.lastSeenAt` at most once a day by the hook, since
@@ -61,13 +64,24 @@ There is no teacher role: verifying an email unlocks groups for anyone.
 ## Own accounts
 
 - **Sign-up** (login dialog → _Create account_): account name, password (8 to 200 characters, with a
-  strength hint) and "I am 16 or older" (`users.ageConfirmed16`). Only if that is ticked, an optional
-  email field appears; the server refuses an email without it. Account names are unique among own
-  accounts, ignoring case. Sign-up logs in at once, with "Remember me".
-- **Email verification**: `POST /api/account/email` stores the address unverified and mails a link to
-  `/verify?token=…`, valid 48 h. That page calls `POST /api/account/verify`, which sets
-  `emailVerifiedAt` only if the address is still the one the link was sent to. The account view can
-  resend the link; changing the address clears the verification.
+  strength hint), "I am 16 or older" (`users.ageConfirmed16`) and an optional email address. The box
+  switches the field between "Your email address" and "Your parents' email address". Account names
+  are unique among own accounts, ignoring case. Sign-up logs in at once, with "Remember me".
+- **Parents' addresses**: without the age confirmation, the stored address is the parents'; no other
+  column says so. Their verification and reset mails are written to them: who the account is, what
+  the address is used for, what is stored, a link to the privacy page, and that without their
+  confirmation no codes are sent. The parents' confirmation is the consent GDPR Art. 8 asks for
+  under 16. Addresses aren't unique, so one parent address can serve several children; resets go
+  by account name. Group members still have no email at all.
+- **Confirming the age later**: the account view's email card offers the same box to users under
+  sixteen. Ticking it clears the field for an address of their own, which the request sends with
+  `ageConfirmed16: true`. The confirmation only ever turns on. A new address must be verified again;
+  the same address, if already verified, stays verified without a mail.
+- **Email verification**: `POST /api/account/email` (own accounts only) stores the address
+  unverified and mails a link to `/verify?token=…`, valid 48 h. That page calls
+  `POST /api/account/verify`, which sets `emailVerifiedAt` only if the address is still the one the
+  link was sent to. The account view can resend the link; changing the address clears the
+  verification.
 - **Password reset** (verified emails only), built so an anonymous user doesn't lose the open
   program:
   - _Forgot password?_ (`POST /api/account/forgot`) replies the same whether or not the account
@@ -82,8 +96,8 @@ There is no teacher role: verifying an email unlocks groups for anyone.
     but the current one.
 - **After logging in** the open program stays as it was. The chip shows _Not saved_; saving it is the
   user's choice.
-- **Account view**: profile (email and its verification), password, _My programs_, _My groups_
-  (verified only) and _Delete account_.
+- **Account view**: profile (own or parents' email and its verification), password, _My programs_,
+  _My groups_ (for those who may own groups) and _Delete account_.
 - **Deleting an account** (`DELETE /api/account`, with the password) cascades through the foreign
   keys to its sessions, tokens, programs and versions, configurations, groups, the groups' members
   and their programs. This is the GDPR erasure. The contents left without references go with the
@@ -274,6 +288,8 @@ Errors are `{rc: 'error', code}` with an `AccountErrorCode` from the protocol.
 `pnpm run migrate:legacy` imports users and their programs:
 
 - an activated legacy account with an email counts as verified;
+- the legacy "I am younger than 16" box (column `YOUNGER_THEN_14`, despite its name) asked for the
+  parents' address, so a migrated account counts as 16 or older exactly when it wasn't ticked;
 - legacy salted SHA-1 passwords are wrapped and upgraded to scrypt at the first login;
 - each program becomes a `programs` row, its content, and one `import` version;
 - groups, their members and the members' programs are skipped and counted in the report.
@@ -313,7 +329,8 @@ Autosave adds write load, not storage: about one write every 20 s per active use
 - The privacy page (`/privacy`) lists what is stored: accounts, programs and their versions,
   nicknames, and the login cookie. Its controller, retention and rights sections are placeholders
   for the operator to complete.
-- Members of a group need no real name and no email.
+- Members of a group need no real name and no email. Own accounts under 16 may give only their
+  parents' address, which the parents confirm; the "16 or older" box is a self-declaration.
 - Deleting an account, member or group removes its rows; the daily sweep removes the contents left
   without references.
 - The DPIA for accounts is still to be written; `docs/plans/ai_chat_buddy_dpia.md` is the template.

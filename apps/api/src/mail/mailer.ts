@@ -108,17 +108,28 @@ export function createMailer(config: MailConfig | undefined, outbox?: string): M
   return new LogMailer(DEV_PUBLIC_BASE_URL, outbox);
 }
 
+/** Whom an account mail goes to: the user, or the parents of a user under 16. */
+export type MailRecipient = 'user' | 'parents';
+
 /** The account mails, in the user's language. */
 export async function composeMail(
   kind: 'verify' | 'reset',
+  recipient: MailRecipient,
   locale: LocaleCode,
-  params: { account: string; link: string; code?: string },
+  params: { account: string; link: string; publicBaseUrl: string; code?: string },
 ): Promise<Pick<MailMessage, 'subject' | 'text'>> {
   await loadLocale(locale);
-  const values = { account: params.account, link: params.link, code: params.code ?? '' };
-  const prefix = kind === 'verify' ? 'MAIL_VERIFY' : 'MAIL_RESET';
+  const values = {
+    account: params.account,
+    link: params.link,
+    code: params.code ?? '',
+    privacy: `${params.publicBaseUrl}/privacy`,
+  };
+  const to = recipient === 'parents' ? 'PARENTS_' : '';
+  const prefix = `MAIL_${to}${kind === 'verify' ? 'VERIFY' : 'RESET'}`;
+  const signature = t(`MAIL_${to}SIGNATURE`, undefined, locale);
   return {
     subject: t(`${prefix}_SUBJECT`, values, locale),
-    text: `${t(`${prefix}_TEXT`, values, locale)}\n\n${t('MAIL_SIGNATURE', undefined, locale)}`,
+    text: `${t(`${prefix}_TEXT`, values, locale)}\n\n${signature}`,
   };
 }

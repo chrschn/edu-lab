@@ -20,7 +20,7 @@ import type { AuthUser } from '../auth/session.js';
 import {
   endAllSessions,
   requireUser,
-  requireVerified,
+  requireGroupOwner,
   sendError,
   startSession,
 } from '../auth/session.js';
@@ -132,7 +132,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   };
 
   app.get('/api/groups', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const rows = await ctx.db
       .select({ group: userGroups, members: memberCount })
@@ -143,7 +143,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   });
 
   app.post('/api/groups', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const body = CreateGroupRequestSchema.parse(request.body);
     if (hasDuplicates(body.members)) return sendError(reply, 400, 'name_taken');
@@ -160,7 +160,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   });
 
   app.get('/api/groups/:id', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id } = GroupParamsSchema.parse(request.params);
     const group = await ownGroup(user, id, reply);
@@ -185,7 +185,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   });
 
   app.patch('/api/groups/:id', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id } = GroupParamsSchema.parse(request.params);
     const { name } = RenameRequestSchema.parse(request.body);
@@ -196,7 +196,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   });
 
   app.delete('/api/groups/:id', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id } = GroupParamsSchema.parse(request.params);
     const group = await ownGroup(user, id, reply);
@@ -207,7 +207,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   });
 
   app.post('/api/groups/:id/members', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id } = GroupParamsSchema.parse(request.params);
     const body = AddMembersRequestSchema.parse(request.body);
@@ -223,7 +223,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
 
   // A new card: new pictures, and the member's open sessions end.
   app.post('/api/groups/:id/members/:memberId/reset', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id, memberId } = MemberParamsSchema.parse(request.params);
     const member = await ownMember(user, id, memberId, reply);
@@ -246,7 +246,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   });
 
   app.delete('/api/groups/:id/members/:memberId', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id, memberId } = MemberParamsSchema.parse(request.params);
     const member = await ownMember(user, id, memberId, reply);
@@ -256,7 +256,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   });
 
   app.get('/api/groups/:id/members/:memberId/programs', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id, memberId } = MemberParamsSchema.parse(request.params);
     const member = await ownMember(user, id, memberId, reply);
@@ -286,7 +286,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
 
   // Templates: the teacher offers their own programs and configurations to a group.
   app.put('/api/groups/:id/programs/:programId', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id, programId } = ProgramShareParamsSchema.parse(request.params);
     const group = await ownGroup(user, id, reply);
@@ -304,7 +304,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   });
 
   app.delete('/api/groups/:id/programs/:programId', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id, programId } = ProgramShareParamsSchema.parse(request.params);
     const group = await ownGroup(user, id, reply);
@@ -318,7 +318,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   });
 
   app.put('/api/groups/:id/configurations/:configurationId', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id, configurationId } = ConfigurationShareParamsSchema.parse(request.params);
     const group = await ownGroup(user, id, reply);
@@ -336,7 +336,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   });
 
   app.delete('/api/groups/:id/configurations/:configurationId', async (request, reply) => {
-    const user = requireVerified(request, reply);
+    const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id, configurationId } = ConfigurationShareParamsSchema.parse(request.params);
     const group = await ownGroup(user, id, reply);

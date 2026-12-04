@@ -25,6 +25,7 @@ import {
 } from '../auth/session.js';
 import type { WindowLimit } from '../auth/throttle.js';
 import { accountTokens, users } from '../db/schema.js';
+import type { MailRecipient } from '../mail/mailer.js';
 import { composeMail } from '../mail/mailer.js';
 import type { RouteContext } from './route_context.js';
 import { requestLocale } from './route_context.js';
@@ -64,11 +65,16 @@ async function findOwnAccount(ctx: RouteContext, account: string) {
   return user;
 }
 
+/** Whom an account's mails go to: without the age confirmation, the address is the parents'. */
+function recipientOf(user: { ageConfirmed16: boolean }): MailRecipient {
+  return user.ageConfirmed16 ? 'user' : 'parents';
+}
+
 /** Sends a link to confirm `email`, replacing earlier links of the user. */
 async function sendVerificationMail(
   ctx: RouteContext,
   request: FastifyRequest,
-  user: { id: string; account: string },
+  user: { id: string; account: string; ageConfirmed16: boolean },
   email: string,
 ): Promise<void> {
   const token = randomToken();
@@ -83,9 +89,10 @@ async function sendVerificationMail(
     expiresAt: new Date(ctx.clock() + VERIFY_LIFETIME_MS),
   });
   const link = `${ctx.mailer.publicBaseUrl}/verify?token=${token}`;
-  const mail = await composeMail('verify', requestLocale(request), {
+  const mail = await composeMail('verify', recipientOf(user), requestLocale(request), {
     account: user.account,
     link,
+    publicBaseUrl: ctx.mailer.publicBaseUrl,
   });
   await ctx.mailer.send({ to: email, ...mail });
 }
@@ -205,21 +212,25 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
   app.post('/api/account/email', async (request, reply) => {
     const user = requireUser(request, reply);
     if (!user) return reply;
-    if (user.kind !== 'account' || !user.ageConfirmed16) return sendError(reply, 403, 'forbidden');
+    if (user.kind !== 'account') return sendError(reply, 403, 'forbidden');
     const body = ChangeEmailRequestSchema.parse(request.body);
     const limited = throttled(ctx, reply, [
       [`mail:${user.id}`, MAIL_ACCOUNT_LIMIT],
       [`mail:${ctx.throttle.ipKey(request.ip)}`, MAIL_IP_LIMIT],
     ]);
     if (limited) return limited;
-    // A changed address is unverified until its link is followed.
-    if (body.email !== user.email || !user.emailVerified) {
+    // The confirmation only ever turns on, and from then on the address is the user's own.
+    const ageConfirmed16 = user.ageConfirmed16 || body.ageConfirmed16 === true;
+    // A changed address is unverified until its link is followed; an unchanged, verified one
+    // stays verified, even when it turns from the parents' into the user's own.
+    const changed = body.email !== user.email || !user.emailVerified;
+    if (changed || ageConfirmed16 !== user.ageConfirmed16) {
       await ctx.db
         .update(users)
-        .set({ email: body.email, emailVerifiedAt: null })
+        .set({ email: body.email, ageConfirmed16, ...(changed ? { emailVerifiedAt: null } : {}) })
         .where(eq(users.id, user.id));
-      await sendVerificationMail(ctx, request, user, body.email);
     }
+    if (changed) await sendVerificationMail(ctx, request, { ...user, ageConfirmed16 }, body.email);
     return { rc: 'ok' };
   });
 
@@ -298,9 +309,10 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       .update(accountTokens)
       .set({ codeHash: hashToken(`${created.id}:${code}`) })
       .where(eq(accountTokens.id, created.id));
-    const mail = await composeMail('reset', requestLocale(request), {
+    const mail = await composeMail('reset', recipientOf(user), requestLocale(request), {
       account: user.account,
       link: `${ctx.mailer.publicBaseUrl}/reset?token=${token}`,
+      publicBaseUrl: ctx.mailer.publicBaseUrl,
       code,
     });
     await ctx.mailer.send({ to: user.email, ...mail });
