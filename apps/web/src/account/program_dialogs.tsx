@@ -489,15 +489,17 @@ function OpenDialog({
                             onDoubleClick={() => load(p.id, v.id)}
                           >
                             <Icon name={TRIGGER_ICONS[v.trigger]} />
-                            <span>
-                              {formatTime(v.createdAt, locale)} ·{' '}
-                              {t(`VERSION_TRIGGER_${v.trigger}`, undefined, locale)} ·{' '}
-                              {t('PROGRAM_BLOCK_COUNT', { count: v.blockCount }, locale)}
+                            <span className="edu-version-text">
+                              <span>
+                                {formatTime(v.createdAt, locale)} ·{' '}
+                                {t(`VERSION_TRIGGER_${v.trigger}`, undefined, locale)} ·{' '}
+                                {t('PROGRAM_BLOCK_COUNT', { count: v.blockCount }, locale)}
+                              </span>
                               {v.label && (
-                                <>
-                                  {' · '}
+                                <span className="edu-version-star">
+                                  <Icon name="star" />
                                   <em>{v.label}</em>
-                                </>
+                                </span>
                               )}
                             </span>
                           </button>

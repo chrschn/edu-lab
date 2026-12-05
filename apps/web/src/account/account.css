@@ -523,11 +523,29 @@
   color: var(--edu-text-secondary);
 }
 
-.edu-version-item span {
+.edu-version-text {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.edu-version-item em {
+/* A starred version's title, on its own line below the details. */
+.edu-version-star {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.edu-version-item .edu-version-star .edu-icon {
+  font-size: 16px;
+}
+
+.edu-version-star em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-style: normal;
   font-weight: 700;
 }
