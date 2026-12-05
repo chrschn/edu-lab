@@ -48,8 +48,8 @@ export function ProgramDialogs(): ReactElement | null {
   const close = () => useLabStore.getState().setProgramDialog(null);
   const content = conflict ? (
     <ConflictDialog />
-  ) : dialog === 'save' ? (
-    <SaveDialog onClose={close} />
+  ) : dialog === 'save' || dialog === 'saveAs' ? (
+    <SaveDialog onClose={close} asCopy={dialog === 'saveAs'} />
   ) : dialog === 'open' || dialog === 'versions' ? (
     <OpenDialog onClose={close} showAllVersions={dialog === 'versions'} />
   ) : dialog === 'version' ? (
@@ -70,40 +70,42 @@ export function robotName(robot: string): string {
   return getPlatformManifest(robot)?.displayName ?? robot;
 }
 
-/** The first free name like "Program 3" among `taken`, for a new program. */
-function freeName(taken: readonly string[], locale: string): string {
-  const base = t('PROGRAM_DEFAULT_NAME', undefined, locale);
+/** The first free name like "Program 3" among `taken`, counting from `first`. */
+function freeName(taken: readonly string[], base: string, first: number): string {
   const names = new Set(taken.map((name) => name.toLowerCase()));
-  let n = 1;
+  let n = first;
   while (names.has(`${base} ${n}`.toLowerCase())) n++;
   return `${base} ${n}`;
 }
 
-/** Asks for a name, then stores the lab's program in the cloud. */
-function SaveDialog({ onClose }: { onClose: () => void }): ReactElement {
+/**
+ * Asks for a name, then stores the lab's program in the cloud.
+ * @param asCopy Whether the open cloud program is saved as a new one, leaving it as last saved.
+ */
+function SaveDialog({ onClose, asCopy }: { onClose: () => void; asCopy: boolean }): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const [name, setName] = useState(() => useLabStore.getState().programName);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // A new program's default name is replaced by a free one of the user's.
+  // A new program's default name, or a copy's, is replaced by a free one of the user's.
   useEffect(() => {
     const { programName, robotId } = useLabStore.getState();
-    if (programName !== DEFAULT_PROGRAM_NAME) return;
+    if (!asCopy && programName !== DEFAULT_PROGRAM_NAME) return;
     apiRequest(
       ProgramListResponseSchema,
       'GET',
       `/api/programs?robot=${encodeURIComponent(robotId)}`,
     )
       .then((list) => {
-        const free = freeName(
-          list.programs.map((p) => p.name),
-          locale,
-        );
-        setName((current) => (current === DEFAULT_PROGRAM_NAME ? free : current));
+        const taken = list.programs.filter((p) => !p.owner).map((p) => p.name);
+        const free = asCopy
+          ? freeName(taken, programName, 2)
+          : freeName(taken, t('PROGRAM_DEFAULT_NAME', undefined, locale), 1);
+        setName((current) => (current === programName ? free : current));
       })
       .catch(() => undefined);
-  }, [locale]);
+  }, [asCopy, locale]);
   const valid = isValidProgramName(name.trim());
 
   const submit = (e: FormEvent) => {
@@ -126,10 +128,14 @@ function SaveDialog({ onClose }: { onClose: () => void }): ReactElement {
     <div className="edu-modal-backdrop">
       <form className="edu-modal edu-program-dialog" onSubmit={submit}>
         <div className="edu-modal-header">
-          <span>{t('PROGRAM_SAVE_TITLE', undefined, locale)}</span>
+          <span>
+            {t(asCopy ? 'PROGRAM_SAVE_AS_TITLE' : 'PROGRAM_SAVE_TITLE', undefined, locale)}
+          </span>
         </div>
         <div className="edu-modal-body edu-account-form">
-          <p className="edu-account-hint">{t('PROGRAM_SAVE_HINT', undefined, locale)}</p>
+          <p className="edu-account-hint">
+            {t(asCopy ? 'PROGRAM_SAVE_AS_HINT' : 'PROGRAM_SAVE_HINT', undefined, locale)}
+          </p>
           <label className="edu-account-field">
             {t('PROGRAM_NAME_LABEL', undefined, locale)}
             <input

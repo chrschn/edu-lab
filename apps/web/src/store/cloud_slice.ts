@@ -15,8 +15,11 @@ export interface CloudProgram {
 /** The account dialogs: logging in (also as a group member), signing up, or logging in to save. */
 export type AccountDialog = 'login' | 'signup' | 'save';
 
-/** The program dialogs of the chip's menu; `versions` opens the open program's versions. */
-export type ProgramDialog = 'save' | 'open' | 'versions' | 'version' | 'share';
+/**
+ * The program dialogs of the chip's menu; `saveAs` saves the open program as a new one, and
+ * `versions` opens its versions.
+ */
+export type ProgramDialog = 'save' | 'saveAs' | 'open' | 'versions' | 'version' | 'share';
 
 export interface CloudSlice {
   sessionUser: SessionUser | null;

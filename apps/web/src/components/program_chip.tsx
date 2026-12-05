@@ -134,6 +134,12 @@ export function ProgramChip(): ReactElement {
                 </button>
               )}
               {inCloud && (
+                <button type="button" role="menuitem" onClick={() => openCloudDialog('saveAs')}>
+                  <Icon name="fileSave" />
+                  {t('PROGRAM_SAVE_AS', undefined, locale)}
+                </button>
+              )}
+              {inCloud && (
                 <button type="button" role="menuitem" onClick={() => openCloudDialog('version')}>
                   <Icon name="star" />
                   {t('VERSION_SAVE_TITLE', undefined, locale)}

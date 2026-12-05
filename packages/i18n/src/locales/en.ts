@@ -1134,6 +1134,10 @@ export const EN_MESSAGES = {
   PROGRAM_SAVE: 'Save',
   PROGRAM_SAVE_TITLE: 'Save the program',
   PROGRAM_SAVE_HINT: 'Give your program a name. From then on, it is saved automatically.',
+  PROGRAM_SAVE_AS: 'Save as…',
+  PROGRAM_SAVE_AS_TITLE: 'Save as a new program',
+  PROGRAM_SAVE_AS_HINT:
+    'Your changes are saved under the new name. The original program stays as it was last saved.',
   PROGRAM_SAVED: 'Program saved',
   PROGRAM_SAVE_TOOLTIP: 'Save program',
   PROGRAM_UNNAMED: 'Unnamed program',

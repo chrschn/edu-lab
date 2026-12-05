@@ -1167,6 +1167,10 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   PROGRAM_SAVE: 'Speichern',
   PROGRAM_SAVE_TITLE: 'Programm speichern',
   PROGRAM_SAVE_HINT: 'Gib deinem Programm einen Namen. Danach wird es automatisch gespeichert.',
+  PROGRAM_SAVE_AS: 'Speichern unter…',
+  PROGRAM_SAVE_AS_TITLE: 'Als neues Programm speichern',
+  PROGRAM_SAVE_AS_HINT:
+    'Deine Änderungen werden unter dem neuen Namen gespeichert. Das ursprüngliche Programm bleibt, wie es zuletzt gespeichert wurde.',
   PROGRAM_SAVED: 'Programm gespeichert',
   PROGRAM_SAVE_TOOLTIP: 'Programm speichern',
   PROGRAM_UNNAMED: 'Unbenanntes Programm',

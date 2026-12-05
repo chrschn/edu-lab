@@ -96,6 +96,8 @@ async function saveDraft(): Promise<SaveOutcome> {
       `/api/programs/${cloudProgram.id}/draft`,
       { revision: cloudProgram.revision, draft },
     );
+    // Another program was opened, or saved as a new one, while this one's draft was sent.
+    if (useLabStore.getState().cloudProgram?.id !== cloudProgram.id) return { kind: 'done' };
     lastSavedJson = json;
     firstUnsavedAt = null;
     useLabStore.setState({
