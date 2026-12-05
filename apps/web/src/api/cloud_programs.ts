@@ -295,6 +295,10 @@ export function initCloudPrograms(): void {
       state.activeExtensions !== prev.activeExtensions
     ) {
       if (state.cloudProgram !== prev.cloudProgram) return;
+      // Blockly showing an opened program, or one in another language, changes nothing in it.
+      if (state.saveStatus === 'saved' && JSON.stringify(currentProgramDraft()) === lastSavedJson) {
+        return;
+      }
       changeCount++;
       if (state.saveStatus === 'saved') useLabStore.setState({ saveStatus: 'unsaved' });
       if (state.saveStatus !== 'conflict') scheduleAutosave();
