@@ -7,7 +7,7 @@ import { apiErrorKey, apiRequest } from '../api/api_client.js';
 import { flushAutosave, saveToCloud } from '../api/cloud_programs.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
-import type { SaveStatus } from '../store/cloud_slice.js';
+import type { ProgramDialog as ProgramDialogKind, SaveStatus } from '../store/cloud_slice.js';
 import { DEFAULT_PROGRAM_NAME, isValidProgramName } from '../store/program_slice.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './program_chip.css';
@@ -87,7 +87,7 @@ export function ProgramChip(): ReactElement {
       setDialog(next);
     }
   };
-  const openCloudDialog = (dialog: 'save' | 'open' | 'version' | 'share') => {
+  const openCloudDialog = (dialog: ProgramDialogKind) => {
     setOpen(false);
     useLabStore.getState().setProgramDialog(dialog);
   };
@@ -111,13 +111,19 @@ export function ProgramChip(): ReactElement {
       </div>
       {open && (
         <div className="edu-program-menu" role="menu" aria-label={menuLabel}>
-          <button type="button" role="menuitem" onClick={() => choose('rename')}>
-            <Icon name="pen" />
-            {t('PROGRAM_RENAME', undefined, locale)}
-          </button>
           <button type="button" role="menuitem" onClick={() => choose('new')}>
             <Icon name="newProgram" />
             {t('PROGRAM_NEW', undefined, locale)}
+          </button>
+          {loggedIn && (
+            <button type="button" role="menuitem" onClick={() => openCloudDialog('open')}>
+              <Icon name="openProgram" />
+              {t('PROGRAM_OPEN', undefined, locale)}
+            </button>
+          )}
+          <button type="button" role="menuitem" onClick={() => choose('rename')}>
+            <Icon name="pen" />
+            {t('PROGRAM_RENAME', undefined, locale)}
           </button>
           {loggedIn && (
             <>
@@ -127,14 +133,16 @@ export function ProgramChip(): ReactElement {
                   {t('PROGRAM_SAVE', undefined, locale)}
                 </button>
               )}
-              <button type="button" role="menuitem" onClick={() => openCloudDialog('open')}>
-                <Icon name="openProgram" />
-                {t('PROGRAM_OPEN', undefined, locale)}
-              </button>
               {inCloud && (
                 <button type="button" role="menuitem" onClick={() => openCloudDialog('version')}>
-                  <Icon name="versions" />
+                  <Icon name="star" />
                   {t('VERSION_SAVE_TITLE', undefined, locale)}
+                </button>
+              )}
+              {inCloud && (
+                <button type="button" role="menuitem" onClick={() => openCloudDialog('versions')}>
+                  <Icon name="versions" />
+                  {t('VERSION_HISTORY', undefined, locale)}
                 </button>
               )}
               {inCloud && canShare && (

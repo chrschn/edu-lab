@@ -16,13 +16,21 @@ interface LandingAction {
   action?: () => void;
 }
 
-const ACTIONS: readonly LandingAction[] = [
-  {
-    icon: 'login',
-    headline: 'START_LOGIN_HEADLINE',
-    text: 'START_LOGIN_TEXT',
-    action: () => useLabStore.getState().setAccountDialog('login'),
-  },
+const LOGIN_ACTION: LandingAction = {
+  icon: 'login',
+  headline: 'START_LOGIN_HEADLINE',
+  text: 'START_LOGIN_TEXT',
+  action: () => useLabStore.getState().setAccountDialog('login'),
+};
+
+const PROGRAMS_ACTION: LandingAction = {
+  icon: 'openProgram',
+  headline: 'START_PROGRAMS_HEADLINE',
+  text: 'START_PROGRAMS_TEXT',
+  action: () => useLabStore.getState().setProgramDialog('open'),
+};
+
+const OTHER_ACTIONS: readonly LandingAction[] = [
   { icon: 'importProgram', headline: 'START_IMPORT_HEADLINE', text: 'START_IMPORT_TEXT' },
   { icon: 'tour', headline: 'START_TOUR_HEADLINE', text: 'START_TOUR_TEXT' },
 ];
@@ -31,8 +39,7 @@ const ACTIONS: readonly LandingAction[] = [
 export function LandingPage(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const loggedIn = useLabStore((s) => s.sessionUser !== null);
-  // Logged-in users keep the login card as information, without opening the dialog.
-  const isInfoOnly = (a: LandingAction) => loggedIn && a.headline === 'START_LOGIN_HEADLINE';
+  const actions = [loggedIn ? PROGRAMS_ACTION : LOGIN_ACTION, ...OTHER_ACTIONS];
 
   return (
     <div className="edu-landing">
@@ -50,13 +57,12 @@ export function LandingPage(): ReactElement {
         <p className="edu-landing-teaser">{t('START_TEASER', undefined, locale)}</p>
 
         <ul className="edu-landing-actions">
-          {ACTIONS.map((action) => {
-            const onClick = isInfoOnly(action) ? undefined : action.action;
+          {actions.map(({ action: onClick, ...action }) => {
             return (
               <li
                 key={action.headline}
                 className={`edu-landing-action ${onClick ? 'available' : ''}`}
-                aria-disabled={!action.action}
+                aria-disabled={!onClick}
               >
                 <span className="edu-landing-action-icon">
                   <Icon name={action.icon} />
@@ -72,7 +78,7 @@ export function LandingPage(): ReactElement {
                     )}
                   </h3>
                   <p>{t(action.text, undefined, locale)}</p>
-                  {!action.action && (
+                  {!onClick && (
                     <span className="edu-landing-soon">
                       <Icon name="comingSoon" />
                       {t('START_COMING_SOON', undefined, locale)}

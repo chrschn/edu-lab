@@ -227,6 +227,9 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   START_LOGIN_HEADLINE: 'Melde dich an',
   START_LOGIN_TEXT:
     'Logge dich ein und habe Zugriff auf deine gespeicherten Programme und Einstellungen.',
+  START_PROGRAMS_HEADLINE: 'Öffne deine Programme',
+  START_PROGRAMS_TEXT:
+    'Wähle ein gespeichertes Programm für einen beliebigen Roboter und mach dort weiter, wo du aufgehört hast.',
   START_IMPORT_HEADLINE: 'Importiere dein NEPO-Programm',
   START_IMPORT_TEXT:
     'Lade deine XML-Datei in unser Lab hoch und mache dort weiter, wo du aufgehört hast.',
@@ -1193,10 +1196,11 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   VERSION_TRIGGER_save: 'gespeichert',
   VERSION_TRIGGER_restore: 'wiederhergestellt',
   VERSION_TRIGGER_import: 'importiert',
-  VERSION_SAVE_TITLE: 'Version speichern',
+  VERSION_SAVE_TITLE: 'Version markieren',
+  VERSION_HISTORY: 'Frühere Versionen',
   VERSION_SAVE_HINT: 'Eine Beschriftung hilft dir, diese Version wiederzufinden.',
   VERSION_LABEL: 'Beschriftung (freiwillig)',
-  VERSION_SAVED: 'Version gespeichert',
+  VERSION_SAVED: 'Version markiert',
   SAVE_STATUS_local: 'Nicht gespeichert',
   SAVE_STATUS_saved: 'Gespeichert',
   SAVE_STATUS_saving: 'Speichert…',

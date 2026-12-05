@@ -50,8 +50,8 @@ export function ProgramDialogs(): ReactElement | null {
     <ConflictDialog />
   ) : dialog === 'save' ? (
     <SaveDialog onClose={close} />
-  ) : dialog === 'open' ? (
-    <OpenDialog onClose={close} />
+  ) : dialog === 'open' || dialog === 'versions' ? (
+    <OpenDialog onClose={close} showAllVersions={dialog === 'versions'} />
   ) : dialog === 'version' ? (
     <VersionDialog onClose={close} />
   ) : dialog === 'share' && programId ? (
@@ -199,7 +199,14 @@ function ProgramPreview({ draft }: { draft: ProgramDraft }): ReactElement {
 }
 
 /** The user's programs and their teacher's templates; the chosen one, or a version, is previewed. */
-function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
+function OpenDialog({
+  onClose,
+  showAllVersions,
+}: {
+  onClose: () => void;
+  /** Whether the open program's versions are all listed, and scrolled to. */
+  showAllVersions: boolean;
+}): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const openId = useLabStore((s) => s.cloudProgram?.id);
   // The robot whose programs are listed, null for all; on the landing page no robot is chosen yet.
@@ -217,7 +224,8 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
   // The open program is kept as a version first, so the list shows it as it is now.
   const [ready, setReady] = useState(false);
   const [versions, setVersions] = useState<ProgramVersion[] | null>(null);
-  const [allVersions, setAllVersions] = useState(false);
+  const [allVersions, setAllVersions] = useState(showAllVersions);
+  const versionListRef = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<ProgramDraft | 'failed' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -250,6 +258,10 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
       })
       .catch(() => setVersions([]));
   }, [ready, selected, isTemplate, reload]);
+
+  useEffect(() => {
+    if (showAllVersions && versions) versionListRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [showAllVersions, versions]);
 
   useEffect(() => {
     setPreview(null);
@@ -466,7 +478,7 @@ function OpenDialog({ onClose }: { onClose: () => void }): ReactElement {
                       </button>
                     </div>
                     {p.id === selected && versions && versions.length > 0 && (
-                      <div className="edu-version-list">
+                      <div ref={versionListRef} className="edu-version-list">
                         {(allVersions ? versions : versions.slice(0, SHOWN_VERSIONS)).map((v) => (
                           <button
                             key={v.id}
