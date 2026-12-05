@@ -171,7 +171,7 @@ function SaveDialog({ onClose, asCopy }: { onClose: () => void; asCopy: boolean 
 const TRIGGER_ICONS: Readonly<Record<VersionTrigger, IconName>> = {
   run_sim: 'play',
   run_robot: 'robot',
-  save: 'save',
+  save: 'fileSave',
   restore: 'restore',
   import: 'importProgram',
 };

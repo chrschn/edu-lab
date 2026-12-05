@@ -57,7 +57,7 @@ export const CHAT_UI_ELEMENTS: Readonly<Record<ChatUiId, ChatUiElement>> = {
   save_version: { icon: 'versions', labelKey: 'VERSION_SAVE_TITLE', look: 'menu' },
   share_group: { icon: 'group', labelKey: 'SHARE_GROUP_TITLE', look: 'menu' },
   save_status: { icon: 'check', labelKey: 'SAVE_STATUS_saved', look: 'saved-icon' },
-  save_configuration: { icon: 'save', labelKey: 'PROGRAM_SAVE', look: 'link' },
+  save_configuration: { icon: 'fileSave', labelKey: 'PROGRAM_SAVE', look: 'link' },
   language: { icon: 'chevronDown', labelKey: 'MENU_LANGUAGE', look: 'select' },
   run_on_robot: { icon: 'play', labelKey: 'MENU_RUN_ON_ROBOT', look: 'fab' },
   stop_robot: { icon: 'stop', labelKey: 'MENU_STOP_ROBOT', look: 'fab-stop' },
