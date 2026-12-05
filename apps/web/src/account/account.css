@@ -75,6 +75,18 @@
   background: var(--edu-surface);
 }
 
+/* The label, with a link such as "Forgot your password?" at its right. */
+.edu-account-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.edu-account-field-head .edu-link-btn {
+  font-weight: 700;
+}
+
 .edu-account-field input:focus,
 .edu-account-input:focus {
   border-color: var(--edu-teal);
@@ -136,6 +148,27 @@
   gap: 12px;
 }
 
+.edu-account-form > .edu-account-links:last-child {
+  justify-content: center;
+}
+
+/* A rule with a prompt in its middle, between logging in and signing up. */
+.edu-account-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--edu-muted);
+}
+
+.edu-account-divider::before,
+.edu-account-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--edu-border-subtle);
+}
+
 .edu-account-links button,
 .edu-link-btn {
   padding: 0;
@@ -148,8 +181,13 @@
 }
 
 .edu-account-links button:hover,
-.edu-link-btn:hover {
+.edu-link-btn:hover:enabled {
   text-decoration: underline;
+}
+
+.edu-link-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Class code: three letters and three digits in large type. */

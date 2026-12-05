@@ -9,8 +9,8 @@ import {
   formatClassCode,
   normalizeClassCode,
 } from '@edulab/protocol';
-import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, ReactElement } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { FormEvent, ReactElement, ReactNode } from 'react';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
 import { refreshSession } from '../api/cloud_programs.js';
 import { Icon } from '../icons/icon.js';
@@ -91,7 +91,7 @@ function welcome(user: SessionUser | null): void {
   if (accountDialog === 'save') setProgramDialog('save');
 }
 
-/** A labelled text field. */
+/** A labelled text field, with an optional link beside the label. */
 function Field(props: {
   label: string;
   value: string;
@@ -102,11 +102,17 @@ function Field(props: {
   hint?: string;
   inputMode?: 'numeric' | 'email' | 'text';
   maxLength?: number;
+  action?: ReactNode;
 }): ReactElement {
+  const id = useId();
   return (
-    <label className="edu-account-field">
-      {props.label}
+    <div className="edu-account-field">
+      <span className="edu-account-field-head">
+        <label htmlFor={id}>{props.label}</label>
+        {props.action}
+      </span>
       <input
+        id={id}
         type={props.type ?? 'text'}
         value={props.value}
         autoComplete={props.autoComplete}
@@ -116,7 +122,7 @@ function Field(props: {
         onChange={(e) => props.onChange(e.target.value)}
       />
       {props.hint && <span className="edu-account-hint">{props.hint}</span>}
-    </label>
+    </div>
   );
 }
 
@@ -145,6 +151,19 @@ function AccountTab(props: { initialMode: AccountMode; onDone: () => void }): Re
     }
   };
 
+  const switchTo = (next: AccountMode) => {
+    setMode(next);
+    setError(null);
+    setNotice(null);
+  };
+
+  const sendCode = async () => {
+    await apiRequest(OkResponseSchema, 'POST', '/api/account/forgot', { account });
+    setNotice(t('FORGOT_SENT', undefined, locale));
+    setPassword('');
+    setMode('code');
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
@@ -170,10 +189,7 @@ function AccountTab(props: { initialMode: AccountMode; onDone: () => void }): Re
         }
         props.onDone();
       } else if (mode === 'forgot') {
-        await apiRequest(OkResponseSchema, 'POST', '/api/account/forgot', { account });
-        setNotice(t('FORGOT_SENT', undefined, locale));
-        setPassword('');
-        setMode('code');
+        await sendCode();
       } else {
         // The lab's program stays: the code is typed here, and this tab is logged in.
         await apiRequest(OkResponseSchema, 'POST', '/api/account/reset', {
@@ -201,6 +217,9 @@ function AccountTab(props: { initialMode: AccountMode; onDone: () => void }): Re
   return (
     <form className="edu-modal-body edu-account-form" onSubmit={submit}>
       <h2 className="edu-account-title">{t(titleKey, undefined, locale)}</h2>
+      {mode === 'forgot' && (
+        <p className="edu-account-hint">{t('FORGOT_HINT', undefined, locale)}</p>
+      )}
       {notice && mode === 'code' && <p className="edu-account-notice">{notice}</p>}
       <Field
         label={t('ACCOUNT_NAME', undefined, locale)}
@@ -228,6 +247,13 @@ function AccountTab(props: { initialMode: AccountMode; onDone: () => void }): Re
           type="password"
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
           hint={passwordHint}
+          action={
+            mode === 'login' && (
+              <button type="button" className="edu-link-btn" onClick={() => switchTo('forgot')}>
+                {t('LOGIN_FORGOT', undefined, locale)}
+              </button>
+            )
+          }
         />
       )}
       {mode === 'login' && (
@@ -289,22 +315,45 @@ function AccountTab(props: { initialMode: AccountMode; onDone: () => void }): Re
           locale,
         )}
       </button>
-      <div className="edu-account-links">
-        {mode === 'login' ? (
-          <>
-            <button type="button" onClick={() => setMode('forgot')}>
-              {t('LOGIN_FORGOT', undefined, locale)}
-            </button>
-            <button type="button" onClick={() => setMode('signup')}>
-              {t('LOGIN_CREATE_ACCOUNT', undefined, locale)}
-            </button>
-          </>
-        ) : (
-          <button type="button" onClick={() => setMode('login')}>
-            {t('LOGIN_BACK', undefined, locale)}
+      {mode === 'login' || mode === 'signup' ? (
+        <>
+          <p className="edu-account-divider">
+            <span>
+              {t(mode === 'login' ? 'LOGIN_NEW_HERE' : 'SIGNUP_HAVE_ACCOUNT', undefined, locale)}
+            </span>
+          </p>
+          <button
+            type="button"
+            className="edu-modal-btn secondary edu-account-submit"
+            onClick={() => switchTo(mode === 'login' ? 'signup' : 'login')}
+          >
+            {t(mode === 'login' ? 'LOGIN_CREATE_ACCOUNT' : 'MENU_LOGIN', undefined, locale)}
           </button>
-        )}
-      </div>
+        </>
+      ) : (
+        <>
+          {mode === 'forgot' ? (
+            <p className="edu-account-hint">{t('FORGOT_NO_EMAIL', undefined, locale)}</p>
+          ) : (
+            <p className="edu-account-hint">
+              {t('RESET_NO_CODE', undefined, locale)}{' '}
+              <button
+                type="button"
+                className="edu-link-btn"
+                disabled={busy}
+                onClick={() => void run(sendCode)}
+              >
+                {t('RESET_RESEND', undefined, locale)}
+              </button>
+            </p>
+          )}
+          <div className="edu-account-links">
+            <button type="button" onClick={() => switchTo('login')}>
+              {t('LOGIN_BACK_TO_LOGIN', undefined, locale)}
+            </button>
+          </div>
+        </>
+      )}
     </form>
   );
 }

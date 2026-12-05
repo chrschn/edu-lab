@@ -1038,6 +1038,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   LOGIN_FORGOT: 'Passwort vergessen?',
   LOGIN_CREATE_ACCOUNT: 'Konto anlegen',
   LOGIN_BACK: 'Zurück',
+  LOGIN_BACK_TO_LOGIN: 'Zurück zur Anmeldung',
+  LOGIN_NEW_HERE: 'Neu bei EDU Lab?',
   LOGIN_WELCOME: 'Willkommen, {{name}}!',
   LOGOUT: 'Abmelden',
   ACCOUNT_NAME: 'Benutzername',
@@ -1054,17 +1056,24 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Nur zum Zurücksetzen eines vergessenen Passworts. Deine Eltern bestätigen sie vorher.',
   SIGNUP_PRIVACY_NOTE: 'Was wir über dich speichern:',
   SIGNUP_SUBMIT: 'Konto anlegen',
+  SIGNUP_HAVE_ACCOUNT: 'Du hast schon ein Konto?',
   SIGNUP_CHECK_MAIL:
     'Wir haben dir eine E-Mail geschickt. Bestätige deine Adresse über den Link darin.',
   SIGNUP_CHECK_PARENTS_MAIL:
     'Wir haben deinen Eltern eine E-Mail geschickt. Bitte sie, den Link darin zu öffnen.',
   FORGOT_TITLE: 'Passwort vergessen?',
   FORGOT_SUBMIT: 'Code senden',
+  FORGOT_HINT:
+    'Gib deinen Benutzernamen ein. Wir schicken einen Code an die E-Mail-Adresse des Kontos.',
+  FORGOT_NO_EMAIL:
+    'Ohne E-Mail-Adresse im Konto lässt sich das Passwort nicht zurücksetzen. Lege dann ein neues Konto an.',
   FORGOT_SENT:
     'Wenn das Konto eine bestätigte E-Mail-Adresse hat, deine oder die deiner Eltern, haben wir einen Code dorthin geschickt.',
   RESET_CODE_TITLE: 'Code aus der E-Mail eingeben',
   RESET_CODE: '6-stelliger Code',
   RESET_SUBMIT: 'Passwort setzen',
+  RESET_NO_CODE: 'Keine E-Mail?',
+  RESET_RESEND: 'Code erneut senden',
   RESET_TITLE: 'Neues Passwort',
   RESET_DONE: 'Dein Passwort ist geändert. Melde dich in deinem EDU-Lab-Tab neu an.',
   VERIFY_TITLE: 'E-Mail bestätigen',
