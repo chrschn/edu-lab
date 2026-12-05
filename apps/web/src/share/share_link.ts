@@ -1,7 +1,7 @@
 /** Share links: the program, robot, configuration and simulation start, in the URL fragment. */
 import { t } from '@edulab/i18n';
 import { getPresetConfiguration, simBackgroundsFor } from '@edulab/platforms';
-import type { SharedProgram, SharedSimLayout, SharedSimRect } from '@edulab/protocol';
+import type { ProgramDraft, SharedProgram, SharedSimLayout, SharedSimRect } from '@edulab/protocol';
 import { SharedProgramSchema } from '@edulab/protocol';
 import { stripBlockIds } from '@edulab/core-ast';
 import { SimulationScene } from '@edulab/simulator';
@@ -18,8 +18,11 @@ function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-/** The simulation start of the current scene: its background, and poses that differ from the default. */
-function currentSimLayout(): SharedSimLayout | undefined {
+/**
+ * The simulation start of the current scene: its background, and obstacles and, with `withPose`,
+ * the robot's pose where they differ from the default.
+ */
+function currentSimLayout(withPose: boolean): SharedSimLayout | undefined {
   const { manifest, simBackgroundIndex } = useLabStore.getState();
   const backgrounds = simBackgroundsFor(manifest);
   const background = backgrounds[simBackgroundIndex % backgrounds.length];
@@ -32,6 +35,7 @@ function currentSimLayout(): SharedSimLayout | undefined {
   const pose = scene.robots[0]?.pose;
   const defaultPose = defaults.defaultRobotPose(manifest);
   if (
+    withPose &&
     pose &&
     (round1(pose.x) !== round1(defaultPose.x) ||
       round1(pose.y) !== round1(defaultPose.y) ||
@@ -58,12 +62,17 @@ function currentSimLayout(): SharedSimLayout | undefined {
 
 /** The current program, robot, configuration and simulation start, without block IDs. */
 export function currentSharedProgram(): SharedProgram {
-  const shared = currentProgramDraft();
+  const shared = currentProgram(true);
   return { ...shared, program: stripBlockIds(useLabStore.getState().workspaceState) };
 }
 
-/** The current program as the cloud keeps it: like a shared one, with block IDs. */
-export function currentProgramDraft(): SharedProgram {
+/** The current program as the cloud keeps it: with block IDs, and without the robot's pose. */
+export function currentProgramDraft(): ProgramDraft {
+  return currentProgram(false);
+}
+
+/** The current program with block IDs; the robot's pose only `withPose`. */
+function currentProgram(withPose: boolean): SharedProgram {
   const { manifest, configuration, activeExtensions, workspaceState } = useLabStore.getState();
   const preset = getPresetConfiguration(manifest.id, configuration.presetId);
   const shared: SharedProgram = {
@@ -80,7 +89,7 @@ export function currentProgramDraft(): SharedProgram {
     (ext) => activeExtensions.includes(ext) && !builtin.includes(ext),
   );
   if (extensions.length > 0) shared.extensions = extensions;
-  const sim = currentSimLayout();
+  const sim = currentSimLayout(withPose);
   if (sim) shared.sim = sim;
   return shared;
 }

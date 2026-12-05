@@ -8,7 +8,7 @@ import {
   USER_ROLES,
   VERSION_TRIGGERS,
 } from '@edulab/protocol';
-import type { SharedSimLayout } from '@edulab/protocol';
+import type { StoredSimLayout } from '@edulab/protocol';
 import { isNotNull, isNull } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import {
@@ -211,8 +211,8 @@ export const programVersions = pgTable(
       .references(() => contents.hash, { onDelete: 'restrict' }),
     trigger: versionTrigger('trigger').notNull(),
     label: text('label'),
-    /** The simulation start, which is not part of the content. */
-    simLayout: jsonb('sim_layout').$type<SharedSimLayout>(),
+    /** The simulation scene, which is not part of the content; older rows may hold a robot pose. */
+    simLayout: jsonb('sim_layout').$type<StoredSimLayout>(),
     createdAt: createdAt(),
   },
   (t) => [

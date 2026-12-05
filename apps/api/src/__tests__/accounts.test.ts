@@ -7,6 +7,7 @@ import type {
   ProgramListResponse,
   ProgramResponse,
   SessionResponse,
+  SharedProgram,
   VersionContentResponse,
   VersionListResponse,
 } from '@edulab/protocol';
@@ -302,11 +303,11 @@ describe('accounts, programs and groups', () => {
       (await post('/api/programs', { name: 'Square', draft: draft(500) }, cookie)).json(),
     ).toMatchObject({ code: 'name_taken' });
 
-    const save = (revision: number, ms: number) =>
-      put(`/api/programs/${program.id}/draft`, { revision, draft: draft(ms) }, cookie);
-    expect((await save(0, 600)).json()).toMatchObject({ revision: 1 });
+    const save = (revision: number, saved: SharedProgram) =>
+      put(`/api/programs/${program.id}/draft`, { revision, draft: saved }, cookie);
+    expect((await save(0, draft(600))).json()).toMatchObject({ revision: 1 });
     // A tab that saves an old revision gets a conflict.
-    expect((await save(0, 700)).statusCode).toBe(409);
+    expect((await save(0, draft(700))).statusCode).toBe(409);
 
     const run = async (ms: number, id: string, x: number) =>
       (
@@ -320,6 +321,23 @@ describe('accounts, programs and groups', () => {
     // Moved blocks with new IDs are the same program.
     expect(await run(500, 'b', 10)).toBeNull();
     expect(await run(800, 'b', 10)).toMatchObject({ trigger: 'run_sim', blockCount: 3 });
+    // Where the robot is isn't stored: a moved robot is the same program, the scene is kept.
+    const obstacles = [{ x: 100, y: 50, width: 20, height: 30 }];
+    for (const thetaRad of [0, 6.283]) {
+      const moved: SharedProgram = {
+        ...draft(800, 'b', 10),
+        sim: { background: 'simple', robotPose: { x: 46.7, y: 46.7, thetaRad }, obstacles },
+      };
+      const response = await post(
+        `/api/programs/${program.id}/versions`,
+        { trigger: 'run_sim', program: moved },
+        cookie,
+      );
+      expect(response.json<AddVersionResponse>().version).toBeNull();
+      expect((await save(1 + (thetaRad > 0 ? 1 : 0), moved)).statusCode).toBe(200);
+    }
+    const stored = (await get(`/api/programs/${program.id}`, cookie)).json<ProgramResponse>();
+    expect(stored.draft.sim).toEqual({ background: 'simple', obstacles });
 
     const versions = (
       await get(`/api/programs/${program.id}/versions`, cookie)

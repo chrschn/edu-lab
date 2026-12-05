@@ -11,6 +11,7 @@ import {
   CreateProgramRequestSchema,
   ProgramDocumentSchema,
   ProgramDraftSchema,
+  StoredSimLayoutSchema,
   ProgramListQuerySchema,
   RenameRequestSchema,
   SaveDraftRequestSchema,
@@ -378,11 +379,9 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
         const { hash, blockCount } = await storeProgramContent(tx, body.program);
         const latest = await latestVersion(tx, id);
         const simLayout = body.program.sim ?? null;
-        // A run of an unchanged program adds nothing; a label names the latest version.
-        if (
-          latest?.contentHash === hash &&
-          JSON.stringify(latest.simLayout) === JSON.stringify(simLayout)
-        ) {
+        // An unchanged program adds nothing, even if the robot moved; a label names the latest
+        // version.
+        if (latest?.contentHash === hash) {
           if (!body.label) return null;
           const [labelled] = await tx
             .update(programVersions)
@@ -441,7 +440,7 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
     const restored: ProgramDraft = {
       ...document,
       program: { ...workspaceFromCanonical(document.program) },
-      ...(row.version.simLayout ? { sim: row.version.simLayout } : {}),
+      ...(row.version.simLayout ? { sim: StoredSimLayoutSchema.parse(row.version.simLayout) } : {}),
     };
     return { rc: 'ok', version: versionOf(row.version, row.blockCount), program: restored };
   });

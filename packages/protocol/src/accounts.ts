@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { ConfigurationModelSchema } from './manifest.js';
 import { ROBOT_IDS } from './robots.js';
-import { SharedProgramSchema } from './shared_program.js';
+import { SharedProgramSchema, SharedSimLayoutSchema } from './shared_program.js';
 
 /** How a session was opened: with an own account, or as a member of a group. */
 export const SESSION_KINDS = ['account', 'group'] as const;
@@ -281,8 +281,17 @@ export const GroupLoginRequestSchema = z.object({
 });
 export type GroupLoginRequest = z.infer<typeof GroupLoginRequestSchema>;
 
-/** The open program as the lab keeps it: a shared program with block IDs and positions. */
-export const ProgramDraftSchema = SharedProgramSchema;
+/** The simulation scene of a stored program: background and obstacles, not where the robot is. */
+export const StoredSimLayoutSchema = SharedSimLayoutSchema.omit({ robotPose: true });
+export type StoredSimLayout = z.infer<typeof StoredSimLayoutSchema>;
+
+/**
+ * The open program as the lab keeps it: a shared program with block IDs and positions. Parsing
+ * drops a robot pose, which only share links carry.
+ */
+export const ProgramDraftSchema = SharedProgramSchema.extend({
+  sim: StoredSimLayoutSchema.optional(),
+});
 export type ProgramDraft = z.infer<typeof ProgramDraftSchema>;
 
 export const ProgramSummarySchema = z.object({
