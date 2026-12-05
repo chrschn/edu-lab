@@ -193,10 +193,11 @@ describe('accounts, programs and groups', () => {
   it('verifies an email and resets the password with the mailed code, once', async () => {
     const cookie = await signUp('ada', 'ada@example.org');
     expect(await me(cookie)).toMatchObject({ emailVerified: false });
-    // Unverified addresses get no reset mail.
+    // An unverified address gets no reset code, but its confirmation link again.
     const before = mailer.sent.length;
     await post('/api/account/forgot', { account: 'ada' });
-    expect(mailer.sent.length).toBe(before);
+    expect(mailer.sent.length).toBe(before + 1);
+    expect(mailer.sent.at(-1)?.text).toMatch(/\/verify\?token=/);
 
     expect((await post('/api/account/verify', { token: tokenFromMail('verify') })).statusCode).toBe(
       200,

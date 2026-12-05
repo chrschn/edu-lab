@@ -1068,8 +1068,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   FORGOT_NO_EMAIL:
     'Ohne E-Mail-Adresse im Konto lässt sich das Passwort nicht zurücksetzen. Lege dann ein neues Konto an.',
   FORGOT_SENT:
-    'Wenn das Konto eine bestätigte E-Mail-Adresse hat, deine oder die deiner Eltern, haben wir einen Code dorthin geschickt.',
-  RESET_CODE_TITLE: 'Code aus der E-Mail eingeben',
+    'Wenn das Konto eine E-Mail-Adresse hat, deine oder die deiner Eltern, haben wir dorthin eine E-Mail mit einem 6-stelligen Code geschickt. Ist die Adresse noch nicht bestätigt, steht darin stattdessen ein Link zum Bestätigen: Öffne ihn und sende dann den Code erneut.',
+  RESET_CODE_TITLE: 'Schau in dein E-Mail-Postfach',
   RESET_CODE: '6-stelliger Code',
   RESET_SUBMIT: 'Passwort setzen',
   RESET_NO_CODE: 'Keine E-Mail?',

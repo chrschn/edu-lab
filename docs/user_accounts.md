@@ -86,7 +86,8 @@ the address is the parents' (see below), which allows password resets but no gro
   program:
   - _Forgot password?_ (`POST /api/account/forgot`) replies the same whether or not the account
     exists or has a verified address. It mails a 6-digit code and a link to `/reset?token=…`, both
-    valid 1 h; a new request replaces the earlier one.
+    valid 1 h; a new request replaces the earlier one. An unverified address gets its confirmation
+    link again instead, so its owner can confirm it and ask for a code once more.
   - The dialog moves on to "code + new password" in the same tab. `POST /api/account/reset` with the
     code sets the password and logs in there, without navigating or reloading. Five wrong codes end
     the code.

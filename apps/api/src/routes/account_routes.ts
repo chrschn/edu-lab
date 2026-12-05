@@ -288,7 +288,12 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     if (limited) return limited;
     // The reply is the same whether or not the account exists and has a verified address.
     const user = await findOwnAccount(ctx, body.account);
-    if (!user?.email || !user.emailVerifiedAt) return { rc: 'ok' };
+    if (!user?.email) return { rc: 'ok' };
+    // An unverified address gets its link again, so its owner can confirm it and then reset.
+    if (!user.emailVerifiedAt) {
+      await sendVerificationMail(ctx, request, user, user.email);
+      return { rc: 'ok' };
+    }
 
     const token = randomToken();
     const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');

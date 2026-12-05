@@ -1039,8 +1039,8 @@ export const EN_MESSAGES = {
   FORGOT_NO_EMAIL:
     'Without an email address in the account, the password cannot be reset. Then create a new account.',
   FORGOT_SENT:
-    "If the account has a confirmed email address, yours or your parents', we sent a code to it.",
-  RESET_CODE_TITLE: 'Enter the code from the email',
+    "If the account has an email address, yours or your parents', we sent it an email with a 6-digit code. If the address isn't confirmed yet, the email holds a link to confirm it instead: open it, then send the code again.",
+  RESET_CODE_TITLE: 'Check your email',
   RESET_CODE: '6-digit code',
   RESET_SUBMIT: 'Set password',
   RESET_NO_CODE: 'No email?',
