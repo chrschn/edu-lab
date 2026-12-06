@@ -76,7 +76,7 @@ describe('program menu', () => {
 
     useLabStore.getState().newProgram();
     const state = useLabStore.getState();
-    expect(state.programName).toBe('NEPOprog');
+    expect(state.programName).toBeNull();
     expect(state.workspaceRevision).toBe(revision + 1);
     expect(state.labChanged).toBe(false);
     expect(state.configuration).toEqual(defaultConfiguration);

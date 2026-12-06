@@ -3,7 +3,7 @@ import type { FlashPayload } from '@edulab/hardware-web';
 import { t } from '@edulab/i18n';
 import { avrTarget } from '@edulab/platforms';
 import type { MessageKey } from '@edulab/i18n';
-import { ProjectWorkflowResponseSchema } from '@edulab/protocol';
+import { ProjectWorkflowResponseSchema, programFileName } from '@edulab/protocol';
 import type { CompileError, CompilerFamily, RobotPluginManifest } from '@edulab/protocol';
 import { useLabStore } from '../store/use_lab_store.js';
 import { postJson } from './lab_server.js';
@@ -38,7 +38,7 @@ export async function compileOnServer(sourceCode: string): Promise<FlashPayload 
     const response = await postJson('/api/projectWorkflow', {
       workflow: 'compilenative',
       robot: manifest.id,
-      programName,
+      programName: programFileName(programName),
       language: locale,
       configuration,
       sourceCode,
@@ -55,7 +55,7 @@ export async function compileOnServer(sourceCode: string): Promise<FlashPayload 
   const { rc, compiledCodeBase64, compileError = 'FAILED', compilerOut } = result.data;
   if (rc === 'ok' && compiledCodeBase64) {
     return {
-      programName,
+      programName: programFileName(programName),
       compiledBase64: compiledCodeBase64,
       binaryExtension: manifest.binaryExtension,
     };

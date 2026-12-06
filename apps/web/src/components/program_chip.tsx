@@ -8,7 +8,6 @@ import { flushAutosave, saveToCloud } from '../api/cloud_programs.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import type { ProgramDialog as ProgramDialogKind, SaveStatus } from '../store/cloud_slice.js';
-import { DEFAULT_PROGRAM_NAME } from '../store/program_slice.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './program_chip.css';
 
@@ -178,7 +177,7 @@ function ProgramNameInput(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const programName = useLabStore((s) => s.programName);
   // The default name stays in generated code, but shows here as the "unnamed" hint.
-  const shown = programName === DEFAULT_PROGRAM_NAME ? '' : programName;
+  const shown = programName ?? '';
   const [draft, setDraft] = useState(shown);
   const cancelled = useRef(false);
   const valid = draft.trim() === '' || isValidProgramName(draft.trim());
@@ -236,7 +235,7 @@ function ProgramNameInput(): ReactElement {
 /** Asks for the program's new name. */
 function RenameDialog({ onClose }: { onClose: () => void }): ReactElement {
   const locale = useLabStore((s) => s.locale);
-  const [name, setName] = useState(() => useLabStore.getState().programName);
+  const [name, setName] = useState(() => useLabStore.getState().programName ?? '');
   const [error, setError] = useState<string | null>(null);
   // Spaces at the ends are dropped, not counted as a mistake.
   const valid = isValidProgramName(name.trim());

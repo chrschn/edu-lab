@@ -1,3 +1,4 @@
+import { programFileName } from '@edulab/protocol';
 import type { ReactElement } from 'react';
 import { useLabStore } from '../store/use_lab_store.js';
 import './source_code_drawer.css';
@@ -16,7 +17,7 @@ export function SourceCodeDrawer(): ReactElement {
         <span>
           Target Language: <strong>{manifest.targetLanguage.toUpperCase()}</strong> (
           <code>
-            {programName}.{manifest.sourceExtension}
+            {programFileName(programName)}.{manifest.sourceExtension}
           </code>
           )
         </span>

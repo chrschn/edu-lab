@@ -1,6 +1,7 @@
 /** Accounts, groups, and programs and configurations stored in the cloud (`/api/account`, …). */
 import { z } from 'zod';
 import { ConfigurationModelSchema } from './manifest.js';
+import { ProgramNameSchema } from './program_name.js';
 import { ROBOT_IDS } from './robots.js';
 import { SharedProgramSchema, SharedSimLayoutSchema } from './shared_program.js';
 
@@ -62,30 +63,6 @@ export const PasswordSchema = z.string().min(8).max(200);
 
 /** The name of a program, configuration or group, as shown to users. */
 export const ItemNameSchema = z.string().trim().min(1).max(80);
-
-/** The longest program name. */
-export const PROGRAM_NAME_MAX_LENGTH = 80;
-
-/**
- * A program name, which also names the files generated from it: starts with a letter, `_`, `$`
- * or `€`, then letters, digits, `_`, `$`, `€`, spaces and parentheses. Trailing spaces are dropped.
- */
-export const ProgramNameSchema = z
-  .string()
-  .overwrite((name) => name.trimEnd())
-  .max(PROGRAM_NAME_MAX_LENGTH)
-  .regex(/^[a-zA-Z_öäüÖÄÜß$€][a-zA-Z0-9_öäüÖÄÜß$€ ()]*$/);
-
-/** Whether `name`, without trailing spaces, can name a program. */
-export function isValidProgramName(name: string): boolean {
-  return ProgramNameSchema.safeParse(name).success;
-}
-
-/** `name (n)`, with `name` shortened to keep a valid name within the length limit. */
-export function numberedProgramName(name: string, n: number): string {
-  const suffix = ` (${n})`;
-  return `${name.slice(0, PROGRAM_NAME_MAX_LENGTH - suffix.length).trimEnd()}${suffix}`;
-}
 
 export const SignUpRequestSchema = z.object({
   account: AccountNameSchema,

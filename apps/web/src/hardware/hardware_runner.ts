@@ -2,6 +2,7 @@
 import { blocksRobotRun } from '@edulab/core-ast';
 import type { FlashPayload } from '@edulab/hardware-web';
 import { t } from '@edulab/i18n';
+import { programFileName } from '@edulab/protocol';
 import type { RobotPluginManifest, TransportDescriptor } from '@edulab/protocol';
 import { recordVersion } from '../api/cloud_programs.js';
 import { revealDiagnostics, runError, useLabStore } from '../store/use_lab_store.js';
@@ -93,7 +94,11 @@ async function programPayload(sourceCode: string): Promise<FlashPayload | null> 
     showToast('error', t('MPY_COMPILE_FAILED', { error: errors.join('\n') }, locale));
     return null;
   }
-  return { programName, compiledBase64: toBase64(mpy), binaryExtension: 'mpy' };
+  return {
+    programName: programFileName(programName),
+    compiledBase64: toBase64(mpy),
+    binaryExtension: 'mpy',
+  };
 }
 
 /** Sends the program to the linked robot; without a link, the connect dialog sets one up first. */
@@ -117,7 +122,11 @@ function runOverRobotLink(sourceCode: string): void {
 /** The program's source, to send as it is. */
 function sourcePayload(sourceCode: string): FlashPayload {
   const { programName, manifest } = useLabStore.getState();
-  return { programName, sourceCode, binaryExtension: manifest.binaryExtension };
+  return {
+    programName: programFileName(programName),
+    sourceCode,
+    binaryExtension: manifest.binaryExtension,
+  };
 }
 
 /** Stops the program on the robot, if its transport supports that. */

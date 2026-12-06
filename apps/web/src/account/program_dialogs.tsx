@@ -19,6 +19,7 @@ import {
   isRobotId,
   isValidProgramName,
   numberedProgramName,
+  programFileName,
 } from '@edulab/protocol';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
@@ -38,7 +39,6 @@ import { showProgramPreview } from '../blockly/program_preview.js';
 import { platformPhotoUrl } from '../components/platform_photos.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
-import { DEFAULT_PROGRAM_NAME } from '../store/program_slice.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './account.css';
 
@@ -86,14 +86,14 @@ function freeName(taken: readonly string[], nameOf: (n: number) => string, first
  */
 function SaveDialog({ onClose, asCopy }: { onClose: () => void; asCopy: boolean }): ReactElement {
   const locale = useLabStore((s) => s.locale);
-  const [name, setName] = useState(() => useLabStore.getState().programName);
+  const [name, setName] = useState(() => useLabStore.getState().programName ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // A new program's default name, or a copy's, is replaced by a free one of the user's.
   useEffect(() => {
     const { programName, robotId } = useLabStore.getState();
-    if (!asCopy && programName !== DEFAULT_PROGRAM_NAME) return;
+    if (!asCopy && programName !== null) return;
     apiRequest(
       ProgramListResponseSchema,
       'GET',
@@ -102,9 +102,9 @@ function SaveDialog({ onClose, asCopy }: { onClose: () => void; asCopy: boolean 
       .then((list) => {
         const taken = list.programs.filter((p) => !p.owner).map((p) => p.name);
         const free = asCopy
-          ? freeName(taken, (n) => numberedProgramName(programName, n), 2)
+          ? freeName(taken, (n) => numberedProgramName(programFileName(programName), n), 2)
           : freeName(taken, (n) => `${t('PROGRAM_DEFAULT_NAME', undefined, locale)} ${n}`, 1);
-        setName((current) => (current === programName ? free : current));
+        setName((current) => (current === (programName ?? '') ? free : current));
       })
       .catch(() => undefined);
   }, [asCopy, locale]);

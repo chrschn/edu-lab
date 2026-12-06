@@ -4,6 +4,7 @@ import {
   ProjectWorkflowResponseSchema,
   RobotApproveErrorResponseSchema,
   RobotStatusSchema,
+  programFileName,
 } from '@edulab/protocol';
 import type { RobotStatus, RobotTokenError, TransportDescriptor } from '@edulab/protocol';
 import type { RobotLink } from '../store/use_lab_store.js';
@@ -102,7 +103,7 @@ export async function runOnLinkedRobot(sourceCode: string): Promise<void> {
     const response = await postJson('/api/projectWorkflow', {
       workflow: 'runnative',
       robot: manifest.id,
-      programName,
+      programName: programFileName(programName),
       language: locale,
       configuration,
       sourceCode,

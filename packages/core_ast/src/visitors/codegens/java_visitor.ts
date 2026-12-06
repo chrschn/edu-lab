@@ -1,5 +1,5 @@
 import type { CodegenProfile, ConfigurationModel } from '@edulab/protocol';
-import { C } from '@edulab/protocol';
+import { C, UNTITLED_PROGRAM_NAME } from '@edulab/protocol';
 import type {
   NepoDataType,
   NepoExpr,
@@ -173,9 +173,9 @@ export function generateJavaSource(
   program: NepoProgram,
   config: ConfigurationModel,
   codegen: CodegenProfile,
-  { programName = 'NEPOprog', locale }: CodegenOptions = {},
+  { programName = UNTITLED_PROGRAM_NAME, locale }: CodegenOptions = {},
 ): string {
-  const safeClass = programName.replace(/[^A-Za-z0-9_]/g, '_') || 'NEPOprog';
+  const safeClass = programName.replace(/[^A-Za-z0-9_]/g, '_') || UNTITLED_PROGRAM_NAME;
   const lines: string[] = [];
 
   lines.push('package generated.main;');

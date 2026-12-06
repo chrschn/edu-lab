@@ -5,6 +5,7 @@ import {
   ConfigurationModelSchema,
   RobotPluginManifestSchema,
 } from './manifest.js';
+import { UNTITLED_PROGRAM_NAME } from './program_name.js';
 import { ROBOT_IDS } from './robots.js';
 
 /** What a validation problem is about, independent of its wording. */
@@ -81,7 +82,7 @@ export type WorkflowKind = z.infer<typeof WorkflowKindSchema>;
 export const ProjectWorkflowRequestSchema = z.object({
   workflow: WorkflowKindSchema,
   robot: z.string().min(1),
-  programName: z.string().min(1).default('NEPOprog'),
+  programName: z.string().min(1).default(UNTITLED_PROGRAM_NAME),
   language: z.string().default('en'),
   programJson: z.record(z.string(), z.unknown()).optional(),
   configuration: ConfigurationModelSchema,

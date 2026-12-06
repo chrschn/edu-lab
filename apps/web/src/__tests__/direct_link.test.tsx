@@ -131,11 +131,11 @@ describe('running on a robot the browser connects to', () => {
     await settle();
     // The download is the compiled program.
     expect(downloaded).toHaveBeenCalledWith({
-      programName: 'NEPOprog',
+      programName: 'Program',
       compiledBase64: 'TQY=',
       binaryExtension: 'mpy',
     });
-    expect(useLabStore.getState().statusToast?.message).toContain('NEPOprog.mpy');
+    expect(useLabStore.getState().statusToast?.message).toContain('Program.mpy');
 
     act(() => root.unmount());
     container.remove();

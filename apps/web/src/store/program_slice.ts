@@ -24,10 +24,8 @@ import type {
   StackMachineProgram,
   ValidationDiagnostic,
 } from '@edulab/protocol';
+import { programFileName } from '@edulab/protocol';
 import type { LabSlice } from './lab_state.js';
-
-/** The name of a new program. */
-export const DEFAULT_PROGRAM_NAME = 'NEPOprog';
 
 const DEFAULT_START_WORKSPACE: BlocklyWorkspaceState = {
   blocks: {
@@ -57,7 +55,7 @@ export interface SavedConfiguration {
 export interface ProgramSlice {
   robotId: string;
   manifest: RobotPluginManifest;
-  programName: string;
+  programName: string | null;
   workspaceState: BlocklyWorkspaceState;
   /** Counts changes of the workspace from outside Blockly, e.g. a robot change. */
   workspaceRevision: number;
@@ -88,16 +86,24 @@ export interface ProgramSlice {
   newProgram: () => void;
 }
 
+/** Code generation settings, with the lab's program name, which is null while untitled. */
+interface ArtifactOptions extends Omit<CodegenOptions, 'programName'> {
+  programName: string | null;
+}
+
 /** Compiles the workspace into diagnostics, source code, and simulator bytecode. */
 function computeArtifacts(
   ws: BlocklyWorkspaceState,
   config: ConfigurationModel,
   manifest: RobotPluginManifest,
-  options: CodegenOptions,
+  { programName, ...options }: ArtifactOptions,
 ) {
   const ast = parseBlocklyWorkspaceToAst(ws, manifest.id);
   const validation = validateProgramAgainstConfiguration(ast, config, manifest);
-  const generatedSourceCode = generateTargetSourceCode(ast, config, manifest, options);
+  const generatedSourceCode = generateTargetSourceCode(ast, config, manifest, {
+    ...options,
+    programName: programFileName(programName),
+  });
   const simBytecode = generateStackMachineBytecode(ast, config);
   return {
     diagnostics: validation.diagnostics,
@@ -140,7 +146,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
   return {
     robotId: initial.manifest.id,
     manifest: initial.manifest,
-    programName: DEFAULT_PROGRAM_NAME,
+    programName: null,
     workspaceState: DEFAULT_START_WORKSPACE,
     workspaceRevision: 0,
     configuration: initial.configuration,
@@ -148,7 +154,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
     nativeCodeOverride: null,
     labChanged: false,
     ...computeArtifacts(DEFAULT_START_WORKSPACE, initial.configuration, initial.manifest, {
-      programName: DEFAULT_PROGRAM_NAME,
+      programName: null,
     }),
 
     // Switching robots resets all state.
@@ -158,7 +164,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
       const preset = getPresetConfiguration(manifest.id, presetName);
       const configuration = structuredClone(preset.configuration);
       const workspaceState = structuredClone(DEFAULT_START_WORKSPACE);
-      const programName = DEFAULT_PROGRAM_NAME;
+      const programName = null;
       const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
         programName,
         locale: get().locale,

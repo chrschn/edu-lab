@@ -147,7 +147,7 @@ describe('running on a board with DAPLink', () => {
         expect.objectContaining({ workflow: 'compilenative', robot, sourceCode: 'edited' }),
       ]);
       expect(board.flashed).toEqual([
-        { programName: 'NEPOprog', compiledBase64: HEX_BASE64, binaryExtension: 'hex' },
+        { programName: 'Program', compiledBase64: HEX_BASE64, binaryExtension: 'hex' },
       ]);
     },
   );
@@ -304,7 +304,7 @@ describe('running on a board with DAPLink', () => {
     await settle();
     expect(state().transportProblem).toBeNull();
     expect(downloaded).toHaveBeenCalledWith({
-      programName: 'NEPOprog',
+      programName: 'Program',
       compiledBase64: HEX_BASE64,
       binaryExtension: 'hex',
     });
