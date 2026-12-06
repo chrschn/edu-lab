@@ -36,6 +36,7 @@ import { CardsDialog, joinUrl } from './login_cards.js';
 import {
   CloudProgramPreview,
   RobotChips,
+  ShareDialog,
   formatTime,
   robotName,
   robotsOf,
@@ -432,6 +433,7 @@ function ProgramList({
   openIcon,
   openLabel,
   onRename,
+  onShare,
   onDelete,
   preview = false,
 }: {
@@ -440,6 +442,7 @@ function ProgramList({
   openIcon: IconName;
   openLabel: string;
   onRename?: (program: ProgramSummary) => void;
+  onShare?: (program: ProgramSummary) => void;
   onDelete?: (program: ProgramSummary) => void;
   preview?: boolean;
 }): ReactElement {
@@ -473,6 +476,13 @@ function ProgramList({
               onClick={() => onRename(p)}
             />
           )}
+          {onShare && (
+            <RowAction
+              icon="group"
+              label={t('SHARE_GROUP_TITLE', undefined, locale)}
+              onClick={() => onShare(p)}
+            />
+          )}
           {onDelete && (
             <RowAction
               icon="trash"
@@ -492,6 +502,8 @@ function ProgramsPanel(): ReactElement {
   const [programs, setPrograms] = useState<ProgramSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<ProgramSummary | null>(null);
+  const canShare = useLabStore((s) => s.sessionUser !== null && canOwnGroups(s.sessionUser));
+  const [sharing, setSharing] = useState<string | null>(null);
   const [robotFilter, setRobotFilter] = useState<string | null>(null);
   const robots = robotsOf(programs ?? [], locale);
   // A robot whose last program was deleted filters nothing.
@@ -531,9 +543,15 @@ function ProgramsPanel(): ReactElement {
         openLabel={t('PROGRAM_OPEN', undefined, locale)}
         onOpen={(p) => openInLab(p.id, locale, setError)}
         onRename={setRenaming}
+        onShare={canShare ? (p) => setSharing(p.id) : undefined}
         onDelete={deleteProgram}
         preview
       />
+      {sharing &&
+        createPortal(
+          <ShareDialog kind="programs" itemId={sharing} onClose={() => setSharing(null)} />,
+          document.body,
+        )}
       {renaming &&
         createPortal(
           <RenameDialog
@@ -599,6 +617,9 @@ function ConfigurationsPanel(): ReactElement {
   const [configurations, setConfigurations] = useState<ConfigurationSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<ConfigurationSummary | null>(null);
+  // Only those who may own groups have groups to share with.
+  const canShare = useLabStore((s) => s.sessionUser !== null && canOwnGroups(s.sessionUser));
+  const [sharing, setSharing] = useState<string | null>(null);
   const [robotFilter, setRobotFilter] = useState<string | null>(null);
   const robots = robotsOf(configurations ?? [], locale);
   // A robot whose last configuration was deleted filters nothing.
@@ -664,6 +685,13 @@ function ConfigurationsPanel(): ReactElement {
                 label={t('BUTTON_RENAME', undefined, locale)}
                 onClick={() => setRenaming(c)}
               />
+              {canShare && (
+                <RowAction
+                  icon="group"
+                  label={t('SHARE_GROUP_TITLE', undefined, locale)}
+                  onClick={() => setSharing(c.id)}
+                />
+              )}
               <RowAction
                 icon="trash"
                 label={t('PROGRAM_DELETE', undefined, locale)}
@@ -681,6 +709,11 @@ function ConfigurationsPanel(): ReactElement {
             onRename={(name) => rename(renaming, name)}
             onClose={() => setRenaming(null)}
           />,
+          document.body,
+        )}
+      {sharing &&
+        createPortal(
+          <ShareDialog kind="configurations" itemId={sharing} onClose={() => setSharing(null)} />,
           document.body,
         )}
     </section>

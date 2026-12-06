@@ -496,6 +496,11 @@
   border-color: var(--edu-surface-tint-strong);
 }
 
+/* Row actions sit closer together than the row's name and the first action. */
+.edu-open-item > .edu-icon-btn + .edu-icon-btn {
+  margin-left: -6px;
+}
+
 .edu-open-item.selected,
 .edu-open-item.expanded {
   border-color: var(--edu-teal);
