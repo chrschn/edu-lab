@@ -36,6 +36,7 @@ export function PrivacyPage(): ReactElement {
         <li>{t('PRIVACY_DATA_PROGRAMS', undefined, locale)}</li>
         <li>{t('PRIVACY_DATA_GROUPS', undefined, locale)}</li>
         <li>{t('PRIVACY_DATA_COOKIE', undefined, locale)}</li>
+        <li>{t('PRIVACY_DATA_BROWSER', undefined, locale)}</li>
       </ul>
       <h2>{t('PRIVACY_RETENTION', undefined, locale)}</h2>
       {todo}

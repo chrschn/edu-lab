@@ -1058,6 +1058,8 @@ export const EN_MESSAGES = {
   GROUP_CODE_LETTERS: 'Letters of the group code',
   GROUP_CODE_DIGITS: 'Digits of the group code',
   GROUP_CODE_UNKNOWN: 'Check the code on your card.',
+  GROUP_RECENT: 'Recently used on this device:',
+  GROUP_RECENT_FORGET: 'Forget {{code}} on this device',
   GROUP_PICK_NAME: 'Who are you?',
   GROUP_PICK_PICTURES: '{{name}}, tap your 4 pictures',
   GROUP_PICTURES_WRONG: "Those weren't your pictures. Try again.",
@@ -1128,6 +1130,8 @@ export const EN_MESSAGES = {
     "Groups: the group name, the members' nicknames and their picture passwords (only as a hash).",
   PRIVACY_DATA_COOKIE:
     'One cookie, edu_session, set only when you log in, which keeps you logged in. There are no tracking cookies.',
+  PRIVACY_DATA_BROWSER:
+    'Only in your browser: the codes of the last 5 groups logged in with on this device, to pick them again. The × next to a code removes it.',
   PRIVACY_RETENTION: 'How long it is kept',
   PRIVACY_RIGHTS: 'Your rights and contact',
   PRIVACY_TODO: 'To be completed by the operator of this site.',

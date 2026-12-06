@@ -219,6 +219,49 @@
   outline: none;
 }
 
+.edu-recent-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.edu-recent-groups ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A remembered class code: the code to log in with, then × to forget it. */
+.edu-recent-groups li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 2px;
+  border: 1px solid var(--edu-border);
+  border-radius: var(--edu-radius-pill);
+  background: var(--edu-surface-muted);
+}
+
+.edu-recent-group {
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--edu-radius-pill);
+  background: none;
+  font-family: 'Roboto Mono', 'Roboto', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--edu-text);
+  cursor: pointer;
+}
+
+.edu-recent-group:hover:enabled {
+  color: var(--edu-teal-dark);
+}
+
 .edu-member-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));

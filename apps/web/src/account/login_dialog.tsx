@@ -16,6 +16,7 @@ import { refreshSession } from '../api/cloud_programs.js';
 import { Icon } from '../icons/icon.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import { PICTURE_URLS } from './pictures.js';
+import { forgetGroup, recentGroups, rememberGroup } from './recent_groups.js';
 import './account.css';
 
 /** What the account tab shows: logging in, signing up, or setting a new password. */
@@ -368,6 +369,7 @@ function GroupTab(props: { initialCode: string; onDone: () => void }): ReactElem
   const [members, setMembers] = useState<string[]>([]);
   const [nickname, setNickname] = useState<string | null>(null);
   const [pictures, setPictures] = useState<PictureId[]>([]);
+  const [recent, setRecent] = useState(recentGroups);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -383,6 +385,7 @@ function GroupTab(props: { initialCode: string; onDone: () => void }): ReactElem
       setGroup(found.group);
       setMembers(found.members);
     } catch (e) {
+      if (apiErrorKey(e) === 'ACCOUNT_ERROR_not_found') setRecent(forgetGroup(code));
       setError(
         t(
           apiErrorKey(e) === 'ACCOUNT_ERROR_not_found' ? 'GROUP_CODE_UNKNOWN' : apiErrorKey(e),
@@ -416,6 +419,7 @@ function GroupTab(props: { initialCode: string; onDone: () => void }): ReactElem
         pictures: next,
       });
       useLabStore.setState({ loginClassCode: null });
+      rememberGroup(group.classCode);
       welcome(user);
       props.onDone();
     } catch (e) {
@@ -485,6 +489,41 @@ function GroupTab(props: { initialCode: string; onDone: () => void }): ReactElem
         >
           {t('BUTTON_CONTINUE', undefined, locale)}
         </button>
+        {recent.length > 0 && (
+          <div className="edu-recent-groups">
+            <span className="edu-account-hint">{t('GROUP_RECENT', undefined, locale)}</span>
+            <ul>
+              {recent.map((recentCode) => (
+                <li key={recentCode}>
+                  <button
+                    type="button"
+                    className="edu-recent-group"
+                    disabled={busy}
+                    onClick={() => {
+                      setLetters(recentCode.slice(0, 3));
+                      setDigits(recentCode.slice(3, 6));
+                      void lookUp(recentCode);
+                    }}
+                  >
+                    {formatClassCode(recentCode)}
+                  </button>
+                  <button
+                    type="button"
+                    className="edu-icon-btn"
+                    aria-label={t(
+                      'GROUP_RECENT_FORGET',
+                      { code: formatClassCode(recentCode) },
+                      locale,
+                    )}
+                    onClick={() => setRecent(forgetGroup(recentCode))}
+                  >
+                    <Icon name="close" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </form>
     );
   }

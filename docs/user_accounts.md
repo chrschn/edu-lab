@@ -133,6 +133,9 @@ the address is the parents' (see below), which allows password resets but no gro
     login and replaces the path with `/`;
   - without one: _Log in_ → _Group_ tab → the class code, typed with spaces, dashes and case ignored
     (`normalizeClassCode`). An unknown code asks to check the card.
+  - The Group tab offers the class codes of the last 5 member logins on this device as buttons,
+    newest first, each with × to forget it. They live only in the browser's `localStorage`
+    (`recent_groups.ts`); a code the server no longer knows is forgotten when tried.
 
   Then the member taps their nickname and their 4 pictures. There is no forced password change.
 
@@ -338,7 +341,7 @@ Autosave adds write load, not storage: about one write every 20 s per active use
 ## Data protection
 
 - The privacy page (`/privacy`) lists what is stored: accounts, programs and their versions,
-  nicknames, and the login cookie. Its controller, retention and rights sections are placeholders
+  nicknames, the login cookie, and the recent class codes kept in the browser. Its controller, retention and rights sections are placeholders
   for the operator to complete.
 - Members of a group need no real name and no email. Own accounts under 16 may give only their
   parents' address, which the parents confirm; the "16 or older" box is a self-declaration.

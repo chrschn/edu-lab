@@ -1088,6 +1088,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   GROUP_CODE_LETTERS: 'Buchstaben des Gruppencodes',
   GROUP_CODE_DIGITS: 'Ziffern des Gruppencodes',
   GROUP_CODE_UNKNOWN: 'Prüfe den Code auf deiner Karte.',
+  GROUP_RECENT: 'Zuletzt auf diesem Gerät benutzt:',
+  GROUP_RECENT_FORGET: '{{code}} auf diesem Gerät vergessen',
   GROUP_PICK_NAME: 'Wer bist du?',
   GROUP_PICK_PICTURES: '{{name}}, tippe deine 4 Bilder an',
   GROUP_PICTURES_WRONG: 'Das waren nicht deine Bilder. Versuch es noch einmal.',
@@ -1161,6 +1163,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Gruppen: der Gruppenname, die Spitznamen der Mitglieder und ihre Bilderpasswörter (nur als Hash).',
   PRIVACY_DATA_COOKIE:
     'Ein Cookie, edu_session, nur bei der Anmeldung gesetzt, damit du angemeldet bleibst. Es gibt keine Tracking-Cookies.',
+  PRIVACY_DATA_BROWSER:
+    'Nur in deinem Browser: die Codes der letzten 5 Gruppen, mit denen auf diesem Gerät angemeldet wurde, um sie wieder auszuwählen. Das × neben einem Code entfernt ihn.',
   PRIVACY_RETENTION: 'Wie lange es gespeichert wird',
   PRIVACY_RIGHTS: 'Deine Rechte und Kontakt',
   PRIVACY_TODO: 'Wird vom Betreiber dieser Seite ergänzt.',
