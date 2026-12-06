@@ -568,6 +568,31 @@ function openConfigurationInLab(saved: ConfigurationSummary, locale: string): vo
   store.setSection('lab');
 }
 
+/** Opens one of the user's configurations, known only by ID and robot, in the lab. */
+function openConfigurationById(
+  { id, robot }: { id: string; robot: string },
+  locale: string,
+  onError: (message: string) => void,
+): void {
+  apiRequest(
+    ConfigurationListResponseSchema,
+    'GET',
+    `/api/configurations?robot=${encodeURIComponent(robot)}`,
+  )
+    .then(({ configurations }) => {
+      const saved = configurations.find((c) => c.id === id && !c.group);
+      if (saved) openConfigurationInLab(saved, locale);
+      else onError(t('ACCOUNT_ERROR_not_found', undefined, locale));
+    })
+    .catch((err: unknown) => onError(t(apiErrorKey(err), undefined, locale)));
+}
+
+/** Renames one of the user's configurations, in the lab's list of them too. */
+async function renameCloudConfiguration(id: string, name: string): Promise<void> {
+  await apiRequest(OkResponseSchema, 'PATCH', `/api/configurations/${id}`, { name });
+  void loadCloudConfigurations().catch(() => undefined);
+}
+
 /** The user's own saved robot configurations, of all robots. */
 function ConfigurationsPanel(): ReactElement {
   const locale = useLabStore((s) => s.locale);
@@ -591,9 +616,8 @@ function ConfigurationsPanel(): ReactElement {
   const refreshLab = () => void loadCloudConfigurations().catch(() => undefined);
 
   const rename = async (saved: ConfigurationSummary, name: string) => {
-    await apiRequest(OkResponseSchema, 'PATCH', `/api/configurations/${saved.id}`, { name });
+    await renameCloudConfiguration(saved.id, name);
     setConfigurations((list) => list?.map((c) => (c.id === saved.id ? { ...c, name } : c)) ?? null);
-    refreshLab();
   };
 
   const remove = (saved: ConfigurationSummary) => {
@@ -824,6 +848,9 @@ function NewGroupCard({ onCreated }: { onCreated: (group: GroupSummary) => void 
 
 type GroupTab = 'members' | 'programs' | 'configurations';
 
+/** The kinds of items a teacher shares with a group, as named in the API's routes. */
+type SharedKind = 'programs' | 'configurations';
+
 /**
  * What a teacher shares with a group, each with a button to stop sharing it. Programs, which
  * `onOpen` opens, show the chosen one beside the list.
@@ -831,30 +858,34 @@ type GroupTab = 'members' | 'programs' | 'configurations';
 function SharedList({
   items,
   hint,
+  openLabel,
   onOpen,
   onRename,
   onUnshare,
+  preview = false,
 }: {
   items: readonly GroupSharedItem[];
   hint: string;
-  onOpen?: (item: GroupSharedItem) => void;
-  onRename?: (item: GroupSharedItem) => void;
+  openLabel: string;
+  onOpen: (item: GroupSharedItem) => void;
+  onRename: (item: GroupSharedItem) => void;
   onUnshare: (item: GroupSharedItem) => void;
+  preview?: boolean;
 }): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const [chosen, setChosen] = useState<string | null>(null);
   if (items.length === 0) {
     return <p className="edu-empty-note">{t('GROUP_SHARED_NONE', undefined, locale)}</p>;
   }
-  const shown = onOpen ? shownItem(items, chosen) : null;
+  const shown = preview ? shownItem(items, chosen) : null;
   const list = (
     <div className="edu-open-list">
       {items.map((item) => (
         <div key={item.id} className={`edu-open-item ${item.id === shown ? 'selected' : ''}`}>
           <RowMain
             selected={item.id === shown}
-            onSelect={onOpen ? () => setChosen(item.id) : undefined}
-            onOpen={() => onOpen?.(item)}
+            onSelect={preview ? () => setChosen(item.id) : undefined}
+            onOpen={() => onOpen(item)}
           >
             <strong>{item.name}</strong>
             <span>
@@ -862,20 +893,12 @@ function SharedList({
               {t('GROUP_SHARED_AT', { time: formatTime(item.sharedAt, locale) }, locale)}
             </span>
           </RowMain>
-          {onOpen && (
-            <RowAction
-              icon="openProgram"
-              label={t('PROGRAM_OPEN', undefined, locale)}
-              onClick={() => onOpen(item)}
-            />
-          )}
-          {onRename && (
-            <RowAction
-              icon="pen"
-              label={t('BUTTON_RENAME', undefined, locale)}
-              onClick={() => onRename(item)}
-            />
-          )}
+          <RowAction icon="openProgram" label={openLabel} onClick={() => onOpen(item)} />
+          <RowAction
+            icon="pen"
+            label={t('BUTTON_RENAME', undefined, locale)}
+            onClick={() => onRename(item)}
+          />
           <RowAction
             icon="close"
             label={t('GROUP_UNSHARE', undefined, locale)}
@@ -907,7 +930,9 @@ function GroupCard({
   const locale = useLabStore((s) => s.locale);
   const [group, setGroup] = useState<GroupDetail | null>(null);
   const [tab, setTab] = useState<GroupTab>('members');
-  const [renaming, setRenaming] = useState<GroupSharedItem | null>(null);
+  const [renaming, setRenaming] = useState<{ kind: SharedKind; item: GroupSharedItem } | null>(
+    null,
+  );
   const [adding, setAdding] = useState('');
   const [memberPrograms, setMemberPrograms] = useState<{
     nickname: string;
@@ -1011,7 +1036,7 @@ function GroupCard({
       .catch(fail);
   };
 
-  const unshare = (kind: 'programs' | 'configurations', itemId: string) => {
+  const unshare = (kind: SharedKind, itemId: string) => {
     apiRequest(OkResponseSchema, 'DELETE', `/api/groups/${groupId}/${kind}/${itemId}`)
       .then(() => setReload((n) => n + 1))
       .catch(fail);
@@ -1061,29 +1086,38 @@ function GroupCard({
         <SharedList
           items={group.programs}
           hint={t('GROUP_SHARED_PROGRAMS_HINT', undefined, locale)}
+          openLabel={t('PROGRAM_OPEN', undefined, locale)}
           onOpen={(item) => openInLab(item.id, locale, setError)}
-          onRename={setRenaming}
+          onRename={(item) => setRenaming({ kind: 'programs', item })}
           onUnshare={(item) => unshare('programs', item.id)}
+          preview
+        />
+      )}
+      {tab === 'configurations' && (
+        <SharedList
+          items={group.configurations}
+          hint={t('GROUP_SHARED_CONFIGURATIONS_HINT', undefined, locale)}
+          openLabel={t('CONFIGURATION_OPEN', undefined, locale)}
+          onOpen={(item) => openConfigurationById(item, locale, setError)}
+          onRename={(item) => setRenaming({ kind: 'configurations', item })}
+          onUnshare={(item) => unshare('configurations', item.id)}
         />
       )}
       {renaming &&
         createPortal(
           <RenameDialog
-            initialName={renaming.name}
+            kind={renaming.kind === 'programs' ? 'program' : 'configuration'}
+            initialName={renaming.item.name}
             onRename={(name) =>
-              renameCloudProgram(renaming.id, name).then(() => setReload((n) => n + 1))
+              (renaming.kind === 'programs' ? renameCloudProgram : renameCloudConfiguration)(
+                renaming.item.id,
+                name,
+              ).then(() => setReload((n) => n + 1))
             }
             onClose={() => setRenaming(null)}
           />,
           document.body,
         )}
-      {tab === 'configurations' && (
-        <SharedList
-          items={group.configurations}
-          hint={t('GROUP_SHARED_CONFIGURATIONS_HINT', undefined, locale)}
-          onUnshare={(item) => unshare('configurations', item.id)}
-        />
-      )}
       {tab === 'members' && (
         <>
           <table className="edu-member-table">
