@@ -53,6 +53,16 @@ describe('sections', () => {
     useLabStore.getState().openLanding();
     expect(useLabStore.getState()).toMatchObject({ section: 'lab', showLanding: true });
   });
+
+  it('open the account on a chosen page, leaving the lab', () => {
+    useLabStore.setState({ section: 'lab', accountPanel: 'profile', simRunning: true });
+    useLabStore.getState().openAccount('configurations');
+    expect(useLabStore.getState()).toMatchObject({
+      section: 'account',
+      accountPanel: 'configurations',
+      simRunning: false,
+    });
+  });
 });
 
 describe('program menu', () => {

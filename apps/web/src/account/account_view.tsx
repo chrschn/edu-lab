@@ -32,6 +32,7 @@ import { RenameDialog } from '../components/program_chip.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import { useLabStore } from '../store/use_lab_store.js';
+import { accountPanels } from './account_panels.js';
 import { CardsDialog, joinUrl } from './login_cards.js';
 import {
   CloudProgramPreview,
@@ -43,20 +44,11 @@ import {
 } from './program_dialogs.js';
 import './account.css';
 
-type AccountPanel = 'profile' | 'programs' | 'configurations' | 'groups';
-
 /** The logged-in user's profile, programs and, for own accounts, groups. */
 export function AccountView(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const kind = useLabStore((s) => s.sessionUser?.kind);
-  const [panel, setPanel] = useState<AccountPanel>('profile');
-  const panels: ReadonlyArray<readonly [AccountPanel, IconName, string]> = [
-    ['profile', 'account', 'ACCOUNT_PROFILE'],
-    ['programs', 'openProgram', 'ACCOUNT_PROGRAMS'],
-    ['configurations', 'robot', 'ACCOUNT_CONFIGURATIONS'],
-    // Groups are for own accounts, not for group members.
-    ...(kind === 'account' ? [['groups', 'group', 'ACCOUNT_GROUPS'] as const] : []),
-  ];
+  const chosen = useLabStore((s) => s.accountPanel);
 
   if (!kind) {
     return (
@@ -65,20 +57,23 @@ export function AccountView(): ReactElement {
       </div>
     );
   }
+  const panels = accountPanels(kind);
+  // A sub-page chosen by an earlier user may not exist for this one.
+  const panel = panels.some((p) => p.id === chosen) ? chosen : 'profile';
 
   return (
     <div className="edu-account-view">
       <div className="edu-account-view-inner">
         <nav className="edu-account-nav">
-          {panels.map(([id, icon, key]) => (
+          {panels.map(({ id, icon, labelKey }) => (
             <button
               key={id}
               type="button"
               className={panel === id ? 'active' : ''}
-              onClick={() => setPanel(id)}
+              onClick={() => useLabStore.getState().openAccount(id)}
             >
               <Icon name={icon} />
-              {t(key, undefined, locale)}
+              {t(labelKey, undefined, locale)}
             </button>
           ))}
         </nav>

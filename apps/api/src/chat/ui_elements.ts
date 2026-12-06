@@ -29,9 +29,9 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
   forgot_password:
     'Text button "Forgot your password?" below the login button in the login dialog: sends a 6-digit code to the confirmed email address of the account, which is typed into the dialog with a new password.',
   account_menu:
-    "The user's name with a person icon in the top bar, in place of the Log in button once logged in: opens the account menu with Open program, My account (account_view), Privacy and Log out (logout).",
+    "The user's name with a person icon in the top bar, in place of the Log in button once logged in: opens the account menu with the pages of the account (account_view), then Privacy and Log out (logout).",
   account_view:
-    'Entry "My account" in the account menu ("My account and groups" for own accounts): a page with Profile (email address, password change, delete account), Programs (the saved programs), and for own accounts Groups.',
+    'Entry "Profile" in the account menu, followed by the other pages of the account, each also in the page\'s side menu: Profile (email address, password change, delete account), Programs (the saved programs of all robots: open, rename, share with a group, delete), Configurations (the saved configurations of all robots, the same actions), and for own accounts Groups.',
   logout: 'Entry "Log out" in the account menu.',
   robot_selector:
     "The robot's name with a down arrow at the right of the top bar: picks another robot.",
@@ -40,7 +40,7 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
   save_program:
     "Coral file icon at the left of the program's name box, while the program is not saved in the account: asks for a name and saves it there; from then on it saves itself. Not logged in, it opens the login dialog first. Ctrl+S (⌘S on a Mac) does the same.",
   open_program:
-    'Entry "Open program" in the program menu and the account menu, logged in: lists the saved programs with a search, of this robot or all robots, with "From your teacher" at the top for group members. Each one can be opened, renamed or deleted, and its Versions panel restores an earlier version.',
+    'Entry "Open program" in the program menu, logged in: lists the saved programs with a search, of this robot or all robots, with "From your teacher" at the top for group members. Each one can be opened, renamed or deleted, and its Versions panel restores an earlier version.',
   save_version:
     'Entry "Save a version" in the program menu, for a saved program: keeps the program as it is now as a version, with an optional label. Each run in the simulation or on the robot also keeps a version.',
   share_group:

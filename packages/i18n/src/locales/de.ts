@@ -1118,8 +1118,6 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   PICTURE_tree: 'Baum',
   ACCOUNT_MENU: 'Kontomenü',
   ACCOUNT_OWN: 'Eigenes Konto',
-  ACCOUNT_VIEW: 'Mein Konto',
-  ACCOUNT_VIEW_GROUPS: 'Mein Konto und Gruppen',
   ACCOUNT_PROFILE: 'Profil',
   ACCOUNT_PROGRAMS: 'Programme',
   ACCOUNT_CONFIGURATIONS: 'Konfigurationen',

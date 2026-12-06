@@ -13,6 +13,9 @@ export type TabId = 'program' | 'configuration' | 'nn';
 /** The sections of the site, chosen in the top bar; `account` is opened from the avatar. */
 export type SectionId = 'lab' | 'tutorials' | 'gallery' | 'account';
 
+/** The sub-pages of the account section. */
+export type AccountPanel = 'profile' | 'programs' | 'configurations' | 'groups';
+
 /** The drawers on the right. */
 export type DrawerId = 'sim' | 'code' | 'pxt' | 'chat';
 
@@ -28,6 +31,7 @@ export interface LayoutSlice {
   showRobotModal: boolean;
   showLanding: boolean;
   section: SectionId;
+  accountPanel: AccountPanel;
   /** The floating windows from bottom to top. */
   floatingWindowOrder: FloatingWindowId[];
   setTier: (tier: Tier) => void;
@@ -40,6 +44,8 @@ export interface LayoutSlice {
   openLanding: () => void;
   /** Shows a section; leaving the lab stops the simulation. */
   setSection: (section: SectionId) => void;
+  /** Shows the account section on `panel`. */
+  openAccount: (panel: AccountPanel) => void;
   raiseFloatingWindow: (id: FloatingWindowId) => void;
 }
 
@@ -60,6 +66,7 @@ export const createLayoutSlice: LabSlice<LayoutSlice> = (set, get) => ({
     typeof window !== 'undefined' &&
     opensWithoutRobot(window.location.search, window.location.hash),
   section: 'lab',
+  accountPanel: 'profile',
   floatingWindowOrder: [],
 
   setTier: (tier) => set({ tier }),
@@ -89,6 +96,10 @@ export const createLayoutSlice: LabSlice<LayoutSlice> = (set, get) => ({
     set({ showLanding: true, section: 'lab', showRobotModal: false, simRunning: false }),
   setSection: (section) =>
     set(section === 'lab' ? { section } : { section, showRobotModal: false, simRunning: false }),
+  openAccount: (accountPanel) => {
+    get().setSection('account');
+    set({ accountPanel });
+  },
   raiseFloatingWindow: (id) =>
     set((state) =>
       state.floatingWindowOrder.at(-1) === id

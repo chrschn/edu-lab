@@ -388,6 +388,12 @@
   background: var(--edu-surface-hover);
 }
 
+.edu-account-popover-divider {
+  margin: 4px 0;
+  border: none;
+  border-top: 1px solid var(--edu-border-subtle);
+}
+
 .edu-account-popover .edu-icon {
   font-size: 20px;
   color: var(--edu-text-secondary);

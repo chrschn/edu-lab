@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { logOut } from '../api/cloud_programs.js';
 import { Icon } from '../icons/icon.js';
 import { useLabStore } from '../store/use_lab_store.js';
+import { accountPanels } from './account_panels.js';
 import './account.css';
 
 /** The top bar's login button, or the logged-in user's menu. */
@@ -69,26 +70,17 @@ export function AccountMenu(): ReactElement {
                 : (user.email ?? t('ACCOUNT_OWN', undefined, locale))}
             </span>
           </div>
-          <button
-            role="menuitem"
-            onClick={() =>
-              choose(() => {
-                const store = useLabStore.getState();
-                store.setSection('lab');
-                store.setProgramDialog('open');
-              })
-            }
-          >
-            <Icon name="openProgram" />
-            {t('PROGRAM_OPEN', undefined, locale)}
-          </button>
-          <button
-            role="menuitem"
-            onClick={() => choose(() => useLabStore.getState().setSection('account'))}
-          >
-            <Icon name="account" />
-            {t(user.kind === 'account' ? 'ACCOUNT_VIEW_GROUPS' : 'ACCOUNT_VIEW', undefined, locale)}
-          </button>
+          {accountPanels(user.kind).map(({ id, icon, labelKey }) => (
+            <button
+              key={id}
+              role="menuitem"
+              onClick={() => choose(() => useLabStore.getState().openAccount(id))}
+            >
+              <Icon name={icon} />
+              {t(labelKey, undefined, locale)}
+            </button>
+          ))}
+          <hr className="edu-account-popover-divider" />
           <a role="menuitem" href="/privacy" target="_blank" rel="noopener">
             <Icon name="statusInfo" />
             {t('PRIVACY_TITLE', undefined, locale)}

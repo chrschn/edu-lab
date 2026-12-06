@@ -48,7 +48,7 @@ export const CHAT_UI_ELEMENTS: Readonly<Record<ChatUiId, ChatUiElement>> = {
   signup: { icon: 'account', labelKey: 'LOGIN_CREATE_ACCOUNT', look: 'link' },
   forgot_password: { icon: 'login', labelKey: 'LOGIN_FORGOT', look: 'link' },
   account_menu: { icon: 'account', labelKey: 'ACCOUNT_MENU', look: 'nav' },
-  account_view: { icon: 'account', labelKey: 'ACCOUNT_VIEW', look: 'menu' },
+  account_view: { icon: 'account', labelKey: 'ACCOUNT_PROFILE', look: 'menu' },
   logout: { icon: 'logout', labelKey: 'LOGOUT', look: 'menu' },
   robot_selector: { icon: 'robot', labelKey: 'MENU_ROBOT', look: 'nav' },
   program_menu: { icon: 'chevronDown', labelKey: 'PROGRAM_UNNAMED', look: 'name-box' },

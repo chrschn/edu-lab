@@ -1088,8 +1088,6 @@ export const EN_MESSAGES = {
   PICTURE_tree: 'Tree',
   ACCOUNT_MENU: 'Account menu',
   ACCOUNT_OWN: 'Own account',
-  ACCOUNT_VIEW: 'My account',
-  ACCOUNT_VIEW_GROUPS: 'My account and groups',
   ACCOUNT_PROFILE: 'Profile',
   ACCOUNT_PROGRAMS: 'Programs',
   ACCOUNT_CONFIGURATIONS: 'Configurations',
