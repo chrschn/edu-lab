@@ -181,7 +181,9 @@ the address is the parents' (see below), which allows password resets but no gro
   the older.
 - **Configurations**: a logged-in user's named configurations live in the cloud (`configurations`),
   with the same save and open flow and no versions. Each points to a content row; saving a change
-  points it to a new one. Programs keep their configuration inside their own content.
+  points it to a new one. Programs keep their configuration inside their own content. The
+  account's _Configurations_ panel lists them for all robots, to open, rename or delete; opening
+  one of another robot switches the lab to that robot.
 
 ## Content store
 
@@ -250,7 +252,7 @@ Program bodies are limited to 2 MiB.
 | `PUT /api/programs/:id/draft`                                        | autosave                                                   |
 | `POST /api/programs/:id/copy`                                        | copy an own program, a template or a member's program      |
 | `GET`/`POST /api/programs/:id/versions`, `GET …/:versionId`          | list, add and open versions                                |
-| `GET`/`PUT /api/configurations`, `DELETE …/:id`                      | list (with templates), save, delete                        |
+| `GET`/`PUT /api/configurations`, `PATCH`/`DELETE …/:id`              | list (with templates), save, rename, delete                |
 | `GET`/`POST /api/groups`, `GET`/`PATCH`/`DELETE …/:id`               | the teacher's groups                                       |
 | `POST /api/groups/:id/members`, `…/members/:memberId/reset`          | add members; replace a card                                |
 | `GET /api/groups/:id/cards`                                          | the cards to print (`?member=` for one)                    |

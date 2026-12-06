@@ -441,6 +441,9 @@ export const SaveConfigurationRequestSchema = z.object({
 });
 export type SaveConfigurationRequest = z.infer<typeof SaveConfigurationRequestSchema>;
 
+export const RenameConfigurationRequestSchema = z.object({ name: ItemNameSchema });
+export type RenameConfigurationRequest = z.infer<typeof RenameConfigurationRequestSchema>;
+
 export const ConfigurationResponseSchema = z.object({
   rc: z.literal('ok'),
   configuration: ConfigurationSummarySchema,

@@ -2,7 +2,12 @@ import { t } from '@edulab/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
-import { OkResponseSchema, canOwnGroups, isValidProgramName } from '@edulab/protocol';
+import {
+  ItemNameSchema,
+  OkResponseSchema,
+  canOwnGroups,
+  isValidProgramName,
+} from '@edulab/protocol';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
 import { flushAutosave, saveToCloud } from '../api/cloud_programs.js';
 import { Icon } from '../icons/icon.js';
@@ -239,12 +244,30 @@ function ProgramNameInput(): ReactElement {
   );
 }
 
-/** Asks for a program's new name and renames it with `onRename`, which throws if refused. */
+/** What a rename dialog renames, and the names it allows and the texts it shows for that. */
+const RENAMED = {
+  program: {
+    isValid: isValidProgramName,
+    title: 'PROGRAM_RENAME_TITLE',
+    label: 'PROGRAM_NAME_LABEL',
+    invalid: 'PROGRAM_NAME_INVALID',
+  },
+  configuration: {
+    isValid: (name: string) => ItemNameSchema.safeParse(name).success,
+    title: 'CONFIGURATION_RENAME_TITLE',
+    label: 'CONFIGURATION_NAME_LABEL',
+    invalid: 'CONFIGURATION_NAME_INVALID',
+  },
+} as const;
+
+/** Asks for a new name of a program or configuration and renames it with `onRename`, which throws if refused. */
 export function RenameDialog({
+  kind = 'program',
   initialName,
   onRename,
   onClose,
 }: {
+  kind?: keyof typeof RENAMED;
   initialName: string;
   onRename: (name: string) => Promise<void>;
   onClose: () => void;
@@ -252,8 +275,9 @@ export function RenameDialog({
   const locale = useLabStore((s) => s.locale);
   const [name, setName] = useState(initialName);
   const [error, setError] = useState<string | null>(null);
+  const texts = RENAMED[kind];
   // Spaces at the ends are dropped, not counted as a mistake.
-  const valid = isValidProgramName(name.trim());
+  const valid = texts.isValid(name.trim());
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -271,11 +295,11 @@ export function RenameDialog({
         onSubmit={submit}
       >
         <div className="edu-modal-header">
-          <span>{t('PROGRAM_RENAME_TITLE', undefined, locale)}</span>
+          <span>{t(texts.title, undefined, locale)}</span>
         </div>
         <div className="edu-modal-body">
           <label className="edu-program-name-field">
-            {t('PROGRAM_NAME_LABEL', undefined, locale)}
+            {t(texts.label, undefined, locale)}
             <input
               className={valid ? '' : 'invalid'}
               value={name}
@@ -287,7 +311,7 @@ export function RenameDialog({
           </label>
           {!valid && (
             <p className="edu-program-name-error" role="alert">
-              {t('PROGRAM_NAME_INVALID', undefined, locale)}
+              {t(texts.invalid, undefined, locale)}
             </p>
           )}
           {error && (

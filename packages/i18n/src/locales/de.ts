@@ -558,6 +558,12 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CONFIGURATION_INVALID_CANNOT_RUN:
     'Die Roboter-Konfiguration enthält Fehler. Korrigiere sie, bevor du das Programm startest. {{errors}}',
   CONFIGURATION_OPEN: 'Konfiguration öffnen',
+  CONFIGURATION_NONE: 'Noch keine gespeicherten Konfigurationen.',
+  CONFIGURATION_COMPONENT_COUNT: 'Komponenten: {{count}}',
+  CONFIGURATION_RENAME_TITLE: 'Konfiguration umbenennen',
+  CONFIGURATION_NAME_LABEL: 'Name der Konfiguration',
+  CONFIGURATION_NAME_INVALID: 'Gib einen Namen mit höchstens 80 Zeichen ein.',
+  CONFIGURATION_DELETE_CONFIRM: 'Konfiguration „{{name}}“ löschen?',
   VALIDATION_BANNER_INVALID_PROGRAM:
     'Dieses Programm enthält Fehler. Bitte korrigiere die markierten Blöcke, bevor du es auf dem Roboter oder in der Simulation ausführst.',
 
@@ -1116,6 +1122,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   ACCOUNT_VIEW_GROUPS: 'Mein Konto und Gruppen',
   ACCOUNT_PROFILE: 'Profil',
   ACCOUNT_PROGRAMS: 'Programme',
+  ACCOUNT_CONFIGURATIONS: 'Konfigurationen',
   ACCOUNT_GROUPS: 'Gruppen',
   ACCOUNT_GROUP: 'Gruppe',
   ACCOUNT_EMAIL: 'E-Mail',

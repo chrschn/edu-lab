@@ -2,6 +2,7 @@ import type { ConfigurationSummary, GroupRef } from '@edulab/protocol';
 import {
   ConfigurationModelSchema,
   ProgramListQuerySchema,
+  RenameConfigurationRequestSchema,
   SaveConfigurationRequestSchema,
 } from '@edulab/protocol';
 import { and, desc, eq, inArray } from 'drizzle-orm';
@@ -102,6 +103,39 @@ export function registerConfigurationRoutes(app: FastifyInstance, ctx: RouteCont
         configuration: body.configuration,
       },
     };
+  });
+
+  app.patch('/api/configurations/:id', async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const { id } = IdParamsSchema.parse(request.params);
+    const { name } = RenameConfigurationRequestSchema.parse(request.body);
+    const [own] = await ctx.db
+      .select({ configuration: configurations, content: contents.content })
+      .from(configurations)
+      .innerJoin(contents, eq(contents.hash, configurations.contentHash))
+      .where(and(eq(configurations.id, id), eq(configurations.ownerId, user.id)));
+    if (!own) return sendError(reply, 404, 'not_found');
+    const { robot } = own.configuration;
+    if (name !== own.configuration.name) {
+      const [taken] = await ctx.db
+        .select({ id: configurations.id })
+        .from(configurations)
+        .where(
+          and(
+            eq(configurations.ownerId, user.id),
+            eq(configurations.robot, robot),
+            eq(configurations.name, name),
+          ),
+        );
+      if (taken) return sendError(reply, 409, 'name_taken');
+    }
+    const [renamed] = await ctx.db
+      .update(configurations)
+      .set({ name, updatedAt: new Date(ctx.clock()) })
+      .where(eq(configurations.id, id))
+      .returning();
+    return { rc: 'ok', configuration: summary(renamed, own.content) };
   });
 
   app.delete('/api/configurations/:id', async (request, reply) => {

@@ -536,6 +536,12 @@ export const EN_MESSAGES = {
   CONFIGURATION_INVALID_CANNOT_RUN:
     'The robot configuration has errors. Fix them before running the program. {{errors}}',
   CONFIGURATION_OPEN: 'Open configuration',
+  CONFIGURATION_NONE: 'No saved configurations yet.',
+  CONFIGURATION_COMPONENT_COUNT: 'components: {{count}}',
+  CONFIGURATION_RENAME_TITLE: 'Rename the configuration',
+  CONFIGURATION_NAME_LABEL: 'Configuration name',
+  CONFIGURATION_NAME_INVALID: 'Enter a name of at most 80 characters.',
+  CONFIGURATION_DELETE_CONFIRM: 'Delete the configuration “{{name}}”?',
   VALIDATION_BANNER_INVALID_PROGRAM:
     'This program contains errors. Fix the highlighted blocks before running it on the robot or in the simulation.',
 
@@ -1086,6 +1092,7 @@ export const EN_MESSAGES = {
   ACCOUNT_VIEW_GROUPS: 'My account and groups',
   ACCOUNT_PROFILE: 'Profile',
   ACCOUNT_PROGRAMS: 'Programs',
+  ACCOUNT_CONFIGURATIONS: 'Configurations',
   ACCOUNT_GROUPS: 'Groups',
   ACCOUNT_GROUP: 'Group',
   ACCOUNT_EMAIL: 'Email',

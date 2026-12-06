@@ -1,5 +1,6 @@
 import { t } from '@edulab/i18n';
 import type {
+  ConfigurationSummary,
   GroupDetail,
   GroupSharedItem,
   GroupSummary,
@@ -7,6 +8,7 @@ import type {
   ProgramSummary,
 } from '@edulab/protocol';
 import {
+  ConfigurationListResponseSchema,
   GroupCardsResponseSchema,
   GroupDetailResponseSchema,
   GroupListResponseSchema,
@@ -17,12 +19,15 @@ import {
   ProgramResponseSchema,
   canOwnGroups,
   formatClassCode,
+  isRobotId,
 } from '@edulab/protocol';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent, ReactElement, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
+import { loadCloudConfigurations } from '../api/cloud_configurations.js';
 import { openCloudProgram, refreshSession } from '../api/cloud_programs.js';
+import { openPlatform } from '../components/platform_card.js';
 import { RenameDialog } from '../components/program_chip.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
@@ -37,7 +42,7 @@ import {
 } from './program_dialogs.js';
 import './account.css';
 
-type AccountPanel = 'profile' | 'programs' | 'groups';
+type AccountPanel = 'profile' | 'programs' | 'configurations' | 'groups';
 
 /** The logged-in user's profile, programs and, for own accounts, groups. */
 export function AccountView(): ReactElement {
@@ -47,6 +52,7 @@ export function AccountView(): ReactElement {
   const panels: ReadonlyArray<readonly [AccountPanel, IconName, string]> = [
     ['profile', 'account', 'ACCOUNT_PROFILE'],
     ['programs', 'openProgram', 'ACCOUNT_PROGRAMS'],
+    ['configurations', 'robot', 'ACCOUNT_CONFIGURATIONS'],
     // Groups are for own accounts, not for group members.
     ...(kind === 'account' ? [['groups', 'group', 'ACCOUNT_GROUPS'] as const] : []),
   ];
@@ -78,6 +84,7 @@ export function AccountView(): ReactElement {
         <div className="edu-account-panel">
           {panel === 'profile' && <ProfilePanel />}
           {panel === 'programs' && <ProgramsPanel />}
+          {panel === 'configurations' && <ConfigurationsPanel />}
           {panel === 'groups' && <GroupsPanel />}
         </div>
       </div>
@@ -532,6 +539,122 @@ function ProgramsPanel(): ReactElement {
           <RenameDialog
             initialName={renaming.name}
             onRename={(name) => renameProgram(renaming, name)}
+            onClose={() => setRenaming(null)}
+          />,
+          document.body,
+        )}
+    </section>
+  );
+}
+
+/**
+ * Opens a configuration in the lab: on the lab's robot it replaces the configuration and keeps the
+ * program; another robot resets the lab, after asking if that would lose its changes.
+ */
+function openConfigurationInLab(saved: ConfigurationSummary, locale: string): void {
+  const { robotId, labChanged, cloudProgram } = useLabStore.getState();
+  if (!isRobotId(saved.robot)) return;
+  if (saved.robot !== robotId) {
+    if (
+      !cloudProgram &&
+      labChanged &&
+      !window.confirm(t('ROBOT_CHANGE_WARNING', { robot: robotName(saved.robot) }, locale))
+    )
+      return;
+    openPlatform(saved.robot);
+  }
+  const store = useLabStore.getState();
+  store.updateConfiguration(structuredClone(saved.configuration));
+  store.setSection('lab');
+}
+
+/** The user's own saved robot configurations, of all robots. */
+function ConfigurationsPanel(): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const [configurations, setConfigurations] = useState<ConfigurationSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<ConfigurationSummary | null>(null);
+  const [robotFilter, setRobotFilter] = useState<string | null>(null);
+  const robots = robotsOf(configurations ?? [], locale);
+  // A robot whose last configuration was deleted filters nothing.
+  const shownRobot = robotFilter && robots.includes(robotFilter) ? robotFilter : null;
+  const shown = configurations?.filter((c) => !shownRobot || c.robot === shownRobot) ?? null;
+
+  useEffect(() => {
+    apiRequest(ConfigurationListResponseSchema, 'GET', '/api/configurations')
+      // Those a teacher offers to the group aren't the user's to rename or delete.
+      .then((list) => setConfigurations(list.configurations.filter((c) => !c.group)))
+      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
+  }, [locale]);
+
+  // The lab lists the saved configurations of its robot.
+  const refreshLab = () => void loadCloudConfigurations().catch(() => undefined);
+
+  const rename = async (saved: ConfigurationSummary, name: string) => {
+    await apiRequest(OkResponseSchema, 'PATCH', `/api/configurations/${saved.id}`, { name });
+    setConfigurations((list) => list?.map((c) => (c.id === saved.id ? { ...c, name } : c)) ?? null);
+    refreshLab();
+  };
+
+  const remove = (saved: ConfigurationSummary) => {
+    if (!window.confirm(t('CONFIGURATION_DELETE_CONFIRM', { name: saved.name }, locale))) return;
+    apiRequest(OkResponseSchema, 'DELETE', `/api/configurations/${saved.id}`)
+      .then(() => {
+        setConfigurations((list) => list?.filter((c) => c.id !== saved.id) ?? null);
+        refreshLab();
+      })
+      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
+  };
+
+  return (
+    <section className="edu-card">
+      <h2>{t('ACCOUNT_CONFIGURATIONS', undefined, locale)}</h2>
+      <Feedback error={error} />
+      <RobotChips robots={robots} shown={shownRobot} onChoose={setRobotFilter} />
+      {shown === null ? (
+        <p className="edu-empty-note">{t('LOADING', undefined, locale)}</p>
+      ) : shown.length === 0 ? (
+        <p className="edu-empty-note">{t('CONFIGURATION_NONE', undefined, locale)}</p>
+      ) : (
+        <div className="edu-open-list">
+          {shown.map((c) => (
+            <div key={c.id} className="edu-open-item">
+              <RowMain selected={false} onOpen={() => openConfigurationInLab(c, locale)}>
+                <strong>{c.name}</strong>
+                <span>
+                  {robotName(c.robot)} · {formatTime(c.updatedAt, locale)} ·{' '}
+                  {t(
+                    'CONFIGURATION_COMPONENT_COUNT',
+                    { count: Object.keys(c.configuration.components).length },
+                    locale,
+                  )}
+                </span>
+              </RowMain>
+              <RowAction
+                icon="openProgram"
+                label={t('CONFIGURATION_OPEN', undefined, locale)}
+                onClick={() => openConfigurationInLab(c, locale)}
+              />
+              <RowAction
+                icon="pen"
+                label={t('BUTTON_RENAME', undefined, locale)}
+                onClick={() => setRenaming(c)}
+              />
+              <RowAction
+                icon="trash"
+                label={t('PROGRAM_DELETE', undefined, locale)}
+                onClick={() => remove(c)}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      {renaming &&
+        createPortal(
+          <RenameDialog
+            kind="configuration"
+            initialName={renaming.name}
+            onRename={(name) => rename(renaming, name)}
             onClose={() => setRenaming(null)}
           />,
           document.body,

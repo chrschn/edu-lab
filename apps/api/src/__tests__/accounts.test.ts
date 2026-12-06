@@ -407,6 +407,34 @@ describe('accounts, programs and groups', () => {
     expect(swept.rows).toBe(0);
   });
 
+  it('renames only own configurations, to a name still free for the robot', async () => {
+    const ada = await signUp('ada');
+    const save = async (name: string, robot: string) =>
+      (
+        await put(
+          '/api/configurations',
+          { name, robot, configuration: { robot, components: {} } },
+          ada,
+        )
+      ).json<{ configuration: { id: string } }>().configuration.id;
+    const id = await save('Mine', 'calliope2017NoBlue');
+    await save('Taken', 'calliope2017NoBlue');
+    await save('Other', 'ev3dev');
+    const rename = (name: string, cookie: string) =>
+      app.inject({
+        method: 'PATCH',
+        url: `/api/configurations/${id}`,
+        payload: { name },
+        headers: { cookie },
+      });
+
+    expect((await rename('Taken', ada)).json()).toMatchObject({ code: 'name_taken' });
+    expect((await rename('Other', ada)).json()).toMatchObject({
+      configuration: { id, name: 'Other', robot: 'calliope2017NoBlue' },
+    });
+    expect((await rename('Bob’s', await signUp('bob'))).statusCode).toBe(404);
+  });
+
   it('lets a verified teacher create a group whose members log in with pictures', async () => {
     const unverified = await signUp('nobody');
     expect(
