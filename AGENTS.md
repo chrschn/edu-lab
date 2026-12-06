@@ -82,6 +82,10 @@ Use Jujutsu (`jj`) for version control (the `jj` skill); fall back to `git` only
     compile time are a Zod enum (`FooSchema` + `type Foo`) or a string literal union, never `string`,
     so typos don't compile. Use `string` only for open or external values (legacy XML, user input,
     keys built at runtime), with a comment saying why.
+12. **The chat buddy knows the lab's UI**: a change to a visible element of the lab (top bar, tabs,
+    program menu, drawers, toolbox, run buttons) or to the account page's sections updates what the
+    chat tells the model about it. The scope and the files are in docs/architecture.md, "AI Chat
+    Buddy".
 
 ## More documentation
 

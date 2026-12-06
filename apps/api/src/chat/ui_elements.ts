@@ -31,7 +31,7 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
   account_menu:
     "The user's name with a person icon in the top bar, in place of the Log in button once logged in: opens the account menu with the pages of the account (account_view), then Privacy and Log out (logout).",
   account_view:
-    'Entry "Profile" in the account menu, followed by the other pages of the account, each also in the page\'s side menu: Profile (email address, password change, delete account), Programs (the saved programs of all robots: open, rename, share with a group, delete), Configurations (the saved configurations of all robots, the same actions), and for own accounts Groups.',
+    'Entry "Profile" in the account menu, the first of the account page\'s sections, which follow it in the menu and are also in the page\'s side menu: Profile (email address, password, deleting the account), Programs and Configurations (everything saved in the account, of all robots, to manage and share with groups), and for own accounts Groups (members, login cards, and what is shared with each group).',
   logout: 'Entry "Log out" in the account menu.',
   robot_selector:
     "The robot's name with a down arrow at the right of the top bar: picks another robot.",
