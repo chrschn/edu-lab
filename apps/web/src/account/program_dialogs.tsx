@@ -17,6 +17,8 @@ import {
   VersionListResponseSchema,
   formatClassCode,
   isRobotId,
+  isValidProgramName,
+  numberedProgramName,
 } from '@edulab/protocol';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
@@ -36,7 +38,7 @@ import { showProgramPreview } from '../blockly/program_preview.js';
 import { platformPhotoUrl } from '../components/platform_photos.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
-import { DEFAULT_PROGRAM_NAME, isValidProgramName } from '../store/program_slice.js';
+import { DEFAULT_PROGRAM_NAME } from '../store/program_slice.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './account.css';
 
@@ -70,12 +72,12 @@ export function robotName(robot: string): string {
   return getPlatformManifest(robot)?.displayName ?? robot;
 }
 
-/** The first free name like "Program 3" among `taken`, counting from `first`. */
-function freeName(taken: readonly string[], base: string, first: number): string {
+/** The first of `nameOf(first)`, `nameOf(first + 1)`, … that isn't among `taken`. */
+function freeName(taken: readonly string[], nameOf: (n: number) => string, first: number): string {
   const names = new Set(taken.map((name) => name.toLowerCase()));
   let n = first;
-  while (names.has(`${base} ${n}`.toLowerCase())) n++;
-  return `${base} ${n}`;
+  while (names.has(nameOf(n).toLowerCase())) n++;
+  return nameOf(n);
 }
 
 /**
@@ -100,8 +102,8 @@ function SaveDialog({ onClose, asCopy }: { onClose: () => void; asCopy: boolean 
       .then((list) => {
         const taken = list.programs.filter((p) => !p.owner).map((p) => p.name);
         const free = asCopy
-          ? freeName(taken, programName, 2)
-          : freeName(taken, t('PROGRAM_DEFAULT_NAME', undefined, locale), 1);
+          ? freeName(taken, (n) => numberedProgramName(programName, n), 2)
+          : freeName(taken, (n) => `${t('PROGRAM_DEFAULT_NAME', undefined, locale)} ${n}`, 1);
         setName((current) => (current === programName ? free : current));
       })
       .catch(() => undefined);

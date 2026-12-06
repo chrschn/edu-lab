@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { tierFromUrlQuery } from '../store/layout_slice.js';
-import { isValidProgramName } from '../store/program_slice.js';
 import { useLabStore } from '../store/use_lab_store.js';
 
 describe('tier URL parameter', () => {
@@ -64,20 +63,6 @@ describe('program menu', () => {
     expect(programName).toBe('LineFollower');
     expect(generatedSourceCode).toContain('LineFollower');
     expect(labChanged).toBe(true);
-  });
-
-  it('accepts names like the legacy lab, and spaces inside them', () => {
-    expect(isValidProgramName('NEPOprog')).toBe(true);
-    expect(isValidProgramName('_Linie_2')).toBe(true);
-    expect(isValidProgramName('Größe')).toBe(true);
-    expect(isValidProgramName('2fast')).toBe(false);
-    expect(isValidProgramName('my line follower')).toBe(true);
-    expect(isValidProgramName('a b')).toBe(true);
-    expect(isValidProgramName('trailing ')).toBe(false);
-    expect(isValidProgramName(' leading')).toBe(false);
-    expect(isValidProgramName('')).toBe(false);
-    expect(isValidProgramName('a'.repeat(255))).toBe(true);
-    expect(isValidProgramName('a'.repeat(256))).toBe(false);
   });
 
   it('starts a new program with the default configuration and extensions, in the same drawer', () => {

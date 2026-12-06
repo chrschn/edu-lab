@@ -63,6 +63,30 @@ export const PasswordSchema = z.string().min(8).max(200);
 /** The name of a program, configuration or group, as shown to users. */
 export const ItemNameSchema = z.string().trim().min(1).max(80);
 
+/** The longest program name. */
+export const PROGRAM_NAME_MAX_LENGTH = 80;
+
+/**
+ * A program name, which also names the files generated from it: starts with a letter, `_`, `$`
+ * or `€`, then letters, digits, `_`, `$`, `€`, spaces and parentheses. Trailing spaces are dropped.
+ */
+export const ProgramNameSchema = z
+  .string()
+  .overwrite((name) => name.trimEnd())
+  .max(PROGRAM_NAME_MAX_LENGTH)
+  .regex(/^[a-zA-Z_öäüÖÄÜß$€][a-zA-Z0-9_öäüÖÄÜß$€ ()]*$/);
+
+/** Whether `name`, without trailing spaces, can name a program. */
+export function isValidProgramName(name: string): boolean {
+  return ProgramNameSchema.safeParse(name).success;
+}
+
+/** `name (n)`, with `name` shortened to keep a valid name within the length limit. */
+export function numberedProgramName(name: string, n: number): string {
+  const suffix = ` (${n})`;
+  return `${name.slice(0, PROGRAM_NAME_MAX_LENGTH - suffix.length).trimEnd()}${suffix}`;
+}
+
 export const SignUpRequestSchema = z.object({
   account: AccountNameSchema,
   password: PasswordSchema,
@@ -332,7 +356,7 @@ export const ProgramListResponseSchema = z.object({
 export type ProgramListResponse = z.infer<typeof ProgramListResponseSchema>;
 
 export const CreateProgramRequestSchema = z.object({
-  name: ItemNameSchema,
+  name: ProgramNameSchema,
   draft: ProgramDraftSchema,
 });
 export type CreateProgramRequest = z.infer<typeof CreateProgramRequestSchema>;
@@ -357,8 +381,15 @@ export const SaveDraftResponseSchema = z.object({
 });
 export type SaveDraftResponse = z.infer<typeof SaveDraftResponseSchema>;
 
-export const RenameRequestSchema = z.object({ name: ItemNameSchema });
-export type RenameRequest = z.infer<typeof RenameRequestSchema>;
+export const RenameGroupRequestSchema = z.object({ name: ItemNameSchema });
+export type RenameGroupRequest = z.infer<typeof RenameGroupRequestSchema>;
+
+export const RenameProgramRequestSchema = z.object({ name: ProgramNameSchema });
+export type RenameProgramRequest = z.infer<typeof RenameProgramRequestSchema>;
+
+/** Copies a program, under `name` or the original's, numbered if taken. */
+export const CopyProgramRequestSchema = z.object({ name: ProgramNameSchema.optional() });
+export type CopyProgramRequest = z.infer<typeof CopyProgramRequestSchema>;
 
 export const AddVersionRequestSchema = z.object({
   trigger: z.enum(['run_sim', 'run_robot', 'save', 'restore']),

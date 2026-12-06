@@ -18,7 +18,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   PROGRAM_NEW: 'Neues Programm',
   PROGRAM_NAME_LABEL: 'Programmname',
   PROGRAM_NAME_INVALID:
-    'Der Name beginnt mit einem Buchstaben oder _ und enthält nur Buchstaben, Ziffern, _ und Leerzeichen (höchstens 255 Zeichen).',
+    'Der Name beginnt mit einem Buchstaben oder _ und enthält nur Buchstaben, Ziffern, _, Leerzeichen und Klammern (höchstens 80 Zeichen).',
   PROGRAM_NEW_WARNING:
     'Das neue Programm ersetzt das aktuelle samt seiner Roboter-Konfiguration; ihre Änderungen gehen verloren. Möchtest du fortfahren?',
   TAB_NN_ADD: 'Erweiterung für neuronale Netze (xNN) hinzufügen',

@@ -4,7 +4,7 @@ import {
   ClassCodeSchema,
   CreateGroupRequestSchema,
   GroupLoginRequestSchema,
-  RenameRequestSchema,
+  RenameGroupRequestSchema,
   normalizeClassCode,
 } from '@edulab/protocol';
 import { and, desc, eq, sql } from 'drizzle-orm';
@@ -193,7 +193,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id } = GroupParamsSchema.parse(request.params);
-    const { name } = RenameRequestSchema.parse(request.body);
+    const { name } = RenameGroupRequestSchema.parse(request.body);
     const group = await ownGroup(user, id, reply);
     if (!group) return reply;
     await ctx.db.update(userGroups).set({ name }).where(eq(userGroups.id, id));

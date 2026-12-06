@@ -303,6 +303,9 @@ describe('accounts, programs and groups', () => {
     expect(
       (await post('/api/programs', { name: 'Square', draft: draft(500) }, cookie)).json(),
     ).toMatchObject({ code: 'name_taken' });
+    expect(
+      (await post('/api/programs', { name: '2fast', draft: draft(500) }, cookie)).statusCode,
+    ).toBe(400);
 
     const save = (revision: number, saved: SharedProgram) =>
       put(`/api/programs/${program.id}/draft`, { revision, draft: saved }, cookie);
@@ -505,6 +508,11 @@ describe('accounts, programs and groups', () => {
       await post(`/api/programs/${program.id}/copy`, {}, student)
     ).json<ProgramResponse>();
     expect(copy.program).toMatchObject({ name: 'Square task', versionCount: 1 });
+    const second = await post(`/api/programs/${program.id}/copy`, {}, student);
+    expect(second.json<ProgramResponse>().program.name).toBe('Square task (2)');
+    expect(
+      (await post(`/api/programs/${program.id}/copy`, { name: 'a/b' }, student)).statusCode,
+    ).toBe(400);
     // The copy's first version shares the template's content.
     expect(await conn.db.select().from(contents)).toHaveLength(1);
 
@@ -513,7 +521,7 @@ describe('accounts, programs and groups', () => {
       `/api/groups/${group.id}/members/${cards[0].memberId}/programs`,
       cookie,
     );
-    expect(members.json<ProgramListResponse>().programs).toHaveLength(1);
+    expect(members.json<ProgramListResponse>().programs).toHaveLength(2);
     const stranger = await signUp('stranger');
     expect((await get(`/api/programs/${copy.program.id}`, stranger)).statusCode).toBe(404);
     expect((await get(`/api/programs/${copy.program.id}`, cookie)).statusCode).toBe(200);

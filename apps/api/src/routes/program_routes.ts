@@ -8,12 +8,14 @@ import type {
 } from '@edulab/protocol';
 import {
   AddVersionRequestSchema,
+  CopyProgramRequestSchema,
   CreateProgramRequestSchema,
   ProgramDocumentSchema,
   ProgramDraftSchema,
   StoredSimLayoutSchema,
   ProgramListQuerySchema,
-  RenameRequestSchema,
+  numberedProgramName,
+  RenameProgramRequestSchema,
   SaveDraftRequestSchema,
 } from '@edulab/protocol';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
@@ -147,7 +149,7 @@ async function nameIsFree(
 async function freeName(db: Queryable, ownerId: string, robot: string, name: string) {
   let candidate = name;
   for (let n = 2; !(await nameIsFree(db, ownerId, robot, candidate)); n++) {
-    candidate = `${name} (${n})`;
+    candidate = numberedProgramName(name, n);
   }
   return candidate;
 }
@@ -311,7 +313,7 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
     const user = requireUser(request, reply);
     if (!user) return reply;
     const { id } = IdParamsSchema.parse(request.params);
-    const { name } = RenameRequestSchema.parse(request.body);
+    const { name } = RenameProgramRequestSchema.parse(request.body);
     const program = await findProgram(ctx, user, id, reply, 'own');
     if (!program) return reply;
     if (name !== program.name && !(await nameIsFree(ctx.db, user.id, program.robot, name))) {
@@ -330,9 +332,7 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
     const user = requireUser(request, reply);
     if (!user) return reply;
     const { id } = IdParamsSchema.parse(request.params);
-    const body = z
-      .object({ name: z.string().trim().min(1).max(80).optional() })
-      .parse(request.body ?? {});
+    const body = CopyProgramRequestSchema.parse(request.body ?? {});
     const program = await findProgram(ctx, user, id, reply, 'read');
     if (!program) return reply;
     const limited = writeThrottled(user, reply);

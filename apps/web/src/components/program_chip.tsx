@@ -2,13 +2,13 @@ import { t } from '@edulab/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactElement } from 'react';
-import { OkResponseSchema, canOwnGroups } from '@edulab/protocol';
+import { OkResponseSchema, canOwnGroups, isValidProgramName } from '@edulab/protocol';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
 import { flushAutosave, saveToCloud } from '../api/cloud_programs.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import type { ProgramDialog as ProgramDialogKind, SaveStatus } from '../store/cloud_slice.js';
-import { DEFAULT_PROGRAM_NAME, isValidProgramName } from '../store/program_slice.js';
+import { DEFAULT_PROGRAM_NAME } from '../store/program_slice.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './program_chip.css';
 

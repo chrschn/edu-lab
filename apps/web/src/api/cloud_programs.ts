@@ -7,6 +7,7 @@ import {
   SaveDraftResponseSchema,
   SessionResponseSchema,
   VersionContentResponseSchema,
+  numberedProgramName,
 } from '@edulab/protocol';
 import { currentProgramDraft } from '../share/share_link.js';
 import { useLabStore } from '../store/use_lab_store.js';
@@ -276,7 +277,7 @@ export async function saveAsCopy(): Promise<void> {
   const { programName } = useLabStore.getState();
   for (let n = 2; ; n++) {
     try {
-      await saveToCloud(`${programName} ${n}`);
+      await saveToCloud(numberedProgramName(programName, n));
       return;
     } catch (error) {
       if (!(error instanceof ApiError) || error.code !== 'name_taken' || n > 50) throw error;
