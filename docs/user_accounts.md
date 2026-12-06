@@ -116,11 +116,16 @@ the address is the parents' (see below), which allows password resets but no gro
   (`used_class_codes`). They don't rotate, since that would void the printed cards.
 - **Members** are `users` rows with `userGroupId` set, unique by nickname within their group. Each has
   a **picture password**: 4 of 16 OpenMoji pictures, repeats allowed (65,536 combinations), hashed
-  like a password (`picture_password.ts`).
-- **Login cards**: the reply that creates a group or replaces a card is the only place the pictures
-  exist in plain form, so the teacher prints the sheet at once: 8 cards per A4 page, each with a QR
-  code of `/join/<class code>`, the class code, the nickname and the 4 pictures. A lost card is
-  replaced with new pictures (`POST /api/groups/:id/members/:memberId/reset`). The QR code is
+  like a password for the login (`picture_password.ts`). For printing the cards again, it is also
+  stored encrypted (`picture_secret`, AES-256-GCM) with the server's **picture key**. The pictures
+  aren't chosen by the members, so no reused password can leak; the hash alone would barely slow
+  down a brute force of 65,536 combinations, and the key keeps a leaked dump or backup from
+  revealing them.
+- **Login cards**: 8 cards per A4 page, each with a QR code of `/join/<class code>`, the class code,
+  the nickname and the 4 pictures. The teacher prints them at any time, for the whole group or one
+  member (`GET /api/groups/:id/cards`). A lost card is replaced with new pictures
+  (`POST /api/groups/:id/members/:memberId/reset`); members whose pictures can't be decrypted, after
+  the picture key was lost or replaced, need one too. The QR code is
   generated in the browser (`qrcode-generator`); the pictures are self-hosted in
   `apps/web/src/assets/pictures/` and listed in `THIRD_PARTY_NOTICES.md`.
 - **Member login**, two equal ways in:
@@ -132,7 +137,8 @@ the address is the parents' (see below), which allows password resets but no gro
   Then the member taps their nickname and their 4 pictures. There is no forced password change.
 
 - **Teacher's view** (account view → _My groups_): each group with its class code; members with their
-  last login; add, remove or reprint a member; delete the group. The teacher can read members'
+  last login; add members, print the group's cards, print a member's card, give a member new
+  pictures, remove a member; delete the group. The teacher can read members'
   programs (`ADMIN_READ`) and open them as unsaved copies. Removing a member or deleting a group
   deletes the members and their programs.
 - Legacy groups are not migrated; teachers create new ones.
@@ -244,6 +250,7 @@ Program bodies are limited to 2 MiB.
 | `GET`/`PUT /api/configurations`, `DELETE …/:id`                      | list (with templates), save, delete                        |
 | `GET`/`POST /api/groups`, `GET`/`PATCH`/`DELETE …/:id`               | the teacher's groups                                       |
 | `POST /api/groups/:id/members`, `…/members/:memberId/reset`          | add members; replace a card                                |
+| `GET /api/groups/:id/cards`                                          | the cards to print (`?member=` for one)                    |
 | `DELETE …/members/:memberId`, `GET …/members/:memberId/programs`     | remove a member; read their programs                       |
 | `PUT`/`DELETE /api/groups/:id/programs/:programId`                   | offer or withdraw a program template                       |
 | `PUT`/`DELETE /api/groups/:id/configurations/:configurationId`       | offer or withdraw a configuration template                 |
@@ -274,6 +281,9 @@ Errors are `{rc: 'error', code}` with an `AccountErrorCode` from the protocol.
 - **SPA paths**: `/privacy`, `/verify`, `/reset` and `/join/<class code>` are pages of the web app,
   read once at startup in `start_app.tsx`; the web server must answer them with `index.html`.
   `/privacy`, `/verify` and `/reset` are small standalone pages that don't load the lab.
+- **Picture key**: `EDU_LAB_PICTURE_KEY` (32 bytes, base64: `openssl rand -base64 32`); without
+  it, the server creates `apps/api/.local-data/picture.key` on first start. Keep it out of the
+  database's backups, but don't lose it: without it, every member needs a new card.
 - **Plain HTTP test deployments**: `COOKIE_SECURE=false` drops `Secure` from the cookie. Browsers
   treat `http://localhost` as secure, so development needs no setting.
 - **Mail**: `config/mail.json` (see `config/mail.example.json`; override the path with

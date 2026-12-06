@@ -8,6 +8,7 @@ import { createDatabaseClient } from './db/client.js';
 import { createMailer, loadMailConfig } from './mail/mailer.js';
 import { loadPlatformAvailabilityConfig } from './platform_config.js';
 import { scheduleDailySweep } from './daily_sweep.js';
+import { loadPictureKey } from './auth/picture_password.js';
 
 const port = Number(process.env.PORT ?? 3000);
 const host = process.env.HOST ?? '0.0.0.0';
@@ -60,6 +61,7 @@ const app = await buildFastifyApp({
   ),
   // Only for a test deployment over plain HTTP that isn't localhost.
   secureCookies: process.env.COOKIE_SECURE !== 'false',
+  pictureKey: loadPictureKey('./.local-data/picture.key'),
 });
 scheduleDailySweep(conn.db);
 

@@ -20,6 +20,8 @@ export interface RouteContext {
   throttle: Throttle;
   /** Whether cookies need HTTPS. */
   secureCookies: boolean;
+  /** The AES-256-GCM key of the members' stored picture passwords. */
+  pictureKey: Buffer;
   clock: () => number;
 }
 

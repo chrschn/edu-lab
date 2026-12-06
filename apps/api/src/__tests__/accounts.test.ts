@@ -2,6 +2,7 @@ import type { BlocklyWorkspaceState } from '@edulab/core-ast';
 import type {
   AddVersionResponse,
   ClassLookupResponse,
+  GroupCardsResponse,
   MemberCardsResponse,
   ProgramDraft,
   ProgramListResponse,
@@ -457,6 +458,19 @@ describe('accounts, programs and groups', () => {
     ).json<MemberCardsResponse>();
     expect(reset.cards).toHaveLength(1);
     expect(await me(relogin)).toBeNull();
+
+    // Cards print again with the stored pictures, for the group or one member.
+    const all = (await get(`/api/groups/${group.id}/cards`, cookie)).json<GroupCardsResponse>();
+    expect(all.cards.map((c) => [c.nickname, c.pictures])).toEqual([
+      ['Ben', cards[1].pictures],
+      ['Mia', reset.cards[0].pictures],
+    ]);
+    expect(all.missing).toEqual([]);
+    const one = (
+      await get(`/api/groups/${group.id}/cards?member=${mia.memberId}`, cookie)
+    ).json<GroupCardsResponse>();
+    expect(one.cards.map((c) => c.nickname)).toEqual(['Mia']);
+    expect((await get(`/api/groups/${group.id}/cards`, unverified)).statusCode).toBe(403);
   });
 
   it('offers templates that members copy into their own programs', async () => {

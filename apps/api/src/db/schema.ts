@@ -61,6 +61,8 @@ export const users = pgTable(
     account: text('account').notNull(),
     /** For group members: the scrypt hash of their picture password. */
     passwordHash: text('password_hash').notNull(),
+    /** For group members: their picture password, encrypted with the server's picture key. */
+    pictureSecret: text('picture_secret'),
     /** Salt of a legacy `<salt>:<sha1>` password, until the account is upgraded on login. */
     legacySaltHex: text('legacy_salt_hex'),
     hashAlgorithm: passwordHashAlgorithm('hash_algorithm').notNull().default('scrypt'),

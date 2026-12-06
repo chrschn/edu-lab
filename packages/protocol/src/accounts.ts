@@ -266,6 +266,12 @@ export const MemberCardsResponseSchema = z.object({
 });
 export type MemberCardsResponse = z.infer<typeof MemberCardsResponseSchema>;
 
+/** A group's cards to print again; `missing` names members whose pictures can't be read. */
+export const GroupCardsResponseSchema = MemberCardsResponseSchema.extend({
+  missing: z.array(z.string()),
+});
+export type GroupCardsResponse = z.infer<typeof GroupCardsResponseSchema>;
+
 /** What the login dialog shows for a class code: the group and its members' nicknames. */
 export const ClassLookupResponseSchema = z.object({
   rc: z.literal('ok'),

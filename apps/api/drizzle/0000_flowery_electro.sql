@@ -133,6 +133,7 @@ CREATE TABLE "users" (
 	"legacy_id" integer,
 	"account" text NOT NULL,
 	"password_hash" text NOT NULL,
+	"picture_secret" text,
 	"legacy_salt_hex" text,
 	"hash_algorithm" "password_hash_algorithm" DEFAULT 'scrypt' NOT NULL,
 	"email" text,

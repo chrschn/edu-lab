@@ -1,3 +1,4 @@
+import * as crypto from 'node:crypto';
 import cors from '@fastify/cors';
 import type { CompilerSandboxRunner } from '@edulab/compiler-workers';
 import { LocalProcessCompilerRunner } from '@edulab/compiler-workers';
@@ -7,6 +8,7 @@ import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import Fastify from 'fastify';
 import { z } from 'zod';
 import type { AppDatabase } from './db/client.js';
+import { PICTURE_KEY_BYTES } from './auth/picture_password.js';
 import { registerSessions } from './auth/session.js';
 import { Throttle } from './auth/throttle.js';
 import type { ChatService } from './chat/chat_service.js';
@@ -37,6 +39,8 @@ export interface BuildAppOptions {
   mailer?: Mailer;
   /** Whether the session cookie needs HTTPS; true by default. */
   secureCookies?: boolean;
+  /** Encrypts picture passwords for reprinting cards; a random one for this process without it. */
+  pictureKey?: Buffer;
   /** The time, for tests. */
   clock?: () => number;
 }
@@ -82,6 +86,7 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
     throttle: new Throttle(clock),
     secureCookies,
     clock,
+    pictureKey: options.pictureKey ?? crypto.randomBytes(PICTURE_KEY_BYTES),
     chatAccess: options.chat?.access,
     compiler: options.compilerRunner ?? new LocalProcessCompilerRunner(),
     communicator: options.robotCommunicator ?? new RobotCommunicator(),

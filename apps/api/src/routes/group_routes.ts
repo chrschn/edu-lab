@@ -13,7 +13,9 @@ import { z } from 'zod';
 import { reserveClassCode } from '../auth/class_code.js';
 import {
   hashPicturePassword,
+  openPicturePassword,
   randomPicturePassword,
+  sealPicturePassword,
   verifyPicturePassword,
 } from '../auth/picture_password.js';
 import type { AuthUser } from '../auth/session.js';
@@ -43,6 +45,7 @@ const LOOKUP_IP_LIMIT: WindowLimit = { perMinute: 30, perHour: 300 };
 
 const GroupParamsSchema = z.object({ id: z.uuid() });
 const MemberParamsSchema = z.object({ id: z.uuid(), memberId: z.uuid() });
+const CardsQuerySchema = z.object({ member: z.uuid().optional() });
 const ProgramShareParamsSchema = z.object({ id: z.uuid(), programId: z.uuid() });
 const ConfigurationShareParamsSchema = z.object({ id: z.uuid(), configurationId: z.uuid() });
 
@@ -65,6 +68,7 @@ function summary(group: GroupRow, members: number): GroupSummary {
 /** Creates members with new picture passwords and returns their cards. */
 async function addMembers(
   db: Queryable,
+  pictureKey: Buffer,
   groupId: string,
   nicknames: readonly string[],
 ): Promise<MemberCard[]> {
@@ -76,6 +80,7 @@ async function addMembers(
       .values({
         account: nickname,
         passwordHash: hashPicturePassword(pictures),
+        pictureSecret: sealPicturePassword(pictures, pictureKey),
         userGroupId: groupId,
       })
       .returning({ id: users.id });
@@ -153,7 +158,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
         .insert(userGroups)
         .values({ name: body.name, ownerId: user.id, classCode, robot: body.robot ?? null })
         .returning();
-      const cards = await addMembers(tx, group.id, body.members);
+      const cards = await addMembers(tx, ctx.pictureKey, group.id, body.members);
       return { group: summary(group, cards.length), cards };
     });
     return { rc: 'ok', ...result };
@@ -217,8 +222,35 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     if (hasDuplicates(body.members) || body.members.some((n) => taken.has(n.toLowerCase()))) {
       return sendError(reply, 409, 'name_taken');
     }
-    const cards = await ctx.db.transaction((tx) => addMembers(tx, id, body.members));
+    const cards = await ctx.db.transaction((tx) =>
+      addMembers(tx, ctx.pictureKey, id, body.members),
+    );
     return { rc: 'ok', group: summary(group, taken.size + cards.length), cards };
+  });
+
+  // The cards of all members, or of `member`; without the key they were sealed with, a member
+  // needs a new card.
+  app.get('/api/groups/:id/cards', async (request, reply) => {
+    const user = requireGroupOwner(request, reply);
+    if (!user) return reply;
+    const { id } = GroupParamsSchema.parse(request.params);
+    const { member } = CardsQuerySchema.parse(request.query);
+    const group = await ownGroup(user, id, reply);
+    if (!group) return reply;
+    const rows = await ctx.db
+      .select({ id: users.id, nickname: users.account, secret: users.pictureSecret })
+      .from(users)
+      .where(eq(users.userGroupId, id))
+      .orderBy(users.account);
+    const cards: MemberCard[] = [];
+    const missing: string[] = [];
+    for (const row of rows) {
+      if (member && row.id !== member) continue;
+      const pictures = row.secret ? openPicturePassword(row.secret, ctx.pictureKey) : undefined;
+      if (pictures) cards.push({ memberId: row.id, nickname: row.nickname, pictures });
+      else missing.push(row.nickname);
+    }
+    return { rc: 'ok', group: summary(group, rows.length), cards, missing };
   });
 
   // A new card: new pictures, and the member's open sessions end.
@@ -231,7 +263,10 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const pictures = randomPicturePassword();
     await ctx.db
       .update(users)
-      .set({ passwordHash: hashPicturePassword(pictures) })
+      .set({
+        passwordHash: hashPicturePassword(pictures),
+        pictureSecret: sealPicturePassword(pictures, ctx.pictureKey),
+      })
       .where(eq(users.id, memberId));
     await endAllSessions(ctx.db, memberId);
     const [group] = await ctx.db

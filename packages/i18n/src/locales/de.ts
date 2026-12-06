@@ -1231,25 +1231,26 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   GROUP_NICKNAMES: 'Spitznamen ({{count}})',
   GROUP_NICKNAMES_HINT:
     'Einer pro Zeile, bis zu 60. Ein Vorname mit Initiale reicht; bitte keine vollen Namen.',
-  GROUP_CREATE: 'Gruppe und Karten anlegen',
+  GROUP_CREATE: 'Gruppe anlegen',
   GROUP_MEMBER_COUNT: 'Mitglieder: {{count}}',
   GROUP_JOIN_HINT: 'Mitglieder können auch öffnen:',
   GROUP_NICKNAME: 'Spitzname',
   GROUP_LAST_LOGIN: 'Zuletzt angemeldet',
+  GROUP_PRINT_CARD: 'Karte drucken',
   GROUP_NEW_CARD: 'Neue Karte (neue Bilder)',
-  GROUP_NEW_CARD_CONFIRM:
-    'Neue Karte für {{name}} drucken? Die alten Bilder gelten dann nicht mehr.',
+  GROUP_NEW_CARD_CONFIRM: 'Neue Bilder für {{name}}? Die alte Karte gilt dann nicht mehr.',
   GROUP_REMOVE_MEMBER: 'Aus der Gruppe entfernen',
   GROUP_REMOVE_MEMBER_CONFIRM: '{{name}} mit allen Programmen entfernen?',
   GROUP_MEMBER_PROGRAMS: 'Programme von {{name}}',
   GROUP_VIEW_PROGRAM: 'Ansehen',
   GROUP_ADD_MEMBERS: 'Mitglieder hinzufügen (einer pro Zeile)',
-  GROUP_ADD: 'Hinzufügen und Karten drucken',
+  GROUP_ADD: 'Hinzufügen',
+  GROUP_PRINT_CARDS: 'Karten drucken',
   GROUP_DELETE: 'Gruppe löschen',
   GROUP_DELETE_CONFIRM: '„{{name}}“ mit allen Mitgliedern und ihren Programmen löschen?',
   CARDS_TITLE: 'Anmeldekarten: {{count}}',
-  CARDS_ONCE_HINT:
-    'Drucke die Karten jetzt: Die Bilder werden nur einmal angezeigt. Eine verlorene Karte lässt sich mit neuen Bildern ersetzen.',
+  CARDS_MISSING:
+    'Für {{names}} sind keine Bilder gespeichert. Gib ihnen eine neue Karte, um eine zu drucken.',
   CARDS_PRINT: 'Drucken',
   CARDS_CREDIT: 'Bilder: OpenMoji, CC BY-SA 4.0',
 };

@@ -1,6 +1,7 @@
 import { t } from '@edulab/i18n';
 import type { GroupDetail, GroupSummary, MemberCard, ProgramSummary } from '@edulab/protocol';
 import {
+  GroupCardsResponseSchema,
   GroupDetailResponseSchema,
   GroupListResponseSchema,
   MemberCardsResponseSchema,
@@ -404,6 +405,8 @@ interface PrintedCards {
   groupName: string;
   classCode: string;
   cards: MemberCard[];
+  /** Nicknames of members whose pictures can't be read anymore. */
+  missing: string[];
 }
 
 /** The teacher's groups: creating them, their members and login cards. */
@@ -474,8 +477,7 @@ function GroupsPanel(): ReactElement {
       </section>
       {selected === 'new' ? (
         <NewGroupCard
-          onCreated={(group, newCards) => {
-            setCards({ groupName: group.name, classCode: group.classCode, cards: newCards });
+          onCreated={(group) => {
             setSelected(group.id);
             load();
           }}
@@ -497,11 +499,7 @@ function GroupsPanel(): ReactElement {
   );
 }
 
-function NewGroupCard({
-  onCreated,
-}: {
-  onCreated: (group: GroupSummary, cards: MemberCard[]) => void;
-}): ReactElement {
+function NewGroupCard({ onCreated }: { onCreated: (group: GroupSummary) => void }): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const robotId = useLabStore((s) => s.robotId);
   const [name, setName] = useState('');
@@ -518,7 +516,7 @@ function NewGroupCard({
       robot: robotId,
       members: nicknames,
     })
-      .then((result) => onCreated(result.group, result.cards))
+      .then((result) => onCreated(result.group))
       .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
   };
 
@@ -588,8 +586,15 @@ function GroupCard({
     setReload((n) => n + 1);
     onChanged();
   };
-  const showCards = (cards: MemberCard[]) =>
-    onCards({ groupName: group.name, classCode: group.classCode, cards });
+  const showCards = (cards: MemberCard[], missing: string[] = []) =>
+    onCards({ groupName: group.name, classCode: group.classCode, cards, missing });
+
+  const printCards = (memberId?: string) => {
+    const query = memberId ? `?member=${memberId}` : '';
+    apiRequest(GroupCardsResponseSchema, 'GET', `/api/groups/${groupId}/cards${query}`)
+      .then((result) => showCards(result.cards, result.missing))
+      .catch(fail);
+  };
 
   const newCard = (memberId: string, nickname: string) => {
     if (!window.confirm(t('GROUP_NEW_CARD_CONFIRM', { name: nickname }, locale))) return;
@@ -646,9 +651,8 @@ function GroupCard({
     apiRequest(MemberCardsResponseSchema, 'POST', `/api/groups/${groupId}/members`, {
       members: parseNicknames(adding),
     })
-      .then((result) => {
+      .then(() => {
         setAdding('');
-        showCards(result.cards);
         changed();
       })
       .catch(fail);
@@ -698,11 +702,20 @@ function GroupCard({
                   <button
                     type="button"
                     className="edu-icon-btn"
+                    title={t('GROUP_PRINT_CARD', undefined, locale)}
+                    aria-label={t('GROUP_PRINT_CARD', undefined, locale)}
+                    onClick={() => printCards(m.id)}
+                  >
+                    <Icon name="print" />
+                  </button>
+                  <button
+                    type="button"
+                    className="edu-icon-btn"
                     title={t('GROUP_NEW_CARD', undefined, locale)}
                     aria-label={t('GROUP_NEW_CARD', undefined, locale)}
                     onClick={() => newCard(m.id, m.nickname)}
                   >
-                    <Icon name="print" />
+                    <Icon name="reset" />
                   </button>
                   <button
                     type="button"
@@ -741,6 +754,15 @@ function GroupCard({
             disabled={!validNicknames(parseNicknames(adding))}
           >
             {t('GROUP_ADD', undefined, locale)}
+          </button>
+          <button
+            type="button"
+            className="edu-modal-btn"
+            disabled={group.members.length === 0}
+            onClick={() => printCards()}
+          >
+            <Icon name="print" />
+            {t('GROUP_PRINT_CARDS', undefined, locale)}
           </button>
           <button type="button" className="edu-modal-btn danger" onClick={deleteGroup}>
             <Icon name="trash" />

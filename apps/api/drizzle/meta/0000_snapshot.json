@@ -1135,6 +1135,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "picture_secret": {
+          "name": "picture_secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "legacy_salt_hex": {
           "name": "legacy_salt_hex",
           "type": "text",

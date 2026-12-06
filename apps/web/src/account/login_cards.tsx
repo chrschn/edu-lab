@@ -77,9 +77,11 @@ export function LoginCardSheet({ groupName, classCode, cards }: LoginCardsProps)
 }
 
 /** New cards on screen, with a copy only the printer sees. */
-export function CardsDialog(props: LoginCardsProps & { onClose: () => void }): ReactElement {
+export function CardsDialog(
+  props: LoginCardsProps & { missing: readonly string[]; onClose: () => void },
+): ReactElement {
   const locale = useLabStore((s) => s.locale);
-  const { onClose, ...sheet } = props;
+  const { onClose, missing, ...sheet } = props;
   return createPortal(
     <>
       <div className="edu-modal-backdrop" onClick={onClose}>
@@ -88,10 +90,12 @@ export function CardsDialog(props: LoginCardsProps & { onClose: () => void }): R
             <span>{t('CARDS_TITLE', { count: sheet.cards.length }, locale)}</span>
           </div>
           <div className="edu-modal-body">
-            <div className="edu-modal-warning">
-              <Icon name="statusWarning" />
-              <p>{t('CARDS_ONCE_HINT', undefined, locale)}</p>
-            </div>
+            {missing.length > 0 && (
+              <div className="edu-modal-warning">
+                <Icon name="statusWarning" />
+                <p>{t('CARDS_MISSING', { names: missing.join(', ') }, locale)}</p>
+              </div>
+            )}
             <LoginCardSheet {...sheet} />
           </div>
           <div className="edu-modal-footer">
