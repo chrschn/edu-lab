@@ -5,7 +5,7 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {
-    "dev": "tsx watch src/server.ts --dev",
+    "dev": "tsx watch --env-file-if-exists=$HOME/.config/edu-lab/api.env src/server.ts --dev",
     "start": "tsx src/server.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -13,7 +13,7 @@
     "db:generate": "node --import tsx ./node_modules/drizzle-kit/bin.cjs generate",
     "migrate:legacy": "tsx src/cli/migrate_legacy_db.ts",
     "chat:prompt": "tsx src/cli/chat_prompt.ts",
-    "chat:eval": "tsx src/cli/chat_eval.ts",
+    "chat:eval": "tsx --env-file-if-exists=$HOME/.config/edu-lab/api.env src/cli/chat_eval.ts",
     "chat:feedback": "node --import tsx src/cli/chat_feedback.ts"
   },
   "dependencies": {
