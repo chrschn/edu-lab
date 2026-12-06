@@ -1,5 +1,11 @@
 import { t } from '@edulab/i18n';
-import type { GroupDetail, GroupSummary, MemberCard, ProgramSummary } from '@edulab/protocol';
+import type {
+  GroupDetail,
+  GroupSharedItem,
+  GroupSummary,
+  MemberCard,
+  ProgramSummary,
+} from '@edulab/protocol';
 import {
   GroupCardsResponseSchema,
   GroupDetailResponseSchema,
@@ -542,6 +548,52 @@ function NewGroupCard({ onCreated }: { onCreated: (group: GroupSummary) => void 
   );
 }
 
+type GroupTab = 'members' | 'programs' | 'configurations';
+
+/** What a teacher shares with a group, each with a button to stop sharing it. */
+function SharedList({
+  items,
+  hint,
+  onOpen,
+  onUnshare,
+}: {
+  items: readonly GroupSharedItem[];
+  hint: string;
+  onOpen?: (item: GroupSharedItem) => void;
+  onUnshare: (item: GroupSharedItem) => void;
+}): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  if (items.length === 0) {
+    return <p className="edu-empty-note">{t('GROUP_SHARED_NONE', undefined, locale)}</p>;
+  }
+  return (
+    <>
+      <p className="edu-account-hint">{hint}</p>
+      <div className="edu-open-list">
+        {items.map((item) => (
+          <div key={item.id} className="edu-open-item">
+            <div className="edu-open-item-main">
+              <strong>{item.name}</strong>
+              <span>
+                {robotName(item.robot)} ·{' '}
+                {t('GROUP_SHARED_AT', { time: formatTime(item.sharedAt, locale) }, locale)}
+              </span>
+            </div>
+            {onOpen && (
+              <button type="button" className="edu-link-btn" onClick={() => onOpen(item)}>
+                {t('PROGRAM_OPEN', undefined, locale)}
+              </button>
+            )}
+            <button type="button" className="edu-link-btn" onClick={() => onUnshare(item)}>
+              {t('GROUP_UNSHARE', undefined, locale)}
+            </button>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function GroupCard({
   groupId,
   onCards,
@@ -555,6 +607,7 @@ function GroupCard({
 }): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const [group, setGroup] = useState<GroupDetail | null>(null);
+  const [tab, setTab] = useState<GroupTab>('members');
   const [adding, setAdding] = useState('');
   const [memberPrograms, setMemberPrograms] = useState<{
     nickname: string;
@@ -658,6 +711,22 @@ function GroupCard({
       .catch(fail);
   };
 
+  const unshare = (kind: 'programs' | 'configurations', itemId: string) => {
+    apiRequest(OkResponseSchema, 'DELETE', `/api/groups/${groupId}/${kind}/${itemId}`)
+      .then(() => setReload((n) => n + 1))
+      .catch(fail);
+  };
+
+  const tabs: ReadonlyArray<readonly [GroupTab, IconName, string]> = [
+    ['members', 'group', t('GROUP_TAB_MEMBERS', { count: group.members.length }, locale)],
+    ['programs', 'openProgram', t('GROUP_TAB_PROGRAMS', { count: group.programs.length }, locale)],
+    [
+      'configurations',
+      'robot',
+      t('GROUP_TAB_CONFIGURATIONS', { count: group.configurations.length }, locale),
+    ],
+  ];
+
   const deleteGroup = () => {
     if (!window.confirm(t('GROUP_DELETE_CONFIRM', { name: group.name }, locale))) return;
     apiRequest(OkResponseSchema, 'DELETE', `/api/groups/${groupId}`).then(onDeleted).catch(fail);
@@ -673,103 +742,139 @@ function GroupCard({
         {t('GROUP_JOIN_HINT', undefined, locale)} <code>{joinUrl(group.classCode)}</code>
       </p>
       <Feedback error={error} />
-      <table className="edu-member-table">
-        <thead>
-          <tr>
-            <th>{t('GROUP_NICKNAME', undefined, locale)}</th>
-            <th>{t('GROUP_LAST_LOGIN', undefined, locale)}</th>
-            <th>{t('ACCOUNT_PROGRAMS', undefined, locale)}</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {group.members.map((m) => (
-            <tr key={m.id}>
-              <td>{m.nickname}</td>
-              <td>{m.lastLoginAt ? formatTime(m.lastLoginAt, locale) : '–'}</td>
-              <td>
-                <button
-                  type="button"
-                  className="edu-link-btn"
-                  disabled={m.programCount === 0}
-                  onClick={() => showPrograms(m.id, m.nickname)}
-                >
-                  {m.programCount}
-                </button>
-              </td>
-              <td>
-                <div className="edu-member-actions">
-                  <button
-                    type="button"
-                    className="edu-icon-btn"
-                    title={t('GROUP_PRINT_CARD', undefined, locale)}
-                    aria-label={t('GROUP_PRINT_CARD', undefined, locale)}
-                    onClick={() => printCards(m.id)}
-                  >
-                    <Icon name="print" />
-                  </button>
-                  <button
-                    type="button"
-                    className="edu-icon-btn"
-                    title={t('GROUP_NEW_CARD', undefined, locale)}
-                    aria-label={t('GROUP_NEW_CARD', undefined, locale)}
-                    onClick={() => newCard(m.id, m.nickname)}
-                  >
-                    <Icon name="reset" />
-                  </button>
-                  <button
-                    type="button"
-                    className="edu-icon-btn"
-                    title={t('GROUP_REMOVE_MEMBER', undefined, locale)}
-                    aria-label={t('GROUP_REMOVE_MEMBER', undefined, locale)}
-                    onClick={() => removeMember(m.id, m.nickname)}
-                  >
-                    <Icon name="trash" />
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {memberPrograms && (
-        <div className="edu-member-programs">
-          <h3>{t('GROUP_MEMBER_PROGRAMS', { name: memberPrograms.nickname }, locale)}</h3>
-          <ProgramList
-            programs={memberPrograms.programs}
-            openLabel={t('GROUP_VIEW_PROGRAM', undefined, locale)}
-            onOpen={(p) => viewProgram(p.id)}
-          />
-        </div>
-      )}
-      <form className="edu-account-form" onSubmit={addMembers}>
-        <label className="edu-account-field">
-          {t('GROUP_ADD_MEMBERS', undefined, locale)}
-          <textarea value={adding} onChange={(e) => setAdding(e.target.value)} />
-        </label>
-        <div className="edu-account-actions">
+      <div className="edu-account-tabs" role="tablist">
+        {tabs.map(([id, icon, label]) => (
           <button
-            type="submit"
-            className="edu-modal-btn primary"
-            disabled={!validNicknames(parseNicknames(adding))}
-          >
-            {t('GROUP_ADD', undefined, locale)}
-          </button>
-          <button
+            key={id}
             type="button"
-            className="edu-modal-btn"
-            disabled={group.members.length === 0}
-            onClick={() => printCards()}
+            role="tab"
+            aria-selected={tab === id}
+            className={tab === id ? 'active' : ''}
+            onClick={() => setTab(id)}
           >
-            <Icon name="print" />
-            {t('GROUP_PRINT_CARDS', undefined, locale)}
+            <Icon name={icon} />
+            {label}
           </button>
-          <button type="button" className="edu-modal-btn danger" onClick={deleteGroup}>
-            <Icon name="trash" />
-            {t('GROUP_DELETE', undefined, locale)}
-          </button>
-        </div>
-      </form>
+        ))}
+      </div>
+      {tab === 'programs' && (
+        <SharedList
+          items={group.programs}
+          hint={t('GROUP_SHARED_PROGRAMS_HINT', undefined, locale)}
+          onOpen={(item) => openInLab(item.id, locale, setError)}
+          onUnshare={(item) => unshare('programs', item.id)}
+        />
+      )}
+      {tab === 'configurations' && (
+        <SharedList
+          items={group.configurations}
+          hint={t('GROUP_SHARED_CONFIGURATIONS_HINT', undefined, locale)}
+          onUnshare={(item) => unshare('configurations', item.id)}
+        />
+      )}
+      {tab === 'members' && (
+        <>
+          <table className="edu-member-table">
+            <thead>
+              <tr>
+                <th>{t('GROUP_NICKNAME', undefined, locale)}</th>
+                <th>{t('GROUP_LAST_LOGIN', undefined, locale)}</th>
+                <th>{t('ACCOUNT_PROGRAMS', undefined, locale)}</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {group.members.map((m) => (
+                <tr key={m.id}>
+                  <td>{m.nickname}</td>
+                  <td>{m.lastLoginAt ? formatTime(m.lastLoginAt, locale) : '–'}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="edu-link-btn"
+                      disabled={m.programCount === 0}
+                      onClick={() => showPrograms(m.id, m.nickname)}
+                    >
+                      {m.programCount}
+                    </button>
+                  </td>
+                  <td>
+                    <div className="edu-member-actions">
+                      <button
+                        type="button"
+                        className="edu-icon-btn"
+                        title={t('GROUP_PRINT_CARD', undefined, locale)}
+                        aria-label={t('GROUP_PRINT_CARD', undefined, locale)}
+                        onClick={() => printCards(m.id)}
+                      >
+                        <Icon name="print" />
+                      </button>
+                      <button
+                        type="button"
+                        className="edu-icon-btn"
+                        title={t('GROUP_NEW_CARD', undefined, locale)}
+                        aria-label={t('GROUP_NEW_CARD', undefined, locale)}
+                        onClick={() => newCard(m.id, m.nickname)}
+                      >
+                        <Icon name="reset" />
+                      </button>
+                      <button
+                        type="button"
+                        className="edu-icon-btn"
+                        title={t('GROUP_REMOVE_MEMBER', undefined, locale)}
+                        aria-label={t('GROUP_REMOVE_MEMBER', undefined, locale)}
+                        onClick={() => removeMember(m.id, m.nickname)}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {memberPrograms && (
+            <div className="edu-member-programs">
+              <h3>{t('GROUP_MEMBER_PROGRAMS', { name: memberPrograms.nickname }, locale)}</h3>
+              <ProgramList
+                programs={memberPrograms.programs}
+                openLabel={t('GROUP_VIEW_PROGRAM', undefined, locale)}
+                onOpen={(p) => viewProgram(p.id)}
+              />
+            </div>
+          )}
+          <form className="edu-account-form" onSubmit={addMembers}>
+            <label className="edu-account-field">
+              {t('GROUP_ADD_MEMBERS', undefined, locale)}
+              <textarea value={adding} onChange={(e) => setAdding(e.target.value)} />
+            </label>
+            <div className="edu-account-actions">
+              <button
+                type="submit"
+                className="edu-modal-btn primary"
+                disabled={!validNicknames(parseNicknames(adding))}
+              >
+                {t('GROUP_ADD', undefined, locale)}
+              </button>
+              <button
+                type="button"
+                className="edu-modal-btn"
+                disabled={group.members.length === 0}
+                onClick={() => printCards()}
+              >
+                <Icon name="print" />
+                {t('GROUP_PRINT_CARDS', undefined, locale)}
+              </button>
+            </div>
+          </form>
+        </>
+      )}
+      <div className="edu-account-actions edu-group-delete">
+        <button type="button" className="edu-modal-btn danger" onClick={deleteGroup}>
+          <Icon name="trash" />
+          {t('GROUP_DELETE', undefined, locale)}
+        </button>
+      </div>
     </section>
   );
 }

@@ -1217,6 +1217,16 @@ export const EN_MESSAGES = {
   GROUP_PRINT_CARDS: 'Print cards',
   GROUP_DELETE: 'Delete group',
   GROUP_DELETE_CONFIRM: 'Delete “{{name}}” with all members and their programs?',
+  GROUP_TAB_MEMBERS: 'Members ({{count}})',
+  GROUP_TAB_PROGRAMS: 'Shared programs ({{count}})',
+  GROUP_TAB_CONFIGURATIONS: 'Shared configurations ({{count}})',
+  GROUP_SHARED_PROGRAMS_HINT:
+    'Members find these under “From your teacher” and open a copy. Copies they already made stay theirs when you stop sharing.',
+  GROUP_SHARED_CONFIGURATIONS_HINT: 'Members find these among their robot configurations.',
+  GROUP_SHARED_NONE:
+    'Nothing shared yet. Choose “Share with a group” for one of your programs or configurations.',
+  GROUP_SHARED_AT: 'shared {{time}}',
+  GROUP_UNSHARE: 'Stop sharing',
   CARDS_TITLE: 'Login cards: {{count}}',
   CARDS_MISSING: 'No pictures stored for {{names}}. Give them a new card to print one.',
   CARDS_PRINT: 'Print',

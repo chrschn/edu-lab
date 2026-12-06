@@ -1252,6 +1252,16 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   GROUP_PRINT_CARDS: 'Karten drucken',
   GROUP_DELETE: 'Gruppe löschen',
   GROUP_DELETE_CONFIRM: '„{{name}}“ mit allen Mitgliedern und ihren Programmen löschen?',
+  GROUP_TAB_MEMBERS: 'Mitglieder ({{count}})',
+  GROUP_TAB_PROGRAMS: 'Geteilte Programme ({{count}})',
+  GROUP_TAB_CONFIGURATIONS: 'Geteilte Konfigurationen ({{count}})',
+  GROUP_SHARED_PROGRAMS_HINT:
+    'Mitglieder finden diese unter „Von deiner Lehrkraft“ und öffnen eine Kopie. Hörst du auf zu teilen, behalten sie ihre Kopien.',
+  GROUP_SHARED_CONFIGURATIONS_HINT: 'Mitglieder finden diese bei ihren Roboterkonfigurationen.',
+  GROUP_SHARED_NONE:
+    'Noch nichts geteilt. Wähle „Mit einer Gruppe teilen“ bei einem deiner Programme oder einer Konfiguration.',
+  GROUP_SHARED_AT: 'geteilt {{time}}',
+  GROUP_UNSHARE: 'Nicht mehr teilen',
   CARDS_TITLE: 'Anmeldekarten: {{count}}',
   CARDS_MISSING:
     'Für {{names}} sind keine Bilder gespeichert. Gib ihnen eine neue Karte, um eine zu drucken.',

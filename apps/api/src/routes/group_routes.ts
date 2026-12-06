@@ -180,11 +180,39 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
       .from(users)
       .where(eq(users.userGroupId, id))
       .orderBy(users.account);
+    const sharedPrograms = await ctx.db
+      .select({
+        id: programs.id,
+        name: programs.name,
+        robot: programs.robot,
+        sharedAt: userGroupPrograms.createdAt,
+      })
+      .from(userGroupPrograms)
+      .innerJoin(programs, eq(programs.id, userGroupPrograms.programId))
+      .where(eq(userGroupPrograms.userGroupId, id))
+      .orderBy(desc(userGroupPrograms.createdAt));
+    const sharedConfigurations = await ctx.db
+      .select({
+        id: configurations.id,
+        name: configurations.name,
+        robot: configurations.robot,
+        sharedAt: userGroupConfigurations.createdAt,
+      })
+      .from(userGroupConfigurations)
+      .innerJoin(configurations, eq(configurations.id, userGroupConfigurations.configurationId))
+      .where(eq(userGroupConfigurations.userGroupId, id))
+      .orderBy(desc(userGroupConfigurations.createdAt));
+    const shared = <T extends { sharedAt: Date }>(item: T) => ({
+      ...item,
+      sharedAt: item.sharedAt.toISOString(),
+    });
     return {
       rc: 'ok',
       group: {
         ...summary(group, members.length),
         members: members.map((m) => ({ ...m, lastLoginAt: m.lastLoginAt?.toISOString() ?? null })),
+        programs: sharedPrograms.map(shared),
+        configurations: sharedConfigurations.map(shared),
       },
     };
   });

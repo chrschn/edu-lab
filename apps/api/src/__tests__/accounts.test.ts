@@ -3,6 +3,7 @@ import type {
   AddVersionResponse,
   ClassLookupResponse,
   GroupCardsResponse,
+  GroupDetailResponse,
   MemberCardsResponse,
   ProgramDraft,
   ProgramListResponse,
@@ -525,6 +526,39 @@ describe('accounts, programs and groups', () => {
     const stranger = await signUp('stranger');
     expect((await get(`/api/programs/${copy.program.id}`, stranger)).statusCode).toBe(404);
     expect((await get(`/api/programs/${copy.program.id}`, cookie)).statusCode).toBe(200);
+
+    // The group lists what is shared with it, and only that; unsharing keeps members' copies.
+    const { configuration } = (
+      await put(
+        '/api/configurations',
+        {
+          name: 'Two motors',
+          robot: 'calliope2017NoBlue',
+          configuration: { robot: 'calliope2017NoBlue', components: {} },
+        },
+        cookie,
+      )
+    ).json<{ configuration: { id: string } }>();
+    await put(`/api/groups/${group.id}/configurations/${configuration.id}`, {}, cookie);
+    const other = (
+      await post('/api/groups', { name: '6a', members: ['Ben'] }, cookie)
+    ).json<MemberCardsResponse>().group;
+    const detail = async (id: string) =>
+      (await get(`/api/groups/${id}`, cookie)).json<GroupDetailResponse>().group;
+    expect(await detail(group.id)).toMatchObject({
+      programs: [{ id: program.id, name: 'Square task' }],
+      configurations: [{ id: configuration.id, name: 'Two motors' }],
+    });
+    expect(await detail(other.id)).toMatchObject({ programs: [], configurations: [] });
+    await app.inject({
+      method: 'DELETE',
+      url: `/api/groups/${group.id}/programs/${program.id}`,
+      headers: { cookie },
+    });
+    expect((await detail(group.id)).programs).toEqual([]);
+    const after = (await get('/api/programs', student)).json<ProgramListResponse>();
+    expect(after.templates).toEqual([]);
+    expect(after.programs).toHaveLength(2);
 
     // Deleting the group deletes its members.
     await app.inject({ method: 'DELETE', url: `/api/groups/${group.id}`, headers: { cookie } });

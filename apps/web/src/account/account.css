@@ -892,6 +892,12 @@
   font-style: italic;
 }
 
+/* Deleting a group applies to all its tabs, so it sits below them. */
+.edu-group-delete {
+  padding-top: 12px;
+  border-top: 1px solid var(--edu-border-subtle);
+}
+
 /* A group's members. */
 .edu-member-table {
   width: 100%;

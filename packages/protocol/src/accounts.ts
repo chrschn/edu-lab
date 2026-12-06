@@ -243,8 +243,19 @@ export const GroupSummarySchema = GroupRefSchema.extend({
 });
 export type GroupSummary = z.infer<typeof GroupSummarySchema>;
 
+/** A program or configuration a teacher shares with a group, and when it was shared. */
+export const GroupSharedItemSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  robot: z.string(),
+  sharedAt: z.string(),
+});
+export type GroupSharedItem = z.infer<typeof GroupSharedItemSchema>;
+
 export const GroupDetailSchema = GroupSummarySchema.extend({
   members: z.array(GroupMemberSchema),
+  programs: z.array(GroupSharedItemSchema),
+  configurations: z.array(GroupSharedItemSchema),
 });
 export type GroupDetail = z.infer<typeof GroupDetailSchema>;
 
