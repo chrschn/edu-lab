@@ -209,8 +209,8 @@ mini V3 programs that import them.
 
 - **Author:** OpenMoji, the open-source emoji and icon project of HfG Schwäbisch Gmünd
 - **Source:** https://openmoji.org (repository: https://github.com/hfg-gmuend/openmoji), the
-  `color/svg` files of the emojis 1F98A, 1F431, 1F989, 1F438, 1F41F, 1F41D, 1F34E, 1F352, 1F955,
-  1F680, 1F697, 26F5, 1F6B2, 2600, 2B50 and 1F333
+  `color/svg` files of the emojis 1F98A, 1F418, 1F989, 1F438, 1F41F, 1F41D, 26BD, 1F352, 1F955,
+  1F680, 1F697, 26F5, 1F6B2, 2600, 1F3E0 and 1F333
 - **License:** Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0),
   https://creativecommons.org/licenses/by-sa/4.0/
 - **Used in:** `apps/web/src/assets/pictures/`, the pictures of the group members' picture

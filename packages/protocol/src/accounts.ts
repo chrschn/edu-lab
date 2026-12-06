@@ -156,12 +156,12 @@ export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequestSchema>;
 /** The pictures of picture passwords. */
 export const PICTURE_IDS = [
   'fox',
-  'cat',
+  'elephant',
   'owl',
   'frog',
   'fish',
   'bee',
-  'apple',
+  'ball',
   'cherry',
   'carrot',
   'rocket',
@@ -169,7 +169,7 @@ export const PICTURE_IDS = [
   'boat',
   'bike',
   'sun',
-  'star',
+  'house',
   'tree',
 ] as const;
 export const PictureIdSchema = z.enum(PICTURE_IDS);

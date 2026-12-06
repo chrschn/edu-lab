@@ -425,7 +425,7 @@ describe('accounts, programs and groups', () => {
     const wrong = await post('/api/class/login', {
       classCode: group.classCode,
       nickname: 'Mia',
-      pictures: mia.pictures.map((p) => (p === 'fox' ? 'cat' : 'fox')),
+      pictures: mia.pictures.map((p) => (p === 'fox' ? 'elephant' : 'fox')),
     });
     expect(wrong.statusCode).toBe(401);
     const login = await post('/api/class/login', {
