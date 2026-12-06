@@ -20,8 +20,10 @@ import {
 } from '@edulab/protocol';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent, ReactElement, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
 import { openCloudProgram, refreshSession } from '../api/cloud_programs.js';
+import { RenameDialog } from '../components/program_chip.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import { useLabStore } from '../store/use_lab_store.js';
@@ -330,15 +332,51 @@ function openInLab(id: string, locale: string, onError: (message: string) => voi
     .catch((err: unknown) => onError(t(apiErrorKey(err), undefined, locale)));
 }
 
-/** A list of programs, each opened in the lab with `onOpen`. */
+/** Renames one of the user's cloud programs, in the lab too if it is open there. */
+async function renameCloudProgram(id: string, name: string): Promise<void> {
+  await apiRequest(OkResponseSchema, 'PATCH', `/api/programs/${id}`, { name });
+  const store = useLabStore.getState();
+  if (store.cloudProgram?.id === id) store.setProgramName(name);
+}
+
+/** A row action shown as an icon, with its label as hover text. */
+function RowAction({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+}): ReactElement {
+  return (
+    <button
+      type="button"
+      className="edu-icon-btn"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}
+
+/** A list of programs, each opened in the lab with `onOpen`, and renamed or deleted if given. */
 function ProgramList({
   programs,
   onOpen,
+  openIcon,
   openLabel,
+  onRename,
+  onDelete,
 }: {
   programs: readonly ProgramSummary[] | null;
   onOpen: (program: ProgramSummary) => void;
+  openIcon: IconName;
   openLabel: string;
+  onRename?: (program: ProgramSummary) => void;
+  onDelete?: (program: ProgramSummary) => void;
 }): ReactElement {
   const locale = useLabStore((s) => s.locale);
   if (programs === null) return <p className="edu-empty-note">{t('LOADING', undefined, locale)}</p>;
@@ -356,9 +394,21 @@ function ProgramList({
               {t('PROGRAM_VERSION_COUNT', { count: p.versionCount }, locale)}
             </span>
           </div>
-          <button type="button" className="edu-link-btn" onClick={() => onOpen(p)}>
-            {openLabel}
-          </button>
+          <RowAction icon={openIcon} label={openLabel} onClick={() => onOpen(p)} />
+          {onRename && (
+            <RowAction
+              icon="pen"
+              label={t('BUTTON_RENAME', undefined, locale)}
+              onClick={() => onRename(p)}
+            />
+          )}
+          {onDelete && (
+            <RowAction
+              icon="trash"
+              label={t('PROGRAM_DELETE', undefined, locale)}
+              onClick={() => onDelete(p)}
+            />
+          )}
         </div>
       ))}
     </div>
@@ -369,6 +419,7 @@ function ProgramsPanel(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const [programs, setPrograms] = useState<ProgramSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<ProgramSummary | null>(null);
 
   useEffect(() => {
     apiRequest(ProgramListResponseSchema, 'GET', '/api/programs')
@@ -376,15 +427,44 @@ function ProgramsPanel(): ReactElement {
       .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
   }, [locale]);
 
+  const renameProgram = async (program: ProgramSummary, name: string) => {
+    await renameCloudProgram(program.id, name);
+    setPrograms((list) => list?.map((p) => (p.id === program.id ? { ...p, name } : p)) ?? null);
+  };
+
+  const deleteProgram = (program: ProgramSummary) => {
+    if (!window.confirm(t('PROGRAM_DELETE_CONFIRM', { name: program.name }, locale))) return;
+    apiRequest(OkResponseSchema, 'DELETE', `/api/programs/${program.id}`)
+      .then(() => {
+        // The lab keeps the deleted program's blocks, but no longer saves them to it.
+        const store = useLabStore.getState();
+        if (store.cloudProgram?.id === program.id) store.setCloudProgram(null);
+        setPrograms((list) => list?.filter((p) => p.id !== program.id) ?? null);
+      })
+      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
+  };
+
   return (
     <section className="edu-card">
       <h2>{t('ACCOUNT_PROGRAMS', undefined, locale)}</h2>
       <Feedback error={error} />
       <ProgramList
         programs={programs}
+        openIcon="openProgram"
         openLabel={t('PROGRAM_OPEN', undefined, locale)}
         onOpen={(p) => openInLab(p.id, locale, setError)}
+        onRename={setRenaming}
+        onDelete={deleteProgram}
       />
+      {renaming &&
+        createPortal(
+          <RenameDialog
+            initialName={renaming.name}
+            onRename={(name) => renameProgram(renaming, name)}
+            onClose={() => setRenaming(null)}
+          />,
+          document.body,
+        )}
     </section>
   );
 }
@@ -555,11 +635,13 @@ function SharedList({
   items,
   hint,
   onOpen,
+  onRename,
   onUnshare,
 }: {
   items: readonly GroupSharedItem[];
   hint: string;
   onOpen?: (item: GroupSharedItem) => void;
+  onRename?: (item: GroupSharedItem) => void;
   onUnshare: (item: GroupSharedItem) => void;
 }): ReactElement {
   const locale = useLabStore((s) => s.locale);
@@ -580,13 +662,24 @@ function SharedList({
               </span>
             </div>
             {onOpen && (
-              <button type="button" className="edu-link-btn" onClick={() => onOpen(item)}>
-                {t('PROGRAM_OPEN', undefined, locale)}
-              </button>
+              <RowAction
+                icon="openProgram"
+                label={t('PROGRAM_OPEN', undefined, locale)}
+                onClick={() => onOpen(item)}
+              />
             )}
-            <button type="button" className="edu-link-btn" onClick={() => onUnshare(item)}>
-              {t('GROUP_UNSHARE', undefined, locale)}
-            </button>
+            {onRename && (
+              <RowAction
+                icon="pen"
+                label={t('BUTTON_RENAME', undefined, locale)}
+                onClick={() => onRename(item)}
+              />
+            )}
+            <RowAction
+              icon="close"
+              label={t('GROUP_UNSHARE', undefined, locale)}
+              onClick={() => onUnshare(item)}
+            />
           </div>
         ))}
       </div>
@@ -608,6 +701,7 @@ function GroupCard({
   const locale = useLabStore((s) => s.locale);
   const [group, setGroup] = useState<GroupDetail | null>(null);
   const [tab, setTab] = useState<GroupTab>('members');
+  const [renaming, setRenaming] = useState<GroupSharedItem | null>(null);
   const [adding, setAdding] = useState('');
   const [memberPrograms, setMemberPrograms] = useState<{
     nickname: string;
@@ -762,9 +856,21 @@ function GroupCard({
           items={group.programs}
           hint={t('GROUP_SHARED_PROGRAMS_HINT', undefined, locale)}
           onOpen={(item) => openInLab(item.id, locale, setError)}
+          onRename={setRenaming}
           onUnshare={(item) => unshare('programs', item.id)}
         />
       )}
+      {renaming &&
+        createPortal(
+          <RenameDialog
+            initialName={renaming.name}
+            onRename={(name) =>
+              renameCloudProgram(renaming.id, name).then(() => setReload((n) => n + 1))
+            }
+            onClose={() => setRenaming(null)}
+          />,
+          document.body,
+        )}
       {tab === 'configurations' && (
         <SharedList
           items={group.configurations}
@@ -838,6 +944,7 @@ function GroupCard({
               <h3>{t('GROUP_MEMBER_PROGRAMS', { name: memberPrograms.nickname }, locale)}</h3>
               <ProgramList
                 programs={memberPrograms.programs}
+                openIcon="view"
                 openLabel={t('GROUP_VIEW_PROGRAM', undefined, locale)}
                 onOpen={(p) => viewProgram(p.id)}
               />

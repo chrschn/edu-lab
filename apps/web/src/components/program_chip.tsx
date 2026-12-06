@@ -162,7 +162,14 @@ export function ProgramChip(): ReactElement {
       )}
       {/* In the body, as the tab bar's stacking context would keep them below the top bar. */}
       {dialog === 'rename' &&
-        createPortal(<RenameDialog onClose={() => setDialog(null)} />, document.body)}
+        createPortal(
+          <RenameDialog
+            initialName={programName ?? ''}
+            onRename={renameProgram}
+            onClose={() => setDialog(null)}
+          />,
+          document.body,
+        )}
       {dialog === 'new' &&
         createPortal(<NewProgramDialog onClose={() => setDialog(null)} />, document.body)}
     </div>
@@ -232,10 +239,18 @@ function ProgramNameInput(): ReactElement {
   );
 }
 
-/** Asks for the program's new name. */
-function RenameDialog({ onClose }: { onClose: () => void }): ReactElement {
+/** Asks for a program's new name and renames it with `onRename`, which throws if refused. */
+export function RenameDialog({
+  initialName,
+  onRename,
+  onClose,
+}: {
+  initialName: string;
+  onRename: (name: string) => Promise<void>;
+  onClose: () => void;
+}): ReactElement {
   const locale = useLabStore((s) => s.locale);
-  const [name, setName] = useState(() => useLabStore.getState().programName ?? '');
+  const [name, setName] = useState(initialName);
   const [error, setError] = useState<string | null>(null);
   // Spaces at the ends are dropped, not counted as a mistake.
   const valid = isValidProgramName(name.trim());
@@ -243,7 +258,7 @@ function RenameDialog({ onClose }: { onClose: () => void }): ReactElement {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    renameProgram(name.trim())
+    onRename(name.trim())
       .then(onClose)
       .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
   };
