@@ -1157,7 +1157,6 @@ export const EN_MESSAGES = {
   PROGRAM_VERSION_COUNT: 'versions: {{count}}',
   PROGRAM_ALL_VERSIONS: 'Show all {{count}} versions',
   PROGRAM_BLOCK_COUNT: 'blocks: {{count}}',
-  PROGRAM_DUPLICATE: 'Duplicate',
   PROGRAM_DELETE: 'Delete',
   PROGRAM_DELETE_CONFIRM: 'Delete “{{name}}” with all its versions?',
   PROGRAM_REPLACE_CONFIRM: "Your program isn't saved and will be replaced. Continue?",

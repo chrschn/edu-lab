@@ -446,24 +446,6 @@ function OpenDialog({
                       <button
                         type="button"
                         className="edu-icon-btn"
-                        title={t('PROGRAM_DUPLICATE', undefined, locale)}
-                        aria-label={t('PROGRAM_DUPLICATE', undefined, locale)}
-                        onClick={() =>
-                          act(async () => {
-                            await apiRequest(
-                              ProgramResponseSchema,
-                              'POST',
-                              `/api/programs/${p.id}/copy`,
-                              {},
-                            );
-                          }, false)
-                        }
-                      >
-                        <Icon name="copy" />
-                      </button>
-                      <button
-                        type="button"
-                        className="edu-icon-btn"
                         title={t('PROGRAM_DELETE', undefined, locale)}
                         aria-label={t('PROGRAM_DELETE', undefined, locale)}
                         onClick={() => {

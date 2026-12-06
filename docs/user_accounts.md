@@ -163,7 +163,7 @@ the address is the parents' (see below), which allows password resets but no gro
   only if the content hash or the sim layout differs from the latest version's. All versions are
   kept.
 - **Open dialog** (also _My programs_ in the account view): search, the current robot's programs or all,
-  newest change first; rename, duplicate and delete; a versions panel with trigger, time and block count per version,
+  newest change first; rename and delete; a versions panel with trigger, time and block count per version,
   and _Restore_, which adds a new version. Restoring gives fresh block IDs, puts the start stack in
   its default place and lays out the other stacks in a column beside it.
 - **Write queue** (`save_queue.ts`), shared by drafts and versions: one request at a time; on 429, 5xx

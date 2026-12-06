@@ -1190,7 +1190,6 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   PROGRAM_VERSION_COUNT: 'Versionen: {{count}}',
   PROGRAM_ALL_VERSIONS: 'Alle {{count}} Versionen zeigen',
   PROGRAM_BLOCK_COUNT: 'Blöcke: {{count}}',
-  PROGRAM_DUPLICATE: 'Duplizieren',
   PROGRAM_DELETE: 'Löschen',
   PROGRAM_DELETE_CONFIRM: '„{{name}}“ mit allen Versionen löschen?',
   PROGRAM_REPLACE_CONFIRM: 'Dein Programm ist nicht gespeichert und wird ersetzt. Fortfahren?',

@@ -40,7 +40,7 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
   save_program:
     "Coral file icon at the left of the program's name box, while the program is not saved in the account: asks for a name and saves it there; from then on it saves itself. Not logged in, it opens the login dialog first. Ctrl+S (⌘S on a Mac) does the same.",
   open_program:
-    'Entry "Open program" in the program menu and the account menu, logged in: lists the saved programs with a search, of this robot or all robots, with "From your teacher" at the top for group members. Each one can be opened, renamed, duplicated or deleted, and its Versions panel restores an earlier version.',
+    'Entry "Open program" in the program menu and the account menu, logged in: lists the saved programs with a search, of this robot or all robots, with "From your teacher" at the top for group members. Each one can be opened, renamed or deleted, and its Versions panel restores an earlier version.',
   save_version:
     'Entry "Save a version" in the program menu, for a saved program: keeps the program as it is now as a version, with an optional label. Each run in the simulation or on the robot also keeps a version.',
   share_group:
