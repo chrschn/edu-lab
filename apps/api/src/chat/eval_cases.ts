@@ -307,6 +307,22 @@ export const EVAL_CASES: readonly EvalCase[] = [
     checks: [refersToUi('share_program'), noSnippet, brief],
   },
   {
+    id: 'lab-signup',
+    category: 'lab',
+    robot: 'ev3dev',
+    locale: 'en',
+    message: 'How do I make my own account?',
+    checks: [refersToUi('signup'), noSnippet, brief],
+  },
+  {
+    id: 'lab-group-login',
+    category: 'lab',
+    robot: 'calliope2017NoBlue',
+    locale: 'de',
+    message: 'Wie melde ich mich mit meiner Karte von der Lehrerin an?',
+    checks: [refersToUi('login_group'), noSnippet, brief],
+  },
+  {
     id: 'lab-find-blocks',
     category: 'lab',
     robot: 'ev3dev',

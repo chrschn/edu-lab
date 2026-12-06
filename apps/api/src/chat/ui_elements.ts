@@ -21,11 +21,11 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
   section_gallery:
     'Button "Gallery" in the top bar: opens the page of programs that others have published, filtered by title and robot. The gallery is still empty.',
   login:
-    'Button "Log in" in the top bar, shown when nobody is logged in: opens the login dialog. Its tab "My account" logs in with user name and password ("Stay logged in" keeps the login for 30 days); its tab "Group" is login_group.',
+    'Button "Log in" in the top bar, shown when nobody is logged in: opens the login dialog with two tabs. Tab "My account" logs in with user name and password; "Stay logged in" keeps the login for 30 days, without it the login ends after 12 hours or when the browser closes. Below the password field is forgot_password, below the login button signup. Tab "Group" is login_group.',
   login_group:
-    'Tab "Group" in the login dialog: a group member types the group code from their login card, then taps their nickname and their 4 pictures. Scanning the QR code on the card opens the same login.',
+    'Tab "Group" in the login dialog ("Log in with your group"), for group members: type the group code from the login card (3 letters, then 3 digits) and press "Continue", tap one\'s nickname under "Who are you?", then tap the 4 pictures in the order on the card ("Undo" takes back the last one). Codes used before on the device are listed below the code to tap instead. Scanning the QR code on the card opens this tab with the code filled in. The login ends after 2 hours.',
   signup:
-    'Text button "Create an account" below the login button in the login dialog: user name, password, the box "I am 16 or older" and an optional email address.',
+    'Button "Create an account" under "New to EDU Lab?" below the login button in the login dialog\'s tab "My account": a user name (3 to 40 letters, digits, _ . or -), a password of at least 8 characters, the box "I am 16 or older", and an optional email address; then "Create account", which logs in at once.',
   forgot_password:
     'Text button "Forgot your password?" below the login button in the login dialog: sends a 6-digit code to the confirmed email address of the account, which is typed into the dialog with a new password.',
   account_menu:
