@@ -28,7 +28,13 @@ import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import { CardsDialog, joinUrl } from './login_cards.js';
-import { CloudProgramPreview, formatTime, robotName } from './program_dialogs.js';
+import {
+  CloudProgramPreview,
+  RobotChips,
+  formatTime,
+  robotName,
+  robotsOf,
+} from './program_dialogs.js';
 import './account.css';
 
 type AccountPanel = 'profile' | 'programs' | 'groups';
@@ -479,6 +485,10 @@ function ProgramsPanel(): ReactElement {
   const [programs, setPrograms] = useState<ProgramSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<ProgramSummary | null>(null);
+  const [robotFilter, setRobotFilter] = useState<string | null>(null);
+  const robots = robotsOf(programs ?? [], locale);
+  // A robot whose last program was deleted filters nothing.
+  const shownRobot = robotFilter && robots.includes(robotFilter) ? robotFilter : null;
 
   useEffect(() => {
     apiRequest(ProgramListResponseSchema, 'GET', '/api/programs')
@@ -507,8 +517,9 @@ function ProgramsPanel(): ReactElement {
     <section className="edu-card">
       <h2>{t('ACCOUNT_PROGRAMS', undefined, locale)}</h2>
       <Feedback error={error} />
+      <RobotChips robots={robots} shown={shownRobot} onChoose={setRobotFilter} />
       <ProgramList
-        programs={programs}
+        programs={programs?.filter((p) => !shownRobot || p.robot === shownRobot) ?? null}
         openIcon="openProgram"
         openLabel={t('PROGRAM_OPEN', undefined, locale)}
         onOpen={(p) => openInLab(p.id, locale, setError)}

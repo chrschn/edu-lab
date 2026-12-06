@@ -72,6 +72,55 @@ export function robotName(robot: string): string {
   return getPlatformManifest(robot)?.displayName ?? robot;
 }
 
+/** The robots of `programs`, each once, sorted by name. */
+export function robotsOf(programs: ReadonlyArray<{ robot: string }>, locale: string): string[] {
+  return [...new Set(programs.map((p) => p.robot))].sort((a, b) =>
+    robotName(a).localeCompare(robotName(b), locale),
+  );
+}
+
+/** Chips that show the programs of one robot, or all; none for programs of a single robot. */
+export function RobotChips({
+  robots,
+  shown,
+  onChoose,
+}: {
+  robots: readonly string[];
+  /** The chosen robot, null for all. */
+  shown: string | null;
+  onChoose: (robot: string | null) => void;
+}): ReactElement | null {
+  const locale = useLabStore((s) => s.locale);
+  if (robots.length <= 1) return null;
+  return (
+    <div className="edu-robot-chips" role="group">
+      <button
+        type="button"
+        className={`edu-robot-chip ${shown === null ? 'active' : ''}`}
+        aria-pressed={shown === null}
+        onClick={() => onChoose(null)}
+      >
+        {t('PROGRAM_ALL_ROBOTS', undefined, locale)}
+      </button>
+      {robots.map((robot) => {
+        const photo = isRobotId(robot) ? platformPhotoUrl(robot) : undefined;
+        return (
+          <button
+            key={robot}
+            type="button"
+            className={`edu-robot-chip ${shown === robot ? 'active' : ''}`}
+            aria-pressed={shown === robot}
+            onClick={() => onChoose(robot)}
+          >
+            {photo && <img src={photo} alt="" />}
+            {robotName(robot)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The first of `nameOf(first)`, `nameOf(first + 1)`, … that isn't among `taken`. */
 function freeName(taken: readonly string[], nameOf: (n: number) => string, first: number): string {
   const names = new Set(taken.map((name) => name.toLowerCase()));
@@ -355,9 +404,7 @@ function OpenDialog({
     else act(() => openCloudProgram(id));
   };
 
-  const usedRobots = [...new Set([...(programs ?? []), ...templates].map((p) => p.robot))].sort(
-    (a, b) => robotName(a).localeCompare(robotName(b), locale),
-  );
+  const usedRobots = robotsOf([...(programs ?? []), ...templates], locale);
   // A robot without programs, such as the lab's robot before its first save, filters nothing.
   const shownRobot = robotFilter && usedRobots.includes(robotFilter) ? robotFilter : null;
   const matches = (p: { name: string; robot: string }) =>
@@ -391,33 +438,7 @@ function OpenDialog({
               autoFocus
             />
           </div>
-          {usedRobots.length > 1 && (
-            <div className="edu-robot-chips" role="group">
-              <button
-                type="button"
-                className={`edu-robot-chip ${shownRobot === null ? 'active' : ''}`}
-                aria-pressed={shownRobot === null}
-                onClick={() => setRobotFilter(null)}
-              >
-                {t('PROGRAM_ALL_ROBOTS', undefined, locale)}
-              </button>
-              {usedRobots.map((robot) => {
-                const photo = isRobotId(robot) ? platformPhotoUrl(robot) : undefined;
-                return (
-                  <button
-                    key={robot}
-                    type="button"
-                    className={`edu-robot-chip ${shownRobot === robot ? 'active' : ''}`}
-                    aria-pressed={shownRobot === robot}
-                    onClick={() => setRobotFilter(robot)}
-                  >
-                    {photo && <img src={photo} alt="" />}
-                    {robotName(robot)}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <RobotChips robots={usedRobots} shown={shownRobot} onChoose={setRobotFilter} />
           {error && (
             <p className="edu-account-error" role="alert">
               {error}
