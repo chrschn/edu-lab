@@ -836,6 +836,13 @@
 }
 
 @media print {
+  /* The app's viewport-sized root would clip the sheet to its first page. */
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+  }
+
   body > :not(.edu-cards-print) {
     display: none !important;
   }
