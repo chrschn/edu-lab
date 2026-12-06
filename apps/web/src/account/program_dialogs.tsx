@@ -206,6 +206,36 @@ function ProgramPreview({ draft }: { draft: ProgramDraft }): ReactElement {
   );
 }
 
+/** The saved state of a cloud program, shown in Blockly, or a hint while none is chosen. */
+export function CloudProgramPreview({ programId }: { programId: string | null }): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  // Kept with its program's ID, so a newly chosen program shows as loading until it arrives.
+  const [loaded, setLoaded] = useState<{ id: string; draft: ProgramDraft | 'failed' } | null>(null);
+  useEffect(() => {
+    if (!programId) return;
+    let stale = false;
+    apiRequest(ProgramResponseSchema, 'GET', `/api/programs/${programId}`)
+      .then((response) => !stale && setLoaded({ id: programId, draft: response.draft }))
+      .catch(() => !stale && setLoaded({ id: programId, draft: 'failed' }));
+    return () => {
+      stale = true;
+    };
+  }, [programId]);
+
+  const draft = loaded?.id === programId ? loaded.draft : null;
+  if (draft && draft !== 'failed') return <ProgramPreview draft={draft} />;
+  const note = !programId
+    ? 'PROGRAM_PICK_ONE'
+    : draft === 'failed'
+      ? 'PROGRAM_NO_PREVIEW'
+      : 'LOADING';
+  return (
+    <div className="edu-open-preview">
+      <p className="edu-empty-note">{t(note, undefined, locale)}</p>
+    </div>
+  );
+}
+
 /** The user's programs and their teacher's templates; the chosen one, or a version, is previewed. */
 function OpenDialog({
   onClose,

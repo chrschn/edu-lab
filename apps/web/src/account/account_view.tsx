@@ -28,7 +28,7 @@ import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import { CardsDialog, joinUrl } from './login_cards.js';
-import { formatTime, robotName } from './program_dialogs.js';
+import { CloudProgramPreview, formatTime, robotName } from './program_dialogs.js';
 import './account.css';
 
 type AccountPanel = 'profile' | 'programs' | 'groups';
@@ -362,7 +362,57 @@ function RowAction({
   );
 }
 
-/** A list of programs, each opened in the lab with `onOpen`, and renamed or deleted if given. */
+/** The ID of the chosen item, or of the first one if none of them is chosen. */
+function shownItem(items: ReadonlyArray<{ id: string }>, chosen: string | null): string | null {
+  return items.some((item) => item.id === chosen) ? chosen : (items[0]?.id ?? null);
+}
+
+/** A list row's name and details; with `onSelect`, a button that chooses the row. */
+function RowMain({
+  selected,
+  onSelect,
+  onOpen,
+  children,
+}: {
+  selected: boolean;
+  onSelect?: () => void;
+  onOpen: () => void;
+  children: ReactNode;
+}): ReactElement {
+  if (!onSelect) return <div className="edu-open-item-main">{children}</div>;
+  return (
+    <button
+      type="button"
+      className="edu-open-item-main"
+      aria-pressed={selected}
+      onClick={onSelect}
+      onDoubleClick={onOpen}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** A list beside a preview of its chosen program. */
+function PreviewedList({
+  programId,
+  children,
+}: {
+  programId: string | null;
+  children: ReactNode;
+}): ReactElement {
+  return (
+    <div className="edu-program-browser">
+      {children}
+      <CloudProgramPreview programId={programId} />
+    </div>
+  );
+}
+
+/**
+ * A list of programs, each opened in the lab with `onOpen`, and renamed or deleted if given; with
+ * `preview`, the chosen one is shown beside the list.
+ */
 function ProgramList({
   programs,
   onOpen,
@@ -370,6 +420,7 @@ function ProgramList({
   openLabel,
   onRename,
   onDelete,
+  preview = false,
 }: {
   programs: readonly ProgramSummary[] | null;
   onOpen: (program: ProgramSummary) => void;
@@ -377,23 +428,30 @@ function ProgramList({
   openLabel: string;
   onRename?: (program: ProgramSummary) => void;
   onDelete?: (program: ProgramSummary) => void;
+  preview?: boolean;
 }): ReactElement {
   const locale = useLabStore((s) => s.locale);
+  const [chosen, setChosen] = useState<string | null>(null);
   if (programs === null) return <p className="edu-empty-note">{t('LOADING', undefined, locale)}</p>;
   if (programs.length === 0) {
     return <p className="edu-empty-note">{t('PROGRAM_NONE', undefined, locale)}</p>;
   }
-  return (
+  const shown = preview ? shownItem(programs, chosen) : null;
+  const list = (
     <div className="edu-open-list">
       {programs.map((p) => (
-        <div key={p.id} className="edu-open-item">
-          <div className="edu-open-item-main">
+        <div key={p.id} className={`edu-open-item ${p.id === shown ? 'selected' : ''}`}>
+          <RowMain
+            selected={p.id === shown}
+            onSelect={preview ? () => setChosen(p.id) : undefined}
+            onOpen={() => onOpen(p)}
+          >
             <strong>{p.name}</strong>
             <span>
               {robotName(p.robot)} · {formatTime(p.updatedAt, locale)} ·{' '}
               {t('PROGRAM_VERSION_COUNT', { count: p.versionCount }, locale)}
             </span>
-          </div>
+          </RowMain>
           <RowAction icon={openIcon} label={openLabel} onClick={() => onOpen(p)} />
           {onRename && (
             <RowAction
@@ -413,6 +471,7 @@ function ProgramList({
       ))}
     </div>
   );
+  return preview ? <PreviewedList programId={shown}>{list}</PreviewedList> : list;
 }
 
 function ProgramsPanel(): ReactElement {
@@ -455,6 +514,7 @@ function ProgramsPanel(): ReactElement {
         onOpen={(p) => openInLab(p.id, locale, setError)}
         onRename={setRenaming}
         onDelete={deleteProgram}
+        preview
       />
       {renaming &&
         createPortal(
@@ -630,7 +690,10 @@ function NewGroupCard({ onCreated }: { onCreated: (group: GroupSummary) => void 
 
 type GroupTab = 'members' | 'programs' | 'configurations';
 
-/** What a teacher shares with a group, each with a button to stop sharing it. */
+/**
+ * What a teacher shares with a group, each with a button to stop sharing it. Programs, which
+ * `onOpen` opens, show the chosen one beside the list.
+ */
 function SharedList({
   items,
   hint,
@@ -645,44 +708,53 @@ function SharedList({
   onUnshare: (item: GroupSharedItem) => void;
 }): ReactElement {
   const locale = useLabStore((s) => s.locale);
+  const [chosen, setChosen] = useState<string | null>(null);
   if (items.length === 0) {
     return <p className="edu-empty-note">{t('GROUP_SHARED_NONE', undefined, locale)}</p>;
   }
+  const shown = onOpen ? shownItem(items, chosen) : null;
+  const list = (
+    <div className="edu-open-list">
+      {items.map((item) => (
+        <div key={item.id} className={`edu-open-item ${item.id === shown ? 'selected' : ''}`}>
+          <RowMain
+            selected={item.id === shown}
+            onSelect={onOpen ? () => setChosen(item.id) : undefined}
+            onOpen={() => onOpen?.(item)}
+          >
+            <strong>{item.name}</strong>
+            <span>
+              {robotName(item.robot)} ·{' '}
+              {t('GROUP_SHARED_AT', { time: formatTime(item.sharedAt, locale) }, locale)}
+            </span>
+          </RowMain>
+          {onOpen && (
+            <RowAction
+              icon="openProgram"
+              label={t('PROGRAM_OPEN', undefined, locale)}
+              onClick={() => onOpen(item)}
+            />
+          )}
+          {onRename && (
+            <RowAction
+              icon="pen"
+              label={t('BUTTON_RENAME', undefined, locale)}
+              onClick={() => onRename(item)}
+            />
+          )}
+          <RowAction
+            icon="close"
+            label={t('GROUP_UNSHARE', undefined, locale)}
+            onClick={() => onUnshare(item)}
+          />
+        </div>
+      ))}
+    </div>
+  );
   return (
     <>
       <p className="edu-account-hint">{hint}</p>
-      <div className="edu-open-list">
-        {items.map((item) => (
-          <div key={item.id} className="edu-open-item">
-            <div className="edu-open-item-main">
-              <strong>{item.name}</strong>
-              <span>
-                {robotName(item.robot)} ·{' '}
-                {t('GROUP_SHARED_AT', { time: formatTime(item.sharedAt, locale) }, locale)}
-              </span>
-            </div>
-            {onOpen && (
-              <RowAction
-                icon="openProgram"
-                label={t('PROGRAM_OPEN', undefined, locale)}
-                onClick={() => onOpen(item)}
-              />
-            )}
-            {onRename && (
-              <RowAction
-                icon="pen"
-                label={t('BUTTON_RENAME', undefined, locale)}
-                onClick={() => onRename(item)}
-              />
-            )}
-            <RowAction
-              icon="close"
-              label={t('GROUP_UNSHARE', undefined, locale)}
-              onClick={() => onUnshare(item)}
-            />
-          </div>
-        ))}
-      </div>
+      {shown ? <PreviewedList programId={shown}>{list}</PreviewedList> : list}
     </>
   );
 }

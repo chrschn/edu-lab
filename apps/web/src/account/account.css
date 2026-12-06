@@ -892,6 +892,28 @@
   font-style: italic;
 }
 
+/* A program list beside a preview of the chosen program; stacked when narrow. */
+.edu-program-browser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  /* Follows the window's height only within bounds, so the actions below stay in view. */
+  height: clamp(280px, 45vh, 420px);
+}
+
+@media (max-width: 900px) {
+  .edu-program-browser {
+    /* The list takes the height of its rows, up to a scrolling limit, with the preview below. */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto clamp(240px, 40vh, 360px);
+    height: auto;
+  }
+
+  .edu-program-browser .edu-open-list {
+    max-height: clamp(160px, 35vh, 320px);
+  }
+}
+
 /* Deleting a group applies to all its tabs, so it sits below them. */
 .edu-group-delete {
   padding-top: 12px;
