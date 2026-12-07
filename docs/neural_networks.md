@@ -1,0 +1,116 @@
+# Neural Networks (xNN)
+
+The xNN extension gives a program a small feed-forward neural network. Children shape it in the
+xNN tab (layers, neurons, weights, biases, activation) and use it with seven blocks in the
+"Neural Network" toolbox category: set inputs from sensors, make a step, read the outputs and
+drive motors with them. The network runs in the simulator and in the code generated for robots.
+
+| Where                                      | What                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `packages/protocol/src/neural_network.ts`  | `NeuralNetworkSchema`, `NnActivationSchema`, the size limits                               |
+| `packages/core_ast/src/neural_network/`    | the engine: model, forward pass, edits, activations, number notation, names, block renames |
+| `packages/blocks/src/nn_blocks.ts`         | the seven blocks, with `field_neuron` fields                                               |
+| `packages/core_ast/src/visitors/codegens/` | `neural_network.ts` (when to emit, units and sums) and the Python, C++ and Java visitors   |
+| `packages/simulator/src/vm/interpreter.ts` | the network in the stack machine                                                           |
+| `apps/web/src/extensions/neural_network/`  | the xNN tab: toolbar, network view, value and name editor                                  |
+| `apps/web/src/blockly/neuron_fields.ts`    | the neuron dropdown of the blocks                                                          |
+| `apps/web/src/store/program_slice.ts`      | `neuralNetwork`, `setNeuralNetwork`, `renameNeuron`                                        |
+
+## The network
+
+A `NeuralNetwork` (`packages/protocol/src/neural_network.ts`) has:
+
+- `inputs`, `hiddenNeurons` (one list per hidden layer) and `outputs`: the neuron names, layer by
+  layer. Names start with a letter, contain letters, digits and `_`, and are unique in the network
+  (`nn_names.ts`). At most 6 hidden layers and 9 neurons per layer.
+- `weights[layer][from][to]`: one matrix per connection between two neighbouring layers, so one
+  fewer than there are layers.
+- `biases[layer][neuron]`: one list per layer after the inputs; inputs have no bias.
+- `activation`: `linear`, `relu`, `tanh`, `sigmoid` or `bool` (0 below 1, else 1), the same for
+  every neuron after the inputs.
+- `learningRate`, for training, and `precision`, the decimals the tab shows (default 2).
+
+A step computes each layer from the one before: a neuron's value is the activation of its bias plus
+the weighted sum of the previous layer's values (`forward` in `nn_model.ts`). Inputs keep the
+values the program set.
+
+The edits in `nn_model.ts` (resize a layer, add or remove a hidden layer, rename a neuron, random
+values) keep weights and biases with the neurons they belong to, by name. A new hidden layer gets
+two neurons named `h<layer>n<index>`; new inputs and outputs are named `i<n>` and `o<n>`. A new
+program's network is `i1 → o1` with weight 1, so the blocks' default neuron names work at once.
+
+Weights and biases typed into the tab accept the legacy notation (`parseNnNumber` in
+`nn_number.ts`): a decimal comma or point, a fraction `a/b`, and `*x`, `/x` or `:x` for x and 1/x.
+The model stores plain numbers.
+
+## Storage and import
+
+The network is the program's top-level `neuralNetwork` field, next to `configuration`, in share
+links, cloud programs and their versions (`SharedProgramSchema`). The canonical program form
+(`program_canonical.ts`) keeps it only if the robot has `nn` built in or the program's extensions
+include it.
+
+The legacy lab kept the network as JSON in the start block's `<data>`. The legacy XML migrator
+(`legacy_xml_migrator.ts`) converts it: it drops the trailing empty weight layer and the inputs'
+unused biases, parses the number notation, keeps renamed hidden neurons (or names them
+`h<layer>n<index>`), and maps the activation. As the legacy lab did on load, a migrated program gets
+the `nn` extension if its robot offers it and the program uses NN blocks or a network that differs
+from the legacy default (`n1 → n2`, weight 1).
+
+## Blocks and validation
+
+The blocks name neurons in `field_neuron` fields with a role: `input` (set input neuron), `output`
+(get output neuron), `bias` (hidden and output neurons) and `any` (the two ends of a weight). In the
+web app the field is a dropdown of the network's neurons with that role. A name the network no
+longer has stays in the block and in the list, and validation flags it (rule 1: blocks are never
+changed or removed by a configuration change). Renaming a neuron in the tab renames it in every
+block (`withNeuronRenamedInBlocks`).
+
+The validator reports, with the block's ID: an input or output neuron the network doesn't have, a
+bias on an input, and a weight between neurons that aren't in neighbouring layers. Invalid or
+duplicate names in the network itself are reported without a block, and only if the program uses NN
+blocks; the run error names them in the banner.
+
+## Simulation and code
+
+Codegen and the simulator get the network only if the program uses NN blocks and the network has at
+least one input and one output (`runnableNeuralNetwork`), so other programs get no NN code.
+
+- **Simulator**: the stack machine program starts with one `NEURAL_NETWORK` instruction carrying
+  the whole network. The interpreter keeps it with the neuron values; the step block runs
+  `forward`, and the weight and bias blocks read and change the interpreter's copy. The simulation
+  values panel lists every neuron.
+- **Python, C++, Java**: one global per neuron, bias (`____b_<neuron>`) and weight
+  (`____w_<from>_<to>`), and a `____nnStep()` function that computes the layers in order. The
+  blocks read and write these globals. Aseba (Thymio) has no NN code.
+
+The generated code matches the legacy lab's, checked against its cross-compiler tests
+(`packages/core_ast/src/__tests__/legacy_xnn.test.ts`).
+
+## The xNN tab
+
+The tab (`nn_tab.tsx`) has a toolbar with the number of hidden layers, the activation, the decimals
+shown and random weights and biases within a range, and below it the network view (`nn_graph.tsx`).
+The view draws the layers as columns. Each layer has buttons to add or remove a neuron. A
+connection's colour shows the sign of its weight and its width its size; pointing at a neuron or
+connection highlights its connections and shows their weights. Clicking a neuron renames it, and
+clicking a connection or a bias edits its value (`nn_edit_popover.tsx`); the arrow keys change a
+value by 1. The activation list holds the robot's `nnActivations` from its manifest (all five if
+unset) and the network's current one.
+
+## Platforms
+
+A robot offers xNN with `nn` in its manifest's `supportedExtensions` (the "+ xNN" tab button) or
+`builtinExtensions` (always on, like the xNN robot of the EV3 family). Today: the Calliope mini
+boards, the EV3 (ev3dev, leJOS and xNN), Arduino Uno, Nano, Mega and Nano 33 BLE, mBot 2 and the
+TXT 4.0, all with every activation.
+
+The legacy lab also offered xNN on the micro:bit, Joy-Car, mBot, SPIKE (both), RCJ, Robotino,
+Edison (`linear` only), WeDo (no `bool`), Thymio (`linear`, `relu`) and NXT, but not on the
+Calliope mini V3.
+
+## Not built yet
+
+- **Explore**: input values from a table or CSV, stepping layer by layer or neuron by neuron.
+- **Learn**: training with backpropagation on CSV data, with loss and weight charts.
+- **Chat buddy**: what Eddi knows about the network and the tab.

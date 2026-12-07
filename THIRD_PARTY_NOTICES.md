@@ -65,12 +65,29 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
     there: reverse speeds are sent as their magnitude, the unused `time.sleep` import (which
     replaced the board's millisecond `sleep` in the inlined program) is removed, stopping the
     right motor resets its speed, and servo positions are converted to integers.
+  - `packages/core_ast/src/neural_network/` and `apps/web/src/extensions/neural_network/`: the
+    neural network (xNN) model, its number notation and its editor, ported from the Open Roberta
+    Lab's `OpenRobertaWeb/src/app/neuralnetwork/`, which derives from the
+    [TensorFlow Playground](#tensorflow-playground); the editor's texts, from its
+    `neuralnetwork.msg.js` and the Blockly fork's `msg/js/<locale>.js`
   - Code throughout the repository that ports the Open Roberta Lab's behavior, such as block
     definitions, code generators, the simulation, and robot protocols. For example, the ev3dev
     Python generator (`packages/core_ast/src/visitors/codegens/ev3dev_python.ts`) ports the
     lab's `Ev3PythonVisitor.java`.
 - **Changes:** the assets are adapted (e.g. resized, cleaned up, or given element IDs), the
   texts are partly reworded, and ported code is rewritten in TypeScript.
+
+## TensorFlow Playground
+
+The neural network code of the Open Roberta Lab, which EDU Lab ports, is based on the TensorFlow
+Playground.
+
+- **Copyright:** 2016 Google Inc.
+- **Source:** https://github.com/tensorflow/playground
+- **License:** Apache License 2.0, the same text as [LICENSE](LICENSE)
+- **Used in:** `packages/core_ast/src/neural_network/` (the activation functions and the forward
+  pass) and `apps/web/src/extensions/neural_network/` (the network view's layout)
+- **Changes:** rewritten in TypeScript, without D3
 
 ## MicroPython runtime images
 

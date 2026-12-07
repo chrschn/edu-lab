@@ -101,6 +101,8 @@ Use Jujutsu (`jj`) for version control (the `jj` skill); fall back to `git` only
 - [docs/user_accounts.md](docs/user_accounts.md): accounts, sessions, groups with class codes and
   picture passwords, templates, cloud programs with autosave and versions, the content store, rate
   limits, routes and deployment settings
+- [docs/neural_networks.md](docs/neural_networks.md): the xNN extension: network model and storage,
+  legacy import, engine, simulation and codegen, blocks and validation, the xNN tab, platforms
 
 ## Turborepo
 

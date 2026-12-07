@@ -22,7 +22,7 @@ EDU Lab is an early prototype. Notable gaps:
 - The server builds programs for the Calliope mini, micro:bit, Joy-Car, and mBot, and the browser those for Pybricks. The compilers for the other Arduino-based robots, the Festo robots and leJOS EV3, and the packaging for the TXT 4.0, are still missing.
 - Several transports in the manifests, such as the serial bootloaders of the Arduino boards, have no browser driver yet (see the [architecture](docs/architecture.md#direct-browser-hardware-connectivity-packageshardware_web)).
 - The API has user accounts, stored programs and configurations, and the import of legacy XML programs, but the web app doesn't use them yet, so a program can only be kept as a share link.
-- The neural network (xNN) tab is a placeholder, and the MakeCode extensions drawer only loads a built-in sample.
+- The neural network (xNN) tab can define a network but not yet explore or train it, and the MakeCode extensions drawer only loads a built-in sample.
 
 ## Architecture
 
