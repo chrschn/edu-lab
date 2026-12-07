@@ -63,6 +63,7 @@ export const createSimulationSlice: LabSlice<SimulationSlice> = (set) => ({
           state.manifest,
           state.locale,
           blocksSimulationRun,
+          state.diagnostics,
         );
         return {
           simRunning: false,

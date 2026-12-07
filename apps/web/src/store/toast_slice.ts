@@ -81,11 +81,17 @@ export function runError(
   manifest: RobotPluginManifest,
   locale: string,
   blocksRun: (d: ValidationDiagnostic) => boolean,
+  diagnostics: readonly ValidationDiagnostic[],
 ): { message: string; options: ToastOptions } {
   const configErrors = validateConfiguration(configuration, manifest);
   if (configErrors.length === 0) {
+    // Errors of no block, e.g. of the neural network, are named, as no block shows them.
+    const unplaced = diagnostics.filter((d) => blocksRun(d) && d.blockId === undefined);
+    const errors = unplaced.map((d) => t(d.messageI18nKey, d.messageParams, locale)).join(' ');
     return {
-      message: t('VALIDATION_BANNER_INVALID_PROGRAM', undefined, locale),
+      message: errors
+        ? t('VALIDATION_BANNER_PROGRAM_ERRORS', { errors }, locale)
+        : t('VALIDATION_BANNER_INVALID_PROGRAM', undefined, locale),
       options: { closeWhen: (state) => !state.diagnostics.some(blocksRun) },
     };
   }

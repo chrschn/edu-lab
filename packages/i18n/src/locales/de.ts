@@ -525,6 +525,14 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   VALIDATION_FLOW_CONTROL_OUTSIDE_LOOP: 'Dieser Block kann nur in einer Schleife verwendet werden.',
   VALIDATION_MISSING_INPUT: 'Ein Eingabewert fehlt.',
   VALIDATION_UNKNOWN_BLOCK: 'Dieser Block ist unbekannt, das Programm läuft ohne ihn.',
+  VALIDATION_NN_UNKNOWN_INPUT: 'Das neuronale Netz hat kein Eingabeneuron „{{name}}“.',
+  VALIDATION_NN_UNKNOWN_OUTPUT: 'Das neuronale Netz hat kein Ausgabeneuron „{{name}}“.',
+  VALIDATION_NN_NO_BIAS:
+    'Das neuronale Netz hat kein verstecktes oder Ausgabeneuron „{{name}}“, also auch keinen Bias.',
+  VALIDATION_NN_NOT_CONNECTED:
+    'Im neuronalen Netz ist „{{from}}“ nicht mit „{{to}}“ in der nächsten Schicht verbunden.',
+  VALIDATION_NN_INVALID_NAMES:
+    'Neuronennamen beginnen mit einem Buchstaben, enthalten nur Buchstaben, Ziffern und _ und sind eindeutig. Benenne um: {{names}}.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'Dieser Block wird auf {{robot}} noch nicht unterstützt.',
   VALIDATION_ROBOT_ONLY_RADIO:
     'Funktioniert auf der echten Hardware. In der Simulation werden Nachrichten nirgendwohin gesendet und keine empfangen, daher liefert das Empfangen 0, falsch oder einen leeren Text und die Empfangsstärke 0.',
@@ -564,6 +572,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CONFIGURATION_NAME_LABEL: 'Name der Konfiguration',
   CONFIGURATION_NAME_INVALID: 'Gib einen Namen mit höchstens 80 Zeichen ein.',
   CONFIGURATION_DELETE_CONFIRM: 'Konfiguration „{{name}}“ löschen?',
+  VALIDATION_BANNER_PROGRAM_ERRORS:
+    'Dieses Programm enthält Fehler. Korrigiere sie, bevor du es auf dem Roboter oder in der Simulation ausführst. {{errors}}',
   VALIDATION_BANNER_INVALID_PROGRAM:
     'Dieses Programm enthält Fehler. Bitte korrigiere die markierten Blöcke, bevor du es auf dem Roboter oder in der Simulation ausführst.',
 

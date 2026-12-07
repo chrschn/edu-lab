@@ -30,7 +30,13 @@ export function runProgramOnRobot(): void {
   } = useLabStore.getState();
 
   if (diagnostics.some(blocksRobotRun)) {
-    const { message, options } = runError(configuration, manifest, locale, blocksRobotRun);
+    const { message, options } = runError(
+      configuration,
+      manifest,
+      locale,
+      blocksRobotRun,
+      diagnostics,
+    );
     showToast('error', message, options);
     useLabStore.setState({ diagnosticsReveal: revealDiagnostics(diagnostics, blocksRobotRun) });
     return;

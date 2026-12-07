@@ -504,6 +504,14 @@ export const EN_MESSAGES = {
   VALIDATION_FLOW_CONTROL_OUTSIDE_LOOP: 'This block can only be used inside a loop.',
   VALIDATION_MISSING_INPUT: 'An input value is missing.',
   VALIDATION_UNKNOWN_BLOCK: 'This block is unknown, so the program runs without it.',
+  VALIDATION_NN_UNKNOWN_INPUT: 'The neural network has no input neuron "{{name}}".',
+  VALIDATION_NN_UNKNOWN_OUTPUT: 'The neural network has no output neuron "{{name}}".',
+  VALIDATION_NN_NO_BIAS:
+    'The neural network has no hidden or output neuron "{{name}}", so it has no bias.',
+  VALIDATION_NN_NOT_CONNECTED:
+    'In the neural network, "{{from}}" is not connected to "{{to}}" in the next layer.',
+  VALIDATION_NN_INVALID_NAMES:
+    'Neuron names start with a letter, contain only letters, digits and _, and are unique. Rename: {{names}}.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'This block is not supported on {{robot}} yet.',
   VALIDATION_ROBOT_ONLY_RADIO:
     'Works on the real hardware. In the simulation, messages are not sent anywhere and none arrive, so receiving returns 0, false or an empty text, and the signal strength is 0.',
@@ -542,6 +550,8 @@ export const EN_MESSAGES = {
   CONFIGURATION_NAME_LABEL: 'Configuration name',
   CONFIGURATION_NAME_INVALID: 'Enter a name of at most 80 characters.',
   CONFIGURATION_DELETE_CONFIRM: 'Delete the configuration “{{name}}”?',
+  VALIDATION_BANNER_PROGRAM_ERRORS:
+    'This program contains errors. Fix them before running it on the robot or in the simulation. {{errors}}',
   VALIDATION_BANNER_INVALID_PROGRAM:
     'This program contains errors. Fix the highlighted blocks before running it on the robot or in the simulation.',
 

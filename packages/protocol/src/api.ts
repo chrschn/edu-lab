@@ -29,6 +29,9 @@ export const ValidationCodeSchema = z.enum([
   'FUNCTION_UNDEFINED',
   'FLOW_CONTROL_OUTSIDE_LOOP',
   'MISSING_INPUT',
+  'NN_UNKNOWN_NEURON',
+  'NN_NOT_CONNECTED',
+  'NN_INVALID_NAMES',
   // Configuration
   'UNKNOWN_COMPONENT',
   'MISSING_CONNECTION',

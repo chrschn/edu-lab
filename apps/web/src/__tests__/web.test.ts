@@ -309,6 +309,7 @@ describe('leaving the configuration tab', () => {
         useLabStore.getState().manifest,
         'en',
         blocksSimulationRun,
+        useLabStore.getState().diagnostics,
       ).message,
     );
     expect(useLabStore.getState().statusToast?.placement).toBe('center');

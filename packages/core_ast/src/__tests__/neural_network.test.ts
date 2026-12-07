@@ -1,5 +1,7 @@
+import { getRequiredPlatformManifest } from '@edulab/platforms';
 import type { NeuralNetwork } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
+import type { BlocklyBlockState, BlocklyWorkspaceState } from '../index.js';
 import {
   canRenameNeuron,
   defaultNeuralNetwork,
@@ -8,7 +10,9 @@ import {
   migrateLegacyXml,
   neuronBias,
   neuronWeight,
+  parseBlocklyWorkspaceToAst,
   parseNnNumber,
+  validateProgramAgainstConfiguration,
   withHiddenLayerAdded,
   withHiddenLayerRemoved,
   withLayerSize,
@@ -270,5 +274,84 @@ describe('legacy neural networks', () => {
     const nn = migrateLegacyXml(xml(data), 'ev3lejosv1').neuralNetwork;
     expect(nn?.hiddenNeurons).toEqual([['h1n1', 'h1n2']]);
     expect(nn?.activation).toBe('linear');
+  });
+});
+
+describe('neural network validation', () => {
+  const manifest = getRequiredPlatformManifest('xNN');
+  const configuration = manifest.presetConfigurations[0].configuration;
+
+  /** Diagnostics of the NN blocks `blocks` chained under the start block, with network `nn`. */
+  function diagnostics(blocks: BlocklyBlockState[], nn: NeuralNetwork = NET) {
+    const chain = blocks.reduceRight<BlocklyBlockState | undefined>(
+      (next, block) => ({ ...block, ...(next ? { next: { block: next } } : {}) }),
+      undefined,
+    );
+    const workspace: BlocklyWorkspaceState = {
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          { type: 'robControls_start', id: 'start', ...(chain ? { next: { block: chain } } : {}) },
+        ],
+      },
+    };
+    const ast = parseBlocklyWorkspaceToAst(workspace, 'xNN', nn);
+    return validateProgramAgainstConfiguration(ast, configuration, manifest)
+      .diagnostics.filter((d) => d.code.startsWith('NN_'))
+      .map((d) => [d.blockId, d.messageI18nKey, d.messageParams]);
+  }
+  const num = { shadow: { type: 'math_number', id: 'n', fields: { NUM: 1 } } };
+
+  it('accepts neurons in their roles', () => {
+    expect(
+      diagnostics([
+        {
+          type: 'robActions_set_inputneuron_val',
+          id: 'a',
+          fields: { NAME: 'a' },
+          inputs: { VALUE: num },
+        },
+        {
+          type: 'robActions_set_weight',
+          id: 'b',
+          fields: { FROM: 'h1', TO: 'o2' },
+          inputs: { VALUE: num },
+        },
+        { type: 'robActions_set_bias', id: 'c', fields: { NAME: 'h3' }, inputs: { VALUE: num } },
+        { type: 'robActions_nnstep', id: 'd' },
+      ]),
+    ).toEqual([]);
+  });
+
+  it('reports each block naming a neuron the network lacks there', () => {
+    expect(
+      diagnostics([
+        {
+          type: 'robActions_set_inputneuron_val',
+          id: 'a',
+          fields: { NAME: 'o1' },
+          inputs: { VALUE: num },
+        },
+        {
+          type: 'robActions_set_weight',
+          id: 'b',
+          fields: { FROM: 'a', TO: 'o1' },
+          inputs: { VALUE: num },
+        },
+        { type: 'robActions_set_bias', id: 'c', fields: { NAME: 'b' }, inputs: { VALUE: num } },
+      ]),
+    ).toEqual([
+      ['a', 'VALIDATION_NN_UNKNOWN_INPUT', { name: 'o1' }],
+      ['b', 'VALIDATION_NN_NOT_CONNECTED', { from: 'a', to: 'o1' }],
+      ['c', 'VALIDATION_NN_NO_BIAS', { name: 'b' }],
+    ]);
+  });
+
+  it('reports invalid neuron names only if the program uses the network', () => {
+    const nn = { ...NET, hiddenNeurons: [['h1', 'h-2', 'a']] };
+    expect(diagnostics([{ type: 'robActions_nnstep', id: 'd' }], nn)).toEqual([
+      [undefined, 'VALIDATION_NN_INVALID_NAMES', { names: 'h-2, a' }],
+    ]);
+    expect(diagnostics([], nn)).toEqual([]);
   });
 });

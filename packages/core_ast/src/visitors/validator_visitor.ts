@@ -13,6 +13,8 @@ import { configuredLedMatrix, isLedMatrixModule } from '@edulab/platforms';
 import { C, componentParts, isComponentType, isOfType } from '@edulab/protocol';
 import type { NepoExpr, NepoMethodDecl, NepoProgram, NepoStmt } from '../ast/nodes.js';
 import { exprChildren, forEachNode, isEmptyInput, stmtBodies, stmtExprs } from '../ast/children.js';
+import { neuronBias, neuronWeight } from '../neural_network/nn_model.js';
+import { invalidNeuronNames } from '../neural_network/nn_names.js';
 import { motionKitPinConflict } from './codegens/calliope_addons.js';
 import { supportsNode } from './codegens/index.js';
 import { validateConfiguration } from './configuration_validator.js';
@@ -21,6 +23,13 @@ import { checkProgramTypes } from './type_checker.js';
 import type { ExpectedType, TypeMismatch } from './type_checker.js';
 import { stackMachineRobotOnly } from './stack_machine_visitor.js';
 import type { RobotOnlyReason } from './stack_machine_visitor.js';
+
+/** Messages for a neural network block naming a neuron the network lacks, by the role. */
+const NN_ROLE_MESSAGES: Record<'input' | 'output' | 'bias', MessageKey> = {
+  input: 'VALIDATION_NN_UNKNOWN_INPUT',
+  output: 'VALIDATION_NN_UNKNOWN_OUTPUT',
+  bias: 'VALIDATION_NN_NO_BIAS',
+};
 
 /** How blocks that the simulation only stands in for behave there, by the reason. */
 const ROBOT_ONLY_MESSAGES: Record<RobotOnlyReason, MessageKey> = {
@@ -289,6 +298,40 @@ export function validateProgramAgainstConfiguration(
   // Loops enclosing the statement being visited, within its function or the main program.
   let loopDepth = 0;
 
+  // A program without a network has no neurons for its neural network blocks to name.
+  const network = program.neuralNetwork;
+
+  /** Reports a neural network block naming a neuron the network lacks in that role. */
+  function checkNeuron(role: 'input' | 'output' | 'bias', name: string, blockId: string): void {
+    const found =
+      network &&
+      (role === 'input'
+        ? network.inputs.includes(name)
+        : role === 'output'
+          ? network.outputs.includes(name)
+          : neuronBias(network, name) !== undefined);
+    if (found) return;
+    diagnostics.push({
+      severity: 'error',
+      code: 'NN_UNKNOWN_NEURON',
+      messageI18nKey: NN_ROLE_MESSAGES[role],
+      messageParams: { name },
+      blockId,
+    });
+  }
+
+  /** Reports a neural network block naming two neurons that no weight connects. */
+  function checkConnection(from: string, to: string, blockId: string): void {
+    if (network && neuronWeight(network, from, to) !== undefined) return;
+    diagnostics.push({
+      severity: 'error',
+      code: 'NN_NOT_CONNECTED',
+      messageI18nKey: 'VALIDATION_NN_NOT_CONNECTED',
+      messageParams: { from, to },
+      blockId,
+    });
+  }
+
   /** Reports a reference to no variable, an undeclared one, or a parameter out of scope. */
   function checkVariableScope(name: string, blockId: string): void {
     if (name === '') {
@@ -460,9 +503,16 @@ export function validateProgramAgainstConfiguration(
         break;
       }
       case 'NnGetOutputNeuronExpr':
+        usedHardware.usesNeuralNetwork = true;
+        checkNeuron('output', expr.neuronName, expr.meta.blockId);
+        break;
       case 'NnGetWeightExpr':
+        usedHardware.usesNeuralNetwork = true;
+        checkConnection(expr.fromNeuron, expr.toNeuron, expr.meta.blockId);
+        break;
       case 'NnGetBiasExpr':
         usedHardware.usesNeuralNetwork = true;
+        checkNeuron('bias', expr.neuronName, expr.meta.blockId);
         break;
       default:
         break;
@@ -654,9 +704,16 @@ export function validateProgramAgainstConfiguration(
         usedHardware.usesNeuralNetwork = true;
         break;
       case 'NnSetInputNeuronStmt':
+        usedHardware.usesNeuralNetwork = true;
+        checkNeuron('input', stmt.neuronName, stmt.meta.blockId);
+        break;
       case 'NnSetWeightStmt':
+        usedHardware.usesNeuralNetwork = true;
+        checkConnection(stmt.fromNeuron, stmt.toNeuron, stmt.meta.blockId);
+        break;
       case 'NnSetBiasStmt':
         usedHardware.usesNeuralNetwork = true;
+        checkNeuron('bias', stmt.neuronName, stmt.meta.blockId);
         break;
       default:
         break;
@@ -680,6 +737,17 @@ export function validateProgramAgainstConfiguration(
   currentMethod = undefined;
   program.mainStatements.forEach(visitStmt);
   program.arduinoLoopStatements?.forEach(visitStmt);
+
+  // The network's names become variables only if its blocks are used.
+  const invalidNames = network && usedHardware.usesNeuralNetwork ? invalidNeuronNames(network) : [];
+  if (invalidNames.length > 0) {
+    diagnostics.push({
+      severity: 'error',
+      code: 'NN_INVALID_NAMES',
+      messageI18nKey: 'VALIDATION_NN_INVALID_NAMES',
+      messageParams: { names: invalidNames.join(', ') },
+    });
+  }
 
   return {
     valid: diagnostics.every((d) => d.severity !== 'error'),
