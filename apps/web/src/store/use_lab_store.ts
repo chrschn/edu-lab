@@ -6,6 +6,7 @@ import { createExtensionsSlice } from './extensions_slice.js';
 import type { LabState } from './lab_state.js';
 import { createLayoutSlice } from './layout_slice.js';
 import { createLocaleSlice } from './locale_slice.js';
+import { createNeuralNetworkSlice } from './neural_network_slice.js';
 import { createProgramSlice } from './program_slice.js';
 import { createRobotLinkSlice } from './robot_link_slice.js';
 import { createSimulationSlice } from './simulation_slice.js';
@@ -43,6 +44,7 @@ export const useLabStore = create<LabState>()((...args) => {
     ...createRobotLinkSlice(...args),
     ...createChatSlice(...args),
     ...createCloudSlice(...args),
+    ...createNeuralNetworkSlice(...args),
   };
   // The robot's built-in extensions are always active.
   return { ...state, activeExtensions: [...(state.manifest.builtinExtensions ?? [])] };

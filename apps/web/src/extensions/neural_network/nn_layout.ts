@@ -6,8 +6,10 @@ import type { NeuralNetwork } from '@edulab/protocol';
 const LAYER_GAP = 190;
 /** Vertical distance between the centres of two neurons of a layer. */
 const NEURON_GAP = 78;
-/** Room above the neurons for the layer headings and their buttons. */
-const HEADER_HEIGHT = 64;
+/** Room above the neurons for the layer headings, their buttons and Explore's values. */
+const HEADER_HEIGHT = 84;
+/** Where the layer headings meet their buttons. */
+const HEADER_Y = 32;
 const MARGIN = 56;
 
 export const NEURON_RADIUS = 24;
@@ -73,7 +75,7 @@ export function nnLayout(nn: NeuralNetwork): NnLayout {
     width,
     height,
     layerX,
-    headerY: HEADER_HEIGHT / 2,
+    headerY: HEADER_Y,
     nodes: nodesByLayer.flat(),
     links,
     maxWeight,

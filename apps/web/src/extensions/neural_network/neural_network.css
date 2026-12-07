@@ -210,3 +210,119 @@
   color: var(--edu-danger);
   font-size: 12px;
 }
+
+/* The mode switch: one pressed button per mode */
+.edu-nn-modes {
+  display: flex;
+}
+
+.edu-nn-modes .edu-tier-btn:not(:first-child) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.edu-nn-modes .edu-tier-btn:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: none;
+}
+
+/* Explore: step buttons with the status beside them, the test data left of the network */
+.edu-nn-explore-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--edu-space-2) var(--edu-space-4);
+}
+
+.edu-nn-explore-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--edu-space-1) var(--edu-space-4);
+  color: var(--edu-text-secondary);
+  font-size: 13px;
+}
+
+.edu-nn-explore-math {
+  color: var(--edu-text);
+  font-weight: 700;
+}
+
+.edu-nn-explore {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.edu-nn-explore .edu-nn-graph {
+  min-width: 0;
+}
+
+.edu-nn-data {
+  display: flex;
+  flex-direction: column;
+  gap: var(--edu-space-2);
+  min-height: 0;
+  padding: var(--edu-space-2) var(--edu-space-3) var(--edu-space-3) var(--edu-space-4);
+  border-right: 1px solid var(--edu-header-border);
+}
+
+.edu-nn-data-head,
+.edu-nn-data-files {
+  display: flex;
+  align-items: center;
+  gap: var(--edu-space-2);
+}
+
+.edu-nn-data-title {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+}
+
+.edu-nn-data-scroll {
+  min-height: 0;
+  overflow: auto;
+}
+
+.edu-nn-data-table {
+  border-collapse: collapse;
+}
+
+.edu-nn-data-table th {
+  padding: var(--edu-space-1) var(--edu-space-2);
+  color: var(--edu-text-secondary);
+  font-size: 13px;
+}
+
+.edu-nn-data-table td {
+  padding: 2px;
+}
+
+.edu-nn-data-table .edu-nn-number {
+  width: 4.5em;
+}
+
+.edu-nn-data-table tr.current th {
+  border-radius: var(--edu-radius-sm);
+  background: var(--edu-block-nn);
+  color: var(--edu-on-color);
+}
+
+/* Explore marks on the neurons: computed ones are filled, the next one is dashed */
+.edu-nn-node circle.computed {
+  fill: var(--edu-surface-highlight);
+}
+
+.edu-nn-node circle.next {
+  stroke-dasharray: 6 4;
+}
+
+.edu-nn-value rect {
+  fill: var(--edu-block-nn);
+}
+
+.edu-nn-svg .edu-nn-value text {
+  fill: var(--edu-on-color);
+  font-weight: 700;
+}

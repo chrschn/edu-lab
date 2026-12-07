@@ -7,6 +7,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
 import { useLabStore } from '../../store/use_lab_store.js';
 import type { NnEdit } from './nn_edit_popover.js';
+import type { NnExploreView } from './nn_explore.js';
 import { NnEditPopover } from './nn_edit_popover.js';
 import type { NnLinkLayout, NnNodeLayout } from './nn_layout.js';
 import { formatNnValue, NEURON_RADIUS, nnLayout } from './nn_layout.js';
@@ -45,7 +46,13 @@ function linkClass(link: NnLinkLayout): string {
 }
 
 /** The network as neurons in layers, with buttons to resize layers and edit what is clicked. */
-export function NnGraph({ nn }: { nn: NeuralNetwork }): ReactElement {
+export function NnGraph({
+  nn,
+  explore,
+}: {
+  nn: NeuralNetwork;
+  explore?: NnExploreView;
+}): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const layout = useMemo(() => nnLayout(nn), [nn]);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -72,11 +79,20 @@ export function NnGraph({ nn }: { nn: NeuralNetwork }): ReactElement {
     useLabStore.getState().setNeuralNetwork(withLayerSize(nn, layer, size));
   };
 
+  // Without a pointer, Explore highlights the inputs of the neuron it computed last.
   const isLit = (link: NnLinkLayout) =>
-    hover !== null &&
-    ('name' in hover
-      ? link.from.name === hover.name || link.to.name === hover.name
-      : link.from.name === hover.from && link.to.name === hover.to);
+    hover === null
+      ? explore?.last !== undefined && link.to.name === explore.last
+      : 'name' in hover
+        ? link.from.name === hover.name || link.to.name === hover.name
+        : link.from.name === hover.from && link.to.name === hover.to;
+
+  const nodeClass = (name: string) =>
+    [
+      hover && 'name' in hover && hover.name === name ? 'lit' : '',
+      explore?.values.has(name) ? 'computed' : '',
+      explore?.next === name ? 'next' : '',
+    ].join(' ');
 
   const linkWidth = (link: NnLinkLayout) =>
     MIN_LINK_WIDTH + ((MAX_LINK_WIDTH - MIN_LINK_WIDTH) * Math.abs(link.weight)) / layout.maxWeight;
@@ -87,7 +103,7 @@ export function NnGraph({ nn }: { nn: NeuralNetwork }): ReactElement {
         cx={n.x}
         cy={n.y}
         r={NEURON_RADIUS}
-        className={hover && 'name' in hover && hover.name === n.name ? 'lit' : ''}
+        className={nodeClass(n.name)}
         onMouseEnter={() => setHover({ name: n.name })}
         onMouseLeave={() => setHover(null)}
         onFocus={() => setHover({ name: n.name })}
@@ -99,6 +115,14 @@ export function NnGraph({ nn }: { nn: NeuralNetwork }): ReactElement {
       <text x={n.x} y={n.y} className="edu-nn-node-name">
         {n.name}
       </text>
+      {explore?.values.has(n.name) && (
+        <g className="edu-nn-value">
+          <rect x={n.x - 30} y={n.y - NEURON_RADIUS - 24} width={60} height={20} rx={10} />
+          <text x={n.x} y={n.y - NEURON_RADIUS - 14}>
+            {formatNnValue(explore.values.get(n.name) ?? 0, precision, locale)}
+          </text>
+        </g>
+      )}
       {n.bias !== undefined && (
         <g
           className="edu-nn-bias"

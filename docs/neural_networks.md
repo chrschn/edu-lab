@@ -98,6 +98,31 @@ clicking a connection or a bias edits its value (`nn_edit_popover.tsx`); the arr
 value by 1. The activation list holds the robot's `nnActivations` from its manifest (all five if
 unset) and the network's current one.
 
+The tab has two modes, Define and Explore (`nnTabMode` in `store/neural_network_slice.ts`).
+
+### Explore
+
+Explore shows how the network computes test data, without running a program
+(`nn_explore.ts`, `nn_explore_panel.tsx`):
+
+- **Test data**: a table with one column per input neuron and one row per test. Cells take the
+  same notation as weights; empty cells are 0. Rows load from and save to CSV (`nn_data.ts` in
+  `core_ast`): columns separated by semicolons or tabs, as the decimal comma rules out commas, with
+  an optional first row of neuron names. A file with another number of columns or with text in its
+  cells is refused.
+- **Stepping**: "Whole network", "Next layer" and "Next neuron" reveal the values of the current
+  row in layer order; once all neurons show their value, the next step starts the next row, and
+  after the last row the first. "Reset" hides the values and goes back to the first row.
+- **Display**: computed neurons show their value above them, the next neuron is dashed, the
+  connections into the neuron computed last are highlighted, and the status line shows its
+  computation, e.g. `h1 = relu(1 + 2 × i1 − i2)`.
+- Values are computed from the current network on every render, so editing a weight or a cell while
+  exploring updates them at once.
+- "Run in the simulation" opens the simulation and starts the program.
+
+The test data and the stepping position live in the store, so they survive switching tabs, but they
+aren't saved with the program.
+
 ## Platforms
 
 A robot offers xNN with `nn` in its manifest's `supportedExtensions` (the "+ xNN" tab button) or
@@ -111,6 +136,5 @@ Calliope mini V3.
 
 ## Not built yet
 
-- **Explore**: input values from a table or CSV, stepping layer by layer or neuron by neuron.
 - **Learn**: training with backpropagation on CSV data, with loss and weight charts.
 - **Chat buddy**: what Eddi knows about the network and the tab.

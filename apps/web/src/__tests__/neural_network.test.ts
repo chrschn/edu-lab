@@ -7,6 +7,12 @@ import { loadWorkspaceState } from '../blockly/blockly_typing.js';
 import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
 import { setBlocklyNeuralNetworkSource } from '../blockly/neuron_fields.js';
 import { readBlockSourcesFromLab } from '../blockly/program_preview.js';
+import {
+  exploreView,
+  NN_EXPLORE_START,
+  nextExploreStep,
+  neuronFormula,
+} from '../extensions/neural_network/nn_explore.js';
 import { formatNnValue, nnLayout } from '../extensions/neural_network/nn_layout.js';
 import { useLabStore } from '../store/use_lab_store.js';
 
@@ -162,5 +168,56 @@ describe('network view layout', () => {
     expect(formatNnValue(-1.256, 2, 'de')).toBe('-1,26');
     expect(formatNnValue(0.5, 0, 'en')).toBe('1');
     expect(formatNnValue(1234.5, 1, 'de')).toBe('1234,5');
+  });
+});
+
+describe('exploring the network with test data', () => {
+  /** Layers of 2, 2 and 1 neurons. */
+  const SIZES = [2, 2, 1];
+
+  it('steps by neuron, by layer or through the whole network, then on to the next row', () => {
+    const neuron = nextExploreStep(NN_EXPLORE_START, 'neuron', SIZES, 3);
+    expect(neuron).toEqual({ row: 0, shown: 1 });
+    expect(nextExploreStep(neuron, 'layer', SIZES, 3)).toEqual({ row: 0, shown: 2 });
+    expect(nextExploreStep({ row: 0, shown: 2 }, 'layer', SIZES, 3)).toEqual({ row: 0, shown: 4 });
+    expect(nextExploreStep(neuron, 'network', SIZES, 3)).toEqual({ row: 0, shown: 5 });
+    expect(nextExploreStep({ row: 0, shown: 5 }, 'layer', SIZES, 3)).toEqual({ row: 1, shown: 2 });
+    expect(nextExploreStep({ row: 2, shown: 5 }, 'neuron', SIZES, 3)).toEqual({ row: 0, shown: 1 });
+  });
+
+  const nn: NeuralNetwork = {
+    ...defaultNeuralNetwork(),
+    inputs: ['i1', 'i2'],
+    hiddenNeurons: [['h1']],
+    outputs: ['o1'],
+    weights: [[[2], [-1]], [[0.5]]],
+    biases: [[1], [0]],
+    activation: 'relu',
+  };
+
+  it('shows the values computed so far for the row, and the next neuron', () => {
+    const view = exploreView(nn, ['3', '1,5'], { row: 0, shown: 3 });
+    expect([...view.values]).toEqual([
+      ['i1', 3],
+      ['i2', 1.5],
+      ['h1', 5.5],
+    ]);
+    expect(view.last).toBe('h1');
+    expect(view.next).toBe('o1');
+    expect(exploreView(nn, ['x'], NN_EXPLORE_START).values.size).toBe(0);
+  });
+
+  it('writes how a neuron is computed', () => {
+    expect(neuronFormula(nn, 'h1', 2, 'en')).toBe('h1 = relu(1 + 2 × i1 − i2)');
+    expect(neuronFormula({ ...nn, activation: 'linear' }, 'o1', 2, 'de')).toBe('o1 = 0,5 × h1');
+    expect(neuronFormula(nn, 'i1', 2, 'en', 1.5)).toBe('i1 = 1.5');
+  });
+
+  it('keeps the step when test data changes, on the last row if its row is gone', () => {
+    const store = useLabStore.getState();
+    store.setNnExploreRows([['1'], ['2'], ['3']]);
+    store.setNnExploreStep({ row: 2, shown: 1 });
+    store.setNnExploreRows([['1'], ['2']]);
+    expect(useLabStore.getState().nnExploreStep).toEqual({ row: 1, shown: 1 });
   });
 });

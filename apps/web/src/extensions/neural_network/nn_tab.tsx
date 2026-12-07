@@ -8,9 +8,13 @@ import { t } from '@edulab/i18n';
 import type { MessageKey } from '@edulab/i18n';
 import type { NnActivation } from '@edulab/protocol';
 import { NN_MAX_HIDDEN_LAYERS, NnActivationSchema } from '@edulab/protocol';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import type { NnTabMode } from '../../store/neural_network_slice.js';
 import { useLabStore } from '../../store/use_lab_store.js';
+import { exploreView } from './nn_explore.js';
+import { NnExploreControls, NnTestDataTable } from './nn_explore_panel.js';
 import { NnGraph } from './nn_graph.js';
 import './neural_network.css';
 
@@ -25,7 +29,7 @@ const ACTIVATION_LABELS: Record<NnActivation, MessageKey> = {
 const DECIMALS = [0, 1, 2, 3, 4];
 
 /** The settings of the network: hidden layers, activation, decimals and random values. */
-function NnToolbar(): ReactElement {
+function NnDefineTools(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const nn = useLabStore((s) => s.neuralNetwork);
   const offered = useLabStore((s) => s.manifest.nnActivations);
@@ -40,7 +44,7 @@ function NnToolbar(): ReactElement {
   const hidden = nn.hiddenNeurons.length;
 
   return (
-    <div className="edu-nn-toolbar">
+    <>
       <div className="edu-nn-toolbar-group">
         <span className="edu-nn-toolbar-label">{t('NN_HIDDEN_LAYERS', undefined, locale)}</span>
         <button
@@ -127,19 +131,67 @@ function NnToolbar(): ReactElement {
           />
         </label>
       </div>
+    </>
+  );
+}
+
+interface ModeButton {
+  mode: NnTabMode;
+  label: MessageKey;
+}
+
+const MODES: ModeButton[] = [
+  { mode: 'define', label: 'NN_MODE_DEFINE' },
+  { mode: 'explore', label: 'NN_MODE_EXPLORE' },
+];
+
+/** Switches between defining the network and exploring it with test data. */
+function NnModeSwitch(): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const current = useLabStore((s) => s.nnTabMode);
+  return (
+    <div className="edu-nn-modes" role="group" aria-label={t('NN_MODE', undefined, locale)}>
+      {MODES.map(({ mode, label }) => (
+        <button
+          key={mode}
+          type="button"
+          className={`edu-tier-btn ${mode === current ? 'active' : ''}`}
+          aria-pressed={mode === current}
+          onClick={() => useLabStore.getState().setNnTabMode(mode)}
+        >
+          {t(label, undefined, locale)}
+        </button>
+      ))}
     </div>
   );
 }
 
-/** The xNN tab: the program's neural network, to shape, name and weight. */
+/** The xNN tab: the program's neural network, to shape, name and weight, or to explore. */
 export function NeuralNetworkTab(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const nn = useLabStore((s) => s.neuralNetwork);
+  const mode = useLabStore((s) => s.nnTabMode);
+  const rows = useLabStore((s) => s.nnExploreRows);
+  const step = useLabStore(useShallow((s) => s.nnExploreStep));
+  const view = useMemo(() => exploreView(nn, rows[step.row], step), [nn, rows, step]);
+  const exploring = mode === 'explore';
   return (
     <div className="edu-nn-tab">
-      <NnToolbar />
-      <p className="edu-help-text edu-nn-help">{t('NN_TAB_HELP', undefined, locale)}</p>
-      <NnGraph nn={nn} />
+      <div className="edu-nn-toolbar">
+        <NnModeSwitch />
+        {exploring ? <NnExploreControls nn={nn} view={view} /> : <NnDefineTools />}
+      </div>
+      <p className="edu-help-text edu-nn-help">
+        {t(exploring ? 'NN_EXPLORE_HELP' : 'NN_TAB_HELP', undefined, locale)}
+      </p>
+      {exploring ? (
+        <div className="edu-nn-explore">
+          <NnTestDataTable nn={nn} />
+          <NnGraph nn={nn} explore={view} />
+        </div>
+      ) : (
+        <NnGraph nn={nn} />
+      )}
     </div>
   );
 }

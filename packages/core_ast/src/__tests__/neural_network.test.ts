@@ -10,7 +10,9 @@ import {
   migrateLegacyXml,
   neuronBias,
   neuronWeight,
+  nnCsv,
   parseBlocklyWorkspaceToAst,
+  parseNnCsv,
   parseNnNumber,
   validateProgramAgainstConfiguration,
   withHiddenLayerAdded,
@@ -353,5 +355,32 @@ describe('neural network validation', () => {
       [undefined, 'VALIDATION_NN_INVALID_NAMES', { names: 'h-2, a' }],
     ]);
     expect(diagnostics([], nn)).toEqual([]);
+  });
+});
+
+describe('test data as CSV', () => {
+  it('reads rows of numbers, with or without a header', () => {
+    expect(parseNnCsv('1;2\r\n-0,5;1/2\n\n', 2)).toEqual([
+      ['1', '2'],
+      ['-0,5', '1/2'],
+    ]);
+    expect(parseNnCsv('a;b\n1;2\n', 2)).toEqual([['1', '2']]);
+    expect(parseNnCsv('1\t2', 2)).toEqual([['1', '2']]);
+  });
+
+  it('refuses rows with the wrong number of columns or other text', () => {
+    expect(parseNnCsv('1;2\n3', 2)).toBeUndefined();
+    expect(parseNnCsv('1;x', 2)).toBeUndefined();
+    expect(parseNnCsv('a;b\n', 2)).toBeUndefined();
+    expect(parseNnCsv('', 1)).toBeUndefined();
+  });
+
+  it('writes a header and the rows, empty cells as 0', () => {
+    const csv = nnCsv(['a', 'b'], [['1', ''], ['-1,5']]);
+    expect(csv).toBe('a;b\n1;0\n-1,5;0\n');
+    expect(parseNnCsv(csv, 2)).toEqual([
+      ['1', '0'],
+      ['-1,5', '0'],
+    ]);
   });
 });
