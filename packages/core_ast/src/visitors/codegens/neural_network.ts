@@ -1,9 +1,5 @@
 import type { NeuralNetwork } from '@edulab/protocol';
-
-/** Neuron names per layer, from the inputs to the outputs. */
-function neuralNetworkLayers(nn: NeuralNetwork): string[][] {
-  return [nn.inputs, ...nn.hiddenNeurons, nn.outputs];
-}
+import { neuralNetworkLayers } from '../../neural_network/nn_model.js';
 
 /** A neuron outside the input layer: its bias and its weighted inputs. */
 export interface NeuralNetworkUnit {

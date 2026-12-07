@@ -10,3 +10,4 @@ export * from './visitors/configuration_validator.js';
 export * from './dsl/index.js';
 export * from './program/block_ids.js';
 export * from './program/program_canonical.js';
+export * from './neural_network/index.js';

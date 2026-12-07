@@ -16,6 +16,7 @@ import {
   NnActivationSchema,
 } from '@edulab/protocol';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../parser/blockly_json_to_ast.js';
+import { parseNnNumber } from '../neural_network/nn_number.js';
 
 /** An XML element, parsed without the DOM, so it works in Node.js and the browser. */
 interface SimpleXmlElement {
@@ -535,6 +536,11 @@ function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? (value as unknown[]) : [];
 }
 
+/** A legacy weight or bias, kept as the user typed it, e.g. `-1,5` or `/3`; 0 if malformed. */
+function legacyNnNumber(value: unknown): number {
+  return typeof value === 'number' ? value : (parseNnNumber(String(value)) ?? 0);
+}
+
 /** Converts the network JSON that the legacy start block keeps in `<data>`. */
 function parseNeuralNetworkData(rawJson: string | undefined): NeuralNetwork | undefined {
   if (!rawJson) return undefined;
@@ -566,10 +572,10 @@ function parseNeuralNetworkData(rawJson: string | undefined): NeuralNetwork | un
     // for the inputs.
     weights: asArray(nn['weights'])
       .slice(0, connections)
-      .map((layer) => asArray(layer).map((node) => asArray(node).map(Number))),
+      .map((layer) => asArray(layer).map((node) => asArray(node).map(legacyNnNumber))),
     biases: asArray(nn['biases'])
       .slice(1, connections + 1)
-      .map((layer) => asArray(layer).map(Number)),
+      .map((layer) => asArray(layer).map(legacyNnNumber)),
     activation: activation.success ? activation.data : 'linear',
     learningRate: Number(nn['learningRate'] ?? 0.03) || 0.03,
     ...(Number.isInteger(precision) && precision >= 0 && precision <= 6 ? { precision } : {}),
