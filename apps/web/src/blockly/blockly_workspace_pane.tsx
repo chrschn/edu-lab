@@ -14,6 +14,7 @@ import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import { shareProgramLink } from '../share/share_button.js';
 import { isDiagnosticShown, useLabStore } from '../store/use_lab_store.js';
+import { DEFAULT_START_POSITION } from '../store/program_slice.js';
 import './blockly_workspace_pane.css';
 import { registerNepoBlocks } from './nepo_blocks.js';
 import { readBlockSourcesFromLab } from './program_preview.js';
@@ -70,10 +71,15 @@ function reloadWorkspace(ws: Blockly.WorkspaceSvg, state: BlocklyWorkspaceState)
   markDetachedStacks(ws);
 }
 
-/** Resets the zoom and centers the blocks, as the zoom controls' reset button does. */
-function centerWorkspace(ws: Blockly.WorkspaceSvg): void {
+/** Resets the zoom and shows the blocks' top left corner where a new program's start block sits. */
+function scrollToProgram(ws: Blockly.WorkspaceSvg): void {
   ws.setScale(ws.options.zoomOptions.startScale);
-  ws.scrollCenter();
+  const bounds = ws.getBlocksBoundingBox();
+  // `scroll` places workspace point p at p * scale + (x, y) in the view.
+  ws.scroll(
+    (DEFAULT_START_POSITION.x - bounds.left) * ws.scale,
+    (DEFAULT_START_POSITION.y - bounds.top) * ws.scale,
+  );
 }
 
 /** Assigns the `DETACHED_CLASS` to block stacks that are not part of the program. */
@@ -204,7 +210,7 @@ export function BlocklyWorkspacePane(): ReactElement {
     // Not subscribed: the Blockly workspace is the source of truth while mounted
     loadWorkspaceState(useLabStore.getState().workspaceState, ws);
     markDetachedStacks(ws);
-    centerWorkspace(ws);
+    scrollToProgram(ws);
 
     const listener = (evt: Blockly.Events.Abstract) => {
       if (evt instanceof Blockly.Events.ToolboxItemSelect && evt.newItem) setSearchQuery('');
@@ -295,7 +301,7 @@ export function BlocklyWorkspacePane(): ReactElement {
     const ws = workspaceRef.current;
     if (!ws || workspaceRevision === 0) return;
     reloadWorkspace(ws, useLabStore.getState().workspaceState);
-    centerWorkspace(ws);
+    scrollToProgram(ws);
   }, [workspaceRevision]);
 
   // Blocks take their texts from `Blockly.Msg` when they are created, so a new language re-creates

@@ -27,6 +27,13 @@ import type {
 import { programFileName } from '@edulab/protocol';
 import type { LabSlice } from './lab_state.js';
 
+/** Where the start block of a new program sits, in workspace coordinates. */
+export const DEFAULT_START_POSITION = {
+  // Blockly's grid points lie half a spacing (20) off the origin.
+  x: 370,
+  y: 70,
+} as const;
+
 const DEFAULT_START_WORKSPACE: BlocklyWorkspaceState = {
   blocks: {
     languageVersion: 0,
@@ -34,9 +41,7 @@ const DEFAULT_START_WORKSPACE: BlocklyWorkspaceState = {
       {
         type: 'robControls_start',
         id: 'start_root',
-        // Blockly's grid points lie half a spacing (20) off the origin.
-        x: 370,
-        y: 70,
+        ...DEFAULT_START_POSITION,
       },
     ],
   },
