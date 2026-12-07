@@ -98,7 +98,7 @@ clicking a connection or a bias edits its value (`nn_edit_popover.tsx`); the arr
 value by 1. The activation list holds the robot's `nnActivations` from its manifest (all five if
 unset) and the network's current one.
 
-The tab has two modes, Define and Explore (`nnTabMode` in `store/neural_network_slice.ts`).
+The tab has three modes, Define, Explore and Learn (`nnTabMode` in `store/neural_network_slice.ts`).
 
 ### Explore
 
@@ -123,6 +123,31 @@ Explore shows how the network computes test data, without running a program
 The test data and the stepping position live in the store, so they survive switching tabs, but they
 aren't saved with the program.
 
+### Learn
+
+Learn trains the network on rows of inputs and wanted outputs (`nn_training.ts` in `core_ast`;
+`nn_learn.ts`, `nn_learn_panel.tsx` and `nn_trainer.ts` in the web app):
+
+- **Training data**: the same table as Explore, with a column per input neuron followed by one per
+  output neuron for its wanted value. CSV files need all of these columns.
+- **Training**: gradient descent with backpropagation on the loss ½ (output − wanted)², summed
+  over the outputs and rows. "One epoch" averages the gradients over all rows and moves every
+  weight and bias against them, times the network's learning rate; "One row" does the same with the
+  next row alone, and a pass over all rows counts as an epoch. "Train" runs 100, 1,000 or 10,000
+  epochs, about 12 ms of them per animation frame, until done or paused. Training with `bool` uses
+  the derivative of `linear`, since a step has none.
+- **Network**: single steps change the program's network at once. While "Train" runs, the trained
+  network is shown from the store's training state and becomes the program's when the run stops
+  (also when leaving Learn), so code generation doesn't run every frame.
+- **Reset** restores the network from before the first training step (keeping the current learning
+  rate) and clears the charts; a network whose neurons changed since then keeps its values.
+- **Charts** (`nn_line_chart.tsx`): the loss per epoch, and the course of a weight or bias that is
+  clicked in the network view (Learn selects instead of editing). At most 400 snapshots are kept;
+  past that, every second older one is dropped, so the charts span all epochs. Each chart labels its
+  latest value, and a crosshair (pointer or arrow keys) reads out the nearest epoch.
+
+Like the test data, the training data and the charts aren't saved with the program.
+
 ## Platforms
 
 A robot offers xNN with `nn` in its manifest's `supportedExtensions` (the "+ xNN" tab button) or
@@ -136,5 +161,4 @@ Calliope mini V3.
 
 ## Not built yet
 
-- **Learn**: training with backpropagation on CSV data, with loss and weight charts.
 - **Chat buddy**: what Eddi knows about the network and the tab.

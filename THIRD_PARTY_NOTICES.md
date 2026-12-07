@@ -85,8 +85,9 @@ Playground.
 - **Copyright:** 2016 Google Inc.
 - **Source:** https://github.com/tensorflow/playground
 - **License:** Apache License 2.0, the same text as [LICENSE](LICENSE)
-- **Used in:** `packages/core_ast/src/neural_network/` (the activation functions and the forward
-  pass) and `apps/web/src/extensions/neural_network/` (the network view's layout)
+- **Used in:** `packages/core_ast/src/neural_network/` (the activation functions, the forward pass
+  and training by backpropagation) and `apps/web/src/extensions/neural_network/` (the network
+  view's layout and the training controls)
 - **Changes:** rewritten in TypeScript, without D3
 
 ## MicroPython runtime images

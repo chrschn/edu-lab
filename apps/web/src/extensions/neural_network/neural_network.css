@@ -326,3 +326,113 @@
   fill: var(--edu-on-color);
   font-weight: 700;
 }
+
+/* Learn: wanted outputs set apart in the training data, a chosen weight or bias outlined */
+.edu-nn-data-table th.target {
+  color: var(--edu-block-nn);
+}
+
+.edu-nn-data-table td.first-target {
+  padding-left: var(--edu-space-3);
+}
+
+.edu-nn-link.selected line:not(.edu-nn-link-hit) {
+  opacity: 1;
+  filter: drop-shadow(0 0 2px var(--edu-text));
+}
+
+.edu-nn-bias.selected rect {
+  stroke: var(--edu-text);
+  stroke-width: 2px;
+}
+
+.edu-nn-charts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--edu-space-3);
+  width: 340px;
+  flex-shrink: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--edu-space-2) var(--edu-space-4) var(--edu-space-3) var(--edu-space-3);
+  border-left: 1px solid var(--edu-header-border);
+}
+
+/* Line charts: a 2px line, hairline grid, the latest value at the line's end */
+.edu-nn-chart {
+  margin: 0;
+}
+
+.edu-nn-chart-title {
+  margin-bottom: var(--edu-space-1);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.edu-nn-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.edu-nn-chart-svg:focus-visible {
+  outline: 2px solid var(--edu-teal);
+  outline-offset: 2px;
+}
+
+.edu-nn-chart-svg text {
+  fill: var(--edu-text-secondary);
+  font-size: 11px;
+  dominant-baseline: central;
+}
+
+.edu-nn-chart-grid line {
+  stroke: var(--edu-border);
+  stroke-width: 1px;
+}
+
+.edu-nn-chart-grid text {
+  text-anchor: end;
+}
+
+.edu-nn-chart-axis text:last-child {
+  text-anchor: end;
+}
+
+.edu-nn-chart-line {
+  fill: none;
+  stroke: var(--edu-block-nn);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.edu-nn-chart-svg .edu-nn-chart-end {
+  fill: var(--edu-text);
+  font-weight: 700;
+}
+
+.edu-nn-chart-cursor line {
+  stroke: var(--edu-text-secondary);
+  stroke-width: 1px;
+}
+
+.edu-nn-chart-cursor circle {
+  fill: var(--edu-block-nn);
+  stroke: var(--edu-surface);
+  stroke-width: 2px;
+}
+
+.edu-nn-chart-svg .edu-nn-chart-cursor text {
+  fill: var(--edu-text);
+  font-weight: 700;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--edu-surface);
+  stroke-width: 4px;
+}
+
+.edu-nn-chart-hit {
+  fill: transparent;
+}

@@ -8,6 +8,7 @@ import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
 import { useLabStore } from '../../store/use_lab_store.js';
 import type { NnEdit } from './nn_edit_popover.js';
 import type { NnExploreView } from './nn_explore.js';
+import type { NnParam } from './nn_learn.js';
 import { NnEditPopover } from './nn_edit_popover.js';
 import type { NnLinkLayout, NnNodeLayout } from './nn_layout.js';
 import { formatNnValue, NEURON_RADIUS, nnLayout } from './nn_layout.js';
@@ -49,9 +50,12 @@ function linkClass(link: NnLinkLayout): string {
 export function NnGraph({
   nn,
   explore,
+  selection,
 }: {
   nn: NeuralNetwork;
   explore?: NnExploreView;
+  /** In Learn, clicking a weight or bias selects it instead of editing it. */
+  selection?: { selected: NnParam | null; onSelect: (param: NnParam) => void };
 }): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const layout = useMemo(() => nnLayout(nn), [nn]);
@@ -94,6 +98,15 @@ export function NnGraph({
       explore?.next === name ? 'next' : '',
     ].join(' ');
 
+  const isSelected = (param: NnParam) =>
+    JSON.stringify(selection?.selected) === JSON.stringify(param);
+
+  /** Selects `param` in Learn, or else opens its editor below the clicked `target`. */
+  const pick = (param: NnParam, target: Element) => {
+    if (selection) selection.onSelect(param);
+    else openEditor(target, (x, y) => ({ ...param, x, y }));
+  };
+
   const linkWidth = (link: NnLinkLayout) =>
     MIN_LINK_WIDTH + ((MAX_LINK_WIDTH - MIN_LINK_WIDTH) * Math.abs(link.weight)) / layout.maxWeight;
 
@@ -108,9 +121,11 @@ export function NnGraph({
         onMouseLeave={() => setHover(null)}
         onFocus={() => setHover({ name: n.name })}
         onBlur={() => setHover(null)}
-        {...buttonProps(t('NN_EDIT_NAME', { name: n.name }, locale), (target) =>
-          openEditor(target, (x, y) => ({ kind: 'name', name: n.name, x, y })),
-        )}
+        {...(selection
+          ? {}
+          : buttonProps(t('NN_EDIT_NAME', { name: n.name }, locale), (target) =>
+              openEditor(target, (x, y) => ({ kind: 'name', name: n.name, x, y })),
+            ))}
       />
       <text x={n.x} y={n.y} className="edu-nn-node-name">
         {n.name}
@@ -125,9 +140,9 @@ export function NnGraph({
       )}
       {n.bias !== undefined && (
         <g
-          className="edu-nn-bias"
+          className={`edu-nn-bias ${isSelected({ kind: 'bias', name: n.name }) ? 'selected' : ''}`}
           {...buttonProps(t('NN_EDIT_BIAS', { name: n.name }, locale), (target) =>
-            openEditor(target, (x, y) => ({ kind: 'bias', name: n.name, x, y })),
+            pick({ kind: 'bias', name: n.name }, target),
           )}
         >
           <title>{t('NN_BIAS', undefined, locale)}</title>
@@ -142,11 +157,13 @@ export function NnGraph({
 
   const link = (l: NnLinkLayout) => {
     const lit = isLit(l);
+    const param: NnParam = { kind: 'weight', from: l.from.name, to: l.to.name };
+    const selected = isSelected(param);
     const label = t('NN_EDIT_WEIGHT', { from: l.from.name, to: l.to.name }, locale);
     return (
       <g
         key={`${l.from.name}>${l.to.name}`}
-        className={`edu-nn-link ${linkClass(l)} ${lit ? 'lit' : ''}`}
+        className={`edu-nn-link ${linkClass(l)} ${lit || selected ? 'lit' : ''} ${selected ? 'selected' : ''}`}
       >
         <line
           x1={l.from.x + NEURON_RADIUS}
@@ -165,15 +182,7 @@ export function NnGraph({
           onMouseLeave={() => setHover(null)}
           onFocus={() => setHover({ from: l.from.name, to: l.to.name })}
           onBlur={() => setHover(null)}
-          {...buttonProps(label, (target) =>
-            openEditor(target, (x, y) => ({
-              kind: 'weight',
-              from: l.from.name,
-              to: l.to.name,
-              x,
-              y,
-            })),
-          )}
+          {...buttonProps(label, (target) => pick(param, target))}
         />
       </g>
     );
@@ -233,7 +242,13 @@ export function NnGraph({
         })}
         <g>{layout.links.map(link)}</g>
         <g>{layout.nodes.map(node)}</g>
-        <g>{layout.links.filter(isLit).map(weightLabel)}</g>
+        <g>
+          {layout.links
+            .filter(
+              (l) => isLit(l) || isSelected({ kind: 'weight', from: l.from.name, to: l.to.name }),
+            )
+            .map(weightLabel)}
+        </g>
       </svg>
       {edit && (
         <NnEditPopover key={JSON.stringify(edit)} edit={edit} onClose={() => setEdit(null)} />

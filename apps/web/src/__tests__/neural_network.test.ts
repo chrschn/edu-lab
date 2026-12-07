@@ -14,6 +14,8 @@ import {
   neuronFormula,
 } from '../extensions/neural_network/nn_explore.js';
 import { formatNnValue, nnLayout } from '../extensions/neural_network/nn_layout.js';
+import { NN_MAX_SNAPSHOTS, withSnapshot } from '../extensions/neural_network/nn_learn.js';
+import type { NnSnapshot } from '../extensions/neural_network/nn_learn.js';
 import { useLabStore } from '../store/use_lab_store.js';
 
 /** Inputs i1, i2; hidden h1n1, h1n2; output o1. */
@@ -219,5 +221,70 @@ describe('exploring the network with test data', () => {
     store.setNnExploreStep({ row: 2, shown: 1 });
     store.setNnExploreRows([['1'], ['2']]);
     expect(useLabStore.getState().nnExploreStep).toEqual({ row: 1, shown: 1 });
+  });
+});
+
+describe('learning from training data', () => {
+  /** The program's network i1 → o1, to learn o1 = 2 × i1 + 1. */
+  const start = () => {
+    const store = useLabStore.getState();
+    store.setRobotPlatform('xNN');
+    store.resetNnTraining();
+    store.setNeuralNetwork({ ...defaultNeuralNetwork(), learningRate: 0.1 });
+    store.setNnTrainingRows([
+      ['0', '1'],
+      ['1', '3'],
+      ['2', '5'],
+    ]);
+  };
+
+  it('trains epochs, then a reset restores the network from before', () => {
+    start();
+    const before = useLabStore.getState().neuralNetwork;
+    useLabStore.getState().trainNnEpochs(500);
+    const { neuralNetwork, nnTraining } = useLabStore.getState();
+    expect(neuralNetwork.weights[0]?.[0]?.[0]).toBeCloseTo(2, 2);
+    expect(neuralNetwork.biases[0]?.[0]).toBeCloseTo(1, 2);
+    expect(nnTraining.epoch).toBe(500);
+    expect(nnTraining.snapshots[0]?.network).toBe(before);
+    expect(nnTraining.snapshots.at(-1)?.loss).toBeLessThan(1e-4);
+
+    useLabStore.getState().resetNnTraining();
+    expect(useLabStore.getState().neuralNetwork.weights).toEqual(before.weights);
+    expect(useLabStore.getState().nnTraining.snapshots).toEqual([]);
+  });
+
+  it('trains row by row, counting an epoch per pass over the rows', () => {
+    start();
+    const store = useLabStore.getState();
+    store.trainNnRow();
+    store.trainNnRow();
+    expect(useLabStore.getState().nnTraining).toMatchObject({ row: 2, epoch: 0 });
+    store.trainNnRow();
+    expect(useLabStore.getState().nnTraining).toMatchObject({ row: 0, epoch: 1 });
+    expect(useLabStore.getState().nnTraining.snapshots).toHaveLength(2);
+  });
+
+  it("makes the trained network the program's when a run stops", () => {
+    start();
+    const store = useLabStore.getState();
+    store.setNnTrainingRunning(true);
+    const trained = { ...useLabStore.getState().neuralNetwork, biases: [[0.5]] };
+    store.setNnTrainingProgress({ network: trained, epoch: 3, snapshots: [] });
+    expect(useLabStore.getState().neuralNetwork.biases).toEqual([[0]]);
+    store.setNnTabMode('define');
+    expect(useLabStore.getState().nnTraining.running).toBe(false);
+    expect(useLabStore.getState().neuralNetwork.biases).toEqual([[0.5]]);
+  });
+
+  it('keeps the first and the latest snapshots when thinning them out', () => {
+    let snapshots: NnSnapshot[] = [];
+    const network = defaultNeuralNetwork();
+    for (let epoch = 0; epoch <= 1000; epoch++) {
+      snapshots = withSnapshot(snapshots, { epoch, loss: 0, network });
+    }
+    expect(snapshots.length).toBeLessThanOrEqual(NN_MAX_SNAPSHOTS);
+    expect(snapshots[0]?.epoch).toBe(0);
+    expect(snapshots.at(-1)?.epoch).toBe(1000);
   });
 });

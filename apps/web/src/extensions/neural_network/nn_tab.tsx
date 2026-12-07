@@ -6,7 +6,7 @@ import {
 } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
 import type { MessageKey } from '@edulab/i18n';
-import type { NnActivation } from '@edulab/protocol';
+import type { NeuralNetwork, NnActivation } from '@edulab/protocol';
 import { NN_MAX_HIDDEN_LAYERS, NnActivationSchema } from '@edulab/protocol';
 import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -15,6 +15,7 @@ import type { NnTabMode } from '../../store/neural_network_slice.js';
 import { useLabStore } from '../../store/use_lab_store.js';
 import { exploreView } from './nn_explore.js';
 import { NnExploreControls, NnTestDataTable } from './nn_explore_panel.js';
+import { NnLearnCharts, NnLearnControls, NnTrainingDataTable } from './nn_learn_panel.js';
 import { NnGraph } from './nn_graph.js';
 import './neural_network.css';
 
@@ -143,7 +144,14 @@ interface ModeButton {
 const MODES: ModeButton[] = [
   { mode: 'define', label: 'NN_MODE_DEFINE' },
   { mode: 'explore', label: 'NN_MODE_EXPLORE' },
+  { mode: 'learn', label: 'NN_MODE_LEARN' },
 ];
+
+const HELP: Record<NnTabMode, MessageKey> = {
+  define: 'NN_TAB_HELP',
+  explore: 'NN_EXPLORE_HELP',
+  learn: 'NN_LEARN_HELP',
+};
 
 /** Switches between defining the network and exploring it with test data. */
 function NnModeSwitch(): ReactElement {
@@ -166,7 +174,27 @@ function NnModeSwitch(): ReactElement {
   );
 }
 
-/** The xNN tab: the program's neural network, to shape, name and weight, or to explore. */
+/** Learn: the training data, the network as training changes it, and its charts. */
+function NnLearnView({ nn }: { nn: NeuralNetwork }): ReactElement {
+  const training = useLabStore((s) => s.nnTraining.network);
+  const selected = useLabStore(useShallow((s) => s.nnSelectedParam));
+  const shown = training ?? nn;
+  return (
+    <div className="edu-nn-explore">
+      <NnTrainingDataTable nn={nn} />
+      <NnGraph
+        nn={shown}
+        selection={{
+          selected,
+          onSelect: (param) => useLabStore.getState().selectNnParam(param),
+        }}
+      />
+      <NnLearnCharts nn={shown} />
+    </div>
+  );
+}
+
+/** The xNN tab: the program's neural network, to define, explore with test data, or train. */
 export function NeuralNetworkTab(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const nn = useLabStore((s) => s.neuralNetwork);
@@ -174,24 +202,23 @@ export function NeuralNetworkTab(): ReactElement {
   const rows = useLabStore((s) => s.nnExploreRows);
   const step = useLabStore(useShallow((s) => s.nnExploreStep));
   const view = useMemo(() => exploreView(nn, rows[step.row], step), [nn, rows, step]);
-  const exploring = mode === 'explore';
   return (
     <div className="edu-nn-tab">
       <div className="edu-nn-toolbar">
         <NnModeSwitch />
-        {exploring ? <NnExploreControls nn={nn} view={view} /> : <NnDefineTools />}
+        {mode === 'define' && <NnDefineTools />}
+        {mode === 'explore' && <NnExploreControls nn={nn} view={view} />}
+        {mode === 'learn' && <NnLearnControls nn={nn} />}
       </div>
-      <p className="edu-help-text edu-nn-help">
-        {t(exploring ? 'NN_EXPLORE_HELP' : 'NN_TAB_HELP', undefined, locale)}
-      </p>
-      {exploring ? (
+      <p className="edu-help-text edu-nn-help">{t(HELP[mode], undefined, locale)}</p>
+      {mode === 'define' && <NnGraph nn={nn} />}
+      {mode === 'explore' && (
         <div className="edu-nn-explore">
           <NnTestDataTable nn={nn} />
           <NnGraph nn={nn} explore={view} />
         </div>
-      ) : (
-        <NnGraph nn={nn} />
       )}
+      {mode === 'learn' && <NnLearnView nn={nn} />}
     </div>
   );
 }

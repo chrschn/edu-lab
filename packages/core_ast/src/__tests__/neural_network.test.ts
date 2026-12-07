@@ -11,9 +11,11 @@ import {
   neuronBias,
   neuronWeight,
   nnCsv,
+  nnLoss,
   parseBlocklyWorkspaceToAst,
   parseNnCsv,
   parseNnNumber,
+  trainedNetwork,
   validateProgramAgainstConfiguration,
   withHiddenLayerAdded,
   withHiddenLayerRemoved,
@@ -382,5 +384,83 @@ describe('test data as CSV', () => {
       ['1', '0'],
       ['-1,5', '0'],
     ]);
+  });
+});
+
+describe('training', () => {
+  /** One input, one output: o = w × i + b. */
+  const line: NeuralNetwork = {
+    inputs: ['i'],
+    hiddenNeurons: [],
+    outputs: ['o'],
+    weights: [[[0.5]]],
+    biases: [[0]],
+    activation: 'linear',
+    learningRate: 0.1,
+  };
+
+  it('computes the loss as half the squared error', () => {
+    expect(nnLoss(line, [[2, 3]])).toBeCloseTo(0.5 * (1 - 3) ** 2);
+  });
+
+  it('moves weights and biases against the averaged gradient', () => {
+    // Output 1, error −2: the weight's gradient is −2 × 2, the bias's −2.
+    const trained = trainedNetwork(line, [[2, 3]]);
+    expect(trained.weights[0]?.[0]?.[0]).toBeCloseTo(0.5 + 0.1 * 4);
+    expect(trained.biases[0]?.[0]).toBeCloseTo(0.2);
+    // Two examples with opposite errors cancel out.
+    const even = trainedNetwork({ ...line, weights: [[[1]]] }, [
+      [1, 2],
+      [-1, -2],
+    ]);
+    expect(even.weights[0]?.[0]?.[0]).toBeCloseTo(1 + 0.1 * 1);
+    expect(even.biases[0]?.[0]).toBeCloseTo(0);
+  });
+
+  it('learns a straight line', () => {
+    const examples = [-2, -1, 0, 1, 2].map((x) => [x, 3 * x - 1]);
+    let nn = line;
+    for (let epoch = 0; epoch < 500; epoch++) nn = trainedNetwork(nn, examples);
+    expect(nn.weights[0]?.[0]?.[0]).toBeCloseTo(3, 3);
+    expect(nn.biases[0]?.[0]).toBeCloseTo(-1, 3);
+  });
+
+  it('lowers the loss of XOR with a hidden layer', () => {
+    const xor = [
+      [0, 0, 0],
+      [0, 1, 1],
+      [1, 0, 1],
+      [1, 1, 0],
+    ];
+    let nn: NeuralNetwork = {
+      inputs: ['a', 'b'],
+      hiddenNeurons: [['h1', 'h2', 'h3']],
+      outputs: ['o'],
+      weights: [
+        [
+          [0.5, -0.4, 0.3],
+          [-0.6, 0.7, 0.2],
+        ],
+        [[0.4], [-0.5], [0.6]],
+      ],
+      biases: [[0.1, -0.1, 0.05], [0]],
+      activation: 'tanh',
+      learningRate: 0.3,
+    };
+    const before = nnLoss(nn, xor);
+    for (let epoch = 0; epoch < 2000; epoch++) nn = trainedNetwork(nn, xor);
+    expect(nnLoss(nn, xor)).toBeLessThan(before / 10);
+    expect(nnLoss(nn, xor)).toBeLessThan(0.05);
+  });
+
+  it('agrees with a numeric gradient through a hidden layer', () => {
+    const nn: NeuralNetwork = { ...NET, activation: 'sigmoid', learningRate: 1 };
+    const example = [0.3, -0.8, 0.2, 0.9];
+    const trained = trainedNetwork(nn, [example]);
+    const h = 1e-6;
+    const w = nn.weights[0]?.[1]?.[2] ?? 0;
+    const nudged = (d: number) => nnLoss(withNeuronWeight(nn, 'b', 'h3', w + d), [example]);
+    const numeric = (nudged(h) - nudged(-h)) / (2 * h);
+    expect(trained.weights[0]?.[1]?.[2]).toBeCloseTo(w - numeric, 5);
   });
 });

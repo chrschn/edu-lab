@@ -1,11 +1,11 @@
-import { neuralNetworkLayers, nnCsv, parseNnCsv, parseNnNumber } from '@edulab/core-ast';
+import { neuralNetworkLayers } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
 import type { MessageKey } from '@edulab/i18n';
 import type { NeuralNetwork } from '@edulab/protocol';
-import { useRef } from 'react';
-import type { ChangeEvent, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLabStore } from '../../store/use_lab_store.js';
+import { NnDataTable } from './nn_data_table.js';
 import type { NnExploreAction, NnExploreView } from './nn_explore.js';
 import { NN_EXPLORE_START, nextExploreStep, neuronFormula } from './nn_explore.js';
 
@@ -20,16 +20,6 @@ const STEP_BUTTONS: StepButton[] = [
   { action: 'layer', label: 'NN_EXPLORE_RUN_LAYER', title: 'NN_EXPLORE_RUN_LAYER_TITLE' },
   { action: 'neuron', label: 'NN_EXPLORE_RUN_NEURON', title: 'NN_EXPLORE_RUN_NEURON_TITLE' },
 ];
-
-/** Saves `text` as a file in the browser's downloads. */
-function saveTextFile(name: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 /** The buttons that step through the network, and where the stepping is. */
 export function NnExploreControls({
@@ -107,120 +97,23 @@ export function NnExploreControls({
   );
 }
 
-/** The test data: one row of input values per test, editable and stored as CSV. */
+/** The test data of Explore: one row of input values per test. */
 export function NnTestDataTable({ nn }: { nn: NeuralNetwork }): ReactElement {
-  const locale = useLabStore((s) => s.locale);
   const rows = useLabStore((s) => s.nnExploreRows);
   const step = useLabStore(useShallow((s) => s.nnExploreStep));
-  const fileRef = useRef<HTMLInputElement>(null);
-  const setRows = useLabStore.getState().setNnExploreRows;
-
-  const setCell = (r: number, c: number, text: string) =>
-    setRows(
-      rows.map((row, i) => {
-        if (i !== r) return row;
-        const cells = nn.inputs.map((_, j) => row[j] ?? '');
-        cells[c] = text;
-        return cells;
-      }),
-    );
-
-  const load = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    const store = useLabStore.getState();
-    const loaded = parseNnCsv(await file.text(), nn.inputs.length);
-    if (!loaded) {
-      const count = String(nn.inputs.length);
-      store.showToast('error', t('NN_INVALID_CSV', { count }, locale));
-      return;
-    }
-    store.setNnExploreRows(loaded);
-    store.setNnExploreStep(NN_EXPLORE_START);
-    store.showToast('success', t('NN_CSV_LOADED', { count: String(loaded.length) }, locale));
-  };
-
   return (
-    <section className="edu-nn-data" aria-label={t('NN_TEST_DATA', undefined, locale)}>
-      <div className="edu-nn-data-head">
-        <h3 className="edu-nn-data-title">{t('NN_TEST_DATA', undefined, locale)}</h3>
-        <button
-          type="button"
-          className="edu-tier-btn"
-          disabled={rows.length <= 1}
-          onClick={() => setRows(rows.slice(0, -1))}
-          aria-label={t('NN_REMOVE_ROW', undefined, locale)}
-          title={t('NN_REMOVE_ROW', undefined, locale)}
-        >
-          −
-        </button>
-        <button
-          type="button"
-          className="edu-tier-btn"
-          onClick={() => setRows([...rows, []])}
-          aria-label={t('NN_ADD_ROW', undefined, locale)}
-          title={t('NN_ADD_ROW', undefined, locale)}
-        >
-          +
-        </button>
-      </div>
-      <div className="edu-nn-data-scroll">
-        <table className="edu-nn-data-table">
-          <thead>
-            <tr>
-              <th scope="col" />
-              {nn.inputs.map((name) => (
-                <th key={name} scope="col">
-                  {name}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, r) => (
-              <tr key={r} className={step.shown > 0 && r === step.row ? 'current' : ''}>
-                <th scope="row">{r + 1}</th>
-                {nn.inputs.map((name, c) => {
-                  const text = row[c] ?? '';
-                  const valid = parseNnNumber(text) !== undefined;
-                  return (
-                    <td key={name}>
-                      <input
-                        className={`edu-input edu-nn-number ${valid ? '' : 'invalid'}`}
-                        value={text}
-                        placeholder="0"
-                        aria-invalid={!valid}
-                        aria-label={`${t('NN_TEST_DATA_ROW', { row: String(r + 1) }, locale)}, ${name}`}
-                        onChange={(event) => setCell(r, c, event.target.value)}
-                      />
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="edu-nn-data-files">
-        <button type="button" className="edu-tier-btn" onClick={() => fileRef.current?.click()}>
-          {t('NN_LOAD_CSV', undefined, locale)}
-        </button>
-        <button
-          type="button"
-          className="edu-tier-btn"
-          onClick={() => saveTextFile('test-data.csv', nnCsv(nn.inputs, rows))}
-        >
-          {t('NN_SAVE_CSV', undefined, locale)}
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".csv,.txt,text/csv,text/plain"
-          hidden
-          onChange={(event) => void load(event)}
-        />
-      </div>
-    </section>
+    <NnDataTable
+      title="NN_TEST_DATA"
+      columns={nn.inputs}
+      rows={rows}
+      currentRow={step.shown > 0 ? step.row : undefined}
+      fileName="test-data.csv"
+      onRowsChange={(changed) => useLabStore.getState().setNnExploreRows(changed)}
+      onLoad={(loaded) => {
+        const store = useLabStore.getState();
+        store.setNnExploreRows(loaded);
+        store.setNnExploreStep(NN_EXPLORE_START);
+      }}
+    />
   );
 }
