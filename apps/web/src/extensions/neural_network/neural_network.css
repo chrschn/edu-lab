@@ -1,0 +1,212 @@
+/* The xNN tab: toolbar, help line and the network view. */
+.edu-nn-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--edu-surface);
+}
+
+.edu-nn-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--edu-space-2) var(--edu-space-5);
+  padding: var(--edu-space-3) var(--edu-space-4);
+  border-bottom: 1px solid var(--edu-header-border);
+  background: var(--edu-surface-muted);
+}
+
+.edu-nn-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--edu-space-2);
+}
+
+.edu-nn-toolbar-label {
+  color: var(--edu-text-secondary);
+  font-size: 13px;
+}
+
+.edu-nn-toolbar-count {
+  min-width: 1.5em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.edu-nn-toolbar .edu-input {
+  width: auto;
+}
+
+.edu-nn-toolbar .edu-nn-number {
+  width: 4.5em;
+}
+
+.edu-nn-tab .edu-input.invalid {
+  border-color: var(--edu-danger);
+}
+
+.edu-nn-help {
+  margin: 0;
+  padding: var(--edu-space-2) var(--edu-space-4);
+}
+
+/* The network view fills the rest of the tab; the drawing scales to fit it. */
+.edu-nn-graph {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: var(--edu-space-2) var(--edu-space-4) var(--edu-space-4);
+}
+
+/* At most 1.5 times its natural size, so a small network doesn't get huge text. */
+.edu-nn-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: calc(1.5 * var(--edu-nn-width));
+  max-height: calc(1.5 * var(--edu-nn-height));
+  margin: 0 auto;
+}
+
+.edu-nn-svg text {
+  font-size: 13px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+  user-select: none;
+}
+
+.edu-nn-svg [role='button'] {
+  cursor: pointer;
+}
+
+.edu-nn-svg [role='button']:focus {
+  outline: none;
+}
+
+.edu-nn-layer-title {
+  fill: var(--edu-text-secondary);
+  font-weight: 700;
+}
+
+.edu-nn-layer-btn rect {
+  fill: var(--edu-surface);
+  stroke: var(--edu-border);
+}
+
+.edu-nn-layer-btn:hover rect,
+.edu-nn-layer-btn:focus-visible rect {
+  fill: var(--edu-surface-hover);
+  stroke: var(--edu-teal);
+}
+
+.edu-nn-svg .edu-nn-layer-btn text {
+  font-size: 16px;
+  fill: var(--edu-text);
+}
+
+.edu-nn-layer-btn.disabled {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+/* Connections: their colour is the weight's sign, their width its size. */
+.edu-nn-link line {
+  stroke-linecap: round;
+}
+
+.edu-nn-link.positive line {
+  stroke: var(--edu-nn-positive);
+}
+
+.edu-nn-link.negative line {
+  stroke: var(--edu-nn-negative);
+}
+
+.edu-nn-link.zero line {
+  stroke: var(--edu-nn-zero);
+  stroke-dasharray: 4 4;
+}
+
+.edu-nn-link line {
+  opacity: 0.55;
+}
+
+.edu-nn-link.lit line {
+  opacity: 1;
+}
+
+.edu-nn-svg .edu-nn-link .edu-nn-link-hit {
+  stroke: transparent;
+  stroke-width: 14px;
+  opacity: 1;
+}
+
+.edu-nn-weight-label {
+  fill: var(--edu-text);
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--edu-surface);
+  stroke-width: 4px;
+}
+
+/* Neurons and their biases */
+.edu-nn-node circle {
+  fill: var(--edu-surface);
+  stroke: var(--edu-block-nn);
+  stroke-width: 3px;
+}
+
+.edu-nn-node circle.lit,
+.edu-nn-node circle:focus-visible {
+  fill: var(--edu-surface-highlight);
+}
+
+.edu-nn-node-name {
+  fill: var(--edu-text);
+  font-weight: 700;
+}
+
+.edu-nn-bias rect {
+  fill: var(--edu-surface-muted);
+  stroke: var(--edu-border);
+}
+
+.edu-nn-bias:hover rect,
+.edu-nn-bias:focus-visible rect {
+  stroke: var(--edu-block-nn);
+}
+
+.edu-nn-svg .edu-nn-bias text {
+  font-size: 11px;
+  fill: var(--edu-text-secondary);
+}
+
+/* The editor of a weight, bias or name, below what was clicked. */
+.edu-nn-popover {
+  position: absolute;
+  left: var(--edu-nn-x);
+  top: var(--edu-nn-y);
+  z-index: 2;
+  width: 220px;
+  transform: translateX(-50%);
+  padding: var(--edu-space-2) var(--edu-space-3);
+  border: 1px solid var(--edu-border);
+  border-radius: var(--edu-radius-md);
+  background: var(--edu-surface);
+  box-shadow: var(--edu-shadow-md);
+}
+
+.edu-nn-popover .edu-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--edu-space-1);
+  margin: 0;
+}
+
+.edu-nn-popover-error {
+  margin: var(--edu-space-1) 0 0;
+  color: var(--edu-danger);
+  font-size: 12px;
+}

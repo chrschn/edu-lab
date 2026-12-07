@@ -16,9 +16,9 @@ export function setBlocklyNeuralNetworkSource(source: () => NeuralNetwork | unde
 export function neuronsOfRole(nn: NeuralNetwork, role: NeuronRole): string[] {
   switch (role) {
     case 'input':
-      return nn.inputs;
+      return [...nn.inputs];
     case 'output':
-      return nn.outputs;
+      return [...nn.outputs];
     case 'bias':
       return [...nn.hiddenNeurons.flat(), ...nn.outputs];
     case 'any':

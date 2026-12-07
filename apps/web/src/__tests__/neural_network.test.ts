@@ -7,6 +7,7 @@ import { loadWorkspaceState } from '../blockly/blockly_typing.js';
 import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
 import { setBlocklyNeuralNetworkSource } from '../blockly/neuron_fields.js';
 import { readBlockSourcesFromLab } from '../blockly/program_preview.js';
+import { formatNnValue, nnLayout } from '../extensions/neural_network/nn_layout.js';
 import { useLabStore } from '../store/use_lab_store.js';
 
 /** Inputs i1, i2; hidden h1n1, h1n2; output o1. */
@@ -67,6 +68,7 @@ describe('neuron dropdowns', () => {
       'o1',
       'gone',
     ]);
+    expect(NET.outputs).toEqual(['o1']);
   });
 });
 
@@ -111,5 +113,54 @@ describe('the neural network of the program', () => {
     useLabStore.getState().setSimRunning(true);
     expect(useLabStore.getState().simRunning).toBe(false);
     expect(useLabStore.getState().statusToast?.message).toContain('Rename: 1o.');
+  });
+});
+
+describe('network view layout', () => {
+  const nn: NeuralNetwork = {
+    ...defaultNeuralNetwork(),
+    inputs: ['i1', 'i2'],
+    hiddenNeurons: [['h1n1', 'h1n2']],
+    outputs: ['o1'],
+    weights: [
+      [
+        [0.5, -2],
+        [0, 1],
+      ],
+      [[3], [-1]],
+    ],
+    biases: [[0.25, 0], [-0.5]],
+  };
+
+  it('places each layer in a column, centred on the tallest one', () => {
+    const layout = nnLayout(nn);
+    expect(layout.layerX).toHaveLength(3);
+    const byName = new Map(layout.nodes.map((n) => [n.name, n]));
+    const [i1, i2, o1] = ['i1', 'i2', 'o1'].map((name) => byName.get(name));
+    expect(i1?.x).toBe(layout.layerX[0]);
+    expect(o1?.x).toBe(layout.layerX[2]);
+    expect(o1?.y).toBeCloseTo(((i1?.y ?? 0) + (i2?.y ?? 0)) / 2);
+    expect(layout.nodes.every((n) => n.y > layout.headerY && n.y < layout.height)).toBe(true);
+  });
+
+  it('links every neuron to each of the next layer, with its weight and bias', () => {
+    const layout = nnLayout(nn);
+    const weights = layout.links.map((l) => `${l.from.name}>${l.to.name}=${l.weight}`);
+    expect(weights).toEqual([
+      'i1>h1n1=0.5',
+      'i2>h1n1=0',
+      'i1>h1n2=-2',
+      'i2>h1n2=1',
+      'h1n1>o1=3',
+      'h1n2>o1=-1',
+    ]);
+    expect(layout.maxWeight).toBe(3);
+    expect(layout.nodes.map((n) => n.bias)).toEqual([undefined, undefined, 0.25, 0, -0.5]);
+  });
+
+  it('formats values with the locale and at most the chosen decimals', () => {
+    expect(formatNnValue(-1.256, 2, 'de')).toBe('-1,26');
+    expect(formatNnValue(0.5, 0, 'en')).toBe('1');
+    expect(formatNnValue(1234.5, 1, 'de')).toBe('1234,5');
   });
 });

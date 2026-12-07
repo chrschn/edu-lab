@@ -50,7 +50,7 @@ edu-lab/
 │           ├── code/             # source_code_drawer.tsx (target code viewer & nativeCodeOverride editor)
 │           ├── components/       # TopNavbar, SubheaderTabBar, ToastRegion, RightDrawerShell, RobotSelectorModal
 │           ├── configuration/    # configuration_tab.tsx (presets, cloud configs, kinematics), component_editor.tsx (components & connections)
-│           ├── extensions/       # pxt_extension_drawer.tsx (MakeCode loader UI) & neural_network_tab.tsx (xNN)
+│           ├── extensions/       # pxt_extension_drawer.tsx (MakeCode loader UI) & neural_network/ (xNN tab)
 │           ├── hardware/         # hardware_runner.ts (WebHardwareConnectionManager & Run on Robot action)
 │           ├── icons/            # icons.ts (inlined SVG paths: Material Symbols + own icons) & icon.tsx (<Icon>)
 │           ├── simulation/       # simulation_engine.ts (scene + stepping, mounted in App), simulation_drawer.tsx, canvas_renderer.ts, sound_player.ts (Web Audio) & speech_player.ts (Web Speech API)

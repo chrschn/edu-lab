@@ -67,6 +67,10 @@
   --edu-image-tool-icon: var(--edu-image-pixel-ring);
   --edu-image-tool-hover: rgba(255, 255, 255, 0.25);
   --edu-image-preview-bg: var(--edu-image-pixel-ring);
+  /* Connections of the neural network: positive, negative and zero weights */
+  --edu-nn-positive: var(--edu-success);
+  --edu-nn-negative: var(--edu-danger);
+  --edu-nn-zero: var(--edu-disabled);
 
   /* Toast: a dark card that stands out on the light workspace */
   --edu-toast-bg: #263238;

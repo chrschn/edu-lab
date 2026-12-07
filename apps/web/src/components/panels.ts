@@ -5,7 +5,7 @@ import { BlocklyWorkspacePane } from '../blockly/blockly_workspace_pane.js';
 import { ChatDrawer } from '../chat/chat_drawer.js';
 import { SourceCodeDrawer } from '../code/source_code_drawer.js';
 import { ConfigurationTab } from '../configuration/configuration_tab.js';
-import { NeuralNetworkTab } from '../extensions/neural_network_tab.js';
+import { NeuralNetworkTab } from '../extensions/neural_network/nn_tab.js';
 import { PxtExtensionDrawer } from '../extensions/pxt_extension_drawer.js';
 import type { IconName } from '../icons/icons.js';
 import { SimulationDrawer } from '../simulation/simulation_drawer.js';
