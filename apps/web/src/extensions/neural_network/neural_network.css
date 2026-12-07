@@ -205,6 +205,22 @@
   margin: 0;
 }
 
+.edu-nn-popover-buttons {
+  display: flex;
+  gap: var(--edu-space-1);
+  margin-top: var(--edu-space-2);
+}
+
+.edu-nn-popover-buttons .edu-tier-btn {
+  min-width: 2rem;
+  justify-content: center;
+  padding: 4px 8px;
+}
+
+.edu-nn-popover-spacer {
+  flex: 1;
+}
+
 .edu-nn-popover-error {
   margin: var(--edu-space-1) 0 0;
   color: var(--edu-danger);

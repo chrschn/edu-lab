@@ -94,8 +94,11 @@ shown and random weights and biases within a range, and below it the network vie
 The view draws the layers as columns. Each layer has buttons to add or remove a neuron. A
 connection's colour shows the sign of its weight and its width its size; pointing at a neuron or
 connection highlights its connections and shows their weights. Clicking a neuron renames it, and
-clicking a connection or a bias edits its value (`nn_edit_popover.tsx`); the arrow keys change a
-value by 1. The activation list holds the robot's `nnActivations` from its manifest (all five if
+clicking a connection or a bias edits its value (`nn_edit_popover.tsx`). A value changes the
+network as it's typed, so the view follows it. The − and + buttons (or the arrow keys) step it by 1
+in the notation typed (`/2` → `/3`, `1/3` → `4/3`; `steppedNnText`). ✓ (or Enter, or clicking
+elsewhere) keeps it and ✗ (or Escape) restores the value from before. A name changes only on ✓,
+since it renames blocks too. The activation list holds the robot's `nnActivations` from its manifest (all five if
 unset) and the network's current one.
 
 The tab has three modes, Define, Explore and Learn (`nnTabMode` in `store/neural_network_slice.ts`).

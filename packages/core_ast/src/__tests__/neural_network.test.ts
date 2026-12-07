@@ -15,6 +15,7 @@ import {
   parseBlocklyWorkspaceToAst,
   parseNnCsv,
   parseNnNumber,
+  steppedNnText,
   trainedNetwork,
   validateProgramAgainstConfiguration,
   withHiddenLayerAdded,
@@ -200,6 +201,29 @@ describe('weights as the user types them', () => {
 
   it.each(['abc', '0x10', '/0', '1/0', '1/2/3', '/1/2'])('rejects %j', (text) => {
     expect(parseNnNumber(text)).toBeUndefined();
+  });
+});
+
+describe('steppedNnText', () => {
+  const format = (value: number) => String(Math.round(value * 1e10) / 1e10);
+
+  it.each([
+    ['0.5', 1, '1.5'],
+    ['1,5', -1, '0.5'],
+    ['', 1, '1'],
+    ['0.1', 0.2, '0.3'],
+    ['/2', 1, '/3'],
+    [':4', -1, ':3'],
+    ['*2', 1, '*3'],
+    ['1/3', 1, '4/3'],
+    ['-1/15', 1, '14/15'],
+    ['/1', -1, '0'],
+  ])('steps %j by %d to %j', (text, step, stepped) => {
+    expect(steppedNnText(text, step, format)).toBe(stepped);
+  });
+
+  it('leaves text that is no number', () => {
+    expect(steppedNnText('abc', 1, format)).toBeUndefined();
   });
 });
 

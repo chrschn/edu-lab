@@ -231,6 +231,10 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   NN_EDIT_WEIGHT: 'Gewicht von {{from}} nach {{to}}',
   NN_EDIT_BIAS: 'Bias von {{name}}',
   NN_EDIT_NAME: 'Name des Neurons {{name}}',
+  NN_EDIT_DECREASE: 'Um 1 verringern (↓)',
+  NN_EDIT_INCREASE: 'Um 1 erhöhen (↑)',
+  NN_EDIT_CONFIRM: 'Fertig (Enter)',
+  NN_EDIT_ABORT: 'Abbrechen (Esc)',
   NN_INVALID_NUMBER: 'Gib eine Zahl ein, z. B. 0.5, -1,5 oder 1/3.',
   NN_INVALID_NAME:
     'Beginne mit einem Buchstaben und nutze nur Buchstaben, Ziffern und _. Jedes Neuron braucht einen eigenen Namen.',

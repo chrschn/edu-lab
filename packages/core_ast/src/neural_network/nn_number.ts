@@ -32,3 +32,35 @@ export function parseNnNumber(input: string): number | undefined {
   }
   return value !== undefined && Number.isFinite(value) ? value : undefined;
 }
+
+/**
+ * `input` changed by `step` in the notation it was typed in, or undefined if it isn't a number.
+ *
+ * The number after an operator and the numerator of a fraction step: `/2` becomes `/3`, `1/3`
+ * becomes `4/3`. Where that gives no number (`/1` down to `/0`), the value steps instead.
+ * @param format writes a plain number, e.g. with the user's decimal separator.
+ */
+export function steppedNnText(
+  input: string,
+  step: number,
+  format: (value: number) => string,
+): string | undefined {
+  const text = input.trim().replaceAll(' ', '');
+  const value = parseNnNumber(text);
+  if (value === undefined) return undefined;
+  const operator = text[0];
+  const parts = text.split('/');
+  let stepped: string | undefined;
+  if (operator === '*' || operator === '/' || operator === ':') {
+    const number = parseDecimal(text.slice(1));
+    if (number !== undefined) stepped = operator + format(number + step);
+  } else if (parts.length === 2) {
+    const [numerator, denominator] = parts.map(parseDecimal);
+    if (numerator !== undefined && denominator !== undefined) {
+      stepped = `${format(numerator + step * denominator)}/${parts[1]}`;
+    }
+  }
+  return stepped !== undefined && parseNnNumber(stepped) !== undefined
+    ? stepped
+    : format(value + step);
+}

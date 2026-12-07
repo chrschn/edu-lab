@@ -217,6 +217,10 @@ export const EN_MESSAGES = {
   NN_EDIT_WEIGHT: 'Weight from {{from}} to {{to}}',
   NN_EDIT_BIAS: 'Bias of {{name}}',
   NN_EDIT_NAME: 'Name of neuron {{name}}',
+  NN_EDIT_DECREASE: 'Decrease by 1 (↓)',
+  NN_EDIT_INCREASE: 'Increase by 1 (↑)',
+  NN_EDIT_CONFIRM: 'Done (Enter)',
+  NN_EDIT_ABORT: 'Cancel (Esc)',
   NN_INVALID_NUMBER: 'Enter a number, e.g. 0.5, -1,5 or 1/3.',
   NN_INVALID_NAME:
     'Start with a letter and use only letters, digits and _. Each neuron needs its own name.',
