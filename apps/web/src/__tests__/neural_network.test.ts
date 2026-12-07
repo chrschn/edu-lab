@@ -1,23 +1,112 @@
-import { defaultNeuralNetwork } from '@edulab/core-ast';
-import { describe, expect, it } from 'vitest';
+import type { BlocklyWorkspaceState } from '@edulab/core-ast';
+import { defaultNeuralNetwork, withHiddenLayerAdded, withLayerSize } from '@edulab/core-ast';
+import type { NeuralNetwork } from '@edulab/protocol';
+import * as Blockly from 'blockly';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { loadWorkspaceState } from '../blockly/blockly_typing.js';
+import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
+import { setBlocklyNeuralNetworkSource } from '../blockly/neuron_fields.js';
+import { readBlockSourcesFromLab } from '../blockly/program_preview.js';
 import { useLabStore } from '../store/use_lab_store.js';
 
+/** Inputs i1, i2; hidden h1n1, h1n2; output o1. */
+const NET: NeuralNetwork = withHiddenLayerAdded(withLayerSize(defaultNeuralNetwork(), 0, 2));
+
+/** The start block followed by `next`. */
+function program(next: BlocklyWorkspaceState['blocks']['blocks'][number]): BlocklyWorkspaceState {
+  return {
+    blocks: {
+      languageVersion: 0,
+      blocks: [{ type: 'robControls_start', id: 'start', next: { block: next } }],
+    },
+  };
+}
+
+describe('neuron dropdowns', () => {
+  let ws: Blockly.Workspace | undefined;
+  beforeAll(() => registerNepoBlocks());
+  afterEach(() => {
+    ws?.dispose();
+    readBlockSourcesFromLab();
+  });
+
+  /** The options of field `name` of a new block of `type`. */
+  function options(type: string, name: string): string[] {
+    ws = new Blockly.Workspace();
+    const field = ws.newBlock(type).getField(name);
+    return field instanceof Blockly.FieldDropdown
+      ? field.getOptions().map(([, v]) => String(v))
+      : [];
+  }
+
+  it('offer the neurons of their role', () => {
+    setBlocklyNeuralNetworkSource(() => NET);
+    expect(options('robActions_set_inputneuron_val', 'NAME')).toEqual(['i1', 'i2']);
+    expect(options('robSensors_get_outputneuron_val', 'NAME')).toEqual(['o1']);
+    expect(options('robActions_set_bias', 'NAME')).toEqual(['h1n1', 'h1n2', 'o1']);
+    expect(options('robSensors_get_weight', 'TO')).toEqual(['i1', 'i2', 'h1n1', 'h1n2', 'o1']);
+  });
+
+  it('keep a neuron the network no longer has', () => {
+    setBlocklyNeuralNetworkSource(() => NET);
+    ws = new Blockly.Workspace();
+    loadWorkspaceState(
+      {
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            { type: 'robSensors_get_outputneuron_val', id: 'get', fields: { NAME: 'gone' } },
+          ],
+        },
+      },
+      ws,
+    );
+    const field = ws.getBlockById('get')?.getField('NAME');
+    expect(field?.getValue()).toBe('gone');
+    expect(field instanceof Blockly.FieldDropdown && field.getOptions().map(([, v]) => v)).toEqual([
+      'o1',
+      'gone',
+    ]);
+  });
+});
+
 describe('the neural network of the program', () => {
+  it('renames a neuron in the blocks that name it', () => {
+    const store = useLabStore.getState();
+    store.setRobotPlatform('xNN');
+    store.setNeuralNetwork(NET);
+    store.updateWorkspaceState(
+      program({
+        type: 'robActions_set_weight',
+        id: 'w',
+        fields: { FROM: 'h1n2', TO: 'o1' },
+        inputs: {
+          VALUE: {
+            block: { type: 'robSensors_get_bias', id: 'b', fields: { NAME: 'h1n2' } },
+          },
+        },
+      }),
+    );
+    useLabStore.getState().renameNeuron('h1n2', 'speed');
+    const { neuralNetwork, workspaceState, generatedSourceCode } = useLabStore.getState();
+    expect(neuralNetwork.hiddenNeurons).toEqual([['h1n1', 'speed']]);
+    const weight = workspaceState.blocks.blocks[0]?.next?.block;
+    expect(weight?.fields).toEqual({ FROM: 'speed', TO: 'o1' });
+    expect(weight?.inputs?.VALUE?.block?.fields).toEqual({ NAME: 'speed' });
+    expect(generatedSourceCode).toContain('____w_speed_o1 = ____b_speed');
+  });
+
+  it('refuses names that are taken or malformed', () => {
+    useLabStore.getState().setNeuralNetwork(NET);
+    useLabStore.getState().renameNeuron('h1n1', 'o1');
+    useLabStore.getState().renameNeuron('h1n1', '1x');
+    expect(useLabStore.getState().neuralNetwork).toEqual(NET);
+  });
+
   it('names network errors when it refuses to run, as no block shows them', () => {
     const store = useLabStore.getState();
     store.setRobotPlatform('xNN');
-    store.updateWorkspaceState({
-      blocks: {
-        languageVersion: 0,
-        blocks: [
-          {
-            type: 'robControls_start',
-            id: 'start',
-            next: { block: { type: 'robActions_nnstep', id: 'step' } },
-          },
-        ],
-      },
-    });
+    store.updateWorkspaceState(program({ type: 'robActions_nnstep', id: 'step' }));
     useLabStore.getState().setNeuralNetwork({ ...defaultNeuralNetwork(), outputs: ['1o'] });
     useLabStore.getState().setSimRunning(true);
     expect(useLabStore.getState().simRunning).toBe(false);

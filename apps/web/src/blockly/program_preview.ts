@@ -2,12 +2,18 @@
 import { restoreBlockIds } from '@edulab/core-ast';
 import type { LocaleCode } from '@edulab/i18n';
 import { getPlatformManifest, getPresetConfiguration } from '@edulab/platforms';
-import type { ConfigurationModel, ProgramDraft, RobotPluginManifest } from '@edulab/protocol';
+import type {
+  ConfigurationModel,
+  NeuralNetwork,
+  ProgramDraft,
+  RobotPluginManifest,
+} from '@edulab/protocol';
 import * as Blockly from 'blockly';
 import { useLabStore } from '../store/use_lab_store.js';
 import { loadWorkspaceState } from './blockly_typing.js';
 import { setBlocklyLocale } from './blockly_locale.js';
 import { registerNepoBlocks } from './nepo_blocks.js';
+import { setBlocklyNeuralNetworkSource } from './neuron_fields.js';
 import { setBlocklyRobotSource } from './robot_features.js';
 import { setBlocklyConfigurationSource } from './sensor_ports.js';
 import { TYPE_HINT_RENDERER } from './type_hint_renderer.js';
@@ -16,21 +22,24 @@ import { setBlocklyDataTypeSource } from './variable_blocks.js';
 /** The largest scale of a preview; larger programs are zoomed out to fit. */
 const PREVIEW_SCALE = 0.8;
 
-/** Lets the blocks read the robot and configuration they depend on. */
+/** Lets the blocks read the robot, configuration and neural network they depend on. */
 function setBlockSources(
   manifest: () => RobotPluginManifest,
   configuration: () => ConfigurationModel,
+  neuralNetwork: () => NeuralNetwork | undefined,
 ): void {
   setBlocklyRobotSource(manifest);
   setBlocklyConfigurationSource(configuration);
   setBlocklyDataTypeSource(() => manifest().dataTypes);
+  setBlocklyNeuralNetworkSource(neuralNetwork);
 }
 
-/** Lets the blocks read the robot and configuration of the lab's program. */
+/** Lets the blocks read the robot, configuration and neural network of the lab's program. */
 export function readBlockSourcesFromLab(): void {
   setBlockSources(
     () => useLabStore.getState().manifest,
     () => useLabStore.getState().configuration,
+    () => useLabStore.getState().neuralNetwork,
   );
 }
 
@@ -65,6 +74,7 @@ export function showProgramPreview(
   setBlockSources(
     () => manifest,
     () => configuration,
+    () => draft.neuralNetwork,
   );
   Blockly.Events.disable();
   try {

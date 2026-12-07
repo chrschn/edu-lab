@@ -24,7 +24,8 @@ import { colourPickerBlock, VALUE_BLOCKS } from './value_blocks.js';
 
 /**
  * How a field's value is chosen. `dropdown` fields have fixed `options`; `port`, `sensorType` and
- * `sensorArg` depend on the robot configuration, `variable` on the declared variables.
+ * `sensorArg` depend on the robot configuration, `variable` on the declared variables, `neuron`
+ * on the neural network.
  */
 export type BlockFieldKind =
   | 'dropdown'
@@ -36,6 +37,7 @@ export type BlockFieldKind =
   | 'port'
   | 'sensorType'
   | 'sensorArg'
+  | 'neuron'
   | 'pixel';
 
 export interface BlockFieldSpec {
@@ -177,6 +179,8 @@ function fieldOf(
     }
     case 'field_component_port':
       return { name, kind: 'port' };
+    case 'field_neuron':
+      return { name, kind: 'neuron' };
     case 'field_list_type': {
       const options = listTypes(context.dataTypes);
       return { name, kind: 'dropdown', options, defaultValue: options[0] };

@@ -37,6 +37,7 @@ import { FieldPredefinedImage } from './predefined_image_field.js';
 import { FieldImageAction, FieldImageBrush, FieldImageToolbarGap } from './image_toolbar.js';
 import type { NepoBlockJson } from '@edulab/blocks';
 import { registerGenericSensorBlock } from './generic_sensor_block.js';
+import { FieldNeuron } from './neuron_fields.js';
 import { FieldComponentPort } from './sensor_ports.js';
 import { currentRobot, hasCodegenFeature, robotColours, robotMatrix } from './robot_features.js';
 
@@ -77,6 +78,9 @@ export function registerNepoBlocks(): void {
   registerFieldColour();
   if (!Blockly.registry.hasItem(Blockly.registry.Type.FIELD, 'field_component_port')) {
     Blockly.fieldRegistry.register('field_component_port', FieldComponentPort);
+  }
+  if (!Blockly.registry.hasItem(Blockly.registry.Type.FIELD, 'field_neuron')) {
+    Blockly.fieldRegistry.register('field_neuron', FieldNeuron);
   }
   if (!Blockly.registry.hasItem(Blockly.registry.Type.FIELD, 'field_list_type')) {
     Blockly.fieldRegistry.register('field_list_type', FieldListType);

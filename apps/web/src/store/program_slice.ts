@@ -1,12 +1,15 @@
 /** The robot, its configuration, the program, and the artifacts derived from them. */
 import type { BlocklyWorkspaceState, CodegenOptions } from '@edulab/core-ast';
 import {
+  canRenameNeuron,
   defaultNeuralNetwork,
   generateStackMachineBytecode,
   generateTargetSourceCode,
   parseBlocklyWorkspaceToAst,
   restoreBlockIds,
   validateProgramAgainstConfiguration,
+  withNeuronRenamed,
+  withNeuronRenamedInBlocks,
 } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
 import {
@@ -83,6 +86,8 @@ export interface ProgramSlice {
   selectPresetConfiguration: (presetIdOrName: string) => void;
   updateConfiguration: (config: ConfigurationModel) => void;
   setNeuralNetwork: (nn: NeuralNetwork) => void;
+  /** Renames a neuron in the network and in the blocks that name it, if the name is free. */
+  renameNeuron: (oldName: string, newName: string) => void;
   addConfigComponent: (comp: ConfigComponentInstance) => void;
   removeConfigComponent: (name: string) => void;
   setComponentConnection: (name: string, slotKey: string, connectorId: string) => void;
@@ -292,6 +297,16 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
         locale: get().locale,
       });
       set({ neuralNetwork, labChanged: true, ...artifacts });
+    },
+
+    renameNeuron: (oldName, newName) => {
+      const { neuralNetwork, workspaceState } = get();
+      if (oldName === newName || !canRenameNeuron(neuralNetwork, oldName, newName)) return;
+      set((state) => ({
+        workspaceState: withNeuronRenamedInBlocks(workspaceState, oldName, newName),
+        workspaceRevision: state.workspaceRevision + 1,
+      }));
+      get().setNeuralNetwork(withNeuronRenamed(neuralNetwork, oldName, newName));
     },
 
     addConfigComponent: (comp) => {

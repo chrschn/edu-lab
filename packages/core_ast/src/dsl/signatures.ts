@@ -106,6 +106,8 @@ function fieldSignature(field: BlockFieldSpec): string {
       return `${field.name}: port`;
     case 'sensorType':
       return `${field.name}: sensor`;
+    case 'neuron':
+      return `${field.name}: neuron`;
     case 'pixel':
       return field.name;
   }
