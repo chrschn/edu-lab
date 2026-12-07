@@ -1,5 +1,10 @@
 import type { BlocklyWorkspaceState } from '@edulab/core-ast';
-import { restoreBlockIds, stripBlockIds } from '@edulab/core-ast';
+import {
+  defaultNeuralNetwork,
+  restoreBlockIds,
+  stripBlockIds,
+  withLayerSize,
+} from '@edulab/core-ast';
 import { getRequiredPlatformManifest, simBackgroundsFor } from '@edulab/platforms';
 import type { SharedProgram } from '@edulab/protocol';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -160,5 +165,22 @@ describe('share links', () => {
     expect(reloaded.hash).toBe('');
     expect(reloaded.searchParams.get('loadSystem')).toBe('ev3lejosv1');
     expect(reloaded.searchParams.get('lang')).toBe('de');
+  });
+  it('shares the neural network only while the nn extension is active', () => {
+    const store = useLabStore.getState();
+    store.setRobotPlatform('ev3lejosv1');
+    const neuralNetwork = withLayerSize(defaultNeuralNetwork(), 0, 2);
+    useLabStore.getState().setNeuralNetwork(neuralNetwork);
+    expect(currentSharedProgram().neuralNetwork).toBeUndefined();
+
+    useLabStore.getState().toggleExtension('nn');
+    const shared = currentSharedProgram();
+    expect(shared.neuralNetwork).toEqual(neuralNetwork);
+
+    useLabStore.getState().setRobotPlatform('calliope2017NoBlue');
+    expect(useLabStore.getState().neuralNetwork).toEqual(defaultNeuralNetwork());
+    useLabStore.getState().loadSharedProgram(shared);
+    expect(useLabStore.getState().neuralNetwork).toEqual(neuralNetwork);
+    expect(useLabStore.getState().activeExtensions).toContain('nn');
   });
 });

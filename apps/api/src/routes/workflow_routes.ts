@@ -92,7 +92,7 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
     const workspaceState = (req.programJson ?? {
       blocks: { languageVersion: 0, blocks: [] },
     }) as unknown as BlocklyWorkspaceState;
-    const ast = parseBlocklyWorkspaceToAst(workspaceState, manifest.id);
+    const ast = parseBlocklyWorkspaceToAst(workspaceState, manifest.id, req.neuralNetwork);
     const validation = validateProgramAgainstConfiguration(ast, req.configuration, manifest);
 
     const sourceCode = generateTargetSourceCode(ast, req.configuration, manifest, {

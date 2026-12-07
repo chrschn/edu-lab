@@ -215,7 +215,7 @@ describe('legacy neural networks', () => {
       biases: [['0'], ['1', '0'], ['2']],
       precision: '2',
     });
-    const nn = migrateLegacyXml(xml(data), 'ev3lejosv1').programWorkspace.edulabMeta?.neuralNetwork;
+    const nn = migrateLegacyXml(xml(data), 'ev3lejosv1').neuralNetwork;
     expect(nn).toEqual({
       inputs: ['i1'],
       hiddenNeurons: [['left', 'right']],
@@ -228,6 +228,37 @@ describe('legacy neural networks', () => {
     });
   });
 
+  const LEGACY_DEFAULT = JSON.stringify({
+    learningRate: 0.03,
+    activationKey: 'linear',
+    networkShape: [],
+    weights: [[['1']], [[]]],
+    biases: [['0'], ['0']],
+    inputs: ['n1'],
+    outputs: ['n2'],
+    hiddenNeurons: [],
+  });
+
+  it('moves the network out of the start block', () => {
+    const migrated = migrateLegacyXml(xml(LEGACY_DEFAULT), 'ev3lejosv1');
+    expect(migrated.neuralNetwork?.inputs).toEqual(['n1']);
+    expect(migrated.programWorkspace.blocks?.blocks[0]?.data).toBeUndefined();
+  });
+
+  it('needs the extension for a network other than the server default', () => {
+    expect(migrateLegacyXml(xml(LEGACY_DEFAULT), 'ev3lejosv1').usesNeuralNetwork).toBe(false);
+    const changed = LEGACY_DEFAULT.replace('[[["1"]],[[]]]', '[[["2"]],[[]]]');
+    expect(migrateLegacyXml(xml(changed), 'ev3lejosv1').usesNeuralNetwork).toBe(true);
+  });
+
+  it('needs the extension for neural network blocks', () => {
+    const withStep = xml(LEGACY_DEFAULT).replace(
+      '<data>',
+      '<statement name="ST"><block type="robActions_NNstep" id="n"/></statement><data>',
+    );
+    expect(migrateLegacyXml(withStep, 'ev3lejosv1').usesNeuralNetwork).toBe(true);
+  });
+
   it('names the hidden neurons of old networks', () => {
     const data = JSON.stringify({
       networkShape: [2],
@@ -236,7 +267,7 @@ describe('legacy neural networks', () => {
       weights: [[['1', '1']], [['1'], ['1']], [[]]],
       biases: [['0'], ['0', '0'], ['0']],
     });
-    const nn = migrateLegacyXml(xml(data), 'ev3lejosv1').programWorkspace.edulabMeta?.neuralNetwork;
+    const nn = migrateLegacyXml(xml(data), 'ev3lejosv1').neuralNetwork;
     expect(nn?.hiddenNeurons).toEqual([['h1n1', 'h1n2']]);
     expect(nn?.activation).toBe('linear');
   });

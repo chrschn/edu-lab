@@ -73,7 +73,8 @@ export function currentProgramDraft(): ProgramDraft {
 
 /** The current program with block IDs; the robot's pose only `withPose`. */
 function currentProgram(withPose: boolean): SharedProgram {
-  const { manifest, configuration, activeExtensions, workspaceState } = useLabStore.getState();
+  const { manifest, configuration, activeExtensions, workspaceState, neuralNetwork } =
+    useLabStore.getState();
   const preset = getPresetConfiguration(manifest.id, configuration.presetId);
   const shared: SharedProgram = {
     v: 1,
@@ -89,6 +90,7 @@ function currentProgram(withPose: boolean): SharedProgram {
     (ext) => activeExtensions.includes(ext) && !builtin.includes(ext),
   );
   if (extensions.length > 0) shared.extensions = extensions;
+  if (activeExtensions.includes('nn')) shared.neuralNetwork = neuralNetwork;
   const sim = currentSimLayout(withPose);
   if (sim) shared.sim = sim;
   return shared;

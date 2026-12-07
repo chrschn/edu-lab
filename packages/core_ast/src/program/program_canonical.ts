@@ -1,5 +1,5 @@
 /** Canonical form of stored programs and configurations: equal logic gives equal JSON. */
-import { getPresetConfiguration } from '@edulab/platforms';
+import { ALL_ROBOT_PLATFORMS, getPresetConfiguration } from '@edulab/platforms';
 import type { ConfigurationModel, ProgramDocument, SharedProgram } from '@edulab/protocol';
 import type { BlocklyWorkspaceState } from '../parser/block_state.js';
 import { isRecord, mapBlocks, restoreBlockIds } from './block_ids.js';
@@ -115,6 +115,11 @@ export function canonicalProgramDocument(shared: SharedProgram | ProgramDocument
   if (configuration) document.configuration = configuration;
   if (shared.extensions && shared.extensions.length > 0) {
     document.extensions = [...shared.extensions].sort();
+  }
+  const manifest = ALL_ROBOT_PLATFORMS.find((m) => m.id === shared.robot);
+  const builtin = manifest?.builtinExtensions ?? [];
+  if (shared.neuralNetwork && [...builtin, ...(document.extensions ?? [])].includes('nn')) {
+    document.neuralNetwork = shared.neuralNetwork;
   }
   return document;
 }

@@ -1,5 +1,4 @@
 import type { NepoDataType, NepoExpr, NepoSourceMeta, NepoStmt } from '../ast/nodes.js';
-import type { NeuralNetwork } from '@edulab/protocol';
 
 /** The type of field `F` of the expression node of kind `K`. */
 export type ExprField<
@@ -62,7 +61,6 @@ export interface BlocklyWorkspaceState {
     xmlVersion?: string;
     description?: string;
     tags?: string;
-    neuralNetwork?: NeuralNetwork;
   };
 }
 

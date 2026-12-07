@@ -5,6 +5,7 @@ import {
   ConfigurationModelSchema,
   RobotPluginManifestSchema,
 } from './manifest.js';
+import { NeuralNetworkSchema } from './neural_network.js';
 import { UNTITLED_PROGRAM_NAME } from './program_name.js';
 import { ROBOT_IDS } from './robots.js';
 
@@ -86,6 +87,7 @@ export const ProjectWorkflowRequestSchema = z.object({
   language: z.string().default('en'),
   programJson: z.record(z.string(), z.unknown()).optional(),
   configuration: ConfigurationModelSchema,
+  neuralNetwork: NeuralNetworkSchema.optional(),
   sourceCode: z.string().optional(),
   token: z.string().optional(),
   extensionFiles: z.record(z.string(), z.string()).optional(),

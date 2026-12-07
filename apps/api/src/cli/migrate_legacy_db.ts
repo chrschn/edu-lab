@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import { migrateLegacyXml } from '@edulab/core-ast';
+import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
 import type { RobotId, SharedProgram } from '@edulab/protocol';
 import { DEFAULT_ROBOT_ID, isRobotId, ShareRelationSchema, UserRoleSchema } from '@edulab/protocol';
 import { wrapLegacyPasswordHash } from '../auth/password.js';
@@ -298,6 +299,16 @@ export async function migrateHsqldbScriptContent(
       configuration: migratedConf,
       program: { ...migratedProg.programWorkspace },
     };
+    if (migratedProg.neuralNetwork) draft.neuralNetwork = migratedProg.neuralNetwork;
+    // Legacy programs don't store their extensions; one using a network needs `nn`.
+    const manifest = ALL_ROBOT_PLATFORMS.find((m) => m.id === draft.robot);
+    if (
+      migratedProg.usesNeuralNetwork &&
+      manifest?.supportedExtensions.includes('nn') &&
+      !manifest.builtinExtensions?.includes('nn')
+    ) {
+      draft.extensions = ['nn'];
+    }
 
     const inserted = await db
       .insert(programs)

@@ -1,3 +1,4 @@
+import { NN_BLOCKS } from '@edulab/blocks';
 import { ALL_ROBOT_PLATFORMS, pixelFieldName } from '@edulab/platforms';
 import type {
   ComponentTypeDef,
@@ -17,6 +18,7 @@ import {
 } from '@edulab/protocol';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../parser/blockly_json_to_ast.js';
 import { parseNnNumber } from '../neural_network/nn_number.js';
+import { mapBlocks } from '../program/block_ids.js';
 
 /** An XML element, parsed without the DOM, so it works in Node.js and the browser. */
 interface SimpleXmlElement {
@@ -642,8 +644,14 @@ function withFieldValues(block: BlocklyBlockState, values: LegacyFieldValues): B
   };
 }
 
+/** A converted legacy program: its workspace and the network its start block defined. */
+interface ConvertedProgram {
+  programWorkspace: BlocklyWorkspaceState;
+  neuralNetwork?: NeuralNetwork;
+}
+
 /** Converts a legacy program `<block_set>` into a Blockly workspace state. */
-function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): BlocklyWorkspaceState {
+function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): ConvertedProgram {
   const topBlocks: BlocklyBlockState[] = [];
   let neuralNetwork: NeuralNetwork | undefined;
 
@@ -653,10 +661,10 @@ function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): BlocklyWorkspa
     const chainBlocks = instanceEl.children.filter((c) => c.tag === 'block');
     const firstBlock = convertXmlBlockChainToBlocklyState(chainBlocks, x, y);
     if (firstBlock) {
-      if (firstBlock.data && !neuralNetwork) {
-        neuralNetwork = parseNeuralNetworkData(firstBlock.data);
-      }
-      topBlocks.push(firstBlock);
+      // The network moves out of the start block into the program.
+      const { data, ...block } = firstBlock;
+      neuralNetwork ??= parseNeuralNetworkData(data);
+      topBlocks.push(block);
     }
   }
 
@@ -665,7 +673,7 @@ function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): BlocklyWorkspa
     ...LEGACY_PROGRAM_VALUES,
     ...(isRobotId(robot) ? LEGACY_PROGRAM_PORTS[robot] : undefined),
   };
-  return {
+  const programWorkspace: BlocklyWorkspaceState = {
     blocks: {
       languageVersion: 0,
       blocks: topBlocks.map((block) => withFieldValues(block, values)),
@@ -675,9 +683,40 @@ function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): BlocklyWorkspa
       xmlVersion: blockSetEl.attrs.xmlversion ?? '3.1',
       description: blockSetEl.attrs.description ?? '',
       tags: blockSetEl.attrs.tags ?? '',
-      neuralNetwork,
     },
   };
+  return neuralNetwork ? { programWorkspace, neuralNetwork } : { programWorkspace };
+}
+
+/** Types of the blocks of the neural network extension. */
+const NN_BLOCK_TYPES: ReadonlySet<string> = new Set(NN_BLOCKS.map((block) => block.type));
+
+/** The network the legacy server added to every program without one. */
+const LEGACY_DEFAULT_NETWORK = {
+  inputs: ['n1'],
+  hiddenNeurons: [],
+  outputs: ['n2'],
+  weights: [[[1]]],
+  biases: [[0]],
+};
+
+/**
+ * Whether a legacy program uses a neural network: it has NN blocks, or a network other than the
+ * one the legacy server added to every program.
+ */
+function usesNeuralNetwork(converted: ConvertedProgram): boolean {
+  let hasBlocks = false;
+  mapBlocks({ ...converted.programWorkspace }, (block) => {
+    if (typeof block['type'] === 'string' && NN_BLOCK_TYPES.has(block['type'])) hasBlocks = true;
+    return block;
+  });
+  const nn = converted.neuralNetwork;
+  if (hasBlocks || !nn) return hasBlocks;
+  const { inputs, hiddenNeurons, outputs, weights, biases } = nn;
+  return (
+    JSON.stringify({ inputs, hiddenNeurons, outputs, weights, biases }) !==
+    JSON.stringify(LEGACY_DEFAULT_NETWORK)
+  );
 }
 
 /** Imported programs may name retired robots, which fall back to the given robot. */
@@ -946,6 +985,9 @@ function extractRobConfComponent(
 export interface MigratedLegacyProject {
   programWorkspace: BlocklyWorkspaceState;
   configuration: ConfigurationModel;
+  neuralNetwork?: NeuralNetwork;
+  /** Whether the program needs the neural network extension. */
+  usesNeuralNetwork: boolean;
 }
 
 /** Migrates a legacy `<export>` (program and configuration) or a single `<block_set>`. */
@@ -963,17 +1005,17 @@ export function migrateLegacyXml(
     const progBlockSet = progEl ? findChild(progEl, 'block_set') : undefined;
     const confBlockSet = confEl ? findChild(confEl, 'block_set') : undefined;
 
-    const programWorkspace = progBlockSet
+    const program: ConvertedProgram = progBlockSet
       ? convertProgramBlockSetXml(progBlockSet)
-      : { blocks: { languageVersion: 0, blocks: [] } };
+      : { programWorkspace: { blocks: { languageVersion: 0, blocks: [] } } };
     const configuration = confBlockSet
       ? convertConfigBlockSetXml(
           confBlockSet,
-          toRobotId(programWorkspace.edulabMeta?.robot, fallbackRobot),
+          toRobotId(program.programWorkspace.edulabMeta?.robot, fallbackRobot),
         )
       : { robot: fallbackRobot, components: {} };
 
-    return { programWorkspace, configuration };
+    return { ...program, configuration, usesNeuralNetwork: usesNeuralNetwork(program) };
   }
 
   if (root.tag === 'block_set') {
@@ -986,20 +1028,24 @@ export function migrateLegacyXml(
       return {
         programWorkspace: { blocks: { languageVersion: 0, blocks: [] } },
         configuration: convertConfigBlockSetXml(root, fallbackRobot),
+        usesNeuralNetwork: false,
       };
     }
 
+    const program = convertProgramBlockSetXml(root);
     return {
-      programWorkspace: convertProgramBlockSetXml(root),
+      ...program,
       configuration: {
         robot: toRobotId(root.attrs.robottype, fallbackRobot),
         components: {},
       },
+      usesNeuralNetwork: usesNeuralNetwork(program),
     };
   }
 
   return {
     programWorkspace: { blocks: { languageVersion: 0, blocks: [] } },
     configuration: { robot: fallbackRobot, components: {} },
+    usesNeuralNetwork: false,
   };
 }

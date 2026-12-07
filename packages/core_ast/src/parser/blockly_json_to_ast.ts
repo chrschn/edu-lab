@@ -7,7 +7,7 @@ import type {
   NepoStmt,
   NepoVarDecl,
 } from '../ast/nodes.js';
-import type { RobotId } from '@edulab/protocol';
+import type { NeuralNetwork, RobotId } from '@edulab/protocol';
 import { DEFAULT_ROBOT_ID, isRobotId } from '@edulab/protocol';
 import type {
   BlockParser,
@@ -191,10 +191,11 @@ function parseMethodDeclaration(block: BlocklyBlockState): NepoMethodDecl {
   };
 }
 
-/** Converts a Blockly workspace state into a `NepoProgram` AST. */
+/** Converts a Blockly workspace state, with the program's neural network, into an AST. */
 export function parseBlocklyWorkspaceToAst(
   workspace: BlocklyWorkspaceState,
   defaultRobot: RobotId = DEFAULT_ROBOT_ID,
+  neuralNetwork?: NeuralNetwork,
 ): NepoProgram {
   const topBlocks = workspace.blocks?.blocks ?? [];
   const startBlock =
@@ -231,7 +232,7 @@ export function parseBlocklyWorkspaceToAst(
   return {
     robot: isRobotId(robot) ? robot : defaultRobot,
     startMeta,
-    neuralNetwork: workspace.edulabMeta?.neuralNetwork,
+    ...(neuralNetwork ? { neuralNetwork } : {}),
     globalVariables,
     methods,
     ...(disabledMethodNames.length > 0 ? { disabledMethodNames } : {}),

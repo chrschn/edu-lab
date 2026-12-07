@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ConfigurationModelSchema, ExtensionIdSchema } from './manifest.js';
+import { NeuralNetworkSchema } from './neural_network.js';
 
 /** A rectangle in the simulation scene, in cm. */
 export const SharedSimRectSchema = z.object({
@@ -29,6 +30,8 @@ export const SharedProgramSchema = z.object({
   configuration: ConfigurationModelSchema.optional(),
   /** Extensions active besides the robot's built-in ones. */
   extensions: z.array(ExtensionIdSchema).optional(),
+  /** The neural network, only while the robot's `nn` extension is active. */
+  neuralNetwork: NeuralNetworkSchema.optional(),
   sim: SharedSimLayoutSchema.optional(),
   /** The Blockly workspace state, without block IDs. */
   program: z.record(z.string(), z.unknown()),

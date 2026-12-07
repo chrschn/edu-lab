@@ -1,4 +1,5 @@
 import { getPresetConfiguration } from '@edulab/platforms';
+import type { ExtensionId, RobotId } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../index.js';
 import {
@@ -7,6 +8,8 @@ import {
   canonicalProgramDocument,
   canonicalWorkspace,
   countBlocks,
+  defaultNeuralNetwork,
+  withLayerSize,
   workspaceFromCanonical,
 } from '../index.js';
 
@@ -115,6 +118,22 @@ describe('canonical programs', () => {
         configuration: changed,
       }).configuration,
     ).toEqual(changed);
+  });
+
+  it('keeps the neural network only while the nn extension is active', () => {
+    const neuralNetwork = withLayerSize(defaultNeuralNetwork(), 0, 2);
+    const doc = (robot: RobotId, extensions?: ExtensionId[]) =>
+      canonicalProgramDocument({
+        v: 1,
+        robot,
+        program: {},
+        neuralNetwork,
+        ...(extensions ? { extensions } : {}),
+      });
+    expect(doc('calliope2017NoBlue', ['nn']).neuralNetwork).toEqual(neuralNetwork);
+    expect(doc('calliope2017NoBlue').neuralNetwork).toBeUndefined();
+    // The xNN robot has the extension built in.
+    expect(doc('xNN').neuralNetwork).toEqual(neuralNetwork);
   });
 
   it('sorts object keys', () => {
