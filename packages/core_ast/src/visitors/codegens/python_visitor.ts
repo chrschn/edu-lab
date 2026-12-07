@@ -3,6 +3,7 @@ import type {
   CodegenRuntime,
   ConfigurationModel,
   ConnectionKey,
+  NnActivation,
 } from '@edulab/protocol';
 import { fittedImage } from '@edulab/platforms';
 import { isOfType, MelodySchema, NumberedSoundSchema } from '@edulab/protocol';
@@ -215,14 +216,13 @@ export function generatePythonSource(
         nnGlobals.push(`____w_${input.neuron}_${unit.neuron}`);
       }
       steps.push(`    ${target} = ${neuralNetworkSum(unit)}`);
-      const activation: Record<string, string> = {
+      const activation: Partial<Record<NnActivation, string>> = {
         relu: `max(0, ${target})`,
         tanh: `math.tanh(${target})`,
         sigmoid: `1 / (1 + math.exp(-${target}))`,
         bool: `0 if ${target} < 1 else 1`,
       };
-      if (activation[nn.activationKey])
-        steps.push(`    ${target} = ${activation[nn.activationKey]}`);
+      if (activation[nn.activation]) steps.push(`    ${target} = ${activation[nn.activation]}`);
     }
     lines.push('');
     lines.push('def ____nnStep():');

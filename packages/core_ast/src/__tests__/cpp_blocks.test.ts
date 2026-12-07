@@ -247,18 +247,12 @@ describe('C++ generator', () => {
     const code = cpp('uno', [{ kind: 'NnStepStmt', meta: meta('step') }], {
       neuralNetwork: {
         inputs: ['i1'],
+        hiddenNeurons: [],
         outputs: ['o1'],
-        networkShape: [],
-        weights: [[[0.5]], [[]]],
-        biases: [[0], [0.25]],
-        learningRate: 0,
-        regularizationRate: 0,
-        noise: 0,
-        batchSize: 0,
-        discretize: false,
-        percTrainData: 0,
-        activationKey: 'sigmoid',
-        numHiddenLayers: 0,
+        weights: [[[0.5]]],
+        biases: [[0.25]],
+        activation: 'sigmoid',
+        learningRate: 0.03,
       },
     });
     expect(code).toContain('double ____w_i1_o1 = 0.5;');

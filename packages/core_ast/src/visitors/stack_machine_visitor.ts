@@ -128,10 +128,10 @@ export function generateStackMachineBytecode(
       opc: C.NEURAL_NETWORK,
       [C.NN_INPUT_NEURONS]: program.neuralNetwork.inputs,
       [C.NN_OUTPUT_NEURONS]: program.neuralNetwork.outputs,
-      [C.NN_NETWORK_SHAPE]: program.neuralNetwork.networkShape,
+      [C.NN_NETWORK_SHAPE]: program.neuralNetwork.hiddenNeurons.map((layer) => layer.length),
       [C.NN_WEIGHTS]: program.neuralNetwork.weights,
       [C.NN_BIASES]: program.neuralNetwork.biases,
-      [C.NN_ACTIVATION_KEY]: program.neuralNetwork.activationKey,
+      [C.NN_ACTIVATION_KEY]: program.neuralNetwork.activation,
     });
   }
 

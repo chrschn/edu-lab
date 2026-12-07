@@ -183,18 +183,12 @@ describe('Java generator', () => {
       robot: 'xNN',
       neuralNetwork: {
         inputs: ['i1'],
+        hiddenNeurons: [],
         outputs: ['o1'],
-        networkShape: [],
-        weights: [[[0.5]], [[]]],
-        biases: [[0], [0.25]],
-        learningRate: 0,
-        regularizationRate: 0,
-        noise: 0,
-        batchSize: 0,
-        discretize: false,
-        percTrainData: 0,
-        activationKey: 'tanh',
-        numHiddenLayers: 0,
+        weights: [[[0.5]]],
+        biases: [[0.25]],
+        activation: 'tanh',
+        learningRate: 0.03,
       },
     });
     expect(code).toContain('    private float ____w_i1_o1 = 0.5f;');

@@ -5,11 +5,17 @@ import type {
   ConfigurationModel,
   ConnectionSlot,
   HardwareCatalogue,
+  NeuralNetwork,
   RobotId,
 } from '@edulab/protocol';
-import { connectorFits, DEFAULT_ROBOT_ID, defaultProperties, isRobotId } from '@edulab/protocol';
+import {
+  connectorFits,
+  DEFAULT_ROBOT_ID,
+  defaultProperties,
+  isRobotId,
+  NnActivationSchema,
+} from '@edulab/protocol';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../parser/blockly_json_to_ast.js';
-import type { NeuralNetworkDefinition } from '../ast/nodes.js';
 
 /** An XML element, parsed without the DOM, so it works in Node.js and the browser. */
 interface SimpleXmlElement {
@@ -529,7 +535,8 @@ function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? (value as unknown[]) : [];
 }
 
-function parseNeuralNetworkData(rawJson: string | undefined): NeuralNetworkDefinition | undefined {
+/** Converts the network JSON that the legacy start block keeps in `<data>`. */
+function parseNeuralNetworkData(rawJson: string | undefined): NeuralNetwork | undefined {
   if (!rawJson) return undefined;
   let parsed: unknown;
   try {
@@ -539,22 +546,33 @@ function parseNeuralNetworkData(rawJson: string | undefined): NeuralNetworkDefin
   }
   if (typeof parsed !== 'object' || parsed === null) return undefined;
   const nn = parsed as Record<string, unknown>;
+  const inputs = asArray(nn['inputs']).map(String);
+  const outputs = asArray(nn['outputs']).map(String);
+  const shape = asArray(nn['networkShape']).map(Number);
+  const storedHidden = asArray(nn['hiddenNeurons']).map((layer) => asArray(layer).map(String));
+  // Networks saved before hidden neurons had names use the editor's default names.
+  const hiddenNeurons =
+    storedHidden.length === shape.length
+      ? storedHidden
+      : shape.map((size, l) => Array.from({ length: size }, (_, j) => `h${l + 1}n${j + 1}`));
+  const connections = hiddenNeurons.length + 1;
+  const activation = NnActivationSchema.safeParse(nn['activationKey']);
+  const precision = Number(nn['precision'] ?? NaN);
   return {
-    inputs: asArray(nn['inputs']).map(String),
-    outputs: asArray(nn['outputs']).map(String),
-    networkShape: asArray(nn['networkShape']).map(Number),
-    weights: asArray(nn['weights']).map((layer) =>
-      asArray(layer).map((node) => asArray(node).map(Number)),
-    ),
-    biases: asArray(nn['biases']).map((layer) => asArray(layer).map(Number)),
-    learningRate: Number(nn['learningRate'] ?? 0.01),
-    regularizationRate: Number(nn['regularizationRate'] ?? 0),
-    noise: Number(nn['noise'] ?? 0),
-    batchSize: Number(nn['batchSize'] ?? 10),
-    discretize: Boolean(nn['discretize'] ?? false),
-    percTrainData: Number(nn['percTrainData'] ?? 50),
-    activationKey: typeof nn['activationKey'] === 'string' ? nn['activationKey'] : 'linear',
-    numHiddenLayers: Number(nn['numHiddenLayers'] ?? 0),
+    inputs,
+    hiddenNeurons,
+    outputs,
+    // Legacy weights end with an empty layer for the outputs, and legacy biases start with one
+    // for the inputs.
+    weights: asArray(nn['weights'])
+      .slice(0, connections)
+      .map((layer) => asArray(layer).map((node) => asArray(node).map(Number))),
+    biases: asArray(nn['biases'])
+      .slice(1, connections + 1)
+      .map((layer) => asArray(layer).map(Number)),
+    activation: activation.success ? activation.data : 'linear',
+    learningRate: Number(nn['learningRate'] ?? 0.03) || 0.03,
+    ...(Number.isInteger(precision) && precision >= 0 && precision <= 6 ? { precision } : {}),
   };
 }
 
@@ -621,7 +639,7 @@ function withFieldValues(block: BlocklyBlockState, values: LegacyFieldValues): B
 /** Converts a legacy program `<block_set>` into a Blockly workspace state. */
 function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): BlocklyWorkspaceState {
   const topBlocks: BlocklyBlockState[] = [];
-  let neuralNetwork: NeuralNetworkDefinition | undefined;
+  let neuralNetwork: NeuralNetwork | undefined;
 
   for (const instanceEl of findChildren(blockSetEl, 'instance')) {
     const x = instanceEl.attrs.x !== undefined ? Number(instanceEl.attrs.x) : undefined;

@@ -1,4 +1,4 @@
-import type { CodegenProfile, ConfigurationModel } from '@edulab/protocol';
+import type { CodegenProfile, ConfigurationModel, NnActivation } from '@edulab/protocol';
 import { C, UNTITLED_PROGRAM_NAME } from '@edulab/protocol';
 import type {
   NepoDataType,
@@ -668,14 +668,14 @@ export function generateJavaSource(
         lines.push(`    private float ____w_${input.neuron}_${unit.neuron} = ${input.weight}f;`);
       }
       steps.push(`        ${target} = ${neuralNetworkSum(unit)};`);
-      const activation: Record<string, string> = {
+      const activation: Partial<Record<NnActivation, string>> = {
         relu: `(float) Math.max(0, ${target})`,
         tanh: `(float) Math.tanh(${target})`,
         sigmoid: `(float) 1 / (1 + (float) Math.exp(-${target}))`,
         bool: `${target} < 1 ? 0 : 1`,
       };
-      if (activation[nn.activationKey]) {
-        steps.push(`        ${target} = ${activation[nn.activationKey]};`);
+      if (activation[nn.activation]) {
+        steps.push(`        ${target} = ${activation[nn.activation]};`);
       }
     }
     lines.push('', '    private void ____nnStep() {', ...steps, '    }', '');

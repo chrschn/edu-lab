@@ -1,4 +1,9 @@
-import type { CodegenProfile, CodegenRuntime, ConfigurationModel } from '@edulab/protocol';
+import type {
+  CodegenProfile,
+  CodegenRuntime,
+  ConfigurationModel,
+  NnActivation,
+} from '@edulab/protocol';
 import { fittedImage } from '@edulab/platforms';
 import { C, isOfType } from '@edulab/protocol';
 import type {
@@ -1520,14 +1525,13 @@ export function generateCppSource(
         lines.push(`double ____w_${input.neuron}_${unit.neuron} = ${input.weight};`);
       }
       steps.push(`    ${target} = ${neuralNetworkSum(unit)};`);
-      const activation: Record<string, string> = {
+      const activation: Partial<Record<NnActivation, string>> = {
         relu: `fmax(0.0, ${target})`,
         tanh: `tanh(${target})`,
         sigmoid: `1 / (1 + exp(-${target}))`,
         bool: `${target} < 1 ? 0 : 1`,
       };
-      if (activation[nn.activationKey])
-        steps.push(`    ${target} = ${activation[nn.activationKey]};`);
+      if (activation[nn.activation]) steps.push(`    ${target} = ${activation[nn.activation]};`);
     }
     lines.push('', 'void ____nnStep() {', ...steps, '}', '');
   }

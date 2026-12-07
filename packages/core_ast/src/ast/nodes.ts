@@ -1,5 +1,5 @@
 import type { Ev3Picture } from '@edulab/platforms';
-import type { RobotId } from '@edulab/protocol';
+import type { NeuralNetwork, RobotId } from '@edulab/protocol';
 import type { SpeechLanguage } from './speech_language.js';
 
 /** The Blockly block a node comes from. */
@@ -60,26 +60,10 @@ export interface NepoMethodDecl {
   returnExpr?: NepoExpr;
 }
 
-export interface NeuralNetworkDefinition {
-  inputs: string[];
-  outputs: string[];
-  networkShape: number[];
-  weights: number[][][];
-  biases: number[][];
-  learningRate: number;
-  regularizationRate: number;
-  noise: number;
-  batchSize: number;
-  discretize: boolean;
-  percTrainData: number;
-  activationKey: string;
-  numHiddenLayers: number;
-}
-
 export interface NepoProgram {
   robot: RobotId;
   startMeta: NepoSourceMeta;
-  neuralNetwork?: NeuralNetworkDefinition;
+  neuralNetwork?: NeuralNetwork;
   globalVariables: NepoVarDecl[];
   methods: NepoMethodDecl[];
   /** Names of disabled functions, so they aren't in `methods`. */
