@@ -40,7 +40,8 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
     configurations, from the Open Roberta Lab's `configuration.default.xml` files
   - `packages/core_ast/src/__tests__/fixtures/legacy_programs/`: SPIKE, Calliope, mBot and xNN
     programs, from the Open Roberta Lab's cross-compiler tests (`crossCompilerTests/robotSpecific/`
-    and, filled into its Calliope and xNN templates, `common/`)
+    and, filled into its Calliope and xNN templates, `common/`), and the code it generates for the
+    xNN programs (`crossCompilerTests/_expected/`)
   - `packages/platforms/src/ev3_pictures.ts`: the predefined pictures of the EV3 display, from
     the Open Roberta Lab's `Ev3PythonVisitor.java`
   - `packages/platforms/src/predefined_images.ts`: the predefined 5×5 images, from the Open Roberta

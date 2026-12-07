@@ -2,7 +2,13 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { forEachNode } from '../ast/children.js';
-import { migrateLegacyXml, parseBlocklyWorkspaceToAst } from '../index.js';
+import { getRequiredPlatformManifest } from '@edulab/platforms';
+import type { RobotId } from '@edulab/protocol';
+import {
+  generateTargetSourceCode,
+  migrateLegacyXml,
+  parseBlocklyWorkspaceToAst,
+} from '../index.js';
 
 // Programs of the legacy lab's cross-compiler tests for the xNN robot.
 const FIXTURES = path.join(import.meta.dirname, 'fixtures/legacy_programs/xnn');
@@ -22,8 +28,42 @@ const IGNORED_BLOCKS: readonly string[] = [
   'robSensors_compass_calibrate',
 ];
 
-function migrated(file: string) {
-  return migrateLegacyXml(fs.readFileSync(path.join(FIXTURES, file), 'utf8'), 'xNN');
+function migrated(file: string, robot: RobotId = 'xNN') {
+  return migrateLegacyXml(fs.readFileSync(path.join(FIXTURES, file), 'utf8'), robot);
+}
+
+/** The code `robot` generates for `file`. */
+function generated(file: string, robot: RobotId): string {
+  const { programWorkspace, neuralNetwork, configuration } = migrated(file, robot);
+  const manifest = getRequiredPlatformManifest(robot);
+  const ast = parseBlocklyWorkspaceToAst(programWorkspace, robot, neuralNetwork);
+  // The common programs come without a configuration, so they run on the default one.
+  const config = file.startsWith('common/')
+    ? manifest.presetConfigurations[0].configuration
+    : configuration;
+  return generateTargetSourceCode(ast, config, manifest, { programName: 'NEPOprog' });
+}
+
+/**
+ * The lines of `code` that declare or use weights and biases, or run a step, sorted. Where code
+ * goes and how `global` lists the variables differ from the legacy lab on purpose.
+ */
+function networkLines(code: string): string[] {
+  return code
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => /____(w_|b_|nnStep)/.test(line) && !line.startsWith('global '))
+    .sort();
+}
+
+/**
+ * The network's variables and step of `code`, without initial values: the legacy lab writes
+ * them as the user typed them, e.g. `-1/15f`, EDU Lab as numbers.
+ */
+function networkStructure(code: string): string[] {
+  return networkLines(code)
+    .filter((line) => line.startsWith('private float') || /^____\w+ = ____b_/.test(line))
+    .map((line) => line.replace(/ = [^_].*$/, ''));
 }
 
 describe('legacy xNN programs', () => {
@@ -58,5 +98,22 @@ describe('legacy xNN programs', () => {
       [1, 1, 0],
       [0, 0],
     ]);
+  });
+
+  it.each([
+    ['common/neuralNetwork.xml', 'ev3dev', 'ev3dev.py'],
+    ['common/neuralNetwork.xml', 'microbitv2', 'microbitv2.py'],
+    ['common/neuralNetwork.xml', 'ev3lejosv1', 'ev3lejosv1.java'],
+    ['common/neuralNetwork.xml', 'calliope2017NoBlue', 'calliope2017NoBlue.cpp'],
+  ] as const)('generate the network code of the legacy lab: %s on %s', (file, robot, expected) => {
+    const legacy = fs.readFileSync(path.join(FIXTURES, 'expected', expected), 'utf8');
+    expect(networkLines(generated(file, robot))).toEqual(networkLines(legacy));
+  });
+
+  it('generate the network of the legacy lab for the xNN robot', () => {
+    const legacy = fs.readFileSync(path.join(FIXTURES, 'expected', 'xNN_nn_step.java'), 'utf8');
+    const code = generated('robot/nn_step.xml', 'xNN');
+    expect(networkStructure(code)).toEqual(networkStructure(legacy));
+    expect(networkStructure(code)).toHaveLength(22);
   });
 });
