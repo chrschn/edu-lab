@@ -89,6 +89,8 @@ async function runCase(
         ],
       },
     },
+    activeExtensions: [...(manifest.builtinExtensions ?? []), ...(evalCase.extensions ?? [])],
+    ...(evalCase.neuralNetwork && { neuralNetwork: evalCase.neuralNetwork }),
     tier: evalCase.tier ?? 'beginner',
     locale: evalCase.locale,
     message: evalCase.message,

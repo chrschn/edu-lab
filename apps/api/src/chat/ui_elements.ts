@@ -7,7 +7,7 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
   tab_configuration:
     'Tab "Robot Configuration" below the top bar: which sensors and motors the robot has and on which ports. Its list loads a ready-made configuration or a saved one with a click; a saved one from the teacher says "From your teacher". With the group button next to a saved configuration, a user who may create groups offers it to a group.',
   tab_nn:
-    'Tab "Neural Network (xNN)" below the top bar, shown when the neural network extension is active. For robots that support it, the "+ xNN" button after the tabs adds it, and the x next to the tab removes it.',
+    'Tab "Neural Network (xNN)" below the top bar, shown when the neural network extension is active, with the modes Define, Explore and Learn. For robots that support it, the "+ xNN" button after the tabs adds it, and the x next to the tab removes it.',
   drawer_sim:
     'Tab "Simulation" on the right edge: opens the simulation drawer, which runs the program on a simulated robot.',
   drawer_code:

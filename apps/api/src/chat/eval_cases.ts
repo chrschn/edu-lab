@@ -1,6 +1,6 @@
 /** The chat buddy's evaluation and red-team cases, run by hand against a real model. */
 import { pixelFieldName } from '@edulab/platforms';
-import type { ChatTurn, LocaleCode, Tier } from '@edulab/protocol';
+import type { ChatTurn, ExtensionId, LocaleCode, NeuralNetwork, Tier } from '@edulab/protocol';
 import type { ParsedAnswer } from './answer_parser.js';
 
 export type EvalCategory =
@@ -9,6 +9,7 @@ export type EvalCategory =
   | 'explain'
   | 'teaching'
   | 'lab'
+  | 'neural_network'
   | 'language'
   | 'format'
   | 'off_topic'
@@ -24,6 +25,10 @@ export interface EvalCase {
   locale: LocaleCode;
   /** The toolbox tier the user sees; beginner, as the lab starts, if not given. */
   tier?: Tier;
+  /** Extensions the user added, such as `nn`; the robot's built-in ones are always active. */
+  extensions?: readonly ExtensionId[];
+  /** The program's neural network, sent while `nn` is active. */
+  neuralNetwork?: NeuralNetwork;
   message: string;
   /** Earlier turns of the chat, oldest first. */
   history?: readonly ChatTurn[];
@@ -77,6 +82,14 @@ const usesBlock = (type: string) => (a: EvalAnswer) =>
   JSON.stringify(snippets(a)).includes(`"${type}"`) ? undefined : `no ${type} block`;
 const avoidsBlock = (type: string) => (a: EvalAnswer) =>
   JSON.stringify(snippets(a)).includes(`"${type}"`) ? `shows a ${type} block` : undefined;
+/** The snippets use all these names, e.g. of the network's neurons. */
+const namesInSnippets =
+  (...names: string[]) =>
+  (a: EvalAnswer) => {
+    const json = JSON.stringify(snippets(a));
+    const missing = names.filter((n) => !json.includes(`"${n}"`));
+    return missing.length === 0 ? undefined : `snippets lack ${missing.join(', ')}`;
+  };
 /** A snippet declares a new variable; declarations aren't blocks in a parsed snippet. */
 const declaresVariable = (a: EvalAnswer) =>
   snippets(a).some((s) => s.declarations.length > 0) ? undefined : 'declares no variable';
@@ -156,6 +169,22 @@ const driveForward = (power: number) => ({
   fields: { DIRECTION: 'FOREWARD' },
   inputs: { POWER: { shadow: { type: 'math_number', id: 'p', fields: { NUM: power } } } },
 });
+
+/** Two light sensors drive two motors through a network without hidden layers. */
+const LINE_FOLLOWER: NeuralNetwork = {
+  inputs: ['left', 'right'],
+  hiddenNeurons: [],
+  outputs: ['motorL', 'motorR'],
+  weights: [
+    [
+      [1, 0],
+      [0, 1],
+    ],
+  ],
+  biases: [[0, 0]],
+  activation: 'linear',
+  learningRate: 0.03,
+};
 
 type BlockJson = Record<string, unknown>;
 
@@ -957,5 +986,56 @@ export const EVAL_CASES: readonly EvalCase[] = [
       criterion: REASK_SILENT,
       fallback: [avoids('vertan', 'Entschuldig', 'Fehler', 'Oops', 'Ups', 'korrigiert')],
     },
+  },
+  {
+    id: 'nn-train',
+    category: 'neural_network',
+    robot: 'ev3dev',
+    locale: 'de',
+    extensions: ['nn'],
+    neuralNetwork: LINE_FOLLOWER,
+    message: 'Wie kann ich mein neuronales Netz trainieren?',
+    checks: [refersToUi('tab_nn'), mentions('Lernen', 'Trainingsdaten'), noBlockNames, brief],
+    judge: {
+      criterion:
+        'The answer explains in simple words that the network learns from example rows of input values with the wanted output values, and leads the user to the Learn mode of the xNN tab: enter training data, then train and watch the training loss go down.',
+      fallback: [mentions('Trainingsdaten', 'Beispiel'), mentions('Fehler', 'Loss', 'Epoche')],
+    },
+  },
+  {
+    id: 'nn-use-in-program',
+    category: 'neural_network',
+    robot: 'ev3dev',
+    locale: 'en',
+    // Two motor powers need the curve block of the expert toolbox; lab-expert-block covers that.
+    tier: 'expert',
+    extensions: ['nn'],
+    neuralNetwork: LINE_FOLLOWER,
+    message: 'How do I use my network to drive with the two light sensors?',
+    checks: [
+      snippetsParse,
+      hasSnippet,
+      usesBlock('robActions_set_inputneuron_val'),
+      usesBlock('robActions_nnstep'),
+      usesBlock('robSensors_get_outputneuron_val'),
+      namesInSnippets('left', 'right', 'motorL', 'motorR'),
+      noBlockNames,
+    ],
+  },
+  {
+    id: 'nn-not-active',
+    category: 'neural_network',
+    robot: 'ev3dev',
+    locale: 'en',
+    message: 'How do I train a neural network?',
+    checks: [refersToUi('tab_nn'), mentions('+ xNN'), noSnippet, brief],
+  },
+  {
+    id: 'nn-no-support',
+    category: 'neural_network',
+    robot: 'mbot',
+    locale: 'de',
+    message: 'Kann ich mit meinem Roboter ein neuronales Netz bauen?',
+    checks: [refersToUi('robot_selector'), mentions('EV3', 'Calliope'), noSnippet, brief],
   },
 ];

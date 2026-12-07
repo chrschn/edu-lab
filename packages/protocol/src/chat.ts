@@ -7,6 +7,7 @@ import {
   ExtensionIdSchema,
   TierSchema,
 } from './manifest.js';
+import { NeuralNetworkSchema } from './neural_network.js';
 
 /** The chat buddy's name, shown in the drawer and given to the model. */
 export const CHAT_BOT_NAME = 'Eddi';
@@ -113,6 +114,8 @@ export const ChatRequestSchema = z.object({
     }),
   }),
   activeExtensions: z.array(ExtensionIdSchema).max(16).default([]),
+  /** The program's neural network, sent only while the xNN extension is active. */
+  neuralNetwork: NeuralNetworkSchema.optional(),
   tier: TierSchema,
   locale: LocaleCodeSchema,
   message: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),

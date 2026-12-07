@@ -72,6 +72,7 @@ export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
       configuration,
       workspaceState,
       activeExtensions,
+      neuralNetwork,
       tier,
       locale,
     } = get();
@@ -88,6 +89,8 @@ export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
       configuration,
       program: workspaceState,
       activeExtensions,
+      // The network only costs tokens while the program can use it.
+      ...(activeExtensions.includes('nn') && { neuralNetwork }),
       tier,
       locale,
       message: text,

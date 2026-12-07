@@ -13,6 +13,8 @@ export type NnActivation = z.infer<typeof NnActivationSchema>;
 // Names aren't restricted here: imported networks may break the naming rules, which the
 // validator reports instead of rejecting the program.
 const LayerSchema = z.array(z.string()).max(NN_MAX_LAYER_SIZE);
+/** The values of one layer's neurons. */
+const ValuesSchema = z.array(z.number().finite()).max(NN_MAX_LAYER_SIZE);
 
 /** A fully connected feed-forward neural network (xNN) of a program. */
 export const NeuralNetworkSchema = z.object({
@@ -21,9 +23,9 @@ export const NeuralNetworkSchema = z.object({
   hiddenNeurons: z.array(LayerSchema).max(NN_MAX_HIDDEN_LAYERS),
   outputs: LayerSchema,
   /** `weights[l][s][t]` connects neuron `s` of layer `l` to neuron `t` of layer `l + 1`. */
-  weights: z.array(z.array(z.array(z.number().finite()))),
+  weights: z.array(z.array(ValuesSchema).max(NN_MAX_LAYER_SIZE)).max(NN_MAX_HIDDEN_LAYERS + 1),
   /** `biases[l][t]` is the bias of neuron `t` of layer `l + 1`; the input layer has none. */
-  biases: z.array(z.array(z.number().finite())),
+  biases: z.array(ValuesSchema).max(NN_MAX_HIDDEN_LAYERS + 1),
   activation: NnActivationSchema,
   learningRate: z.number().finite().positive(),
   /** Decimals the editor shows for weights, biases and values. */

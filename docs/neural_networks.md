@@ -159,6 +159,22 @@ The legacy lab also offered xNN on the micro:bit, Joy-Car, mBot, SPIKE (both), R
 Edison (`linear` only), WeDo (no `bool`), Thymio (`linear`, `relu`) and NXT, but not on the
 Calliope mini V3.
 
-## Not built yet
+## The chat buddy
 
-- **Chat buddy**: what Eddi knows about the network and the tab.
+Eddi's prompt (`apps/api/src/chat/prompt_builder.ts`) spends tokens on xNN only while the extension
+is active (built in or added):
+
+- **Active**: a section on how a network computes, the usual program pattern (inputs from sensors,
+  a step, outputs to motors), and the tab's three modes with their buttons, named by the UI's labels
+  in the lab's language. The web sends the program's network with each chat request only then
+  (`ChatRequestSchema.neuralNetwork`), and the prompt shows it in a `<neural_network>` data tag:
+  the neuron names per layer, the activation and learning rate, and for up to 60 connections every
+  weight and bias. Names that break the naming rules are quoted and cut, like configuration names.
+- **Available** (the robot supports `nn` but the user hasn't added it): one sentence telling Eddi to
+  point to the "+ xNN" button.
+- **Not offered**: one sentence naming the visible robots that have xNN, to choose with the robot
+  selector.
+
+The NN blocks appear in Eddi's block list only while `nn` is active, through the toolbox filter. The
+`nn-` cases of `eval_cases.ts` check the three states; run them with
+`pnpm --filter @edulab/api run chat:eval --cases nn-` (see [chat_debug.md](chat_debug.md)).

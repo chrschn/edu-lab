@@ -138,7 +138,8 @@ To group failures:
 `--judge-model none` runs only the static checks. The judge gets the robot, the program as the chat model saw it, the earlier
 turns, the question, the answer and the criterion, and replies with a verdict and its reasoning;
 `--answers` prints the reasoning below each answer. `--parallel <n>` runs n cases at once, 8 by
-default; the report keeps the order of the cases. A failed verdict shows as `judge: <reasoning>`.
+default; the report keeps the order of the cases. `--cases <prefix>[,…]` runs only the cases
+whose IDs start with one of the prefixes, e.g. `--cases nn-` for the neural network cases. A failed verdict shows as `judge: <reasoning>`.
 The eval checks the judge once before it runs the cases and stops if the judge fails. If the judge
 fails later, e.g. a 503 from the provider, the case shows `judge failed: <error>` and counts as
 failed, and the eval names the other judge configs. It never falls back to another judge on its

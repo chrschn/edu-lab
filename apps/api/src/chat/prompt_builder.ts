@@ -1,6 +1,8 @@
 /** Builds the chat buddy's prompt from the state of the lab that the client sends. */
 import type { BlocklyBlockState, BlocklyWorkspaceState, DslContext } from '@edulab/core-ast';
 import {
+  isNeuronName,
+  neuralNetworkLayers,
   dslContext,
   dslProgramSymbols,
   printDslProgram,
@@ -8,12 +10,14 @@ import {
   dslSignatures,
 } from '@edulab/core-ast';
 import { localeInfo, t } from '@edulab/i18n';
+import type { MessageKey } from '@edulab/i18n';
 import { getRequiredPlatformManifest, getVisiblePlatforms } from '@edulab/platforms';
 import type {
   ChatBlockState,
   ChatRequest,
   ChatUiId,
   ConfigurationModel,
+  NeuralNetwork,
   RobotPluginManifest,
   SessionKind,
   Tier,
@@ -158,6 +162,7 @@ const DATA_TAGS = [
   'robot',
   'configuration',
   'block_list',
+  'neural_network',
   'program',
 ] as const;
 type DataTag = (typeof DATA_TAGS)[number];
@@ -192,6 +197,80 @@ const ACCOUNT_RULES = `- Without logging in, everything in the lab works, but no
 - Teachers: an own account with "I am 16 or older" and a confirmed own email address creates groups on the account's Groups page (in the account menu, below [[ui:account_view]]): a group name and the students' nicknames, then printed login cards (with group code, QR code and pictures). The teacher sees the students' programs and offers programs and configurations to groups with [[ui:share_group]], or from the account's Programs and Configurations pages; a group's page shows what it is offered and stops offering it. Students open their own copy from "From your teacher" in [[ui:open_program]].
 - The [[ui:account_menu]] also has Privacy and [[ui:logout]]. The account's Profile page changes the email address and the password and deletes the account with everything in it.
 - Only for the account page: its details beyond the sections named here are not described to you, so for those send the user to the right account section instead of naming buttons there. Everything else in the lab is described in full; keep naming its elements, toolbox categories and blocks.`;
+
+/** How the neural network extension stands: on, available for the robot, or not offered. */
+type NnState = 'active' | 'available' | 'none';
+
+function nnState(manifest: RobotPluginManifest, request: ChatRequest): NnState {
+  const builtin = manifest.builtinExtensions ?? [];
+  if ([...builtin, ...request.activeExtensions].includes('nn')) return 'active';
+  return manifest.supportedExtensions?.includes('nn') ? 'available' : 'none';
+}
+
+/** What the model knows about xNN, with the tab's labels in the lab's language. */
+function nnActiveRules(locale: string): string {
+  const label = (key: MessageKey) => `"${t(key, undefined, locale)}"`;
+  return `The neural network extension (xNN) is active. What you know about it:
+- The program has one small neural network: an input layer, up to 6 hidden layers and an output layer, at most 9 neurons each. Every neuron after the inputs adds its bias to the weighted sum of the previous layer's values and applies the activation: linear keeps the sum, ReLU turns negative sums into 0, tanh squeezes into -1 to 1, sigmoid into 0 to 1, step gives 0 below 1 and 1 from 1 on. The program's network is in <neural_network> below; name its neurons by these names.
+- In a program: set the input neurons from sensor values, make one step of the network, then read the output neurons and use them, e.g. as motor powers, usually in a loop. Blocks can also read and change weights and biases.
+- [[ui:tab_nn]] has three modes, chosen at its top left. Name the modes and buttons by their labels in quotes as given here:
+  - ${label('NN_MODE_DEFINE')}: the - and + above each layer remove and add neurons; the toolbar sets the ${label('NN_HIDDEN_LAYERS')}, the ${label('NN_ACTIVATION')} and the ${label('NN_DECIMALS')}, and ${label('NN_RANDOM_VALUES')} sets random values between two numbers. Clicking a neuron renames it, and the blocks follow. Clicking a connection, or the small box below a neuron (its bias), changes its value; 0.5, -1,5 and 1/3 all work. Green connections have positive weights, red ones negative, thicker ones larger.
+  - ${label('NN_MODE_EXPLORE')}: the table ${label('NN_TEST_DATA')} holds input values, one row per test, and can be loaded from or saved as a CSV file with semicolons. ${label('NN_EXPLORE_RUN_NETWORK')}, ${label('NN_EXPLORE_RUN_LAYER')} and ${label('NN_EXPLORE_RUN_NEURON')} compute the values step by step, show each value above its neuron and write out the calculation. ${label('NN_RUN_IN_SIMULATION')} starts the program.
+  - ${label('NN_MODE_LEARN')}: the table ${label('NN_TRAINING_DATA')} holds the input values followed by the wanted output values. ${label('NN_LEARN_ONE_ROW')}, ${label('NN_LEARN_ONE_EPOCH')} and ${label('NN_LEARN_TRAIN')} (100 to 10,000 ${label('NN_LEARN_EPOCHS')}) change the weights and biases so that the outputs come closer to the wanted ones. The chart ${label('NN_CHART_LOSS')} should go down while training; clicking a connection or bias charts its value. A ${label('NN_LEARNING_RATE')} that is too large makes the loss jump around, one that is too small makes training slow. ${label('NN_LEARN_RESET')} brings back the weights and biases from before training.
+- Explain in simple words: a network learns from examples of inputs with the outputs we want, by changing its weights a little at a time, and the falling training loss shows that it learns.`;
+}
+
+function nnRules(state: NnState, locale: string): string {
+  if (state === 'active') return nnActiveRules(locale);
+  if (state === 'available') {
+    return 'The neural network extension (xNN) is not active. If the user asks about neural networks or xNN, explain the idea in simple words and tell them to add it with the "+ xNN" button after the tabs ([[ui:tab_nn]]): it adds a tab to build and train the network, and blocks to use it in the program.';
+  }
+  const robots = [
+    ...new Set(
+      getVisiblePlatforms()
+        .filter((m) =>
+          [...(m.supportedExtensions ?? []), ...(m.builtinExtensions ?? [])].includes('nn'),
+        )
+        .map((m) => m.displayName),
+    ),
+  ];
+  return robots.length > 0
+    ? `This robot has no neural network extension (xNN). If the user asks about neural networks, explain the idea in simple words and say that these robots have one, chosen with [[ui:robot_selector]]: ${robots.join(', ')}.`
+    : 'This lab has no neural network extension (xNN). If the user asks about neural networks, explain the idea in simple words.';
+}
+
+/** The most weights the summary lists; larger networks list only their shape. */
+const MAX_NN_WEIGHTS = 60;
+
+/** The network for the prompt; names that break the naming rules are quoted and cut. */
+function neuralNetworkSummary(nn: NeuralNetwork): string {
+  const name = (n: string) =>
+    isNeuronName(n) && n.length <= MAX_NAME ? n : JSON.stringify(cut(n, MAX_NAME));
+  const value = (v: number) => String(Math.round(v * 1000) / 1000);
+  const layers = neuralNetworkLayers(nn);
+  const lines = layers.map((layer, l) => {
+    const title = l === 0 ? 'Inputs' : l === layers.length - 1 ? 'Outputs' : `Hidden layer ${l}`;
+    return `${title}: ${layer.map(name).join(', ') || '(none)'}`;
+  });
+  lines.push(`Activation: ${nn.activation}; learning rate: ${value(nn.learningRate)}`);
+  const weights = layers
+    .slice(1)
+    .flatMap((targets, l) =>
+      targets.flatMap((to, t) =>
+        (layers[l] ?? []).map(
+          (from, s) => `${name(from)}→${name(to)} ${value(nn.weights[l]?.[s]?.[t] ?? 0)}`,
+        ),
+      ),
+    );
+  if (weights.length <= MAX_NN_WEIGHTS) {
+    lines.push(`Weights: ${weights.join(', ') || '(none)'}`);
+    const biases = layers
+      .slice(1)
+      .flatMap((layer, l) => layer.map((n, t) => `${name(n)} ${value(nn.biases[l]?.[t] ?? 0)}`));
+    lines.push(`Biases: ${biases.join(', ')}`);
+  }
+  return lines.join('\n');
+}
 
 const USER_STATES: Readonly<Record<SessionKind | 'none', string>> = {
   none: 'not logged in',
@@ -230,6 +309,7 @@ function systemPrompt(
   user: SessionKind | null,
 ): string {
   const language = localeInfo(request.locale).englishName;
+  const nn = nnState(manifest, request);
   const platforms = getVisiblePlatforms()
     .map((m) => m.displayName)
     .join(', ');
@@ -278,10 +358,12 @@ The user is ${USER_STATES[user ?? 'none']}.
 <data>
 ${tagged('configuration', configurationSummary(request.configuration))}
 </data>
+${nnRules(nn, request.locale)}
+
 ${tierRules(request.tier, request.locale)}
 <data>
 ${tagged('block_list', signatures)}
-${tagged('program', program || '(the program is empty)')}
+${nn === 'active' ? `${tagged('neural_network', request.neuralNetwork ? neuralNetworkSummary(request.neuralNetwork) : '(not sent)')}\n` : ''}${tagged('program', program || '(the program is empty)')}
 </data>
 
 # Remember
