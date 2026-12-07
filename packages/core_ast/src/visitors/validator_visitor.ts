@@ -225,7 +225,7 @@ export function validateProgramAgainstConfiguration(
     usesDifferentialDrive: false,
     usesOmniDrive: false,
     usesTimer: false,
-    usesNeuralNetwork: Boolean(program.neuralNetwork),
+    usesNeuralNetwork: false,
   };
 
   // Blocks the parser doesn't know generate no code; the program runs without them.

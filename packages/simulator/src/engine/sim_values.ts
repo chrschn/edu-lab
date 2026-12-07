@@ -1,3 +1,4 @@
+import { neuronNames } from '@edulab/core-ast';
 import type { ComponentType } from '@edulab/protocol';
 import { C, INTERNAL_VARIABLE_PREFIX, isComponentType } from '@edulab/protocol';
 import type { SensorValue, SimSensorType } from '../vm/interpreter.js';
@@ -153,9 +154,12 @@ export function collectSimValues(scene: SimulationScene, robot: SimRobotInstance
     variables: [...interpreter.getVariables()]
       .filter(([name]) => !name.startsWith(INTERNAL_VARIABLE_PREFIX))
       .map(([name, value]) => ({ name, value })),
-    neurons: Object.entries({ ...neuralNetwork.inputs, ...neuralNetwork.outputs }).map(
-      ([name, value]) => ({ name, value }),
-    ),
+    neurons: neuralNetwork.network
+      ? neuronNames(neuralNetwork.network).map((name) => ({
+          name,
+          value: neuralNetwork.values.get(name) ?? 0,
+        }))
+      : [],
     colourNames: paletteColorNames(robot.colourPalette),
   };
 }

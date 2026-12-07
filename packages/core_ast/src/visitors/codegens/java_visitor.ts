@@ -8,7 +8,7 @@ import type {
   NepoProgram,
   NepoStmt,
 } from '../../ast/nodes.js';
-import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
+import { neuralNetworkSum, neuralNetworkUnits, runnableNeuralNetwork } from './neural_network.js';
 import { EV3_COLOURS } from './colour_names.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
 import type { UnsupportedNode } from './unsupported.js';
@@ -654,8 +654,8 @@ export function generateJavaSource(
   if (program.globalVariables.length > 0) lines.push('');
 
   // Neural network: neuron, weight, and bias fields and the step method
-  const nn = program.neuralNetwork;
-  if (nn && nn.inputs.length > 0 && nn.outputs.length > 0) {
+  const nn = runnableNeuralNetwork(program);
+  if (nn) {
     const { neurons, units } = neuralNetworkUnits(nn);
     for (const neuron of neurons) {
       lines.push(`    private float ____${neuron};`);

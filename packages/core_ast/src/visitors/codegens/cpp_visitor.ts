@@ -48,7 +48,7 @@ import {
   mbotStopDrive,
   usesMbotPixels,
 } from './mbot_cpp.js';
-import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
+import { neuralNetworkSum, neuralNetworkUnits, runnableNeuralNetwork } from './neural_network.js';
 import { C_FAMILY_BINARY_OPS } from './operators.js';
 import { usesRadio } from './radio.js';
 import type { UnsupportedNode } from './unsupported.js';
@@ -1511,8 +1511,8 @@ export function generateCppSource(
   };
 
   // Neural network: neuron, weight, and bias variables and the step function
-  const nn = program.neuralNetwork;
-  if (nn && nn.inputs.length > 0 && nn.outputs.length > 0) {
+  const nn = runnableNeuralNetwork(program);
+  if (nn) {
     const { neurons, units } = neuralNetworkUnits(nn);
     for (const neuron of neurons) {
       lines.push(`double ____${neuron};`);

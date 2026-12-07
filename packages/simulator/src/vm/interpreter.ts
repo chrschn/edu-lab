@@ -1,6 +1,16 @@
 import type { MatrixSize, StackMachineInstruction, StackMachineProgram } from '@edulab/protocol';
 import { fittedImage } from '@edulab/platforms';
-import { C } from '@edulab/protocol';
+import type { NeuronValues } from '@edulab/core-ast';
+import {
+  forward,
+  neuronBias,
+  neuronNames,
+  neuronWeight,
+  withNeuronBias,
+  withNeuronWeight,
+} from '@edulab/core-ast';
+import type { NeuralNetwork } from '@edulab/protocol';
+import { C, NeuralNetworkSchema } from '@edulab/protocol';
 import type { ImageShift } from '../engine/matrix_display.js';
 import type { SimSound } from '../engine/sounds.js';
 import { soundDurationMs } from '../engine/sounds.js';
@@ -101,12 +111,10 @@ export interface SimHardwareState {
     pins: Record<string, number>;
     serialOutput: string[];
   };
+  /** The program's neural network, as the program changed it, and its neurons' values. */
   neuralNetwork: {
-    inputs: Record<string, number>;
-    outputs: Record<string, number>;
-    weights: Record<string, number>;
-    biases: Record<string, number>;
-    activationKey: string;
+    network: NeuralNetwork | null;
+    values: NeuronValues;
   };
 }
 
@@ -161,13 +169,7 @@ function createInitialHardwareState(): SimHardwareState {
       pins: {},
       serialOutput: [],
     },
-    neuralNetwork: {
-      inputs: {},
-      outputs: {},
-      weights: {},
-      biases: {},
-      activationKey: 'linear',
-    },
+    neuralNetwork: { network: null, values: new Map() },
   };
 }
 
@@ -811,52 +813,42 @@ export class StackMachineInterpreter {
       }
 
       case C.NEURAL_NETWORK: {
-        const inputs = (op[C.NN_INPUT_NEURONS] as string[]) ?? [];
-        const outputs = (op[C.NN_OUTPUT_NEURONS] as string[]) ?? [];
-        for (const n of inputs) this.hardwareState.neuralNetwork.inputs[n] = 0;
-        for (const n of outputs) this.hardwareState.neuralNetwork.outputs[n] = 0;
-        this.hardwareState.neuralNetwork.activationKey = toText(op[C.NN_ACTIVATION_KEY], 'linear');
+        const parsed = NeuralNetworkSchema.safeParse(op[C.NEURAL_NETWORK]);
+        const network = parsed.success ? parsed.data : null;
+        const values: NeuronValues = new Map(
+          network ? neuronNames(network).map((n) => [n, 0]) : [],
+        );
+        this.hardwareState.neuralNetwork = { network, values };
         return false;
       }
 
       case C.NN_SETINPUTNEURON_STMT: {
         const val = Number(this.stack.pop() ?? 0);
         const name = String(op[C.NAME]);
-        this.hardwareState.neuralNetwork.inputs[name] = val;
+        const nn = this.hardwareState.neuralNetwork;
+        if (nn.network?.inputs.includes(name)) nn.values.set(name, val);
         return false;
       }
 
       case C.NN_SETWEIGHT_STMT: {
         const val = Number(this.stack.pop() ?? 0);
-        const key = `${String(op[C.FROM])}->${String(op[C.TO])}`;
-        this.hardwareState.neuralNetwork.weights[key] = val;
+        const nn = this.hardwareState.neuralNetwork;
+        if (nn.network) {
+          nn.network = withNeuronWeight(nn.network, String(op[C.FROM]), String(op[C.TO]), val);
+        }
         return false;
       }
 
       case C.NN_SETBIAS_STMT: {
         const val = Number(this.stack.pop() ?? 0);
-        const name = String(op[C.NAME]);
-        this.hardwareState.neuralNetwork.biases[name] = val;
+        const nn = this.hardwareState.neuralNetwork;
+        if (nn.network) nn.network = withNeuronBias(nn.network, String(op[C.NAME]), val);
         return false;
       }
 
       case C.NN_STEP_STMT: {
         const nn = this.hardwareState.neuralNetwork;
-        for (const outName of Object.keys(nn.outputs)) {
-          let sum = nn.biases[outName] ?? 0;
-          for (const [inName, inVal] of Object.entries(nn.inputs)) {
-            const w = nn.weights[`${inName}->${outName}`] ?? 1;
-            sum += inVal * w;
-          }
-          if (nn.activationKey === 'relu') {
-            sum = Math.max(0, sum);
-          } else if (nn.activationKey === 'sigmoid') {
-            sum = 1 / (1 + Math.exp(-sum));
-          } else if (nn.activationKey === 'tanh') {
-            sum = Math.tanh(sum);
-          }
-          nn.outputs[outName] = sum;
-        }
+        if (nn.network) nn.values = forward(nn.network, nn.values);
         return false;
       }
 
@@ -1177,18 +1169,18 @@ export class StackMachineInterpreter {
         break;
       }
       case C.NN_GETOUTPUTNEURON_VAL: {
-        const name = String(op[C.NAME]);
-        this.stack.push(this.hardwareState.neuralNetwork.outputs[name] ?? 0);
+        this.stack.push(this.hardwareState.neuralNetwork.values.get(String(op[C.NAME])) ?? 0);
         break;
       }
       case C.NN_GETWEIGHT: {
-        const key = `${String(op[C.FROM])}->${String(op[C.TO])}`;
-        this.stack.push(this.hardwareState.neuralNetwork.weights[key] ?? 1);
+        const { network } = this.hardwareState.neuralNetwork;
+        const weight = network && neuronWeight(network, String(op[C.FROM]), String(op[C.TO]));
+        this.stack.push(weight ?? 0);
         break;
       }
       case C.NN_GETBIAS: {
-        const name = String(op[C.NAME]);
-        this.stack.push(this.hardwareState.neuralNetwork.biases[name] ?? 0);
+        const { network } = this.hardwareState.neuralNetwork;
+        this.stack.push((network && neuronBias(network, String(op[C.NAME]))) ?? 0);
         break;
       }
       case C.MATH_CONST:

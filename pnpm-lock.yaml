@@ -437,6 +437,9 @@ importers:
 
   packages/simulator:
     dependencies:
+      '@edulab/core-ast':
+        specifier: workspace:*
+        version: link:../core_ast
       '@edulab/platforms':
         specifier: workspace:*
         version: link:../platforms

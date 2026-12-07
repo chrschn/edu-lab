@@ -34,7 +34,7 @@ import {
   spikeStatement,
 } from './spike_python.js';
 import { isImageShiftCount, NO_MATRIX, sizedMatrixCode } from './images.js';
-import { neuralNetworkSum, neuralNetworkUnits } from './neural_network.js';
+import { neuralNetworkSum, neuralNetworkUnits, runnableNeuralNetwork } from './neural_network.js';
 import { PYTHON_BINARY_OPS } from './operators.js';
 import { callibotPart, usesCallibot } from './callibot.js';
 import { usedCalliopeAddons } from './calliope_addons.js';
@@ -198,9 +198,9 @@ export function generatePythonSource(
   lines.push('');
 
   // Neural network: neuron, weight, bias variables, and the step function
-  const nn = program.neuralNetwork;
+  const nn = runnableNeuralNetwork(program);
   const nnGlobals: string[] = [];
-  if (nn && nn.inputs.length > 0 && nn.outputs.length > 0) {
+  if (nn) {
     const { neurons, units } = neuralNetworkUnits(nn);
     for (const neuron of neurons) {
       lines.push(`____${neuron} = 0`);

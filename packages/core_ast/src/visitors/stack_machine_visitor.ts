@@ -7,6 +7,7 @@ import { C, INTERNAL_VARIABLE_PREFIX, Txt4SoundSchema } from '@edulab/protocol';
 import type { NepoExpr, NepoNodeKind, NepoProgram, NepoStmt } from '../ast/nodes.js';
 import { SPEECH_VOICES } from '../ast/speech_language.js';
 import { ADDON_SENSOR_TYPES } from './codegens/calliope_addons.js';
+import { runnableNeuralNetwork } from './codegens/neural_network.js';
 import type { UnsupportedNode } from './codegens/unsupported.js';
 import { UNKNOWN_KINDS } from './codegens/unsupported.js';
 
@@ -122,18 +123,8 @@ export function generateStackMachineBytecode(
     emit({ opc: C.EXPR, [C.EXPR]: type, [C.VALUE]: value, [C.BLOCK_ID]: blockId });
   }
 
-  // Emit neural network initialization if present
-  if (program.neuralNetwork) {
-    emit({
-      opc: C.NEURAL_NETWORK,
-      [C.NN_INPUT_NEURONS]: program.neuralNetwork.inputs,
-      [C.NN_OUTPUT_NEURONS]: program.neuralNetwork.outputs,
-      [C.NN_NETWORK_SHAPE]: program.neuralNetwork.hiddenNeurons.map((layer) => layer.length),
-      [C.NN_WEIGHTS]: program.neuralNetwork.weights,
-      [C.NN_BIASES]: program.neuralNetwork.biases,
-      [C.NN_ACTIVATION_KEY]: program.neuralNetwork.activation,
-    });
-  }
+  const neuralNetwork = runnableNeuralNetwork(program);
+  if (neuralNetwork) emit({ opc: C.NEURAL_NETWORK, [C.NEURAL_NETWORK]: neuralNetwork });
 
   function visitExpr(expr: NepoExpr): void {
     switch (expr.kind) {
