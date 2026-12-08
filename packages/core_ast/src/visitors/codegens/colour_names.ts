@@ -29,3 +29,6 @@ export const SPIKE_COLOURS = coloursByHex(
 
 /** The colours of the SPIKE palette as Pybricks colours, by upper-case hex value. */
 export const PYBRICKS_COLOURS = coloursByHex(SPIKE_COLOUR_NAMES, (name) => `Color.${name}`);
+
+/** The colours of the EV3 colour sensor as Pybricks colours, by upper-case hex value. */
+export const PYBRICKS_EV3_COLOURS = coloursByHex(EV3_COLOUR_NAMES, (name) => `Color.${name}`);

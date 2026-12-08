@@ -573,6 +573,7 @@ export const CodegenRuntimeSchema = z.enum([
   // Python
   'micropython-mbed',
   'pybricks',
+  'pybricks-ev3',
   'spike',
   'ev3dev',
   'edison',
@@ -598,6 +599,7 @@ export const CODEGEN_RUNTIME_LANGUAGES: Readonly<Record<CodegenRuntime, TargetLa
   nibo: 'cpp',
   'micropython-mbed': 'python',
   pybricks: 'python',
+  'pybricks-ev3': 'python',
   spike: 'python',
   ev3dev: 'python',
   edison: 'python',

@@ -27,6 +27,14 @@ import {
   pybricksStatement,
 } from './pybricks_python.js';
 import {
+  Ev3PybricksHardware,
+  PYBRICKS_EV3_MAIN,
+  pybricksEv3Colour,
+  pybricksEv3MotorPower,
+  pybricksEv3Sensor,
+  pybricksEv3Statement,
+} from './pybricks_ev3_python.js';
+import {
   SpikeHardware,
   spikeColour,
   spikeImage,
@@ -142,6 +150,7 @@ export function generatePythonSource(
   // The hub's motors, sensors and features that the program uses.
   const pybricks = runtime === 'pybricks' ? new PybricksHardware(program, config, matrix) : null;
   const spike = runtime === 'spike' ? new SpikeHardware(program, config, matrix) : null;
+  const ev3Pybricks = runtime === 'pybricks-ev3' ? new Ev3PybricksHardware(program, config) : null;
 
   const radio = runtime === 'micropython-mbed' && usesRadio(program);
   const mbed = runtime === 'micropython-mbed';
@@ -156,6 +165,9 @@ export function generatePythonSource(
   switch (runtime) {
     case 'pybricks':
       lines.push(...(pybricks?.importLines() ?? []), '', ...(pybricks?.setupLines() ?? []));
+      break;
+    case 'pybricks-ev3':
+      lines.push(...(ev3Pybricks?.importLines() ?? []), '', ...(ev3Pybricks?.setupLines() ?? []));
       break;
     // Its imports follow at the end, once the modules it uses are known.
     case 'spike':
@@ -325,6 +337,7 @@ export function generatePythonSource(
         if (ev3dev) return ev3devColour(expr.hexValue);
         if (spike) return spikeColour(expr.hexValue, spike);
         if (mbed) return rgbTuple(expr.hexValue);
+        if (ev3Pybricks) return pybricksEv3Colour(expr.hexValue);
         return pybricks ? pybricksColour(expr.hexValue) : JSON.stringify(expr.hexValue);
       case 'RgbColorExpr':
         return `(${emitExpr(expr.r)}, ${emitExpr(expr.g)}, ${emitExpr(expr.b)})`;
@@ -412,8 +425,10 @@ export function generatePythonSource(
           case 'LN':
             return `math.log(${a})`;
           case 'LOG10':
-            // The `math` of the SPIKE firmwares has no `log10`.
-            return pybricks || spike ? `(math.log(${a}) / math.log(10))` : `math.log10(${a})`;
+            // The `math` of the Pybricks and SPIKE firmwares has no `log10`.
+            return pybricks || spike || ev3Pybricks
+              ? `(math.log(${a}) / math.log(10))`
+              : `math.log10(${a})`;
           case 'ROUND':
             return `round(${a})`;
           case 'ROUNDUP':
@@ -507,7 +522,9 @@ export function generatePythonSource(
           ? pybricksSensor(expr, pybricks)
           : spike
             ? spikeSensor(expr, spike)
-            : undefined;
+            : ev3Pybricks
+              ? pybricksEv3Sensor(expr, ev3Pybricks)
+              : undefined;
         if (hubRead) return hubRead;
         switch (runtime) {
           case 'micropython-mbed':
@@ -573,8 +590,10 @@ export function generatePythonSource(
         return `____b_${expr.neuronName}`;
       // Only some robots read these (see `pythonSupports`); validation reports the others.
       case 'MotorGetPowerExpr':
+        if (ev3Pybricks) return pybricksEv3MotorPower(expr, ev3Pybricks);
         return ev3dev ? ev3devMotorPower(expr, ev3dev) : '0';
       case 'GetVolumeExpr':
+        if (ev3Pybricks) return 'ev3.speaker.volume()';
         return runtime === 'mbot2' ? 'cyberpi.audio.get_vol()' : 'hal.getVolume()';
       case 'BluetoothConnectExpr':
         return `hal.establishConnectionTo(${pythonText(expr.address)})`;
@@ -612,7 +631,9 @@ export function generatePythonSource(
         ? pybricksStatement(stmt, pybricks, emitExpr)
         : spike
           ? spikeStatement(stmt, spike, emitExpr)
-          : undefined;
+          : ev3Pybricks
+            ? pybricksEv3Statement(stmt, ev3Pybricks, emitExpr)
+            : undefined;
     if (runtimeCode !== undefined) {
       // `null`: no code, e.g. for a drive statement on a robot without a drive.
       if (runtimeCode !== null) {
@@ -679,6 +700,7 @@ export function generatePythonSource(
         });
         const pause: Partial<Record<CodegenRuntime, string>> = {
           pybricks: 'wait(10)',
+          'pybricks-ev3': 'wait(10)',
           spike: 'await runloop.sleep_ms(10)',
           ev3dev: 'hal.waitFor(15)',
         };
@@ -1128,13 +1150,19 @@ export function generatePythonSource(
   }
 
   // Emit main statements; on the EV3 and Pybricks hubs in a function that `main` calls and guards.
-  if (ev3dev || pybricks || spike) {
+  if (ev3dev || pybricks || spike || ev3Pybricks) {
     lines.push(ev3dev ? 'def _run():' : `${def} run():`);
     if (methodGlobals.length > 0) lines.push(`    global ${methodGlobals.join(', ')}`);
     emitStmts(program.mainStatements, '    ');
     lines.push(
       '',
-      ...(ev3dev ? EV3DEV_MAIN : pybricks ? PYBRICKS_MAIN : (spike?.mainLines() ?? [])),
+      ...(ev3dev
+        ? EV3DEV_MAIN
+        : pybricks
+          ? PYBRICKS_MAIN
+          : ev3Pybricks
+            ? PYBRICKS_EV3_MAIN
+            : (spike?.mainLines() ?? [])),
     );
   } else if (callibot) {
     // The Calli:bot's motors keep running after the program unless they are stopped.
@@ -1152,6 +1180,7 @@ export function generatePythonSource(
     helperInsertAt,
     0,
     ...(pybricks?.helperCode() ?? []),
+    ...(ev3Pybricks?.helperCode() ?? []),
     ...(spike ? spikeHelpers(spike) : []),
     ...helpers.flatMap((name) => [sizedMatrixCode(PYTHON_HELPERS[name].code, matrix), '']),
   );

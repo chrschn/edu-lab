@@ -11,8 +11,14 @@ import { C, isOfType, MelodySchema, soundFiles, SoundExpressionSchema } from '@e
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
 import type { CallibotConnector } from './callibot.js';
 import { ADDON_SENSOR_TYPES } from './calliope_addons.js';
-import { EV3_COLOURS, PYBRICKS_COLOURS, SPIKE_COLOURS } from './colour_names.js';
+import {
+  EV3_COLOURS,
+  PYBRICKS_COLOURS,
+  PYBRICKS_EV3_COLOURS,
+  SPIKE_COLOURS,
+} from './colour_names.js';
 import { EV3DEV_SENSOR_TYPES } from './ev3dev_python.js';
+import { PYBRICKS_EV3_SENSOR_TYPES, pybricksEv3Button } from './pybricks_ev3_python.js';
 import { PYBRICKS_SENSOR_TYPES } from './pybricks_python.js';
 import { spikeSupportsSensor } from './spike_python.js';
 
@@ -240,9 +246,18 @@ def toSlowCheck(rawSpeed, percentSpeed):
 
 /** The runtimes that can reset each kind of sensor. */
 const SENSOR_RESET_RUNTIMES: Record<string, readonly CodegenRuntime[]> = {
-  TIMER: ['micropython-mbed', 'spike', 'pybricks', 'mbot2', 'ev3dev', 'txt4', 'robotino'],
-  ENCODER: ['spike', 'pybricks', 'mbot2', 'ev3dev', 'txt4'],
-  GYRO: ['spike', 'pybricks', 'mbot2', 'ev3dev'],
+  TIMER: [
+    'micropython-mbed',
+    'spike',
+    'pybricks',
+    'pybricks-ev3',
+    'mbot2',
+    'ev3dev',
+    'txt4',
+    'robotino',
+  ],
+  ENCODER: ['spike', 'pybricks', 'pybricks-ev3', 'mbot2', 'ev3dev', 'txt4'],
+  GYRO: ['spike', 'pybricks', 'pybricks-ev3', 'mbot2', 'ev3dev'],
   ODOMETRY: ['robotino'],
 };
 
@@ -295,6 +310,10 @@ const PYTHON_BUTTONS: Partial<Record<CodegenRuntime, PythonButtons>> = {
     any: "hal.isKeyPressed('any')",
   },
   pybricks: { read: (_name, pin) => `(Button.${pin} in hub.buttons.pressed())` },
+  'pybricks-ev3': {
+    read: (name) => `(${pybricksEv3Button(name)} in ev3.buttons.pressed())`,
+    any: '(len(ev3.buttons.pressed()) > 0)',
+  },
   // For how many milliseconds the button has been pressed.
   spike: { read: (_name, pin) => `(button.pressed(button.${pin}) > 0)` },
   mbot2: {
@@ -342,6 +361,7 @@ function playsSound(name: string, { runtime, features }: CodegenProfile): boolea
 const TONE_RUNTIMES: readonly CodegenRuntime[] = [
   'micropython-mbed',
   'pybricks',
+  'pybricks-ev3',
   'spike',
   'ev3dev',
   'edison',
@@ -355,6 +375,8 @@ export function pythonColours(
   switch (codegen.runtime) {
     case 'pybricks':
       return PYBRICKS_COLOURS;
+    case 'pybricks-ev3':
+      return PYBRICKS_EV3_COLOURS;
     case 'spike':
       return SPIKE_COLOURS;
     case 'ev3dev':
@@ -386,7 +408,9 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
       return codegen.features?.includes('speaker-switch') ?? false;
     case 'MotorSetPowerActionStmt':
     case 'MotorGetPowerExpr':
-      return runtime === 'ev3dev';
+    case 'ShowPictureActionStmt':
+    case 'StatusLightActionStmt':
+      return runtime === 'ev3dev' || runtime === 'pybricks-ev3';
     case 'BluetoothConnectExpr':
     case 'BluetoothWaitForConnectionExpr':
     case 'BluetoothReceiveExpr':
@@ -400,8 +424,6 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
       return runtime === 'micropython-mbed' && (codegen.features?.includes('radio') ?? false);
     case 'SayTextActionStmt':
     case 'SetLanguageActionStmt':
-    case 'ShowPictureActionStmt':
-    case 'StatusLightActionStmt':
       return runtime === 'ev3dev';
     case 'PinWriteActionStmt':
       return runtime === 'micropython-mbed' || runtime === 'robotino';
@@ -429,15 +451,18 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
         );
       }
       if (runtime === 'pybricks') return PYBRICKS_SENSOR_TYPES.includes(node.sensorType);
+      if (runtime === 'pybricks-ev3') return PYBRICKS_EV3_SENSOR_TYPES.includes(node.sensorType);
       if (runtime === 'spike') return spikeSupportsSensor(node);
       return runtime !== 'ev3dev' || EV3DEV_SENSOR_TYPES.includes(node.sensorType);
     case 'ColorConst': {
       const colours = pythonColours(codegen);
       return !colours || node.hexValue.toUpperCase() in colours;
     }
-    // SPIKE motors turn for an angle or a time, but not a distance.
+    // Pybricks and SPIKE motors turn for an angle or a time, but not a distance.
     case 'MotorOnActionStmt':
-      return (runtime !== 'pybricks' && runtime !== 'spike') || node.durationMode !== 'DISTANCE';
+      return (
+        !['pybricks', 'pybricks-ev3', 'spike'].includes(runtime) || node.durationMode !== 'DISTANCE'
+      );
     case 'DisplaySetPixelActionStmt':
     case 'DisplayGetPixelExpr':
     case 'ImageInvertExpr':
@@ -447,7 +472,7 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
     case 'DisplayImageActionStmt':
     case 'LedOnActionStmt':
     case 'LedOffActionStmt':
-      return runtime !== 'ev3dev';
+      return runtime !== 'ev3dev' && runtime !== 'pybricks-ev3';
     default:
       return true;
   }
