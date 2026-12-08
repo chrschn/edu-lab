@@ -157,9 +157,10 @@ edu-lab/
   `web_serial.ts`, `web_usb.ts` and `web_hid.ts`, as the DOM typings lack them.
 - Drivers so far:
   - **`webble-pybricks`** (`drivers/pybricks_ble.ts`, `spikePybricks`): the Pybricks protocol over
-    GATT, ported from the legacy lab, for Pybricks firmware 3.2 or later. It writes the `.mpy`
-    program in chunks of the hub's write size, starts it again without writing when it is
-    unchanged, and follows the hub's status and stdout events.
+    GATT, ported from the legacy lab, for Pybricks firmware 3.2 or later. The protocol itself
+    (`pybricks_protocol.ts`, shared by every Pybricks transport) writes the `.mpy` program in
+    chunks of the hub's write size, starts it again without writing when it is unchanged, and
+    follows the hub's status and stdout events.
   - **`webserial-repl`** (`drivers/micropython_repl_serial.ts`, `spike`): runs the source in the
     MicroPython raw REPL and reads its output; Ctrl-C stops it. Browsers don't tell why a port can't
     be opened (in use, or no access on Linux), so `PORT_OPEN_FAILED` covers both, and on Linux a

@@ -13,9 +13,7 @@ import {
   HardwareError,
   PYBRICKS_SERVICE_UUID,
   PybricksBleDriver,
-  batteryLevel,
   encodeProgram,
-  parseHubCapabilities,
   programMetaCommand,
   writeRamCommand,
 } from '../index.js';
@@ -114,31 +112,6 @@ beforeEach(() => {
   driver = new PybricksBleDriver(() => hub);
   events = [];
   driver.onEvent((event) => events.push(event));
-});
-
-describe('the Pybricks protocol', () => {
-  it('encodes programs, commands and capabilities', () => {
-    expect([...encodeProgram(new Uint8Array([0x4d, 6]))]).toEqual([
-      2,
-      0,
-      0,
-      0,
-      ...new TextEncoder().encode('__main__'),
-      0,
-      0x4d,
-      6,
-    ]);
-    expect([...programMetaCommand(0x0102)]).toEqual([3, 2, 1, 0, 0]);
-    expect([...writeRamCommand(0x10, new Uint8Array([7, 8]))]).toEqual([4, 0x10, 0, 0, 0, 7, 8]);
-    expect(parseHubCapabilities(capabilities(158, 3, 261512))).toEqual({
-      maxWriteSize: 158,
-      featureFlags: 3,
-      maxProgramSize: 261512,
-    });
-    expect(batteryLevel(1 << 6)).toBe('ok');
-    expect(batteryLevel(0b01)).toBe('low');
-    expect(batteryLevel(0b11)).toBe('critical');
-  });
 });
 
 describe('PybricksBleDriver', () => {

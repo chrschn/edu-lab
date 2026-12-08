@@ -11,18 +11,19 @@ export { DapLinkHidDriver } from './drivers/daplink_hid.js';
 export { DapLinkUsbDriver } from './drivers/daplink_usb.js';
 export { MicroPythonReplSerialDriver } from './drivers/micropython_repl_serial.js';
 export { Stk500SerialDriver } from './drivers/stk500_serial.js';
-export type { HubCapabilities } from './drivers/pybricks_ble.js';
+export { PYBRICKS_SERVICE_UUID, PybricksBleDriver } from './drivers/pybricks_ble.js';
+export { parseIntelHex } from './intel_hex.js';
+export type { HubCapabilities, SendCommand } from './pybricks_protocol.js';
 export {
-  PYBRICKS_SERVICE_UUID,
-  PybricksBleDriver,
+  FEATURE_MULTI_MPY_V6,
   PybricksCommand,
+  PybricksProgramRunner,
   batteryLevel,
   encodeProgram,
   parseHubCapabilities,
   programMetaCommand,
   writeRamCommand,
-} from './drivers/pybricks_ble.js';
-export { parseIntelHex } from './intel_hex.js';
+} from './pybricks_protocol.js';
 export { buildStk500v1FlashPackets } from './stk500.js';
 export type {
   ConnectionState,
