@@ -1162,6 +1162,7 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     category: 'ACTION',
     subcategory: 'SOUND',
     availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
+    codegenFeature: 'speech',
   },
   {
     blockType: 'robActions_sayText',
@@ -1169,6 +1170,7 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     category: 'ACTION',
     subcategory: 'SOUND',
     availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
+    codegenFeature: 'speech',
     defaultInputs: { OUT: text('DEFAULT_TEXT_HELLO') },
   },
   {
@@ -1177,6 +1179,7 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     category: 'ACTION',
     subcategory: 'SOUND',
     availabilityRule: { kind: 'requiresComponent', componentTypes: ['SPEAKER'], minCount: 1 },
+    codegenFeature: 'speech',
     defaultInputs: { OUT: text('DEFAULT_TEXT_HELLO'), VOICESPEED: num(30), VOICEPITCH: num(50) },
   },
 

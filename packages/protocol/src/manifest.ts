@@ -238,6 +238,8 @@ export const CodegenFeatureSchema = z.enum([
   'controller-sounds',
   /** Plays the sound expressions of micro:bit V2 and Calliope mini V3, besides melodies. */
   'sound-expressions',
+  /** Speaks text on the speaker, in a language the program sets. */
+  'speech',
   /** Turns the speaker on and off. */
   'speaker-switch',
   /** Stops a motor either floating or braking. */
