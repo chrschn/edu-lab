@@ -16,6 +16,31 @@ export interface HelperCode<H extends string> {
   uses?: H[];
 }
 
+/** The helpers that a program calls, from a table whose order they are emitted in. */
+export class HelperSet<H extends string> {
+  /** Helper names; `string` so that the table's keys can be looked up. */
+  private readonly helpers = new Set<string>();
+
+  constructor(
+    private readonly helperTable: Record<H, HelperCode<H>>,
+    private readonly adapt: (code: string) => string = (code) => code,
+  ) {}
+
+  /** Records that the code calls the helper, and the helpers it calls in turn. */
+  use(helper: H): string {
+    for (const dependency of this.helperTable[helper].uses ?? []) this.use(dependency);
+    this.helpers.add(helper);
+    return helper;
+  }
+
+  /** The helpers the code calls, in the order of the table. */
+  helperCode(): string[] {
+    return Object.entries<HelperCode<H>>(this.helperTable)
+      .filter(([name]) => this.helpers.has(name))
+      .flatMap(([, helper]) => [this.adapt(helper.code), '']);
+  }
+}
+
 /** The prefix of the variables of each sensor type, followed by the port. */
 const SENSOR_PREFIXES: ReadonlyArray<readonly [ComponentType, string]> = [
   ['TOUCH', 'touch_sensor'],
@@ -24,12 +49,10 @@ const SENSOR_PREFIXES: ReadonlyArray<readonly [ComponentType, string]> = [
 ];
 
 /** The motors, sensors and features of the hub that a program uses, and the helpers it calls. */
-export class SpikeHubHardware<H extends string> {
+export class SpikeHubHardware<H extends string> extends HelperSet<H> {
   protected readonly motors = new Set<string>();
   protected readonly sensors = new Set<string>();
   protected readonly timers = new Set<string>();
-  /** Helper names; `string` so that the table's keys can be looked up. */
-  private readonly helpers = new Set<string>();
   protected usesDrive = false;
   protected usesColours = false;
   protected usesButtons = false;
@@ -42,9 +65,10 @@ export class SpikeHubHardware<H extends string> {
   constructor(
     program: NepoProgram,
     protected readonly config: ConfigurationModel,
-    private readonly helperTable: Record<H, HelperCode<H>>,
-    private readonly matrix: MatrixSize,
+    helperTable: Record<H, HelperCode<H>>,
+    matrix: MatrixSize,
   ) {
+    super(helperTable, (code) => sizedMatrixCode(code, matrix));
     forEachNode(program, (node) => {
       switch (node.kind) {
         case 'SensorExpr':
@@ -105,20 +129,6 @@ export class SpikeHubHardware<H extends string> {
         this.sensors.add(port);
         if (sensorType === 'COLOR' && (mode === 'COLOUR' || mode === '')) this.usesColours = true;
     }
-  }
-
-  /** Records that the code calls the helper, and the helpers it calls in turn. */
-  use(helper: H): string {
-    for (const dependency of this.helperTable[helper].uses ?? []) this.use(dependency);
-    this.helpers.add(helper);
-    return helper;
-  }
-
-  /** The helpers the code calls, in the order of the table. */
-  helperCode(): string[] {
-    return Object.entries<HelperCode<H>>(this.helperTable)
-      .filter(([name]) => this.helpers.has(name))
-      .flatMap(([, helper]) => [sizedMatrixCode(helper.code, this.matrix), '']);
   }
 
   /** The variable of a motor, by its port. */
