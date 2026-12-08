@@ -46,7 +46,7 @@ export const WEDO_PLATFORMS: RobotPluginManifest[] = [
     hasSimulation: false,
     supportsMultiSim: false,
     kinematics: 'stationary',
-    supportedExtensions: [],
+    supportedExtensions: ['nn'],
     transports: [
       {
         kind: 'webble-wedo',

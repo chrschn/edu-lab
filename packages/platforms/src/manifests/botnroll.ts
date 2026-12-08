@@ -65,7 +65,7 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
     hasSimulation: false,
     supportsMultiSim: false,
     kinematics: 'differential',
-    supportedExtensions: [],
+    supportedExtensions: ['nn'],
     transports: [
       {
         kind: 'webserial-stk500',

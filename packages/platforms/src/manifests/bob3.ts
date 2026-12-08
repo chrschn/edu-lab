@@ -66,7 +66,7 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
     hasSimulation: false,
     supportsMultiSim: false,
     kinematics: 'stationary',
-    supportedExtensions: [],
+    supportedExtensions: ['nn'],
     transports: [
       {
         kind: 'webserial-progbob',

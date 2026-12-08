@@ -154,13 +154,23 @@ Like the test data, the training data and the charts aren't saved with the progr
 ## Platforms
 
 A robot offers xNN with `nn` in its manifest's `supportedExtensions` (the "+ xNN" tab button) or
-`builtinExtensions` (always on, like the xNN robot of the EV3 family). Today: the Calliope mini
-boards, the EV3 (ev3dev, leJOS and xNN), Arduino Uno, Nano, Mega and Nano 33 BLE, mBot 2 and the
-TXT 4.0, all with every activation.
+`builtinExtensions` (always on, like the xNN robot of the EV3 family). Every robot whose code
+generator writes the network has it: all robots but the Thymio, whose Aseba generator doesn't yet
+handle variables, assignments and loops. [robot_platforms.md](robot_platforms.md) lists them.
 
-The legacy lab also offered xNN on the micro:bit, Joy-Car, mBot, SPIKE (both), RCJ, Robotino,
-Edison (`linear` only), WeDo (no `bool`), Thymio (`linear`, `relu`) and NXT, but not on the
-Calliope mini V3.
+Two manifest fields restrict the network, and validation enforces them for programs that use NN
+blocks (the tab's lists follow them too):
+
+- `nnActivations`: the activations the robot can compute; all five if unset. Otherwise the
+  activation list keeps the network's current one, so that an imported network stays editable, and
+  validation reports it (`NN_UNSUPPORTED_ACTIVATION`).
+- `nnIntegersOnly`: weights and biases must be whole numbers (`NN_NOT_INTEGER`), and "Random
+  weights and biases" draws whole numbers. The Edison, which has no decimals, sets it and offers
+  `linear` only.
+
+Unlike the legacy lab, EDU Lab also offers xNN on the Calliope mini V3, Bot'n Roll, Bob3, Rob3rta
+and the Festo boards. The legacy lab offered it on the Thymio, with weights written into Aseba as
+typed.
 
 ## The chat buddy
 

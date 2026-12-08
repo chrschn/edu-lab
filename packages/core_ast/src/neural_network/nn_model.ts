@@ -210,6 +210,14 @@ export function withNeuronRenamed(
   };
 }
 
+/** `nn` with its weights and biases rounded to whole numbers. */
+export function withRoundedValues(nn: NeuralNetwork): NeuralNetwork {
+  return withBiases(
+    withWeights(nn, (_from, _to, weight) => Math.round(weight)),
+    (_name, bias) => Math.round(bias),
+  );
+}
+
 /** `nn` with every weight and bias drawn uniformly from `min` to `max`. */
 export function withRandomValues(
   nn: NeuralNetwork,

@@ -3,6 +3,7 @@ import {
   withHiddenLayerAdded,
   withHiddenLayerRemoved,
   withRandomValues,
+  withRoundedValues,
 } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
 import type { MessageKey } from '@edulab/i18n';
@@ -34,6 +35,7 @@ function NnDefineTools(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const nn = useLabStore((s) => s.neuralNetwork);
   const offered = useLabStore((s) => s.manifest.nnActivations);
+  const integersOnly = useLabStore((s) => s.manifest.nnIntegersOnly === true);
   const [randomFrom, setRandomFrom] = useState('-1');
   const [randomTo, setRandomTo] = useState('1');
   const set = useLabStore.getState().setNeuralNetwork;
@@ -110,7 +112,9 @@ function NnDefineTools(): ReactElement {
           className="edu-tier-btn"
           disabled={from === undefined || to === undefined}
           onClick={() => {
-            if (from !== undefined && to !== undefined) set(withRandomValues(nn, from, to));
+            if (from === undefined || to === undefined) return;
+            const random = withRandomValues(nn, from, to);
+            set(integersOnly ? withRoundedValues(random) : random);
           }}
         >
           {t('NN_RANDOM_VALUES', undefined, locale)}

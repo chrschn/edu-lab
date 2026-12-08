@@ -40,7 +40,10 @@ function buildEdisonManifest(
     hasSimulation: true,
     supportsMultiSim: true,
     kinematics: 'differential',
-    supportedExtensions: [],
+    supportedExtensions: ['nn'],
+    // The robot computes with whole numbers only.
+    nnActivations: ['linear'],
+    nnIntegersOnly: true,
     transports: [
       // The V3 can also be flashed over USB.
       ...(v3

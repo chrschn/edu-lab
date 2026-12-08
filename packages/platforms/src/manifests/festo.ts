@@ -146,7 +146,7 @@ function buildFestoManifest(id: FestoId, displayName: string): RobotPluginManife
     hasSimulation: false,
     supportsMultiSim: false,
     kinematics: 'none',
-    supportedExtensions: [],
+    supportedExtensions: ['nn'],
     transports: [
       {
         kind: 'webserial-esptool',

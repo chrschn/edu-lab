@@ -82,7 +82,7 @@ export const ROBOTINO_PLATFORMS: RobotPluginManifest[] = [
     hasSimulation: true,
     supportsMultiSim: true,
     kinematics: 'omnidrive',
-    supportedExtensions: [],
+    supportedExtensions: ['nn'],
     transports: [TRANSPORTS.tokenDaemon],
     chassis: { file: 'omnidrive.svg', ids: OMNIDRIVE_SVG_IDS },
     simBackgrounds: ['square', 'maze'],

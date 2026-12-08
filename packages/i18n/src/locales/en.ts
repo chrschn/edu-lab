@@ -591,6 +591,10 @@ export const EN_MESSAGES = {
     'In the neural network, "{{from}}" is not connected to "{{to}}" in the next layer.',
   VALIDATION_NN_INVALID_NAMES:
     'Neuron names start with a letter, contain only letters, digits and _, and are unique. Rename: {{names}}.',
+  VALIDATION_NN_UNSUPPORTED_ACTIVATION:
+    'This robot can\'t compute the activation "{{activation}}" of the neural network. Choose one of: {{activations}}.',
+  VALIDATION_NN_NOT_INTEGER:
+    'This robot computes with whole numbers only. Make the weights and biases of the neural network whole numbers, by editing them or with "Random weights and biases".',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'This block is not supported on {{robot}} yet.',
   VALIDATION_ROBOT_ONLY_RADIO:
     'Works on the real hardware. In the simulation, messages are not sent anywhere and none arrive, so receiving returns 0, false or an empty text, and the signal strength is 0.',

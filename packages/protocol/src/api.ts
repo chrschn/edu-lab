@@ -32,6 +32,8 @@ export const ValidationCodeSchema = z.enum([
   'NN_UNKNOWN_NEURON',
   'NN_NOT_CONNECTED',
   'NN_INVALID_NAMES',
+  'NN_UNSUPPORTED_ACTIVATION',
+  'NN_NOT_INTEGER',
   // Configuration
   'UNKNOWN_COMPONENT',
   'MISSING_CONNECTION',

@@ -613,6 +613,10 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Im neuronalen Netz ist „{{from}}“ nicht mit „{{to}}“ in der nächsten Schicht verbunden.',
   VALIDATION_NN_INVALID_NAMES:
     'Neuronennamen beginnen mit einem Buchstaben, enthalten nur Buchstaben, Ziffern und _ und sind eindeutig. Benenne um: {{names}}.',
+  VALIDATION_NN_UNSUPPORTED_ACTIVATION:
+    'Dieser Roboter kann die Aktivierung „{{activation}}“ des neuronalen Netzes nicht berechnen. Wähle eine von: {{activations}}.',
+  VALIDATION_NN_NOT_INTEGER:
+    'Dieser Roboter rechnet nur mit ganzen Zahlen. Mach die Gewichte und Bias des neuronalen Netzes zu ganzen Zahlen, indem du sie bearbeitest oder mit „Zufällige Gewichte und Bias“.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'Dieser Block wird auf {{robot}} noch nicht unterstützt.',
   VALIDATION_ROBOT_ONLY_RADIO:
     'Funktioniert auf der echten Hardware. In der Simulation werden Nachrichten nirgendwohin gesendet und keine empfangen, daher liefert das Empfangen 0, falsch oder einen leeren Text und die Empfangsstärke 0.',

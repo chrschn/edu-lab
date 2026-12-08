@@ -748,6 +748,27 @@ export function validateProgramAgainstConfiguration(
       messageParams: { names: invalidNames.join(', ') },
     });
   }
+  if (network && usedHardware.usesNeuralNetwork && manifest) {
+    const offered = manifest.nnActivations;
+    // An imported network may use an activation the robot can't compute.
+    if (offered && !offered.includes(network.activation)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'NN_UNSUPPORTED_ACTIVATION',
+        messageI18nKey: 'VALIDATION_NN_UNSUPPORTED_ACTIVATION',
+        messageParams: { activation: network.activation, activations: offered.join(', ') },
+      });
+    }
+    const values = [...network.weights.flat(2), ...network.biases.flat()];
+    if (manifest.nnIntegersOnly && !values.every(Number.isInteger)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'NN_NOT_INTEGER',
+        messageI18nKey: 'VALIDATION_NN_NOT_INTEGER',
+        messageParams: {},
+      });
+    }
+  }
 
   return {
     valid: diagnostics.every((d) => d.severity !== 'error'),

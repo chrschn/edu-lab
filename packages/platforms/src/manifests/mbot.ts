@@ -79,7 +79,7 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
       'The line follower has a left and a right sensor, each of which sees a line or not.',
       'The optional LED matrix has 16 × 8 LEDs, each on or off.',
     ],
-    supportedExtensions: [],
+    supportedExtensions: ['nn'],
     transports: [
       {
         kind: 'webserial-stk500',

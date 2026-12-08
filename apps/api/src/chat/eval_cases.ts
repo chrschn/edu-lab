@@ -1033,7 +1033,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
   {
     id: 'nn-no-support',
     category: 'neural_network',
-    robot: 'mbot',
+    robot: 'thymio',
     locale: 'de',
     message: 'Kann ich mit meinem Roboter ein neuronales Netz bauen?',
     checks: [refersToUi('robot_selector'), mentions('EV3', 'Calliope'), noSnippet, brief],

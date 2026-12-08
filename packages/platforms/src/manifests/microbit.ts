@@ -203,7 +203,7 @@ function buildMicrobitManifest(
     hardwareNotes: [
       'The 5×5 LED display shows images and text in a single colour, with brightness 0 to 9; the board has no colour light.',
     ],
-    supportedExtensions: ['pxt'],
+    supportedExtensions: ['nn', 'pxt'],
     transports: [TRANSPORTS.daplink, TRANSPORTS.fileDownload],
     chassis: { file: 'stationary_board.svg', ids: STATIONARY_BOARD_SVG_IDS },
     robotView: {
@@ -244,7 +244,7 @@ export const MICROBIT_PLATFORMS: RobotPluginManifest[] = [
     hasSimulation: true,
     supportsMultiSim: true,
     kinematics: 'differential',
-    supportedExtensions: ['pxt'],
+    supportedExtensions: ['nn', 'pxt'],
     transports: [TRANSPORTS.daplink, TRANSPORTS.fileDownload],
     chassis: { file: 'mobile_diff_drive.svg', ids: MOBILE_DIFF_DRIVE_SVG_IDS },
     customCategories: [],

@@ -154,7 +154,7 @@ function buildSpikeManifest(
       'The 5×5 light matrix shows images and text in a single colour, with brightness 0 to 9.',
       'The hub light (RGB LED) shows only the colours of the colour picker; any other colour stays dark.',
     ],
-    supportedExtensions: [],
+    supportedExtensions: ['nn'],
     transports: [
       {
         kind: 'webserial-repl',
@@ -247,7 +247,7 @@ export const SPIKE_PLATFORMS: RobotPluginManifest[] = [
     hasSimulation: true,
     supportsMultiSim: true,
     kinematics: 'differential',
-    supportedExtensions: [],
+    supportedExtensions: ['nn'],
     transports: [
       {
         kind: 'sim-only',

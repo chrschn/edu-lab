@@ -1,5 +1,5 @@
 import { getRequiredPlatformManifest } from '@edulab/platforms';
-import type { NeuralNetwork } from '@edulab/protocol';
+import type { NeuralNetwork, RobotId } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../index.js';
 import {
@@ -25,6 +25,7 @@ import {
   withNeuronRenamed,
   withNeuronWeight,
   withRandomValues,
+  withRoundedValues,
 } from '../index.js';
 
 /** Inputs a, b; hidden h1–h3; outputs o1, o2. */
@@ -306,11 +307,14 @@ describe('legacy neural networks', () => {
 });
 
 describe('neural network validation', () => {
-  const manifest = getRequiredPlatformManifest('xNN');
-  const configuration = manifest.presetConfigurations[0].configuration;
-
   /** Diagnostics of the NN blocks `blocks` chained under the start block, with network `nn`. */
-  function diagnostics(blocks: BlocklyBlockState[], nn: NeuralNetwork = NET) {
+  function diagnostics(
+    blocks: BlocklyBlockState[],
+    nn: NeuralNetwork = NET,
+    robot: RobotId = 'xNN',
+  ) {
+    const manifest = getRequiredPlatformManifest(robot);
+    const configuration = manifest.presetConfigurations[0].configuration;
     const chain = blocks.reduceRight<BlocklyBlockState | undefined>(
       (next, block) => ({ ...block, ...(next ? { next: { block: next } } : {}) }),
       undefined,
@@ -323,7 +327,7 @@ describe('neural network validation', () => {
         ],
       },
     };
-    const ast = parseBlocklyWorkspaceToAst(workspace, 'xNN', nn);
+    const ast = parseBlocklyWorkspaceToAst(workspace, robot, nn);
     return validateProgramAgainstConfiguration(ast, configuration, manifest)
       .diagnostics.filter((d) => d.code.startsWith('NN_'))
       .map((d) => [d.blockId, d.messageI18nKey, d.messageParams]);
@@ -381,6 +385,23 @@ describe('neural network validation', () => {
       [undefined, 'VALIDATION_NN_INVALID_NAMES', { names: 'h-2, a' }],
     ]);
     expect(diagnostics([], nn)).toEqual([]);
+  });
+
+  it('reports an activation or decimals the robot cannot compute', () => {
+    const step = [{ type: 'robActions_nnstep', id: 'd' }];
+    const nn: NeuralNetwork = { ...NET, activation: 'relu' };
+    expect(diagnostics(step, nn, 'edisonv2')).toEqual([
+      [
+        undefined,
+        'VALIDATION_NN_UNSUPPORTED_ACTIVATION',
+        { activation: 'relu', activations: 'linear' },
+      ],
+      [undefined, 'VALIDATION_NN_NOT_INTEGER', {}],
+    ]);
+    const whole = withRoundedValues({ ...NET, activation: 'linear' });
+    expect(diagnostics(step, whole, 'edisonv2')).toEqual([]);
+    expect(diagnostics([], nn, 'edisonv2')).toEqual([]);
+    expect(diagnostics(step, nn)).toEqual([]);
   });
 });
 

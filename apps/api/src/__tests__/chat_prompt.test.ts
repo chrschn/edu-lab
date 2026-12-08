@@ -225,7 +225,7 @@ describe('chat prompt', () => {
     });
 
     it('names robots with xNN for a robot without it', () => {
-      const manifest = getRequiredPlatformManifest('mbot');
+      const manifest = getRequiredPlatformManifest('thymio');
       const system =
         buildChatPrompt(request({ configuration: manifest.presetConfigurations[0]?.configuration }))
           .messages[0]?.content ?? '';

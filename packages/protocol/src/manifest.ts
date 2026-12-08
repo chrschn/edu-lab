@@ -787,8 +787,8 @@ export const RobotPluginManifestSchema = z.object({
   hardwareNotes: z.array(z.string().min(1)).optional(),
   supportedExtensions: z.array(ExtensionIdSchema).default([]),
   builtinExtensions: z.array(ExtensionIdSchema).optional(),
-  /** Activations of the neural network extension; all of them if unset. */
   nnActivations: z.array(NnActivationSchema).min(1).optional(),
+  nnIntegersOnly: z.boolean().optional(),
   transports: z.array(TransportDescriptorSchema).min(1),
   chassis: ChassisSvgAssetSchema.optional(),
   simBackgrounds: z.array(SimBackgroundIdSchema).min(1).optional(),
