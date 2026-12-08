@@ -11,7 +11,7 @@ import {
   runProgramOnRobot,
   stopProgramOnRobot,
 } from '../hardware/hardware_runner.js';
-import { hardwareManager } from '../hardware/direct_link.js';
+import { errorOf, hardwareManager } from '../hardware/direct_link.js';
 import { RobotLinkIndicator } from '../hardware/robot_link_indicator.js';
 import type * as MpyCompiler from '../hardware/mpy_compiler.js';
 import { disconnectRobot } from '../hardware/robot_link.js';
@@ -210,6 +210,26 @@ describe('running on a robot the browser connects to', () => {
         error: "NameError: name 'x' isn't defined",
       }),
     });
+  });
+
+  it('names the error that ended a program, without the hints after it', () => {
+    expect(
+      errorOf('Traceback (most recent call last):\n  File "x.py", line 2\nNameError: name \'x\'\n'),
+    ).toBe("NameError: name 'x'");
+    expect(
+      errorOf(
+        [
+          'Traceback (most recent call last):',
+          '  File "__main__.py", line 9, in <module>',
+          'OSError: [Errno 19] ENODEV: ',
+          '',
+          'A sensor or motor is not connected to the specified port:',
+          '--> Check the cables to each motor and sensor.',
+          "    the line number given in the 'Traceback' above.",
+          '',
+        ].join('\r\n'),
+      ),
+    ).toBe('OSError: [Errno 19] ENODEV: A sensor or motor is not connected to the specified port');
   });
 
   it('shows the battery level reported while connecting and later', async () => {

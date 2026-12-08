@@ -154,12 +154,23 @@ function onDriverEvent(event: DriverEvent): void {
 function reportProgramEnd(): void {
   const { locale, showToast } = useLabStore.getState();
   if (!output.includes('Traceback')) return;
-  const lines = output.trim().split(/\r?\n/);
+  const error = errorOf(output);
   output = '';
-  showToast(
-    'error',
-    t('ROBOT_DIRECT_PROGRAM_FAILED', { brick: brickName(), error: lines.at(-1) ?? '' }, locale),
-  );
+  showToast('error', t('ROBOT_DIRECT_PROGRAM_FAILED', { brick: brickName(), error }, locale));
+}
+
+/** The exception that ends a Python traceback, with the first line of the hint Pybricks adds. */
+export function errorOf(traceback: string): string {
+  // Pybricks' hint mentions the "Traceback" too, so look for the whole header.
+  const start = Math.max(0, traceback.lastIndexOf('Traceback (most recent call last)'));
+  const lines = traceback.slice(start).split(/\r?\n/);
+  // The frames and their source lines are indented; the exception is the next line that isn't.
+  const at = lines.findIndex((line, i) => i > 0 && line.trim() !== '' && !/^\s/.test(line));
+  if (at < 0) return lines.filter((line) => line.trim() !== '').at(-1) ?? '';
+  const exception = lines[at]?.trim() ?? '';
+  if (!exception.endsWith(':')) return exception;
+  const hint = lines.slice(at + 1).find((line) => line.trim() !== '');
+  return [exception, hint?.trim()].filter(Boolean).join(' ').replace(/:$/, '');
 }
 
 function setLinkState(state: 'connected' | 'busy' | 'disconnected'): void {
