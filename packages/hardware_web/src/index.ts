@@ -12,7 +12,10 @@ export { DapLinkUsbDriver } from './drivers/daplink_usb.js';
 export { MicroPythonReplSerialDriver } from './drivers/micropython_repl_serial.js';
 export { Stk500SerialDriver } from './drivers/stk500_serial.js';
 export { PYBRICKS_SERVICE_UUID, PybricksBleDriver } from './drivers/pybricks_ble.js';
+export { PybricksSerialDriver } from './drivers/pybricks_serial.js';
 export { parseIntelHex } from './intel_hex.js';
+export type { PybricksFrame } from './pybricks_cobs.js';
+export { FrameDecoder, decodeFrame, encodeFrame } from './pybricks_cobs.js';
 export type { HubCapabilities, SendCommand } from './pybricks_protocol.js';
 export {
   FEATURE_MULTI_MPY_V6,
@@ -56,7 +59,13 @@ export type {
   HidInputReportListener,
 } from './web_hid.js';
 export { browserHid } from './web_hid.js';
-export type { SerialApi, SerialPortLike, SerialRequestOptions } from './web_serial.js';
+export type {
+  SerialApi,
+  SerialPortFilter,
+  SerialPortInfo,
+  SerialPortLike,
+  SerialRequestOptions,
+} from './web_serial.js';
 export { browserSerial } from './web_serial.js';
 export type {
   UsbAlternateInterface,

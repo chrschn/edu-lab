@@ -491,6 +491,7 @@ export const TransportKindSchema = z.enum([
   'webserial-bossa',
   'webserial-esptool',
   'webserial-repl',
+  'webserial-pybricks',
   'webble-pybricks',
   'webble-wedo',
   'webble-uart',
@@ -529,6 +530,8 @@ export const TransportDescriptorSchema = z.object({
     )
     .optional(),
   bleServiceUuids: z.array(z.string()).optional(),
+  /** The RFCOMM services of devices that also connect over Bluetooth as a serial port. */
+  bluetoothServiceClassIds: z.array(z.string()).optional(),
   baudRate: z.number().int().positive().optional(),
   boardFqbn: z.string().optional(),
   supportsInterrupt: z.boolean().optional(),

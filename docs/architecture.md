@@ -161,6 +161,14 @@ edu-lab/
     (`pybricks_protocol.ts`, shared by every Pybricks transport) writes the `.mpy` program in
     chunks of the hub's write size, starts it again without writing when it is unchanged, and
     follows the hub's status and stdout events.
+  - **`webserial-pybricks`** (`drivers/pybricks_serial.ts`): the same protocol over a serial port,
+    as the EV3 with Pybricks 4.1 or later speaks it over USB and, once paired, over Bluetooth
+    RFCOMM. One port chooser offers both: the USB filter and the RFCOMM service class. Each
+    message is a frame in the SPIKE variant of COBS (`pybricks_cobs.ts`, ported from the
+    firmware), whose first byte is its type: commands carry a tag that the hub's response echoes,
+    reads fetch the device name and capabilities, and events flow once the lab subscribes. The hub
+    answers one command and one read at a time, so the driver queues them. A port the user
+    allowed before is opened without asking if it is the only one.
   - **`webserial-repl`** (`drivers/micropython_repl_serial.ts`, `spike`): runs the source in the
     MicroPython raw REPL and reads its output; Ctrl-C stops it. Browsers don't tell why a port can't
     be opened (in use, or no access on Linux), so `PORT_OPEN_FAILED` covers both, and on Linux a

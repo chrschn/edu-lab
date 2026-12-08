@@ -46,6 +46,7 @@ export function requiredBrowserApi(kind: TransportKind): BrowserApi | undefined 
     case 'webserial-bossa':
     case 'webserial-esptool':
     case 'webserial-repl':
+    case 'webserial-pybricks':
       return 'webserial';
     case 'webble-pybricks':
     case 'webble-wedo':

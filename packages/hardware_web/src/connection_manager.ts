@@ -9,6 +9,7 @@ import { DapLinkHidDriver } from './drivers/daplink_hid.js';
 import { DapLinkUsbDriver } from './drivers/daplink_usb.js';
 import { MicroPythonReplSerialDriver } from './drivers/micropython_repl_serial.js';
 import { PybricksBleDriver } from './drivers/pybricks_ble.js';
+import { PybricksSerialDriver } from './drivers/pybricks_serial.js';
 import { Stk500SerialDriver } from './drivers/stk500_serial.js';
 import type { FlashPayload, HardwareTransportDriver } from './transport.js';
 import { payloadBytes } from './transport.js';
@@ -38,6 +39,7 @@ const DRIVERS: Partial<Record<TransportKind, DriverEntry>> = {
   },
   'webhid-daplink': { create: () => new DapLinkHidDriver(), accepts: isDapLink },
   'webble-pybricks': { create: () => new PybricksBleDriver() },
+  'webserial-pybricks': { create: () => new PybricksSerialDriver() },
   // Only for boards whose bootloader the lab knows.
   'webserial-stk500': {
     create: () => new Stk500SerialDriver(),

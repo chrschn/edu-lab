@@ -376,6 +376,7 @@ export const EN_MESSAGES = {
   TRANSPORT_WEBSERIAL_BOSSA: 'WebSerial (SAM-BA / BOSSA Flash)',
   TRANSPORT_WEBSERIAL_ESPTOOL: 'WebSerial (ESP32 Direct Flash)',
   TRANSPORT_WEBSERIAL_REPL: 'WebSerial (MicroPython USB Serial)',
+  TRANSPORT_WEBSERIAL_PYBRICKS: 'WebSerial (Pybricks over USB or Bluetooth)',
   TRANSPORT_WEBBLE_PYBRICKS: 'WebBluetooth (Pybricks Hub)',
   TRANSPORT_WEBBLE_WEDO: 'WebBluetooth (LEGO WeDo 2.0 Live)',
   TRANSPORT_WEBBLE_UART: 'WebBluetooth (Nordic UART)',

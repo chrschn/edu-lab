@@ -126,6 +126,7 @@ const CONNECTIONS: Readonly<Record<TransportKind, string>> = {
   'webserial-bossa': 'USB cable',
   'webserial-esptool': 'USB cable',
   'webserial-repl': 'USB cable',
+  'webserial-pybricks': 'USB cable or Bluetooth',
   'webble-pybricks': 'Bluetooth',
   'webble-wedo': 'Bluetooth',
   'webble-uart': 'Bluetooth',
