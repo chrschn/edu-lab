@@ -69,19 +69,9 @@ const PYBRICKS_EV3_HELPERS: Record<PybricksEv3Helper, HelperCode<PybricksEv3Help
   },
 };
 
-/** Runs the program; on an error the brick shows it, and the error ends the program, so its traceback reaches the lab. */
-export const PYBRICKS_EV3_MAIN: readonly string[] = [
-  'def main():',
-  '    try:',
-  '        run()',
-  '    except Exception as e:',
-  '        ev3.screen.clear()',
-  "        ev3.screen.print('Error')",
-  '        ev3.screen.print(repr(e))',
-  '        raise',
-  '',
-  'main()',
-];
+// An error ends the program and its traceback reaches the lab. The brick shows its menu again at
+// once, so it has no error screen.
+export const PYBRICKS_EV3_MAIN: readonly string[] = ['run()'];
 
 /** How long the brick light is on and off when it flashes, in ms. */
 const LED_PATTERNS: Readonly<Record<'FLASH' | 'DOUBLE_FLASH', string>> = {

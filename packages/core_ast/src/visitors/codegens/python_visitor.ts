@@ -1149,7 +1149,7 @@ export function generatePythonSource(
     lines.push('');
   }
 
-  // Emit main statements; on the EV3 and Pybricks hubs in a function that `main` calls and guards.
+  // Emit main statements; on the EV3 and Pybricks hubs in a function, which `main` may guard.
   if (ev3dev || pybricks || spike || ev3Pybricks) {
     lines.push(ev3dev ? 'def _run():' : `${def} run():`);
     if (methodGlobals.length > 0) lines.push(`    global ${methodGlobals.join(', ')}`);

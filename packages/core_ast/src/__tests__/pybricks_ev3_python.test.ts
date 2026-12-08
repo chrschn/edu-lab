@@ -96,7 +96,7 @@ describe('Pybricks Python generator for the EV3', () => {
       'return int((motor or left_motor).control.limits()[0] * percent / 100.0)',
     );
     expect(code).not.toContain('GyroSensor');
-    expect(code).toContain('def main():');
+    expect(code.trimEnd().endsWith('\nrun()')).toBe(true);
   });
 
   it('turns and stops motors as their configuration says', () => {
