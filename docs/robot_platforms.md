@@ -18,6 +18,7 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
 | **Festo**   | `festobionicv2` _(NEW: Issue #1753)_                           | `festobionic`  | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       | Yes                     |
 | **EV3**     | `ev3lejosv1`, `xNN`                                            | `ev3` / `xNN`  | `java` / `jar`  | `ev3-lejos`      | `port-blocks` | Yes (multisim)          | `token-daemon`                            | Yes (built into `xNN`)  |
 | **EV3**     | `ev3dev`                                                       | `ev3`          | `py` / `py`     | `none`           | `port-blocks` | Yes (multisim)          | `token-daemon`                            | Yes                     |
+| **EV3**     | `ev3pybricks`                                                  | `ev3`          | `py` / `mpy`    | `python-mpy`     | `port-blocks` | Yes (multisim)          | `webserial-pybricks`                      | Yes                     |
 | **Spike**   | `spikePybricks`                                                | `spike`        | `py` / `mpy`    | `python-mpy`     | `new-visual`  | Yes (multisim)          | `webble-pybricks`                         | Yes                     |
 | **Spike**   | `spike` _(SPIKE 3 firmware)_                                   | `spike`        | `py` / `py`     | `none`           | `new-visual`  | Yes (multisim)          | `webserial-repl` (raw REPL)               | Yes                     |
 | **Spike**   | `rcj`                                                          | `rcj`          | `json` / `json` | `none`           | `new-visual`  | Yes (multisim)          | `sim-only`                                | Yes                     |
@@ -51,6 +52,14 @@ the simulation and in the generated Python, C++ or Java (see
   0242 and 0253.
 - **Calliope mini V3, micro:bit and Joy-Car**: flashed over WebUSB.
 - **Calliope mini 2.x**: download only, as its interface chip is a J-Link.
+
+## EV3
+
+- **Pybricks (`ev3pybricks`)**: needs Pybricks firmware 4.1 or later. Programs are compiled to
+  `.mpy` in the browser and run over Web Serial, by USB cable or over Bluetooth once the EV3 is
+  paired with the computer; the browser's chooser lists both. The back button stops a program.
+  The firmware has no speech, sound files or Bluetooth messages, so those blocks are hidden and
+  diagnosed, as are the HiTechnic sensors and the compass. Motors need an encoder.
 
 ## SPIKE Prime
 

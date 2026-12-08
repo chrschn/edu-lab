@@ -197,6 +197,15 @@ mini V3 programs that import them.
   the file nor the repository states a license for it. The README calls the content open source,
   and the author's own files there (`game.py`, `morpion.py`) are MIT licensed.
 
+## Pybricks serial framing
+
+- **Copyright:** The Pybricks Authors
+- **Source:** https://github.com/pybricks/pybricks-micropython (v4.1.3), `lib/pbio/src/cobs.c`
+  and the serial message types of `lib/pbio/src/protocol/`
+- **License:** MIT
+- **Used in:** `packages/hardware_web/src/pybricks_cobs.ts`, ported to TypeScript, and the
+  message types and RFCOMM service class of `packages/hardware_web/src/drivers/pybricks_serial.ts`
+
 ## Material Symbols Rounded
 
 - **Author:** Google

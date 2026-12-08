@@ -34,6 +34,11 @@ const BUTTONS: Partial<Record<RobotId, { ports: string[]; code: string; any?: st
     code: "hal.isKeyPressed('enter')",
     any: "hal.isKeyPressed('any')",
   },
+  ev3pybricks: {
+    ports: ['ENTER', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'ESCAPE', 'ANY'],
+    code: '(Button.CENTER in ev3.buttons.pressed())',
+    any: '(len(ev3.buttons.pressed()) > 0)',
+  },
   spikePybricks: { ports: ['L', 'R', 'ANY'], code: '(Button.LEFT in hub.buttons.pressed())' },
   spike: { ports: ['L', 'R', 'ANY'], code: '(button.pressed(button.LEFT) > 0)' },
   rcj: { ports: ['LEFT', 'RIGHT', 'ANY'], code: '' },

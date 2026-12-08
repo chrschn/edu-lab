@@ -141,8 +141,11 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
   ESCAPE: builtinComponent('ESCAPE', 'ev3_key_escape', 'KEYS'),
 };
 
-/** How ev3dev (Python) and xNN (with neural networks) differ. */
-const EV3_VARIANTS: Record<'ev3lejosv1' | 'ev3dev' | 'xNN', Partial<RobotPluginManifest>> = {
+/** The EV3 variants: leJOS (Java), ev3dev and Pybricks (Python), xNN (with neural networks). */
+type Ev3Variant = 'ev3lejosv1' | 'ev3dev' | 'ev3pybricks' | 'xNN';
+
+/** How ev3dev, Pybricks and xNN differ from leJOS. */
+const EV3_VARIANTS: Record<Ev3Variant, Partial<RobotPluginManifest>> = {
   ev3lejosv1: {},
   ev3dev: {
     targetLanguage: 'python',
@@ -164,16 +167,49 @@ const EV3_VARIANTS: Record<'ev3lejosv1' | 'ev3dev' | 'xNN', Partial<RobotPluginM
     binaryExtension: 'py',
     compilerFamily: 'none',
   },
+  // Programs are compiled to MicroPython bytecode and sent by USB cable or Bluetooth.
+  ev3pybricks: {
+    targetLanguage: 'python',
+    codegen: {
+      runtime: 'pybricks-ev3',
+      features: [
+        'volume',
+        'volume-reading',
+        'motor-stop-mode',
+        'motor-power',
+        'ev3-pictures',
+        'sensor-resets',
+        'type-casts',
+      ],
+    },
+    sourceExtension: 'py',
+    binaryExtension: 'mpy',
+    compilerFamily: 'python-mpy',
+    hardwareNotes: [
+      'Needs the Pybricks firmware 4.1 or later on the EV3.',
+      'To connect by Bluetooth, pair the EV3 with the computer first.',
+      'The back button stops the program, also while it waits for the Escape key.',
+    ],
+    transports: [
+      {
+        kind: 'webserial-pybricks',
+        labelI18nKey: 'TRANSPORT_WEBSERIAL_PYBRICKS',
+        baudRate: 115200,
+        usbFilters: [{ vendorId: 0x0694, productId: 0x0005 }],
+        // The Pybricks service of the paired EV3's RFCOMM port.
+        bluetoothServiceClassIds: ['c5f50101-8280-46da-89f4-6d8051e4aeef'],
+        linuxAccessUrl: 'https://github.com/pybricks/pbrick-rules#readme',
+        supportsInterrupt: true,
+      },
+    ],
+  },
   xNN: {
     group: 'xNN',
     builtinExtensions: ['nn'],
   },
 };
 
-function buildEv3Manifest(
-  id: 'ev3lejosv1' | 'ev3dev' | 'xNN',
-  displayName: string,
-): RobotPluginManifest {
+function buildEv3Manifest(id: Ev3Variant, displayName: string): RobotPluginManifest {
   const manifest: RobotPluginManifest = {
     id,
     group: 'ev3',
@@ -231,5 +267,6 @@ function buildEv3Manifest(
 export const EV3_PLATFORMS: RobotPluginManifest[] = [
   buildEv3Manifest('ev3lejosv1', 'EV3 (leJOS)'),
   buildEv3Manifest('ev3dev', 'EV3 (ev3dev)'),
+  buildEv3Manifest('ev3pybricks', 'EV3 (Pybricks)'),
   buildEv3Manifest('xNN', 'xNN (Neural Networks & EV3 Simulator)'),
 ];
