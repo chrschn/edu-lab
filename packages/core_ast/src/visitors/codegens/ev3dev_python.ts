@@ -237,7 +237,8 @@ export function ev3devSensor(
     }
     case 'INFRARED':
       return expr.mode === 'PRESENCE'
-        ? `hal.getInfraredSensorSeek('${port}')`
+        ? // The sensor's headings are steps of 3°, turned into degrees as Pybricks does.
+          `[v * 3 if i % 2 == 0 else v for i, v in enumerate(hal.getInfraredSensorSeek('${port}'))]`
         : `hal.getInfraredSensorDistance('${port}')`;
     case 'GYRO':
       return `hal.getGyroSensorValue('${port}', '${mode === 'rate' ? 'rate' : 'angle'}')`;

@@ -417,6 +417,32 @@ describe('ev3dev Python generator', () => {
     expect(stackMachineRobotOnly(sensor('IRSEEKER', 'MODULATED', '2'))).toBe('irseeker');
   });
 
+  it('reads beacon headings in degrees', () => {
+    const config = defaultConfig();
+    config.components['4'] = {
+      id: '4',
+      name: '4',
+      componentType: 'INFRARED',
+      isBuiltin: false,
+      connections: { PORT: '4' },
+      properties: {},
+    };
+    const code = python(
+      [
+        {
+          kind: 'DisplayTextActionStmt',
+          meta: meta('d'),
+          mode: 'TEXT',
+          text: sensor('INFRARED', 'PRESENCE', '4'),
+        },
+      ],
+      config,
+    );
+    expect(code).toContain(
+      "[v * 3 if i % 2 == 0 else v for i, v in enumerate(hal.getInfraredSensorSeek('4'))]",
+    );
+  });
+
   it('reads legacy HiTechnic sensor blocks', () => {
     const ast = parseBlocklyWorkspaceToAst({
       blocks: {

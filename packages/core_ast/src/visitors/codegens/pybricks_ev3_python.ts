@@ -51,13 +51,13 @@ const PYBRICKS_EV3_HELPERS: Record<PybricksEv3Helper, HelperCode<PybricksEv3Help
     percent = min(max(percent, -100), 100)
     return int((motor or left_motor).control.limits()[0] * percent / 100.0)`,
   }),
-  // As the ev3dev runtime reads beacons: heading and distance on each of the 4 channels.
+  // Heading in degrees and distance on each of the 4 channels; 0 and -128 without a beacon.
   ir_seek: {
     code: `def ir_seek(sensor):
     values = []
     for channel in range(1, 5):
         distance, heading = sensor.beacon(channel)
-        values += [0 if heading is None else heading // 3, -128 if distance is None else distance]
+        values += [0 if heading is None else heading, -128 if distance is None else distance]
     return values`,
   },
   // The colour that the sensor's reading stands for, as in `EV3_COLOURS`.

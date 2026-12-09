@@ -318,7 +318,7 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
           type: 'field_dropdown',
           name: 'MODE',
           options: [
-            ['%{BKY_MODE_DISTANCE}', 'DISTANCE'],
+            ['%{BKY_MODE_DISTANCE} %', 'DISTANCE'],
             ['%{BKY_MODE_PRESENCE}', 'PRESENCE'],
           ],
         },
@@ -326,6 +326,7 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
       ],
       output: null,
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
+      tooltip: '%{BKY_SENSOR_INFRARED_GETSAMPLE_TOOLTIP}',
     },
   },
   {

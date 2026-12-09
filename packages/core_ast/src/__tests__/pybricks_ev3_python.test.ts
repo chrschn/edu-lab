@@ -184,6 +184,8 @@ describe('Pybricks Python generator for the EV3', () => {
       expect(code).toContain(read);
     }
     expect(code).toContain('def ir_seek(sensor):');
+    // Headings stay in degrees, as Pybricks gives them.
+    expect(code).toContain('values += [0 if heading is None else heading, -128 if');
   });
 
   it('tells the colours apart as the EV3 colour sensor sees them', () => {
