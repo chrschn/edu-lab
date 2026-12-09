@@ -76,7 +76,7 @@ describe('chat prompt', () => {
     const system = prompt.messages[0]?.content ?? '';
     expect(prompt.messages[0]?.role).toBe('system');
     expect(system).toContain("The lab's language: German.");
-    expect(system).toMatch(/<program>\n#1 start\n#2 {3}display_text\(TYPE: TEXT, OUT: "x{60}…"\)/);
+    expect(system).toMatch(/<program>\n#1 start\n#2 {3}display_text\(OUT: "x{60}…"\)/);
     expect(prompt.refs.get(1)).toBe('start');
     expect(prompt.refs.get(2)).toBe('show');
     expect(system.indexOf('<program>')).toBeGreaterThan(system.indexOf('<data>'));

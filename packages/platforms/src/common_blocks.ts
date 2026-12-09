@@ -927,6 +927,20 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       minCount: 1,
     },
     defaultInputs: { OUT: text('DEFAULT_TEXT_HELLO') },
+    unlessCodegenFeatures: ['text-position'],
+  },
+  {
+    blockType: 'robActions_display_text',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['DISPLAY', 'LEDMATRIX', 'LCD'],
+      minCount: 1,
+    },
+    defaultInputs: { OUT: text('DEFAULT_TEXT_HELLO'), COL: num(0), ROW: num(0) },
+    codegenFeature: 'text-position',
   },
   {
     blockType: 'robActions_display_picture_new',

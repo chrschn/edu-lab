@@ -200,7 +200,7 @@ describe('chat service', () => {
     const { chat, conn } = await service(model);
     const response = await chat.answer(request(), '192.0.2.1');
     expect(model.calls[0]?.[0]?.content).toContain(
-      'display_text(TYPE: TEXT|CHARACTER, OUT: any = "Hallo")',
+      'display_text(OUT: any = "Hallo", COL: Number = 0, ROW: Number = 0)',
     );
     expect(JSON.stringify(segmentsOf(response))).toContain('"TEXT":"Hallo"');
     await conn.close();

@@ -1,10 +1,11 @@
 import { SUPPORTED_LOCALES, loadLocale } from '@edulab/i18n';
 import type { LocaleCode } from '@edulab/i18n';
-import { ALL_ROBOT_PLATFORMS } from '@edulab/platforms';
+import { ALL_ROBOT_PLATFORMS, getRequiredPlatformManifest } from '@edulab/platforms';
 import * as Blockly from 'blockly';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setBlocklyLocale } from '../blockly/blockly_locale.js';
 import { registerNepoBlocks } from '../blockly/nepo_blocks.js';
+import { setBlocklyRobotSource } from '../blockly/robot_features.js';
 import { buildDynamicBlocklyToolbox } from '../blockly/toolbox_builder.js';
 
 /** The blocks of the expert toolbox of every robot, in `locale`. */
@@ -79,6 +80,8 @@ describe('toolbox defaults', () => {
       const { kind: _kind, type, ...rest } = block;
       if (typeof type !== 'string') throw new Error(`${robot}: toolbox block without a type`);
       const state: Blockly.serialization.blocks.State = { ...rest, type };
+      // The robot's own variant of the block, as its editor has it.
+      setBlocklyRobotSource(() => getRequiredPlatformManifest(robot));
       try {
         // Loading throws for an input that the block does not have.
         Blockly.serialization.blocks.append(state, ws);
@@ -86,6 +89,7 @@ describe('toolbox defaults', () => {
         failures.push(`${robot}: ${type}: ${String(error)}`);
       }
     }
+    setBlocklyRobotSource(() => undefined);
     expect(failures).toEqual([]);
   });
 });

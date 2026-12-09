@@ -100,6 +100,31 @@ describe('matrixDisplayFrame', () => {
   });
 });
 
+describe('text at a position', () => {
+  const at = (value: string, col: number, row: number): StackMachineInstruction[] => [
+    text(value),
+    { opc: C.EXPR, [C.EXPR]: C.NUM_CONST, [C.VALUE]: col },
+    { opc: C.EXPR, [C.EXPR]: C.NUM_CONST, [C.VALUE]: row },
+    { opc: C.SHOW_TEXT_ACTION, [C.MODE]: 'text', [C.POSITION]: true },
+  ];
+
+  it('stays on the display until other text overwrites it', () => {
+    const vm = new StackMachineInterpreter({
+      ops: [...at('Hello', 0, 0), ...at('EV3', 2, 2), ...at('ya', 3, 0)],
+    });
+    vm.stepFrame(0);
+    expect(vm.hardwareState.actions.displayText).toBe('Helya\n\n  EV3');
+  });
+
+  it('starts over once the display is cleared', () => {
+    const vm = new StackMachineInterpreter({
+      ops: [...at('Hello', 0, 0), { opc: C.CLEAR_DISPLAY_ACTION }, ...at('Hi', 1, 1)],
+    });
+    vm.stepFrame(0);
+    expect(vm.hardwareState.actions.displayText).toBe('\n Hi');
+  });
+});
+
 describe('display on an LED matrix', () => {
   it('lets the program wait while text scrolls', () => {
     const program = { ops: [text('Hi'), { opc: C.SHOW_TEXT_ACTION, [C.MODE]: 'text' }] };

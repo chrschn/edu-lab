@@ -82,6 +82,29 @@ describe('ev3dev Python generator', () => {
     expect(code).toContain("if __name__ == '__main__':\n    _main()\n");
   });
 
+  it('shows text at its column and row, on the brick and in the simulation', () => {
+    const show: NepoStmt = {
+      kind: 'DisplayTextActionStmt',
+      meta: meta('d'),
+      mode: 'TEXT',
+      text: { kind: 'StringConst', meta: meta('t'), value: 'Hi' },
+      col: num(2),
+      row: num(3),
+    };
+    expect(python([show])).toContain('hal.drawText("Hi", 2, 3)');
+    const program: NepoProgram = {
+      robot: 'ev3dev',
+      startMeta: meta('start'),
+      globalVariables: [],
+      methods: [],
+      mainStatements: [show],
+    };
+    const ops = generateStackMachineBytecode(program).ops;
+    const at = ops.findIndex((op) => op.opc === C.SHOW_TEXT_ACTION);
+    expect(ops[at]?.[C.POSITION]).toBe(true);
+    expect(ops.slice(at - 2, at).map((op) => op[C.VALUE])).toEqual([2, 3]);
+  });
+
   it('makes each motor as configured', () => {
     const config = defaultConfig();
     config.components.A = {

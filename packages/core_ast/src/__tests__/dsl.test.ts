@@ -463,7 +463,7 @@ describe('DSL signatures', () => {
       'sensor_ultrasonic_get(MODE: DISTANCE|PRESENCE, SENSORPORT: port) -> Number',
     );
     expect(text).toContain('controls_if(IF0: Boolean, IF1: Boolean, …): DO0, DO1…, ELSE');
-    expect(text).toContain('display_text(TYPE: TEXT|CHARACTER, OUT: any = "Hallo")');
+    expect(text).toContain('display_text(OUT: any = "Hallo", COL: Number = 0, ROW: Number = 0)');
     // Blocks with a syntax of their own are explained by the prompt instead.
     expect(text).not.toMatch(/^(math_arithmetic|variables_set|logic_compare)\b/m);
   });

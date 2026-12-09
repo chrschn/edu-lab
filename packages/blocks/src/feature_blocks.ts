@@ -271,6 +271,22 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
     },
   },
   {
+    feature: 'text-position',
+    block: {
+      type: 'robActions_display_text',
+      message0:
+        '%{BKY_DISPLAY_SHOW} %{BKY_DISPLAY_TEXT} %1 %{BKY_DISPLAY_COL} %2 %{BKY_DISPLAY_ROW} %3',
+      args0: [
+        { type: 'input_value', name: 'OUT', align: 'RIGHT' },
+        { type: 'input_value', name: 'COL', check: 'Number', align: 'RIGHT' },
+        { type: 'input_value', name: 'ROW', check: 'Number', align: 'RIGHT' },
+      ],
+      inputsInline: false,
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
+  {
     feature: 'colour-rgb',
     block: {
       type: 'robSensors_colour_getSample',

@@ -13,7 +13,7 @@ function modes(robotId: string, type: string): string[] {
   return field.getOptions(false).map(([, value]) => String(value));
 }
 
-describe('EV3 sensor blocks', () => {
+describe('EV3 sensor and display blocks', () => {
   beforeAll(() => registerNepoBlocks());
   afterEach(() => setBlocklyRobotSource(() => undefined));
 
@@ -27,6 +27,18 @@ describe('EV3 sensor blocks', () => {
         'RGB',
       ]);
       expect(modes(robotId, 'robSensors_infrared_getSample')).toEqual(['DISTANCE', 'PRESENCE']);
+    },
+  );
+
+  it.each(['ev3lejosv1', 'ev3dev', 'ev3pybricks', 'xNN'])(
+    'show text at a column and row on %s',
+    (robotId) => {
+      setBlocklyRobotSource(() => getRequiredPlatformManifest(robotId));
+      const block = Blockly.serialization.blocks.append(
+        { type: 'robActions_display_text' },
+        new Blockly.Workspace(),
+      );
+      expect(block.inputList.map((input) => input.name)).toEqual(['OUT', 'COL', 'ROW']);
     },
   );
 

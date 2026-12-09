@@ -803,16 +803,22 @@ export function generateStackMachineBytecode(
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
         break;
-      case 'DisplayTextActionStmt':
+      case 'DisplayTextActionStmt': {
         visitExpr(stmt.text);
-        if (stmt.col) visitExpr(stmt.col);
-        if (stmt.row) visitExpr(stmt.row);
+        // Text at a position has both, column 0 or row 0 where the block leaves one out.
+        const positioned = stmt.col !== undefined || stmt.row !== undefined;
+        if (positioned) {
+          visitExpr(stmt.col ?? numConst(0));
+          visitExpr(stmt.row ?? numConst(0));
+        }
         emit({
           opc: C.SHOW_TEXT_ACTION,
           [C.MODE]: stmt.mode.toLowerCase(),
+          ...(positioned ? { [C.POSITION]: true } : {}),
           [C.BLOCK_ID]: stmt.meta.blockId,
         });
         break;
+      }
       case 'DisplayImageActionStmt':
         visitExpr(stmt.image);
         emit({

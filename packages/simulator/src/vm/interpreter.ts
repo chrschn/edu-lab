@@ -255,6 +255,9 @@ function numberProperty(prop: string, x: number, divisor: number): boolean {
   }
 }
 
+/** The last column and row that text can be written at. */
+const MAX_TEXT_CELL = 63;
+
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
 /** Converts a VM value to text like `String()`, using `fallback` for `null` and `undefined`. */
@@ -262,6 +265,11 @@ function toText(value: unknown, fallback: string): string {
   // VM values are dynamically typed; String() is the intended conversion (lists become `1,2,3`).
   // eslint-disable-next-line @typescript-eslint/no-base-to-string
   return value == null ? fallback : String(value);
+}
+
+/** A column or row of the display: a whole number from 0, so that text can't grow without end. */
+function cell(value: unknown): number {
+  return Math.min(Math.max(Math.floor(finiteNumber(value, 0)), 0), MAX_TEXT_CELL);
 }
 
 /** Converts a VM value to a number, using `fallback` for what isn't a finite one. */
@@ -648,6 +656,13 @@ export class StackMachineInterpreter {
         return false;
 
       case C.SHOW_TEXT_ACTION: {
+        if (op[C.POSITION] === true) {
+          const row = cell(this.stack.pop());
+          const col = cell(this.stack.pop());
+          const text = this.textAt(toText(this.stack.pop(), ''), col, row);
+          this.hardwareState.actions.displayText = text;
+          return this.showOnDisplay({ kind: 'text', text, sinceMs: nowMs }, nowMs);
+        }
         const text = toText(this.stack.pop(), '');
         const kind = op[C.MODE] === 'character' ? 'character' : 'text';
         this.hardwareState.actions.displayText = text;
@@ -891,6 +906,17 @@ export class StackMachineInterpreter {
   private displayFrame(nowMs: number): number[][] {
     const size = this.options.matrixDisplay ?? NO_MATRIX;
     return matrixDisplayFrame(this.hardwareState.actions.display, nowMs, size);
+  }
+
+  /** The display's text lines with `text` written over them from the column of the row. */
+  private textAt(text: string, col: number, row: number): string {
+    const { display, displayText } = this.hardwareState.actions;
+    // Text stays until it is overwritten or the display is cleared, as on a screen.
+    const lines = display?.kind === 'text' ? displayText.split('\n') : [];
+    while (lines.length <= row) lines.push('');
+    const line = (lines[row] ?? '').padEnd(col);
+    lines[row] = line.slice(0, col) + text + line.slice(col + text.length);
+    return lines.join('\n');
   }
 
   /** Shows the frame as an image; returns whether execution yields. */

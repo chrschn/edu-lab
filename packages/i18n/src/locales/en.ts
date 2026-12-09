@@ -772,6 +772,8 @@ export const EN_MESSAGES = {
   DISPLAY_PICTURE_TOOLTIP: 'Shows a picture on the display.',
   DISPLAY_SHOW: 'show',
   DISPLAY_TEXT: 'text',
+  DISPLAY_COL: 'in column',
+  DISPLAY_ROW: 'in row',
   // Matrix display pixels
   DISPLAY_BRIGHTNESS: 'brightness',
   DISPLAY_LED: 'LED',

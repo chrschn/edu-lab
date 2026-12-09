@@ -795,6 +795,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   DISPLAY_PICTURE_TOOLTIP: 'Zeigt ein Bild auf dem Bildschirm an.',
   DISPLAY_SHOW: 'Zeige',
   DISPLAY_TEXT: 'Text',
+  DISPLAY_COL: 'in Spalte',
+  DISPLAY_ROW: 'in Zeile',
   // Matrix display pixels
   DISPLAY_BRIGHTNESS: 'Helligkeit',
   DISPLAY_LED: 'LED',

@@ -248,6 +248,8 @@ export const CodegenFeatureSchema = z.enum([
   'motor-power',
   /** Shows the predefined pictures of the EV3 display instead of 5x5 images. */
   'ev3-pictures',
+  /** Shows text at a column and row of the display. */
+  'text-position',
   /** Sends text messages to other robots over Bluetooth connections. */
   'bluetooth',
   /** Runs motors and drives either regulated, at their speed, or unregulated, at their power. */
