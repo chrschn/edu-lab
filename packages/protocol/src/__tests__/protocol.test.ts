@@ -33,6 +33,8 @@ describe('@edulab/protocol', () => {
     expect(isValidProgramName('Linie (2)')).toBe(true);
     expect(isValidProgramName('Linie (')).toBe(true);
     expect(isValidProgramName('a)(b')).toBe(true);
+    expect(isValidProgramName('line-follower-2')).toBe(true);
+    expect(isValidProgramName('-dash')).toBe(false);
     expect(isValidProgramName('(2) Linie')).toBe(false);
     expect(isValidProgramName('a/b')).toBe(false);
     expect(ProgramNameSchema.parse('trailing  ')).toBe('trailing');

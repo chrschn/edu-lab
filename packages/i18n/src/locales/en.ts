@@ -17,7 +17,7 @@ export const EN_MESSAGES = {
   PROGRAM_NEW: 'New program',
   PROGRAM_NAME_LABEL: 'Program name',
   PROGRAM_NAME_INVALID:
-    'The name starts with a letter or _ and contains only letters, digits, _, spaces and parentheses (at most 80 characters).',
+    'The name starts with a letter or _ and contains only letters, digits, _, -, spaces and parentheses (at most 80 characters).',
   PROGRAM_NEW_WARNING:
     'The new program replaces the current one and its robot configuration; their changes will be lost. Do you want to continue?',
   TAB_NN_ADD: 'Add the neural network extension (xNN)',
