@@ -166,7 +166,7 @@ describe('Pybricks Python generator for the EV3', () => {
     for (const read of [
       '(ultrasonic_sensor_4.distance() / 10)',
       'ultrasonic_sensor_4.presence()',
-      'color_sensor_3.color()',
+      'read_colour(color_sensor_3)',
       'color_sensor_3.reflection()',
       'color_sensor_3.ambient()',
       '[min(int(v), 255) for v in color_sensor_3.rgb()]',
@@ -184,6 +184,19 @@ describe('Pybricks Python generator for the EV3', () => {
       expect(code).toContain(read);
     }
     expect(code).toContain('def ir_seek(sensor):');
+  });
+
+  it('tells the colours apart as the EV3 colour sensor sees them', () => {
+    const code = python([show(sensor('COLOR', 'COLOUR', '3'))], defaultConfig());
+    expect(code).toContain('from pybricks.parameters import Port, Color');
+    expect(code).toContain(
+      'EV3_COLOURS = ((Color(0, 0, 0), Color.NONE), (Color(0, 0, 5), Color.BLACK),',
+    );
+    expect(code).toContain('color_sensor_3.detectable_colors([seen for seen, _ in EV3_COLOURS])');
+    expect(code).toContain('def read_colour(sensor):');
+    // Light alone needs no colours.
+    const light = python([show(sensor('COLOR', 'LIGHT', '3'))], defaultConfig());
+    expect(light).not.toContain('EV3_COLOURS');
   });
 
   it('reads the gyro and the NXT sound sensor', () => {

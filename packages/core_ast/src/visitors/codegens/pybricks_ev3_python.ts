@@ -2,7 +2,7 @@
  * The `pybricks-ev3` runtime of the Python generator: code for the EV3 with Pybricks firmware
  * 4.1 or later, whose `EV3Brick` and `ev3devices` stand in for the ev3dev runtime's `Hal`.
  */
-import type { Ev3Picture } from '@edulab/platforms';
+import type { EV3_COLOUR_NAMES, Ev3Picture } from '@edulab/platforms';
 import { EV3_PICTURE_DATA } from '@edulab/platforms';
 import type { ComponentType, ConfigComponentInstance, ConfigurationModel } from '@edulab/protocol';
 import { isOfType } from '@edulab/protocol';
@@ -42,7 +42,7 @@ const CHAR_WIDTH = 8;
 const LINE_HEIGHT = 16;
 
 /** Helper functions of the generated code. */
-export type PybricksEv3Helper = PybricksDriveHelper | 'ir_seek' | 'show_picture';
+export type PybricksEv3Helper = PybricksDriveHelper | 'ir_seek' | 'read_colour' | 'show_picture';
 
 const PYBRICKS_EV3_HELPERS: Record<PybricksEv3Helper, HelperCode<PybricksEv3Helper>> = {
   ...pybricksDriveHelpers({
@@ -60,6 +60,15 @@ const PYBRICKS_EV3_HELPERS: Record<PybricksEv3Helper, HelperCode<PybricksEv3Help
         values += [0 if heading is None else heading // 3, -128 if distance is None else distance]
     return values`,
   },
+  // The colour that the sensor's reading stands for, as in `EV3_COLOURS`.
+  read_colour: {
+    code: `def read_colour(sensor):
+    seen = sensor.color()
+    for measured, colour in EV3_COLOURS:
+        if seen == measured:
+            return colour
+    return Color.NONE`,
+  },
   // A picture is the rows of its black pixels, as triples of y, first and last x.
   show_picture: {
     code: `def show_picture(runs, x, y):
@@ -72,6 +81,25 @@ const PYBRICKS_EV3_HELPERS: Record<PybricksEv3Helper, HelperCode<PybricksEv3Help
 // An error ends the program and its traceback reaches the lab. The brick shows its menu again at
 // once, so it has no error screen.
 export const PYBRICKS_EV3_MAIN: readonly string[] = ['run()'];
+
+/** A colour the EV3 colour sensor tells apart. */
+type Ev3ColourName = (typeof EV3_COLOUR_NAMES)[keyof typeof EV3_COLOUR_NAMES];
+
+/**
+ * Each colour as hue, saturation and value that the EV3 colour sensor sees about 1 cm away. The
+ * firmware's own set expects full brightness, which the sensor never reaches, and has no black
+ * or brown.
+ */
+const EV3_COLOURS: Readonly<Record<Ev3ColourName, string>> = {
+  NONE: '0, 0, 0',
+  BLACK: '0, 0, 5',
+  BROWN: '42, 50, 11',
+  RED: '13, 82, 41',
+  YELLOW: '43, 79, 49',
+  GREEN: '126, 68, 22',
+  BLUE: '219, 78, 34',
+  WHITE: '55, 7, 70',
+};
 
 /** How long the brick light is on and off when it flashes, in ms. */
 const LED_PATTERNS: Readonly<Record<'FLASH' | 'DOUBLE_FLASH', string>> = {
@@ -102,6 +130,7 @@ export class Ev3PybricksHardware extends HelperSet<PybricksEv3Helper> {
   private readonly motors = new Set<string>();
   private readonly sensors = new Set<string>();
   private readonly timers = new Set<string>();
+  private readonly colourSensors = new Set<string>();
   private readonly pictures = new Set<Ev3Picture>();
   private usesDrive = false;
   /** Names colours: colour constants, the light, and text and pictures on a white background. */
@@ -121,6 +150,10 @@ export class Ev3PybricksHardware extends HelperSet<PybricksEv3Helper> {
           else if (node.sensorType === 'TIMER') this.timers.add(node.port);
           else if (node.sensorType === 'KEYS') this.usesButtons = true;
           else this.sensors.add(node.port);
+          if (node.kind === 'SensorExpr' && node.sensorType === 'COLOR' && readsColour(node.mode)) {
+            this.colourSensors.add(node.port);
+            this.usesColours = true;
+          }
           break;
         case 'MotorOnActionStmt':
         case 'MotorStopActionStmt':
@@ -245,6 +278,15 @@ export class Ev3PybricksHardware extends HelperSet<PybricksEv3Helper> {
       const className = SENSOR_CLASSES[this.sensorType(name) ?? 'KEYS']?.[1];
       if (className) lines.push(`${this.sensor(name)} = ${className}(Port.S${this.port(name)})`);
     }
+    if (this.colourSensors.size > 0) {
+      const colours = Object.entries(EV3_COLOURS).map(
+        ([colour, hsv]) => `(Color(${hsv}), Color.${colour})`,
+      );
+      lines.push(`EV3_COLOURS = (${colours.join(', ')})`);
+      for (const name of this.colourSensors) {
+        lines.push(`${this.sensor(name)}.detectable_colors([seen for seen, _ in EV3_COLOURS])`);
+      }
+    }
     for (const timer of this.timers) lines.push(`${this.timer(timer)} = StopWatch()`);
     for (const picture of this.pictures) {
       lines.push(`${this.picture(picture)} = ${pictureRuns(picture)}`);
@@ -317,6 +359,11 @@ export class Ev3PybricksHardware extends HelperSet<PybricksEv3Helper> {
   }
 }
 
+/** Whether a colour sensor in the mode reads a colour rather than light. */
+function readsColour(mode: string): boolean {
+  return !['LIGHT', 'AMBIENTLIGHT', 'RGB'].includes(mode);
+}
+
 /** Centimetres as millimetres, without the rounding errors of floating point. */
 function millimetres(cm: number): number {
   return Math.round(cm * 100) / 10;
@@ -356,7 +403,7 @@ export function pybricksEv3Sensor(
         case 'RGB':
           return `[min(int(v), 255) for v in ${sensor}.rgb()]`;
         default:
-          return `${sensor}.color()`;
+          return `${hardware.use('read_colour')}(${sensor})`;
       }
     case 'INFRARED':
       return mode === 'PRESENCE' ? `${hardware.use('ir_seek')}(${sensor})` : `${sensor}.distance()`;
