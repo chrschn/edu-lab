@@ -319,7 +319,7 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
           name: 'MODE',
           options: [
             ['%{BKY_MODE_DISTANCE} %', 'DISTANCE'],
-            ['%{BKY_MODE_PRESENCE}', 'PRESENCE'],
+            ['%{BKY_MODE_SEEK}', 'PRESENCE'],
           ],
         },
         { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'INFRARED' },

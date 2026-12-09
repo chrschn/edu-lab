@@ -497,6 +497,9 @@ describe('DSL signatures', () => {
     const text = printDslSignatures(manifest, withInfrared, context);
     expect(text).toMatch(/^sensor_infrared_get\(MODE: DISTANCE\|PRESENCE, .*heading in degrees/m);
     expect(text).toContain('a distance of -128 means no beacon on that channel');
+    expect(text).toContain('PRESENCE (shown as "seek")');
+    const de = printDslSignatures(manifest, withInfrared, context, { locale: 'de' });
+    expect(de).toContain('PRESENCE (shown as "Ortung")');
   });
 
   it('fills in default texts in the locale', () => {

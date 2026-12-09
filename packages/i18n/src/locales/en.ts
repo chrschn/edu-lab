@@ -840,6 +840,7 @@ export const EN_MESSAGES = {
   MODE_RATE: 'rate',
   MODE_RGB: 'RGB',
   MODE_ROTATION: 'rotation',
+  MODE_SEEK: 'seek',
   MODE_SOUND: 'loudness',
   MODE_SOUND_CALLIOPE: 'sound',
   MODE_TEMPERATURE: 'temperature',
@@ -995,7 +996,7 @@ export const EN_MESSAGES = {
     'Returns the colour, the brightness in percent, or the red, green and blue values that the TCS3472 colour sensor measures.',
   SENSOR_IRSEEKER_GETSAMPLE_TOOLTIP: 'Gets the direction of an infrared beacon in degrees.',
   SENSOR_INFRARED_GETSAMPLE_TOOLTIP:
-    'Distance: how near an object is, from 0 to 100. Presence: for the remote on channels 1 to 4, its heading in degrees (right is positive) and distance, as a list of 8 numbers; the distance is -128 if no remote is found.',
+    'Distance: how near an object is, from 0 to 100. Seek: for the remote on channels 1 to 4, its heading in degrees (right is positive) and distance, as a list of 8 numbers; the distance is -128 if no remote is found.',
   SENSOR_IS_PRESSED: 'pressed?',
   SENSOR_KEY: 'button',
   SENSOR_KEYC: 'front button',

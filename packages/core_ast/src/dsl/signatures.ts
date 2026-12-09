@@ -53,13 +53,14 @@ function editHint(type: string, locale: string): string | undefined {
 }
 
 /** What the block list adds about the values a block returns. */
-function valueHint(spec: BlockSpec): string | undefined {
+function valueHint(spec: BlockSpec, locale: string): string | undefined {
   const modes = spec.fields.find((f) => f.name === 'MODE')?.options ?? [];
   // The EV3 infrared sensor, the only one that seeks the remote as a beacon.
   if (spec.type === 'robSensors_infrared_getSample' && modes.includes('PRESENCE')) {
     return (
       'DISTANCE: how near an object is, 0 to 100, not in cm; ' +
-      'PRESENCE: the IR remote as a beacon (its top button on), a list of 8 numbers, ' +
+      `PRESENCE (shown as "${t('MODE_SEEK', undefined, locale)}"): ` +
+      'the IR remote as a beacon (its top button on), a list of 8 numbers, ' +
       'heading in degrees (about -75 to 75, right is positive) and distance (0 to 100) ' +
       'for channels 1 to 4 in turn, so items 0 and 1 are channel 1; ' +
       'a distance of -128 means no beacon on that channel; the simulation has no beacon'
@@ -257,7 +258,7 @@ export function dslSignatures(
       signature(spec, context.names.nameOf(spec.type), placement.defaultInputs ?? {}, locale);
     const text = label(spec, locale);
     const hint = editHint(spec.type, locale);
-    const values = valueHint(spec);
+    const values = valueHint(spec, locale);
     const comment = [
       ...(text ? [`"${text}"`] : []),
       ...(hint ? [`(${hint})`] : []),

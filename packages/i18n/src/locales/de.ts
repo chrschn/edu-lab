@@ -864,6 +864,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   MODE_RATE: 'Drehrate',
   MODE_RGB: 'RGB',
   MODE_ROTATION: 'Umdrehungen',
+  MODE_SEEK: 'Ortung',
   MODE_SOUND: 'Lautstärke',
   MODE_SOUND_CALLIOPE: 'Geräusch',
   MODE_TEMPERATURE: 'Temperatur',
@@ -1020,7 +1021,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Liefert die Farbe, die Helligkeit in Prozent oder die Rot-, Grün- und Blauwerte, die der Farbsensor TCS3472 misst.',
   SENSOR_IRSEEKER_GETSAMPLE_TOOLTIP: 'Liefert die Richtung einer Infrarot-Signalleuchte in Grad.',
   SENSOR_INFRARED_GETSAMPLE_TOOLTIP:
-    'Abstand: wie nah ein Gegenstand ist, von 0 bis 100. Anwesenheit: für die Fernbedienung auf Kanal 1 bis 4 ihre Richtung in Grad (rechts positiv) und ihren Abstand, als Liste mit 8 Zahlen; der Abstand ist -128, wenn keine Fernbedienung gefunden wird.',
+    'Abstand: wie nah ein Gegenstand ist, von 0 bis 100. Ortung: für die Fernbedienung auf Kanal 1 bis 4 ihre Richtung in Grad (rechts positiv) und ihren Abstand, als Liste mit 8 Zahlen; der Abstand ist -128, wenn keine Fernbedienung gefunden wird.',
   SENSOR_IS_PRESSED: 'gedrückt?',
   SENSOR_KEY: 'Taste',
   SENSOR_KEYC: 'Fronttaster',
