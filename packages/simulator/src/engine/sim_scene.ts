@@ -761,6 +761,8 @@ export class SimulationScene {
           setSensorValues(state, mount.port, 'infrared', {
             distance: this.raycastDistanceCm(worldX, worldY, worldAngle),
             line: light < LINE_LIGHT_THRESHOLD ? 1 : 0,
+            // Heading 0 and distance -128 on each of the 4 channels: the scene has no beacons.
+            presence: [0, -128, 0, -128, 0, -128, 0, -128],
             light,
             ...(lineSides ? this.lineSideValues(robot, mount) : {}),
           });

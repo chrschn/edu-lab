@@ -98,6 +98,8 @@ const SENSOR_TYPES: Partial<Record<string, NepoDataType | Partial<Record<string,
 function sensorType(sensor: string, mode: string, scope: TypeScope): NepoDataType {
   // A side of a two-sided line follower sees a line or not.
   if (sensor === 'INFRARED' && scope.features?.includes('line-sides')) return 'BOOLEAN';
+  // Seeking beacons gives the heading and distance of each of the 4 channels.
+  if (sensor === 'INFRARED' && mode === 'PRESENCE') return 'ARRAY_NUMBER';
   const type = SENSOR_TYPES[sensor];
   return (typeof type === 'object' ? type[mode] : type) ?? 'ANY';
 }

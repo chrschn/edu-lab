@@ -271,6 +271,48 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
     },
   },
   {
+    feature: 'colour-rgb',
+    block: {
+      type: 'robSensors_colour_getSample',
+      message0: '%{BKY_SENSOR_GET} %1 %{BKY_SENSOR_COLOUR} %2',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'MODE',
+          options: [
+            ['%{BKY_MODE_COLOUR}', 'COLOUR'],
+            ['%{BKY_MODE_LIGHT} %', 'LIGHT'],
+            ['%{BKY_MODE_AMBIENTLIGHT} %', 'AMBIENTLIGHT'],
+            ['%{BKY_MODE_RGB}', 'RGB'],
+          ],
+        },
+        { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'COLOR' },
+      ],
+      output: null,
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    },
+  },
+  {
+    feature: 'infrared-beacon',
+    block: {
+      type: 'robSensors_infrared_getSample',
+      message0: '%{BKY_SENSOR_GET} %1 %{BKY_SENSOR_INFRARED} %2',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'MODE',
+          options: [
+            ['%{BKY_MODE_DISTANCE}', 'DISTANCE'],
+            ['%{BKY_MODE_PRESENCE}', 'PRESENCE'],
+          ],
+        },
+        { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'INFRARED' },
+      ],
+      output: null,
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    },
+  },
+  {
     feature: 'touch-force',
     block: {
       type: 'robSensors_touch_getSample',

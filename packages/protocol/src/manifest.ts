@@ -258,6 +258,10 @@ export const CodegenFeatureSchema = z.enum([
   'imu-gestures',
   /** Reads the colour sensor's ambient light and the red, green and blue channels. */
   'colour-channels',
+  /** Reads the colour sensor's ambient light and its red, green and blue values as a list. */
+  'colour-rgb',
+  /** Reads the infrared sensor's distance and seeks IR beacons, instead of seeing lines. */
+  'infrared-beacon',
   /** Reads the force on a touch sensor, besides whether it is pressed. */
   'touch-force',
   /** Reads how far a motor's wheel turned, in cm. */
