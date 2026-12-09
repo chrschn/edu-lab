@@ -1,4 +1,42 @@
 /* Robot platform cards on the landing page and in the robot selector. */
+
+/*
+ * Two tracks per card, so a row with one card less starts one track later and sits centered.
+ * --edu-platform-columns (3 or 4) is set by the grid.
+ */
+.edu-platform-grid {
+  --edu-platform-card-width: 240px;
+  --edu-platform-gap: 18px;
+  max-width: calc(
+    var(--edu-platform-columns) * (var(--edu-platform-card-width) + var(--edu-platform-gap)) -
+      var(--edu-platform-gap)
+  );
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(var(--edu-platform-columns), minmax(0, 1fr) minmax(0, 1fr));
+  gap: var(--edu-platform-gap);
+}
+
+.edu-platform-grid > .edu-platform-card {
+  grid-column: span 2;
+}
+
+.edu-platform-grid > .edu-platform-card.short-row-start {
+  grid-column: 2 / span 2;
+}
+
+/* Narrow screens: as many cards per row as fit. */
+@media (max-width: 720px) {
+  .edu-platform-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+
+  .edu-platform-grid > .edu-platform-card,
+  .edu-platform-grid > .edu-platform-card.short-row-start {
+    grid-column: auto;
+  }
+}
+
 .edu-platform-card {
   position: relative;
   display: flex;

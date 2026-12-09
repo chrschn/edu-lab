@@ -18,13 +18,13 @@ import { WEDO_PLATFORMS } from './wedo.js';
 /** All active robot platforms, in the order of the robot selector. */
 export const ALL_ROBOT_PLATFORMS: RobotPluginManifest[] = [
   ...CALLIOPE_PLATFORMS,
+  ...EV3_PLATFORMS,
   ...MICROBIT_PLATFORMS,
   ...ARDUINO_PLATFORMS,
   ...MBOT_PLATFORMS,
   ...BOTNROLL_PLATFORMS,
   ...BOB3_PLATFORMS,
   ...FESTO_PLATFORMS,
-  ...EV3_PLATFORMS,
   ...SPIKE_PLATFORMS,
   ...MBOT2_PLATFORMS,
   ...EDISON_PLATFORMS,

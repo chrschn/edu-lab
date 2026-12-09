@@ -44,6 +44,19 @@ function collectRequiredIds(contract: SvgAnchorContract): string[] {
   return Array.from(required);
 }
 
+/** Splits a generated geometry module into its header, its chassis entries (sorted) and its end. */
+function geometryModuleParts(source: string): string[] {
+  const parts: string[] = [''];
+  for (const line of source.split('\n')) {
+    // Each chassis entry starts with its quoted key at two spaces of indentation
+    if (line.startsWith("  '") || line === '};') parts.push('');
+    parts[parts.length - 1] += `${line}\n`;
+  }
+  const header = parts.shift() ?? '';
+  const end = parts.length > 0 ? parts.pop() : '';
+  return [header, ...parts.sort(), end ?? ''];
+}
+
 export function validateAllPlatformSvgAssets(assetsDir: string): {
   valid: boolean;
   errors: string[];
@@ -83,7 +96,13 @@ export function validateAllPlatformSvgAssets(assetsDir: string): {
   const generated = fs.existsSync(GENERATED_GEOMETRY_PATH)
     ? fs.readFileSync(GENERATED_GEOMETRY_PATH, 'utf8')
     : '';
-  if (geometry.errors.length === 0 && generated !== geometry.source) {
+  // Entry order follows the platform order and doesn't affect the geometry
+  const current = geometryModuleParts(generated);
+  const expected = geometryModuleParts(geometry.source);
+  if (
+    geometry.errors.length === 0 &&
+    (current.length !== expected.length || current.some((part, i) => part !== expected[i]))
+  ) {
     errors.push('The generated chassis geometry is out of date; run `pnpm run generate:svg`.');
   }
 

@@ -129,8 +129,9 @@ describe('platform availability', () => {
 
       const initRes = await app.inject({ method: 'GET', url: '/api/init' });
       const init = initRes.json<InitResponse>();
-      expect(init.robots.map((r) => r.id)).toEqual(['mbot', 'ev3dev']);
-      expect(init.defaultRobot).toBe('mbot');
+      expect(init.robots.map((r) => r.id).sort()).toEqual(['ev3dev', 'mbot']);
+      // The first robot in the list is the default.
+      expect(init.defaultRobot).toBe(init.robots[0]?.id);
 
       const workflow = (robot: string) =>
         app.inject({

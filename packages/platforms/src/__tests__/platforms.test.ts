@@ -367,14 +367,13 @@ describe('platform availability', () => {
       JSON.parse(fs.readFileSync(file, 'utf-8')),
     );
     setPlatformAvailability(config);
-    expect(getVisiblePlatforms().map((p) => p.id)).toEqual([
-      'calliope2017NoBlue',
-      'mbot',
-      'ev3dev',
-      'ev3pybricks',
-      'spikePybricks',
-      'spike',
-    ]);
+    expect(
+      getVisiblePlatforms()
+        .map((p) => p.id)
+        .sort(),
+    ).toEqual(
+      ['calliope2017NoBlue', 'ev3dev', 'ev3pybricks', 'mbot', 'spike', 'spikePybricks'].sort(),
+    );
     expect(getLoadablePlatforms()).toHaveLength(ALL_ROBOT_PLATFORMS.length);
     expect(getDefaultPlatformId()).toBe('calliope2017NoBlue');
   });

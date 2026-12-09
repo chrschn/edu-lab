@@ -8,9 +8,6 @@
 }
 
 /* The top padding leaves room for a card lifted on hover. */
-.edu-robot-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 16px;
+.edu-robot-selector .edu-platform-grid {
   padding-top: 4px;
 }

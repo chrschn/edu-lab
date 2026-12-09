@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import { useLabStore } from '../store/use_lab_store.js';
-import { openPlatform, PlatformCard } from './platform_card.js';
+import { openPlatform, PlatformGrid } from './platform_card.js';
 import './landing_page.css';
 
 /** A feature card of the landing page; those without an action are coming soon. */
@@ -95,9 +95,7 @@ export function LandingPage(): ReactElement {
         className="edu-landing-platforms"
         aria-label={t('START_PLATFORMS_LABEL', undefined, locale)}
       >
-        {getVisiblePlatforms().map((p) => (
-          <PlatformCard key={p.id} platform={p} onSelect={() => openPlatform(p.id)} />
-        ))}
+        <PlatformGrid platforms={getVisiblePlatforms()} onSelect={(p) => openPlatform(p.id)} />
       </section>
     </div>
   );

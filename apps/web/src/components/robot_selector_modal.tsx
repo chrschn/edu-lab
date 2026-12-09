@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { Icon } from '../icons/icon.js';
 import { useLabStore } from '../store/use_lab_store.js';
-import { openPlatform, PlatformCard } from './platform_card.js';
+import { openPlatform, PlatformGrid } from './platform_card.js';
 import './robot_selector_modal.css';
 
 /** Modal for picking one of the visible robot platforms. */
@@ -85,16 +85,11 @@ export function RobotSelectorModal(): ReactElement | null {
           </button>
         </div>
         <div className="edu-modal-body">
-          <div className="edu-robot-grid">
-            {getVisiblePlatforms().map((p) => (
-              <PlatformCard
-                key={p.id}
-                platform={p}
-                selected={p.id === manifest.id}
-                onSelect={() => choose(p)}
-              />
-            ))}
-          </div>
+          <PlatformGrid
+            platforms={getVisiblePlatforms()}
+            selectedId={manifest.id}
+            onSelect={choose}
+          />
         </div>
       </div>
     </div>

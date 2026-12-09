@@ -177,13 +177,8 @@
 
 /* Platform cards */
 .edu-landing-platforms {
-  /* Room for five cards beside the side padding. */
-  max-width: calc(1160px + 2 * 24px);
   margin: -84px auto 0;
   padding: 0 24px 56px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 18px;
 }
 
 @media (max-width: 600px) {
