@@ -449,7 +449,8 @@ export function renderChassisGeometryModule(chassisDir: string): {
 } {
   const lines: string[] = [];
   const errors: string[] = [];
-  for (const { key, asset, configuration, matrix } of chassisGeometrySources()) {
+  const sources = chassisGeometrySources().sort((a, b) => a.key.localeCompare(b.key, 'en'));
+  for (const { key, asset, configuration, matrix } of sources) {
     const fullPath = path.join(chassisDir, asset.file);
     if (!fs.existsSync(fullPath)) continue;
     try {

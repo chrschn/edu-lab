@@ -70,10 +70,16 @@
   <g id="sensor-ultrasonic-left" transform="matrix(3.828398,-2.6806731,2.6806731,3.828398,165.97188,53.834946)">
     <rect x="-12" y="-5" width="24" height="7" rx="4.0434766" fill="#333333"/>
   </g>
+  <g id="sensor-infrared-center" transform="matrix(4.673611,0,0,4.673611,366.77725,37.554886)">
+    <rect x="-14" y="-6" width="28" height="8" rx="4.0434766" fill="#333333"/>
+  </g>
+  <g id="sensor-infrared-right" transform="matrix(3.828398,2.6806731,-2.6806731,3.828398,567.51651,53.834946)">
+    <rect x="-12" y="-5" width="24" height="7" rx="4.0434766" fill="#333333"/>
+  </g>
+  <g id="sensor-infrared-left" transform="matrix(3.828398,-2.6806731,2.6806731,3.828398,165.97188,53.834946)">
+    <rect x="-12" y="-5" width="24" height="7" rx="4.0434766" fill="#333333"/>
+  </g>
   <circle id="sensor-color-center" cx="366.77725" cy="31.546875" fill="#ebc300" stroke="#222222" stroke-width="7.01042" r="28.041666"/>
   <circle id="sensor-color-left" cx="257.79752" cy="31.546875" fill="#ebc300" stroke="#222222" stroke-width="7.01042" r="28.041666"/>
   <circle id="sensor-color-right" cx="475.75696" cy="31.546875" r="28.041666" fill="#ebc300" stroke="#222222" stroke-width="7.01042"/>
-  <circle id="sensor-infrared-left" cx="257.79752" cy="31.546875" r="18.694445" fill="#e4003b"/>
-  <circle id="sensor-infrared-right" cx="475.75696" cy="31.546875" r="18.694445" fill="#e4003b"/>
-  <circle id="sensor-infrared-center" cx="366.77725" cy="31.546875" r="18.694445" fill="#e4003b"/>
 </svg>
