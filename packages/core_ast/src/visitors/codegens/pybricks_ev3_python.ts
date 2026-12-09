@@ -351,9 +351,10 @@ export function pybricksEv3Sensor(
           return `${sensor}.reflection()`;
         case 'AMBIENTLIGHT':
           return `${sensor}.ambient()`;
-        // The sensor measures percent, the simulation 0 to 255.
+        // The firmware's values aren't percent: white reads about 230 to 280. The simulation
+        // measures 0 to 255.
         case 'RGB':
-          return `[int(v * 2.55) for v in ${sensor}.rgb()]`;
+          return `[min(int(v), 255) for v in ${sensor}.rgb()]`;
         default:
           return `${sensor}.color()`;
       }

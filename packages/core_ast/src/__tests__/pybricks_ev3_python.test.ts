@@ -169,7 +169,7 @@ describe('Pybricks Python generator for the EV3', () => {
       'color_sensor_3.color()',
       'color_sensor_3.reflection()',
       'color_sensor_3.ambient()',
-      '[int(v * 2.55) for v in color_sensor_3.rgb()]',
+      '[min(int(v), 255) for v in color_sensor_3.rgb()]',
       'infrared_sensor_2.distance()',
       'ir_seek(infrared_sensor_2)',
       'motor_B.angle()',
