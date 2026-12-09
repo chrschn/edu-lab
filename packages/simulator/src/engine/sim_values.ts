@@ -86,6 +86,9 @@ const SENSOR_MODES: Readonly<Record<SimSensorType, ReadonlyArray<[SimSensorMode,
     pintouch: [['pressed']],
   };
 
+/** Shown modes of an infrared sensor that measures distance and seeks beacons, like the EV3's. */
+const IR_BEACON_MODES: ReadonlyArray<[SimSensorMode, SimValueUnit]> = [['distance', '%']];
+
 /** Shown modes of a line follower with a left (slot 1) and a right (slot 2) side. */
 const LINE_SIDE_MODES: ReadonlyArray<[SimSensorMode]> = [['line_1'], ['line_2']];
 
@@ -121,11 +124,15 @@ function sensorReadouts(robot: SimRobotInstance): SimSensorReadout[] {
     // Robot-wide sensors like the gyro are kept without a port.
     const sensor = sensors[port]?.[sensorType] ?? sensors.NO_PORT?.[sensorType];
     if (!sensor) continue;
-    // A two-sided line follower is read by side only.
+    // A two-sided line follower is read by side only, a beacon seeker by its distance.
     const modes =
-      sensorType === C.INFRARED && 'line_1' in sensor.values
-        ? LINE_SIDE_MODES
-        : SENSOR_MODES[sensorType];
+      sensorType !== C.INFRARED
+        ? SENSOR_MODES[sensorType]
+        : 'line_1' in sensor.values
+          ? LINE_SIDE_MODES
+          : 'presence' in sensor.values
+            ? IR_BEACON_MODES
+            : SENSOR_MODES[sensorType];
     readouts.push({
       port,
       sensorType,

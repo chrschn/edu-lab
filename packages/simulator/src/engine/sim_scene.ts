@@ -119,6 +119,8 @@ export interface ActiveSvgSensorMount {
 
 /** Range of distance sensors in cm. */
 const DISTANCE_SENSOR_RANGE_CM = 250;
+/** Highest distance of an EV3 infrared sensor, a relative 0–100. */
+const IR_BEACON_RANGE = 100;
 
 /** Ray directions relative to an ultrasonic sensor's heading, modeling its sound cone. */
 const ULTRASONIC_RAY_ANGLES_RAD = [-Math.PI / 8, -Math.PI / 16, 0, Math.PI / 16, Math.PI / 8];
@@ -711,6 +713,7 @@ export class SimulationScene {
     }
 
     const lineSides = robot.manifest.codegen.features?.includes('line-sides') ?? false;
+    const irBeacon = robot.manifest.codegen.features?.includes('infrared-beacon') ?? false;
     for (const mount of robot.activeSensorMounts) {
       const worldX = robot.pose.x + mount.localOffsetX * cosT - mount.localOffsetY * sinT;
       const worldY = robot.pose.y + mount.localOffsetX * sinT + mount.localOffsetY * cosT;
@@ -758,14 +761,25 @@ export class SimulationScene {
             greenchannel: Math.round(rgb[1] / 2.55),
             bluechannel: Math.round(rgb[2] / 2.55),
           });
-          setSensorValues(state, mount.port, 'infrared', {
-            distance: this.raycastDistanceCm(worldX, worldY, worldAngle),
-            line: light < LINE_LIGHT_THRESHOLD ? 1 : 0,
-            // Heading 0 and distance -128 on each of the 4 channels: the scene has no beacons.
-            presence: [0, -128, 0, -128, 0, -128, 0, -128],
-            light,
-            ...(lineSides ? this.lineSideValues(robot, mount) : {}),
-          });
+          const distanceCm = this.raycastDistanceCm(worldX, worldY, worldAngle);
+          setSensorValues(
+            state,
+            mount.port,
+            'infrared',
+            irBeacon
+              ? {
+                  // A relative 0–100 on the brick, simulated as cm up to 100.
+                  distance: Math.min(distanceCm, IR_BEACON_RANGE),
+                  // Heading 0 and distance -128 on each of the 4 channels: the scene has no beacons.
+                  presence: [0, -128, 0, -128, 0, -128, 0, -128],
+                }
+              : {
+                  distance: distanceCm,
+                  line: light < LINE_LIGHT_THRESHOLD ? 1 : 0,
+                  light,
+                  ...(lineSides ? this.lineSideValues(robot, mount) : {}),
+                },
+          );
         }
       } else if (mount.componentType === 'TOUCH') {
         const pressed =

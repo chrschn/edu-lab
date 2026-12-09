@@ -62,7 +62,10 @@ describe('ground color sensing', () => {
     expect(color()).toMatchObject({ colour: '#000000', light: 0, rgb: [0, 0, 0] });
     const fill = () => robot.sensorFills[colorMount.svgElementId];
     expect(fill()).toBe('#000000');
-    expect(robot.interpreter.hardwareState.sensors[colorMount.port]?.infrared?.values.line).toBe(1);
+    // The EV3's infrared sensor measures distance, it sees no lines.
+    expect(
+      robot.interpreter.hardwareState.sensors[colorMount.port]?.infrared?.values,
+    ).not.toHaveProperty('line');
 
     expect(scene.placeRobot(robot, 120, robot.pose.y)).toBe(true);
     expect(color()).toMatchObject({ colour: '#b30006', rgb: [250, 0, 10] });

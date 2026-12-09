@@ -63,6 +63,32 @@ describe('collectSimValues', () => {
     expect(modes(C.ENCODER_SENSOR_SAMPLE)).toEqual([['degree', '°']]);
   });
 
+  it("shows an EV3 infrared sensor's distance in %, up to 100", () => {
+    const manifest = getRequiredPlatformManifest('ev3pybricks');
+    const { configuration } = manifest.presetConfigurations[0];
+    const components = Object.fromEntries(
+      Object.entries(configuration.components).map(([key, comp]) => [
+        key,
+        comp.componentType === 'ULTRASONIC' ? { ...comp, componentType: 'INFRARED' } : comp,
+      ]),
+    );
+    const scene = new SimulationScene();
+    const robot = scene.addRobot({
+      manifest,
+      configuration: { ...configuration, components },
+      bytecode: { ops: [{ opc: C.STOP }] },
+    });
+    scene.step(1 / 60, 17);
+
+    const infrared = collectSimValues(scene, robot).sensors.find(
+      (s) => s.sensorType === C.INFRARED,
+    );
+    expect(infrared?.modes.map((m) => [m.mode, m.unit])).toEqual([['distance', '%']]);
+    const distance = Number(infrared?.modes[0].value);
+    expect(distance).toBeGreaterThan(0);
+    expect(distance).toBeLessThanOrEqual(100);
+  });
+
   it('shows the pose, program time, timers, and variables of a driving robot', () => {
     const { scene, robot, frames } = runEv3ToEnd([
       num(30),
