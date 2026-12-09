@@ -30,6 +30,7 @@ const SENSOR_CLASSES: Readonly<Partial<Record<ComponentType, readonly [string, s
 /** The sensor types the runtime reads, besides the keys. */
 export const PYBRICKS_EV3_SENSOR_TYPES: readonly string[] = [
   ...Object.keys(SENSOR_CLASSES),
+  'IRREMOTE',
   'ENCODER',
   'TIMER',
 ];
@@ -150,6 +151,8 @@ export class Ev3PybricksHardware extends HelperSet<PybricksEv3Helper> {
           else if (node.sensorType === 'TIMER') this.timers.add(node.port);
           else if (node.sensorType === 'KEYS') this.usesButtons = true;
           else this.sensors.add(node.port);
+          // The remote's buttons are read by its infrared sensor.
+          if (node.sensorType === 'IRREMOTE') this.usesButtons = true;
           if (node.kind === 'SensorExpr' && node.sensorType === 'COLOR' && readsColour(node.mode)) {
             this.colourSensors.add(node.port);
             this.usesColours = true;
@@ -407,6 +410,8 @@ export function pybricksEv3Sensor(
       }
     case 'INFRARED':
       return mode === 'PRESENCE' ? `${hardware.use('ir_seek')}(${sensor})` : `${sensor}.distance()`;
+    case 'IRREMOTE':
+      return `(Button.${mode} in ${sensor}.buttons(${Number(expr.slot ?? 1)}))`;
     case 'GYRO':
       return mode === 'RATE' ? `${sensor}.speed()` : `${sensor}.angle()`;
     case 'SOUND':

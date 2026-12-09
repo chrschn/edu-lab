@@ -134,6 +134,7 @@ export const C = {
   INDUCTIVE: 'inductive',
   INFO: 'info',
   INFRARED: 'infrared',
+  IRREMOTE: 'irremote',
   INITIATE_BLOCK: 'INITIATE_BLOCK',
   INSERT: 'insert',
   ITEM: 'item',

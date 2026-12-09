@@ -31,6 +31,8 @@ import { setSensorValues, StackMachineInterpreter } from '../vm/interpreter.js';
 import { robotSound } from './sounds.js';
 import type { SimGestureEvent, SimGestures, SimHubOrientation } from './gestures.js';
 import { GESTURE_EVENT_MS, gestureValues, hubTilt } from './gestures.js';
+import type { SimIrRemote, SimIrRemoteButton } from './ir_remote.js';
+import { irRemoteValues } from './ir_remote.js';
 import type { SimBoardInputs, SimPinInput } from './board_inputs.js';
 import {
   boardPinPorts,
@@ -158,6 +160,7 @@ export interface SimRobotInstance {
   colourPalette: string[];
   interpreter: StackMachineInterpreter;
   pressedKeys: Set<string>;
+  irRemote: SimIrRemote;
   gestures: SimGestures;
   boardInputs: SimBoardInputs;
   /** The heading at the last sensor update, for the gyro's rate. */
@@ -319,6 +322,7 @@ export class SimulationScene {
         interpreterOptions(params.manifest, params.configuration),
       ),
       pressedKeys: new Set(),
+      irRemote: { channel: 1, pressed: new Set() },
       gestures: { orientation: 'front', eventUntilMs: {} },
       boardInputs: defaultBoardInputs(),
       trail: [],
@@ -366,6 +370,29 @@ export class SimulationScene {
     if (pressed) robot.pressedKeys.add(port);
     else robot.pressedKeys.delete(port);
     this.updateKeySensors(robot);
+  }
+
+  /** Sets the channel of the IR remote of `robot`, or presses or releases one of its buttons. */
+  setIrRemote(
+    robot: SimRobotInstance,
+    change: { channel: number } | { button: SimIrRemoteButton; pressed: boolean },
+  ): void {
+    if ('channel' in change) robot.irRemote.channel = change.channel;
+    else if (change.pressed) robot.irRemote.pressed.add(change.button);
+    else robot.irRemote.pressed.delete(change.button);
+    this.updateIrRemoteSensors(robot);
+  }
+
+  /** Writes the buttons of the IR remote to each infrared sensor of a robot that reads them. */
+  private updateIrRemoteSensors(robot: SimRobotInstance): void {
+    if (!robot.manifest.codegen.features?.includes('infrared-remote')) return;
+    const values = irRemoteValues(robot.irRemote);
+    for (const comp of Object.values(robot.configuration.components)) {
+      if (isOfType(comp, ['INFRARED'])) {
+        const port = comp.connections.PORT || comp.name;
+        setSensorValues(robot.interpreter.hardwareState, port, C.IRREMOTE, values);
+      }
+    }
   }
 
   /** Sets some of the readings of the board's built-in sensors. */
@@ -671,6 +698,7 @@ export class SimulationScene {
     robot.sensorFills = {};
 
     this.updateKeySensors(robot);
+    this.updateIrRemoteSensors(robot);
 
     // Always update Gyro/Compass
     const deg = ((((robot.pose.thetaRad * 180) / Math.PI) % 360) + 360) % 360;

@@ -126,6 +126,13 @@ describe('the sensors of the generic sensor block', () => {
     expect(label('LIGHT_VALUE', manifest)).toBe('value % light sensor');
     expect(label('GESTURE_UP', manifest)).toBe('gesture upright active');
     expect(label('ULTRASONIC_DISTANCE', manifest)).toBe('distance cm ultrasonic sensor');
+    // The remote's channel is a dropdown after the label, as a port is.
+    const ev3 = useRobot('ev3pybricks').manifest;
+    expect(label('IRREMOTE_LEFT_UP', ev3)).toBe('remote top left infrared sensor pressed');
+    expect(findSensorChoice('IRREMOTE_BEACON', ev3)?.args.SLOT?.options?.[0]).toEqual([
+      '%{BKY_SENSOR_IRREMOTE_CHANNEL} 1',
+      '1',
+    ]);
   });
 });
 

@@ -500,6 +500,9 @@ describe('DSL signatures', () => {
     expect(text).toContain('PRESENCE (shown as "seek")');
     const de = printDslSignatures(manifest, withInfrared, context, { locale: 'de' });
     expect(de).toContain('PRESENCE (shown as "Ortung")');
+    expect(text).toMatch(
+      /^sensor_irremote_get\(MODE: LEFT_UP\|LEFT_DOWN\|RIGHT_UP\|RIGHT_DOWN\|BEACON, SLOT: 1\|2\|3\|4, .*IR remote is pressed/m,
+    );
   });
 
   it('fills in default texts in the locale', () => {

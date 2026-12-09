@@ -5,6 +5,7 @@ export * from './engine/ground_color.js';
 export * from './engine/sim_values.js';
 export * from './engine/matrix_display.js';
 export * from './engine/gestures.js';
+export * from './engine/ir_remote.js';
 export * from './engine/board_inputs.js';
 export * from './engine/sounds.js';
 export * from './engine/speech.js';

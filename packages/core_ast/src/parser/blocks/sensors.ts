@@ -80,6 +80,7 @@ const SENSOR_TYPES: Readonly<Record<string, string>> = {
   TOUCH: 'TOUCH',
   GYRO: 'GYRO',
   INFRARED: 'INFRARED',
+  IRREMOTE: 'IRREMOTE',
   LIGHT: 'LIGHT',
   COMPASS: 'COMPASS',
   HTCOLOUR: 'HT_COLOR',

@@ -135,6 +135,8 @@ const SENSOR_COMPONENT_TYPES: Record<string, readonly ComponentType[]> = {
   GYRO: ['GYRO', 'ACCELEROMETER', 'IMU'],
   COMPASS: ['COMPASS', 'IMU'],
   INFRARED: ['INFRARED'],
+  // The remote's buttons are read by the infrared sensor.
+  IRREMOTE: ['INFRARED'],
   LIGHT: ['LIGHT', 'COLOR'],
   SOUND: ['SOUND'],
   ENCODER: ['ENCODER', 'MOTOR', 'DIFFERENTIALDRIVE'],

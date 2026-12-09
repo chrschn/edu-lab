@@ -188,6 +188,24 @@ describe('Pybricks Python generator for the EV3', () => {
     expect(code).toContain('values += [0 if heading is None else heading, -128 if');
   });
 
+  it('reads the buttons of the IR remote on a channel', () => {
+    const config = defaultConfig();
+    setSensor(config, '2', 'INFRARED');
+    const remote: NepoExpr = {
+      kind: 'SensorExpr',
+      meta: meta('r'),
+      sensorType: 'IRREMOTE',
+      mode: 'LEFT_UP',
+      port: '2',
+      slot: '3',
+    };
+    const code = python([show(remote)], config);
+    expect(code).toContain('from pybricks.ev3devices import InfraredSensor');
+    expect(code).toContain('from pybricks.parameters import Port, Color, Button');
+    expect(code).toContain('(Button.LEFT_UP in infrared_sensor_2.buttons(3))');
+    expect(supportsNode('python', remote, CODEGEN)).toBe(true);
+  });
+
   it('tells the colours apart as the EV3 colour sensor sees them', () => {
     const code = python([show(sensor('COLOR', 'COLOUR', '3'))], defaultConfig());
     expect(code).toContain('from pybricks.parameters import Port, Color');

@@ -68,6 +68,7 @@ export type SimSensorType =
   | typeof C.COLOR
   | typeof C.HT_COLOR
   | typeof C.INFRARED
+  | typeof C.IRREMOTE
   | typeof C.TOUCH
   | typeof C.KEYS
   | typeof C.GESTURE
@@ -537,12 +538,12 @@ export class StackMachineInterpreter {
         const sensor = this.findSensor(port, sensorType);
         const slot = op[C.SLOT] === undefined ? undefined : String(op[C.SLOT]).toLowerCase();
         // Odometry selects its value (x, y, or theta) by the slot, the gyro its axis besides z,
-        // and a two-sided line follower its side.
+        // a two-sided line follower its side, and the IR remote its channel.
         const key =
           sensorType === C.ODOMETRY && slot !== undefined
             ? slot
             : (sensorType === C.GYRO && (slot === 'x' || slot === 'y')) ||
-                (sensorType === C.INFRARED && slot !== undefined)
+                ((sensorType === C.INFRARED || sensorType === C.IRREMOTE) && slot !== undefined)
               ? `${mode}_${slot}`
               : mode;
         this.stack.push(

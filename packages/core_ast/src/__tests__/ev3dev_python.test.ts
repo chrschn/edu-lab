@@ -443,6 +443,101 @@ describe('ev3dev Python generator', () => {
     );
   });
 
+  it('reads the buttons of the IR remote by the codes of its mode', () => {
+    const config = defaultConfig();
+    config.components['4'] = {
+      id: '4',
+      name: '4',
+      componentType: 'INFRARED',
+      isBuiltin: false,
+      connections: { PORT: '4' },
+      properties: {},
+    };
+    const remote = (mode: string, slot: string): NepoExpr => ({
+      kind: 'SensorExpr',
+      meta: meta(mode),
+      sensorType: 'IRREMOTE',
+      mode,
+      port: '4',
+      slot,
+    });
+    const code = python(
+      [
+        {
+          kind: 'DisplayTextActionStmt',
+          meta: meta('d'),
+          mode: 'TEXT',
+          text: remote('RIGHT_DOWN', '2'),
+        },
+        {
+          kind: 'DisplayTextActionStmt',
+          meta: meta('e'),
+          mode: 'TEXT',
+          text: remote('BEACON', '1'),
+        },
+      ],
+      config,
+    );
+    expect(code).toContain("'4': Hal.makeInfraredSensor(ev3dev.INPUT_4),");
+    expect(code).toContain('def ir_remote(port, channel, codes):');
+    expect(code).toContain("ir_remote('4', 2, (4, 6, 8, 11))");
+    expect(code).toContain("ir_remote('4', 1, (9,))");
+    // Programs without the remote don't get the helper.
+    expect(python([], config)).not.toContain('def ir_remote');
+  });
+
+  it('reads the IR remote block on ev3dev and in the simulation, but not with leJOS', () => {
+    const config = defaultConfig();
+    config.components['4'] = {
+      id: '4',
+      name: '4',
+      componentType: 'INFRARED',
+      isBuiltin: false,
+      connections: { PORT: '4' },
+      properties: {},
+    };
+    const ast = parseBlocklyWorkspaceToAst({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 'start',
+            next: {
+              block: {
+                type: 'robActions_display_text',
+                id: 't',
+                inputs: {
+                  OUT: {
+                    block: {
+                      type: 'robSensors_irremote_getSample',
+                      id: 'r',
+                      fields: { MODE: 'LEFT_DOWN', SLOT: '2', SENSORPORT: '4' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(ast.mainStatements[0]).toMatchObject({
+      text: { kind: 'SensorExpr', sensorType: 'IRREMOTE', mode: 'LEFT_DOWN', port: '4', slot: '2' },
+    });
+    expect(validateProgramAgainstConfiguration(ast, config, ev3dev).diagnostics).toEqual([]);
+    const lejos = getRequiredPlatformManifest('ev3lejosv1');
+    expect(
+      validateProgramAgainstConfiguration(ast, config, lejos).diagnostics.map((d) => [
+        d.code,
+        d.blockId,
+      ]),
+    ).toContainEqual(['UNSUPPORTED_ON_ROBOT', 'r']);
+    expect(generateStackMachineBytecode(ast).ops).toContainEqual(
+      expect.objectContaining({ sensorType: 'irremote', sensorMode: 'left_down', slot: '2' }),
+    );
+  });
+
   it('reads legacy HiTechnic sensor blocks', () => {
     const ast = parseBlocklyWorkspaceToAst({
       blocks: {

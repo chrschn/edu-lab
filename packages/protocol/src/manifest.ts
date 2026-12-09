@@ -264,6 +264,8 @@ export const CodegenFeatureSchema = z.enum([
   'colour-rgb',
   /** Reads the infrared sensor's distance and seeks IR beacons, instead of seeing lines. */
   'infrared-beacon',
+  /** Reads which buttons of the IR remote are pressed, on each of its channels. */
+  'infrared-remote',
   /** Reads the force on a touch sensor, besides whether it is pressed. */
   'touch-force',
   /** Reads how far a motor's wheel turned, in cm. */

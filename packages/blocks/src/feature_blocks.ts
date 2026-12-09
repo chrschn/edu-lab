@@ -563,6 +563,38 @@ export function matrixImageBlock({
 /** Blocks that only robots with one of the features offer; `matrixImageBlock` adds the matrix image. */
 export const FEATURE_BLOCKS: NepoBlockJson[] = [
   {
+    // A button of the IR remote, on the channel set by the remote's switch.
+    type: 'robSensors_irremote_getSample',
+    message0: '%{BKY_SENSOR_IRREMOTE} %1 %2 %{BKY_SENSOR_INFRARED} %3 %{BKY_SENSOR_IS_PRESSED}',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'MODE',
+        options: [
+          ['%{BKY_IRREMOTE_LEFT_UP}', 'LEFT_UP'],
+          ['%{BKY_IRREMOTE_LEFT_DOWN}', 'LEFT_DOWN'],
+          ['%{BKY_IRREMOTE_RIGHT_UP}', 'RIGHT_UP'],
+          ['%{BKY_IRREMOTE_RIGHT_DOWN}', 'RIGHT_DOWN'],
+          ['%{BKY_IRREMOTE_BEACON}', 'BEACON'],
+        ],
+      },
+      {
+        type: 'field_dropdown',
+        name: 'SLOT',
+        options: [
+          ['%{BKY_SENSOR_IRREMOTE_CHANNEL} 1', '1'],
+          ['%{BKY_SENSOR_IRREMOTE_CHANNEL} 2', '2'],
+          ['%{BKY_SENSOR_IRREMOTE_CHANNEL} 3', '3'],
+          ['%{BKY_SENSOR_IRREMOTE_CHANNEL} 4', '4'],
+        ],
+      },
+      { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'INFRARED' },
+    ],
+    output: 'Boolean',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    tooltip: '%{BKY_SENSOR_IRREMOTE_GETSAMPLE_TOOLTIP}',
+  },
+  {
     type: 'robSensors_gesture_getSample',
     message0: '%{BKY_SENSOR_GESTURE} %1 %{BKY_SENSOR_GESTURE_ACTIVE}',
     args0: [

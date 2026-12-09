@@ -66,6 +66,13 @@ function valueHint(spec: BlockSpec, locale: string): string | undefined {
       'a distance of -128 means no beacon on that channel; the simulation has no beacon'
     );
   }
+  if (spec.type === 'robSensors_irremote_getSample') {
+    return (
+      'whether a button of the IR remote is pressed; MODE is the button (LEFT is the red side, ' +
+      'RIGHT the blue, BEACON stays on until pressed again), SLOT the channel 1 to 4 set with the ' +
+      "remote's red switch; in the simulation, the robot window has the remote"
+    );
+  }
   return undefined;
 }
 

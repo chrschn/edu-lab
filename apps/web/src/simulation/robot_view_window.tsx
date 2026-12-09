@@ -8,6 +8,7 @@ import { BoardPicture } from './board_view.js';
 import { BoardSensorPanel } from './board_sensor_panel.js';
 import { FloatingWindow } from './floating_window.js';
 import { GesturePanel } from './gesture_panel.js';
+import { IrRemotePanel } from './ir_remote_panel.js';
 import './robot_view_window.css';
 
 /** The floating robot window of `view`: the board's sensor controls, or the robot's picture. */
@@ -36,6 +37,7 @@ function SimRobotViewFrame({ view }: { view: RobotView }): ReactElement {
           <BoardPicture view={view} />
           <GesturePanel />
           <AmbientLightPanel />
+          <IrRemotePanel />
         </>
       )}
     </FloatingWindow>

@@ -60,6 +60,9 @@ the simulation and in the generated Python, C++ or Java (see
   paired with the computer; the browser's chooser lists both. The back button stops a program.
   The firmware has no speech, sound files or Bluetooth messages, so those blocks are hidden and
   diagnosed, as are the HiTechnic sensors and the compass. Motors need an encoder.
+- **IR remote**: on Pybricks and ev3dev, a block reads whether a button of the IR remote is pressed
+  on one of its 4 channels (ev3dev through the sensor's `IR-REMOTE` mode, as its runtime has no
+  call for it). leJOS has no such block. In the simulation, the robot window has the remote.
 
 ## SPIKE Prime
 

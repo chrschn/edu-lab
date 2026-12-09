@@ -1326,6 +1326,17 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     },
   },
   {
+    blockType: 'robSensors_irremote_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['INFRARED'],
+      minCount: 1,
+    },
+    codegenFeature: 'infrared-remote',
+  },
+  {
     blockType: 'robSensors_light_getSample',
     tier: 'beginner',
     category: 'SENSORS',

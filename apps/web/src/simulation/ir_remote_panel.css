@@ -1,0 +1,62 @@
+/* The IR remote below the robot view: its channel, and its buttons as laid out on it. */
+.edu-ir-remote-panel {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--edu-space-2);
+  align-items: center;
+  padding: 0 var(--edu-space-2) var(--edu-space-2);
+  font-size: 13px;
+  color: var(--edu-text);
+}
+
+.edu-ir-remote-select {
+  min-width: 0;
+  padding: var(--edu-space-1);
+  border: 1px solid var(--edu-border);
+  border-radius: var(--edu-radius-sm);
+  background: var(--edu-surface);
+  color: var(--edu-text);
+}
+
+/* The beacon button across the top, then left and right buttons in two columns. */
+.edu-ir-remote-buttons {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    'beacon beacon'
+    'left-up right-up'
+    'left-down right-down';
+  gap: var(--edu-space-1);
+}
+
+.edu-ir-remote-btn {
+  white-space: nowrap;
+  padding: var(--edu-space-1) var(--edu-space-2);
+  touch-action: none;
+}
+
+.edu-ir-remote-btn[aria-pressed='true'] {
+  background: var(--edu-surface-pressed);
+  border-color: var(--edu-teal);
+}
+
+.edu-ir-remote-left-up {
+  grid-area: left-up;
+}
+
+.edu-ir-remote-left-down {
+  grid-area: left-down;
+}
+
+.edu-ir-remote-right-up {
+  grid-area: right-up;
+}
+
+.edu-ir-remote-right-down {
+  grid-area: right-down;
+}
+
+.edu-ir-remote-beacon {
+  grid-area: beacon;
+}

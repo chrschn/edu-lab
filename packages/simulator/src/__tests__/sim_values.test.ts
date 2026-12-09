@@ -89,6 +89,37 @@ describe('collectSimValues', () => {
     expect(distance).toBeLessThanOrEqual(100);
   });
 
+  it('reads the buttons of the IR remote on its channel only', () => {
+    const manifest = getRequiredPlatformManifest('ev3pybricks');
+    const { configuration } = manifest.presetConfigurations[0];
+    const components = Object.fromEntries(
+      Object.entries(configuration.components).map(([key, comp]) => [
+        key,
+        comp.componentType === 'ULTRASONIC' ? { ...comp, componentType: 'INFRARED' } : comp,
+      ]),
+    );
+    const scene = new SimulationScene();
+    const robot = scene.addRobot({
+      manifest,
+      configuration: { ...configuration, components },
+      bytecode: { ops: [{ opc: C.STOP }] },
+    });
+    const read = (button: string, channel: string) => {
+      const sensor = robot.interpreter.hardwareState.sensors['4']?.[C.IRREMOTE];
+      return sensor?.values[`${button}_${channel}`];
+    };
+    expect(read('left_up', '2')).toBe(false);
+
+    scene.setIrRemote(robot, { channel: 2 });
+    scene.setIrRemote(robot, { button: 'left_up', pressed: true });
+    expect(read('left_up', '2')).toBe(true);
+    expect(read('left_up', '1')).toBe(false);
+    expect(read('right_up', '2')).toBe(false);
+
+    scene.setIrRemote(robot, { button: 'left_up', pressed: false });
+    expect(read('left_up', '2')).toBe(false);
+  });
+
   it('shows the pose, program time, timers, and variables of a driving robot', () => {
     const { scene, robot, frames } = runEv3ToEnd([
       num(30),

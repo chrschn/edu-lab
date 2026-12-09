@@ -56,6 +56,7 @@ const COMPARISONS: Partial<Record<string, SensorComparison>> = {
   // Runtimes differ in whether a line is a number or a Boolean, and 1 equals both.
   INFRARED_LINE: number('EQ', 1),
   ULTRASONIC_PRESENCE: TRUE,
+  IRREMOTE: TRUE,
   COLOUR: number('LT', 50),
   HTCOLOUR: number('LT', 50),
   COLOURTCS3472: number('LT', 50),

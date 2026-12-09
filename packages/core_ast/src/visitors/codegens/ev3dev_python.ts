@@ -23,9 +23,22 @@ const SENSOR_FACTORIES: ReadonlyArray<readonly [ComponentType, string]> = [
   ['IRSEEKER', 'IRSeekerSensor'],
 ];
 
+/**
+ * The codes of the sensor's `IR-REMOTE` mode in which each remote button is pressed, alone or
+ * with another: left is the red side, right the blue.
+ */
+const IR_REMOTE_CODES: Readonly<Record<string, string>> = {
+  LEFT_UP: '(1, 5, 6, 10)',
+  LEFT_DOWN: '(2, 7, 8, 10)',
+  RIGHT_UP: '(3, 5, 7, 11)',
+  RIGHT_DOWN: '(4, 6, 8, 11)',
+  BEACON: '(9,)',
+};
+
 /** The sensor types the runtime reads, besides the keys. */
 export const EV3DEV_SENSOR_TYPES: readonly string[] = [
   ...SENSOR_FACTORIES.map(([type]) => type),
+  'IRREMOTE',
   'ENCODER',
   'TIMER',
 ];
@@ -46,6 +59,7 @@ export class Ev3devHardware {
   private readonly sensors = new Set<string>();
   private readonly pictures = new Set<Ev3Picture>();
   private voice: string | undefined;
+  private usesIrRemote = false;
 
   constructor(
     program: NepoProgram,
@@ -55,6 +69,7 @@ export class Ev3devHardware {
       switch (node.kind) {
         case 'SensorExpr':
           // Timers and keys are part of the brick; a timer's port is its number.
+          if (node.sensorType === 'IRREMOTE') this.usesIrRemote = true;
           if (node.sensorType === 'ENCODER') this.motors.add(node.port);
           else if (node.sensorType !== 'TIMER' && node.sensorType !== 'KEYS') {
             this.sensors.add(node.port);
@@ -138,6 +153,16 @@ export class Ev3devHardware {
     }
     lines.push('    },', '}', 'hal = Hal(_brickConfiguration)');
     if (this.voice) lines.push(`hal.setLanguage("${this.voice}")`);
+    // The runtime has no call for the remote; its mode gives a code per channel.
+    if (this.usesIrRemote) {
+      lines.push(
+        'def ir_remote(port, channel, codes):',
+        "    s = hal.cfg['sensors'][port]",
+        "    if s.mode != 'IR-REMOTE':",
+        "        s.mode = 'IR-REMOTE'",
+        '    return s.value(channel - 1) in codes',
+      );
+    }
     return lines;
   }
 
@@ -240,6 +265,8 @@ export function ev3devSensor(
         ? // The sensor's headings are steps of 3°, turned into degrees as Pybricks does.
           `[v * 3 if i % 2 == 0 else v for i, v in enumerate(hal.getInfraredSensorSeek('${port}'))]`
         : `hal.getInfraredSensorDistance('${port}')`;
+    case 'IRREMOTE':
+      return `ir_remote('${port}', ${Number(expr.slot ?? 1)}, ${IR_REMOTE_CODES[expr.mode] ?? '()'})`;
     case 'GYRO':
       return `hal.getGyroSensorValue('${port}', '${mode === 'rate' ? 'rate' : 'angle'}')`;
     case 'COMPASS':

@@ -60,7 +60,7 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
   tier_expert: 'Button at the top of the toolbox: switches to the expert toolbox.',
   sim_reset: 'Button at the top of the simulation drawer: puts the robot back to its start.',
   sim_robot:
-    "Round robot button at the lower left of the simulation drawer: opens a window with the robot's LEDs, display and buttons. Not the simulation itself; that is drawer_sim.",
+    "Round robot button at the lower left of the simulation drawer: opens a window with the robot's LEDs, display and buttons. For an EV3 whose infrared sensor reads the remote, the window also has the IR remote: its channel and its buttons, held with the mouse, the beacon button on until clicked again. Not the simulation itself; that is drawer_sim.",
   sim_values: 'Round button at the lower left of the simulation drawer: shows the sensor values.',
   sim_pen: 'Button at the top of the simulation drawer: the robot draws its path.',
   sim_scene: 'Button at the top of the simulation drawer: picks another background.',
