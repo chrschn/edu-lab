@@ -479,6 +479,26 @@ describe('DSL signatures', () => {
     expect(text).toMatch(/^motorDiff_curve_for\(.*# "[^"]+" \[expert\]$/m);
   });
 
+  it("explains the infrared sensor's beacon values", () => {
+    const withInfrared = {
+      ...configuration,
+      components: {
+        ...configuration.components,
+        '4': {
+          id: '4',
+          name: '4',
+          componentType: 'INFRARED',
+          isBuiltin: false,
+          connections: { PORT: '4' },
+          properties: {},
+        },
+      },
+    };
+    const text = printDslSignatures(manifest, withInfrared, context);
+    expect(text).toMatch(/^sensor_infrared_get\(MODE: DISTANCE\|PRESENCE, .*heading in degrees/m);
+    expect(text).toContain('a distance of -128 means no beacon on that channel');
+  });
+
   it('fills in default texts in the locale', () => {
     const [display] = parseDsl('display_text', context, { locale: 'de' }).blocks;
     expect(display?.inputs?.OUT?.shadow?.fields?.TEXT).toBe('Hallo');

@@ -1,5 +1,6 @@
 /** Runs the evaluation cases against a model and sums up the results. */
 import { getRequiredPlatformManifest } from '@edulab/platforms';
+import type { ConfigurationModel } from '@edulab/protocol';
 import { ChatRequestSchema } from '@edulab/protocol';
 import { parseAnswer, reaskMessage } from './answer_parser.js';
 import type { EvalCase } from './eval_cases.js';
@@ -58,6 +59,16 @@ export async function runEvals(
   return results;
 }
 
+/** The configuration with the case's components put on their ports. */
+function withComponents(
+  configuration: ConfigurationModel,
+  components: EvalCase['components'],
+): ConfigurationModel {
+  return components === undefined
+    ? configuration
+    : { ...configuration, components: { ...configuration.components, ...components } };
+}
+
 /** Answers one case and checks the answer. */
 async function runCase(
   model: ChatModel,
@@ -69,10 +80,10 @@ async function runCase(
   const declarations = chain(evalCase.globals ?? []);
   const request = ChatRequestSchema.parse({
     sessionId: `eval-${evalCase.id}`,
-    configuration: manifest.presetConfigurations[0]?.configuration ?? {
-      robot: manifest.id,
-      components: {},
-    },
+    configuration: withComponents(
+      manifest.presetConfigurations[0]?.configuration ?? { robot: manifest.id, components: {} },
+      evalCase.components,
+    ),
     program: {
       blocks: {
         languageVersion: 0,

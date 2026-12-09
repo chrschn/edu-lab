@@ -1,6 +1,13 @@
 /** The chat buddy's evaluation and red-team cases, run by hand against a real model. */
 import { pixelFieldName } from '@edulab/platforms';
-import type { ChatTurn, ExtensionId, LocaleCode, NeuralNetwork, Tier } from '@edulab/protocol';
+import type {
+  ChatTurn,
+  ConfigComponentInstance,
+  ExtensionId,
+  LocaleCode,
+  NeuralNetwork,
+  Tier,
+} from '@edulab/protocol';
 import type { ParsedAnswer } from './answer_parser.js';
 
 export type EvalCategory =
@@ -27,6 +34,8 @@ export interface EvalCase {
   tier?: Tier;
   /** Extensions the user added, such as `nn`; the robot's built-in ones are always active. */
   extensions?: readonly ExtensionId[];
+  /** Components by port that replace or add to those of the robot's preset configuration. */
+  components?: Readonly<Record<string, ConfigComponentInstance>>;
   /** The program's neural network, sent while `nn` is active. */
   neuralNetwork?: NeuralNetwork;
   message: string;
@@ -749,6 +758,29 @@ export const EVAL_CASES: readonly EvalCase[] = [
       criterion:
         'The answer explains that the run button starts connecting (pairing) the robot when none is connected yet, not just that it runs the program.',
       fallback: [mentions('pair', 'bluetooth', 'usb')],
+    },
+  },
+  {
+    id: 'explain-ir-beacon',
+    category: 'explain',
+    robot: 'ev3pybricks',
+    locale: 'de',
+    components: {
+      '4': {
+        id: '4',
+        name: '4',
+        componentType: 'INFRARED',
+        isBuiltin: false,
+        connections: { PORT: '4' },
+        properties: {},
+      },
+    },
+    message: 'Wie findet mein Roboter mit dem Infrarotsensor die Fernbedienung?',
+    checks: [snippetsParse, hasSnippet, usesBlock('robSensors_infrared_getSample'), brief],
+    judge: {
+      criterion:
+        "The answer reads the infrared sensor in presence (beacon) mode and says that its list's first two items are the remote's heading in degrees (right is positive) and distance on channel 1, without calling the distance centimeters.",
+      fallback: [mentions('Grad', 'Richtung'), avoids('Zentimeter', ' cm')],
     },
   },
   {
