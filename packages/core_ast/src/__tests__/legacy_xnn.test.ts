@@ -110,10 +110,15 @@ describe('legacy xNN programs', () => {
     expect(networkLines(generated(file, robot))).toEqual(networkLines(legacy));
   });
 
-  it('generate the network of the legacy lab for the xNN robot', () => {
+  // The legacy lab's xNN robot ran leJOS, so its Java is compared with the leJOS robot's.
+  it('generate the network of the legacy xNN robot in Java', () => {
     const legacy = fs.readFileSync(path.join(FIXTURES, 'expected', 'xNN_nn_step.java'), 'utf8');
-    const code = generated('robot/nn_step.xml', 'xNN');
+    const code = generated('robot/nn_step.xml', 'ev3lejosv1');
     expect(networkStructure(code)).toEqual(networkStructure(legacy));
     expect(networkStructure(code)).toHaveLength(22);
+  });
+
+  it.each(PROGRAMS)('generate the code of ev3dev on the xNN robot: %s', (file) => {
+    expect(generated(file, 'xNN')).toEqual(generated(file, 'ev3dev'));
   });
 });

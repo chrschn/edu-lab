@@ -555,6 +555,8 @@ export const TransportDescriptorSchema = z.object({
   linuxAccessUrl: z.url().optional(),
   /** The board's bootloader, for `webserial-stk500`. */
   stk500: Stk500BootloaderSchema.optional(),
+  /** For `sim-only`: the robots that its programs can be converted to, to run them on hardware. */
+  convertTo: z.array(z.enum(ROBOT_IDS)).min(1).optional(),
 });
 export type TransportDescriptor = z.infer<typeof TransportDescriptorSchema>;
 

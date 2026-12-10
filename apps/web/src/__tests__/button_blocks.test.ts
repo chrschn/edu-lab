@@ -26,8 +26,8 @@ const BUTTONS: Partial<Record<RobotId, { ports: string[]; code: string; any?: st
   },
   xNN: {
     ports: ['ENTER', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'ESCAPE', 'ANY'],
-    code: 'hal.isPressed(BrickKey.ENTER)',
-    any: 'hal.isPressed(BrickKey.ANY)',
+    code: "hal.isKeyPressed('enter')",
+    any: "hal.isKeyPressed('any')",
   },
   ev3dev: {
     ports: ['ENTER', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'ESCAPE', 'ANY'],

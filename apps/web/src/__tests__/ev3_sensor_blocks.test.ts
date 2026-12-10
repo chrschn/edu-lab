@@ -47,7 +47,7 @@ describe('EV3 sensor and display blocks', () => {
     ['ev3dev', true],
     ['ev3pybricks', true],
     ['ev3lejosv1', false],
-    ['xNN', false],
+    ['xNN', true],
   ])('read the IR remote buttons on %s: %s', (robotId, offered) => {
     const manifest = getRequiredPlatformManifest(robotId);
     const { configuration } = manifest.presetConfigurations[0];

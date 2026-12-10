@@ -154,7 +154,8 @@ Like the test data, the training data and the charts aren't saved with the progr
 ## Platforms
 
 A robot offers xNN with `nn` in its manifest's `supportedExtensions` (the "+ xNN" tab button) or
-`builtinExtensions` (always on, like the xNN robot of the EV3 family). Every robot whose code
+`builtinExtensions` (always on, like the simulation-only xNN robot of the EV3 family, see
+[robot_platforms.md](robot_platforms.md#xnn)). Every robot whose code
 generator writes the network has it: all robots but the Thymio, whose Aseba generator doesn't yet
 handle variables, assignments and loops. [robot_platforms.md](robot_platforms.md) lists them.
 

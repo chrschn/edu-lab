@@ -133,6 +133,12 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Nutze eine aktuelle Version von Chrome oder Edge, oder lade das Programm herunter und kopiere es selbst auf den Roboter.',
   TRANSPORT_UNSUPPORTED_DOWNLOAD: 'Programm herunterladen',
   TRANSPORT_PROBLEM_TITLE: 'Das Programm konnte nicht an {{robot}} gesendet werden',
+  SIMULATION_ONLY_TITLE: '{{robot}} läuft nur in der Simulation',
+  SIMULATION_ONLY_TEXT: 'Starte das Programm mit dem Startknopf der Simulation.',
+  SIMULATION_ONLY_CONVERT_TEXT:
+    'Um es auf einem echten Roboter auszuführen, öffne es für einen. Das Programm behält seine Konfiguration und sein neuronales Netz. Blöcke, die der Roboter nicht hat, werden markiert, damit du sie vorher ersetzen kannst.',
+  SIMULATION_ONLY_CONVERT: 'Für {{robot}} öffnen',
+  SIMULATION_ONLY_CONVERTED: 'Das Programm ist jetzt für {{robot}} geöffnet.',
   TRANSPORT_NO_BOARD_TEXT:
     'Es wurde kein Board ausgewählt. Fehlt deines in der Liste, prüfe sein USB-Kabel.',
   TRANSPORT_NO_BOARD_CALLIOPE2:

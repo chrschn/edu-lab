@@ -141,37 +141,43 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
   ESCAPE: builtinComponent('ESCAPE', 'ev3_key_escape', 'KEYS'),
 };
 
-/** The EV3 variants: leJOS (Java), ev3dev and Pybricks (Python), xNN (with neural networks). */
+/**
+ * The EV3 variants: leJOS (Java), ev3dev and Pybricks (Python), xNN (ev3dev with neural networks,
+ * simulation only).
+ */
 type Ev3Variant = 'ev3lejosv1' | 'ev3dev' | 'ev3pybricks' | 'xNN';
+
+/** How ev3dev differs from leJOS. */
+const EV3DEV: Partial<RobotPluginManifest> = {
+  targetLanguage: 'python',
+  codegen: {
+    runtime: 'ev3dev',
+    features: [
+      'volume',
+      'volume-reading',
+      'sound-files',
+      'speech',
+      'motor-stop-mode',
+      'motor-power',
+      'ev3-pictures',
+      'bluetooth',
+      'colour-rgb',
+      'text-position',
+      'infrared-beacon',
+      'infrared-remote',
+      'type-casts',
+    ],
+  },
+  dataTypes: DATA_TYPES.ev3dev,
+  sourceExtension: 'py',
+  binaryExtension: 'py',
+  compilerFamily: 'none',
+};
 
 /** How ev3dev, Pybricks and xNN differ from leJOS. */
 const EV3_VARIANTS: Record<Ev3Variant, Partial<RobotPluginManifest>> = {
   ev3lejosv1: {},
-  ev3dev: {
-    targetLanguage: 'python',
-    codegen: {
-      runtime: 'ev3dev',
-      features: [
-        'volume',
-        'volume-reading',
-        'sound-files',
-        'speech',
-        'motor-stop-mode',
-        'motor-power',
-        'ev3-pictures',
-        'bluetooth',
-        'colour-rgb',
-        'text-position',
-        'infrared-beacon',
-        'infrared-remote',
-        'type-casts',
-      ],
-    },
-    dataTypes: DATA_TYPES.ev3dev,
-    sourceExtension: 'py',
-    binaryExtension: 'py',
-    compilerFamily: 'none',
-  },
+  ev3dev: EV3DEV,
   // Programs are compiled to MicroPython bytecode and sent by USB cable or Bluetooth.
   ev3pybricks: {
     targetLanguage: 'python',
@@ -212,9 +218,21 @@ const EV3_VARIANTS: Record<Ev3Variant, Partial<RobotPluginManifest>> = {
       },
     ],
   },
+  // ev3dev's blocks, which include all of leJOS's, so that legacy xNN programs keep theirs.
   xNN: {
+    ...EV3DEV,
     group: 'xNN',
     builtinExtensions: ['nn'],
+    hardwareNotes: [
+      'Runs only in the simulation. To run a program on a real EV3, press the play button: the lab offers to convert it to EV3 (ev3dev) or EV3 (Pybricks).',
+    ],
+    transports: [
+      {
+        kind: 'sim-only',
+        labelI18nKey: 'TRANSPORT_SIM_ONLY',
+        convertTo: ['ev3dev', 'ev3pybricks'],
+      },
+    ],
   },
 };
 

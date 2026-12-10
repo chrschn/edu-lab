@@ -130,6 +130,12 @@ export const EN_MESSAGES = {
     'Use a current version of Chrome or Edge, or download the program and copy it to the robot yourself.',
   TRANSPORT_UNSUPPORTED_DOWNLOAD: 'Download program',
   TRANSPORT_PROBLEM_TITLE: 'The program could not be sent to {{robot}}',
+  SIMULATION_ONLY_TITLE: '{{robot}} runs only in the simulation',
+  SIMULATION_ONLY_TEXT: 'Start the program with the play button of the simulation.',
+  SIMULATION_ONLY_CONVERT_TEXT:
+    "To run it on a real robot, open it for one. The program keeps its configuration and neural network. Blocks that the robot doesn't have are marked, so you can replace them first.",
+  SIMULATION_ONLY_CONVERT: 'Open for {{robot}}',
+  SIMULATION_ONLY_CONVERTED: 'The program is now open for {{robot}}.',
   TRANSPORT_NO_BOARD_TEXT:
     'No board was selected. If yours is not in the list, check its USB cable.',
   TRANSPORT_NO_BOARD_CALLIOPE2:

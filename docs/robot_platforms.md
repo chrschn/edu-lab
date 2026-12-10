@@ -16,7 +16,8 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
 | **Arduino** | `rob3rta`                                                      | `rob3rta`      | `cpp` / `hex`   | `avr`            | `fixed`       | Yes                     | `webserial-progbob`, `token-daemon`       | Yes                     |
 | **Festo**   | `festobionic`, `festobionicflower`                             | `festobionic*` | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       | Yes                     |
 | **Festo**   | `festobionicv2` _(NEW: Issue #1753)_                           | `festobionic`  | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       | Yes                     |
-| **EV3**     | `ev3lejosv1`, `xNN`                                            | `ev3` / `xNN`  | `java` / `jar`  | `ev3-lejos`      | `port-blocks` | Yes (multisim)          | `token-daemon`                            | Yes (built into `xNN`)  |
+| **EV3**     | `ev3lejosv1`                                                   | `ev3`          | `java` / `jar`  | `ev3-lejos`      | `port-blocks` | Yes (multisim)          | `token-daemon`                            | Yes                     |
+| **EV3**     | `xNN` _(hidden)_                                               | `xNN`          | `py` / `py`     | `none`           | `port-blocks` | Yes (multisim)          | `sim-only`                                | Built in                |
 | **EV3**     | `ev3dev`                                                       | `ev3`          | `py` / `py`     | `none`           | `port-blocks` | Yes (multisim)          | `token-daemon`                            | Yes                     |
 | **EV3**     | `ev3pybricks`                                                  | `ev3`          | `py` / `mpy`    | `python-mpy`     | `port-blocks` | Yes (multisim)          | `webserial-pybricks`                      | Yes                     |
 | **Spike**   | `spikePybricks`                                                | `spike`        | `py` / `mpy`    | `python-mpy`     | `new-visual`  | Yes (multisim)          | `webble-pybricks`                         | Yes                     |
@@ -41,6 +42,17 @@ the simulation and in the generated Python, C++ or Java (see
 - **AVR boards** (Uno, Nano, mBot, Bot'n Roll, Rob3rta with 2 KB RAM; Bob3 with 1 KB): every neuron,
   weight and bias is a 4-byte global, so only small networks fit next to the program.
 - **Thymio**: no xNN until the Aseba generator handles variables, assignments and loops.
+
+## xNN
+
+The `xNN` robot is the EV3 with ev3dev's blocks and code and the neural network always on. As in
+the legacy lab, it runs only in the simulation, and it is hidden in `config/platforms.json`: a
+`?loadSystem=xNN` link or a migrated legacy xNN program opens it. Its `sim-only` transport lists
+`convertTo` robots: the play button explains that it can't run on hardware and offers to open the
+program for EV3 (ev3dev) or EV3 (Pybricks), with its configuration, network, simulation start and
+name. Blocks the chosen robot lacks (Pybricks: sound files, speech, Bluetooth) stay in the program
+and keep it from running until replaced. The other `sim-only` robot, `rcj`, only gets the
+explanation.
 
 ## Calliope mini, micro:bit and Joy-Car
 

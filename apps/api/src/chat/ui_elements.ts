@@ -51,7 +51,7 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
     'Button "Save" under "Save Custom Configuration" in the Robot Configuration tab: saves the configuration under the name typed next to it, in the account when logged in, otherwise only in this browser tab.',
   language: 'Language menu in the top bar.',
   run_on_robot:
-    "Round play button at the lower left of the program: transfers the program to the robot and runs it. If no robot is connected yet, it first connects one (the robot's connection is below); the lab has no other connect button.",
+    "Round play button at the lower left of the program: transfers the program to the robot and runs it. If no robot is connected yet, it first connects one (the robot's connection is below); the lab has no other connect button. For a robot that runs only in the simulation, it says so instead, and for xNN offers to open the program for EV3 (ev3dev) or EV3 (Pybricks).",
   stop_robot: 'Round stop button in place of the play button: stops the program on the robot.',
   share_program:
     'Round share button next to the play button: copies a link to the program that others can open.',

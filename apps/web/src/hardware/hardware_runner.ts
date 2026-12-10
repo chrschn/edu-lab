@@ -16,6 +16,15 @@ export function robotTransport(manifest: RobotPluginManifest): TransportDescript
   return hardwareManager.pickTransport(manifest.transports);
 }
 
+/** The transport of a robot that runs only in the simulation, if it is one. */
+export function simulationOnlyTransport(
+  manifest: RobotPluginManifest,
+): TransportDescriptor | undefined {
+  return manifest.transports.every((transport) => transport.kind === 'sim-only')
+    ? manifest.transports[0]
+    : undefined;
+}
+
 /** Runs the program on the robot, connecting it first if needed, or downloads it. */
 export function runProgramOnRobot(): void {
   const {
@@ -29,6 +38,11 @@ export function runProgramOnRobot(): void {
     setTransportProblem,
   } = useLabStore.getState();
 
+  // The dialog explains it and offers robots to convert the program to.
+  if (simulationOnlyTransport(manifest)) {
+    setTransportProblem('SIMULATION_ONLY');
+    return;
+  }
   if (diagnostics.some(blocksRobotRun)) {
     const { message, options } = runError(
       configuration,

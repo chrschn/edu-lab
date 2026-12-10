@@ -17,7 +17,8 @@ export type TransportProblem =
   | 'NO_BROWSER_API'
   | 'NO_BOARD_SELECTED'
   | 'INTERFACE_OUTDATED'
-  | 'PORT_OPEN_FAILED';
+  | 'PORT_OPEN_FAILED'
+  | 'SIMULATION_ONLY';
 
 export interface RobotLink {
   state: RobotLinkDisplayState;

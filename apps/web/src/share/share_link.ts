@@ -1,7 +1,13 @@
 /** Share links: the program, robot, configuration and simulation start, in the URL fragment. */
 import { t } from '@edulab/i18n';
 import { getPresetConfiguration, simBackgroundsFor } from '@edulab/platforms';
-import type { ProgramDraft, SharedProgram, SharedSimLayout, SharedSimRect } from '@edulab/protocol';
+import type {
+  ProgramDraft,
+  RobotId,
+  SharedProgram,
+  SharedSimLayout,
+  SharedSimRect,
+} from '@edulab/protocol';
 import { SharedProgramSchema } from '@edulab/protocol';
 import { stripBlockIds } from '@edulab/core-ast';
 import { SimulationScene } from '@edulab/simulator';
@@ -150,4 +156,29 @@ export async function loadSharedProgramFromUrl(): Promise<void> {
     setRobotParams(url, robotId, configuration.presetId);
   }
   window.history.replaceState(window.history.state, '', url);
+}
+
+/**
+ * Opens the lab's program on the robot `robotId`, with its configuration, extensions, neural
+ * network, simulation start and name. Blocks the new robot lacks stay, and validation reports them.
+ */
+export function convertProgramToRobot(robotId: RobotId): void {
+  const { configuration, activeExtensions, programName, activeDrawer } = useLabStore.getState();
+  const converted: SharedProgram = {
+    ...currentSharedProgram(),
+    robot: robotId,
+    configuration: { ...configuration, robot: robotId },
+    // Built-in extensions of the old robot, which sharing leaves out, become active ones.
+    extensions: [...activeExtensions],
+  };
+  const store = useLabStore.getState();
+  store.loadSharedProgram(converted);
+  // The open drawer is the user's layout, not part of the program.
+  useLabStore.setState({ activeDrawer });
+  if (programName !== null) store.setProgramName(programName);
+  const url = new URL(window.location.href);
+  setRobotParams(url, robotId, configuration.presetId);
+  window.history.replaceState(window.history.state, '', url);
+  const { manifest, locale, showToast } = useLabStore.getState();
+  showToast('success', t('SIMULATION_ONLY_CONVERTED', { robot: manifest.displayName }, locale));
 }
