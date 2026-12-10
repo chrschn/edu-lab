@@ -28,7 +28,11 @@ describe('@edulab/api (Fastify + Drizzle PGlite + Legacy HSQLDB Migration)', () 
         `INSERT INTO CONFIGURATION_DATA VALUES('hash_abc','<block_set robottype="calliope"><instance x="10" y="20"><block type="robConf_key" id="k1"><field name="NAME">A</field><field name="PIN1">A</field></block></instance></block_set>')`,
         `INSERT INTO CONFIGURATION VALUES(1,'MyCallibotConf',10,'calliope2017NoBlue','hash_abc','2022-01-01 00:00:00','2022-01-01 00:00:00')`,
         `INSERT INTO PROGRAM VALUES(100,'HelloProg',10,'<block_set robottype="calliope2017NoBlue"><instance x="10" y="10"><block type="robControls_start" id="s1"></block><block type="robActions_display_text" id="d1"><field name="TYPE">TEXT</field><value name="OUT"><block type="text" id="t1"><field name="TEXT">Hi</field></block></value></block></instance></block_set>','2022-01-01 00:00:00','2022-01-01 00:00:00','2022-01-01 00:00:00',TRUE,3,'',0,'calliope2017NoBlue',10,'MyCallibotConf','hash_abc',5,2)`,
+        `INSERT INTO CONFIGURATION VALUES(2,'LegacyEv3',10,'ev3lejosv1','hash_abc','2022-01-01 00:00:00','2022-01-01 00:00:00')`,
+        `INSERT INTO PROGRAM VALUES(101,'LejosProg',10,'<block_set robottype="ev3lejosv1"/>','2022-01-01 00:00:00','2022-01-01 00:00:00','2022-01-01 00:00:00',TRUE,1,'',0,'ev3lejosv1',10,NULL,NULL,0,0)`,
+        `INSERT INTO PROGRAM VALUES(102,'WedoProg',10,'<block_set robottype="wedo"/>','2022-01-01 00:00:00','2022-01-01 00:00:00','2022-01-01 00:00:00',TRUE,1,'',0,'wedo',10,NULL,NULL,0,0)`,
         `INSERT INTO USER_PROGRAM VALUES(1,11,100,'READ')`,
+        `INSERT INTO USER_PROGRAM VALUES(2,10,101,'READ')`,
         `INSERT INTO USERGROUP_PROGRAM VALUES(1,50,100,'READ')`,
       ].join('\n');
 
@@ -39,6 +43,11 @@ describe('@edulab/api (Fastify + Drizzle PGlite + Legacy HSQLDB Migration)', () 
         groupsSkipped: 1,
         configurationsMigrated: 1,
         programsMigrated: 1,
+        // Robots the lab won't run, retired or not, are left out, with their shares.
+        otherRobotsSkipped: {
+          ev3lejosv1: { configurations: 1, programs: 1 },
+          wedo: { configurations: 0, programs: 1 },
+        },
         // The share went to the skipped group member.
         programSharesMigrated: 0,
       });

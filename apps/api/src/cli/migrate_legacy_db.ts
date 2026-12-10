@@ -80,6 +80,36 @@ function parseHsqldbValuesTuple(tupleRaw: string): Array<string | number | boole
   return values;
 }
 
+/**
+ * The robots whose legacy programs and configurations are migrated: those EDU Lab launches with or
+ * plans to. The others' are left out, as the lab won't run them.
+ */
+export const MIGRATED_ROBOTS: ReadonlySet<RobotId> = new Set<RobotId>([
+  'calliope2017NoBlue',
+  'calliope2017',
+  'calliope2016',
+  'calliopev3',
+  'microbit',
+  'microbitv2',
+  'uno',
+  'nano',
+  'mega',
+  'mbot',
+  'mbot2',
+  'rob3rta',
+  'ev3dev',
+  'ev3pybricks',
+  'xNN',
+  'spike',
+  'spikePybricks',
+  'edisonv3',
+]);
+
+/** Whether the legacy robot name is that of a robot whose programs are migrated. */
+function isMigratedRobot(robot: string): robot is RobotId {
+  return isRobotId(robot) && MIGRATED_ROBOTS.has(robot);
+}
+
 export interface MigrationReport {
   usersMigrated: number;
   /** Members of legacy groups, which teachers create anew. */
@@ -89,13 +119,16 @@ export interface MigrationReport {
   programsMigrated: number;
   /** Programs of skipped group members, and duplicates of a name. */
   programsSkipped: number;
+  /** Configurations and programs left out per robot, as it isn't one of `MIGRATED_ROBOTS`. */
+  otherRobotsSkipped: Record<string, { configurations: number; programs: number }>;
   programSharesMigrated: number;
   errors: string[];
 }
 
 /**
  * Migrates the content of a legacy HSQLDB `.script` file into the database. Groups and their
- * members are left out, as are pending email confirmations and password resets.
+ * members are left out, as are pending email confirmations, password resets, and the programs and
+ * configurations of robots outside `MIGRATED_ROBOTS`.
  */
 export async function migrateHsqldbScriptContent(
   scriptContent: string,
@@ -108,6 +141,7 @@ export async function migrateHsqldbScriptContent(
     configurationsMigrated: 0,
     programsMigrated: 0,
     programsSkipped: 0,
+    otherRobotsSkipped: {},
     programSharesMigrated: 0,
     errors: [],
   };
@@ -132,9 +166,10 @@ export async function migrateHsqldbScriptContent(
     return legacyRobotIdToName.get(Number(str)) ?? (str || DEFAULT_ROBOT_ID);
   };
 
-  // Rows keep the names of retired robots, whose programs and configurations the lab refuses to
-  // open. Their content is converted for the default robot, since it must name a robot of the lab.
-  const asRobotId = (robot: string): RobotId => (isRobotId(robot) ? robot : DEFAULT_ROBOT_ID);
+  const skipOtherRobot = (robot: string, kind: 'configurations' | 'programs'): void => {
+    const skipped = (report.otherRobotsSkipped[robot] ??= { configurations: 0, programs: 0 });
+    skipped[kind]++;
+  };
 
   const lines = scriptContent.split(/\r?\n/);
   const insertRegex =
@@ -245,11 +280,13 @@ export async function migrateHsqldbScriptContent(
     const createdAt = parseLegacyTimestamp(row[5]);
     const updatedAt = parseLegacyTimestamp(row[6]) ?? createdAt;
     if (!ownerUuid) continue;
+    if (!isMigratedRobot(robot)) {
+      skipOtherRobot(robot, 'configurations');
+      continue;
+    }
 
     const xml = configHashToXml.get(configHash) ?? '';
-    const migrated = xml
-      ? migrateLegacyXml(xml, asRobotId(robot)).configuration
-      : { robot: asRobotId(robot), components: {} };
+    const migrated = xml ? migrateLegacyXml(xml, robot).configuration : { robot, components: {} };
 
     const contentHash = await storeConfigurationContent(db, robot, migrated);
     const inserted = await db
@@ -288,15 +325,19 @@ export async function migrateHsqldbScriptContent(
       report.programsSkipped++;
       continue;
     }
+    if (!isMigratedRobot(robot)) {
+      skipOtherRobot(robot, 'programs');
+      continue;
+    }
 
-    const migratedProg = migrateLegacyXml(programXml, asRobotId(robot));
+    const migratedProg = migrateLegacyXml(programXml, robot);
     const confXml = configHash ? configHashToXml.get(configHash) : undefined;
     const migratedConf = confXml
-      ? migrateLegacyXml(confXml, asRobotId(robot)).configuration
+      ? migrateLegacyXml(confXml, robot).configuration
       : migratedProg.configuration;
     const draft: SharedProgram = {
       v: 1,
-      robot: asRobotId(robot),
+      robot,
       configuration: migratedConf,
       program: { ...migratedProg.programWorkspace },
     };
