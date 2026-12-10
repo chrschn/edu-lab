@@ -141,46 +141,14 @@ const EV3_DEFAULT_COMPONENTS: Record<string, ConfigComponentInstance> = {
   ESCAPE: builtinComponent('ESCAPE', 'ev3_key_escape', 'KEYS'),
 };
 
-/**
- * The EV3 variants: leJOS (Java), ev3dev and Pybricks (Python), xNN (ev3dev with neural networks,
- * simulation only).
- */
-type Ev3Variant = 'ev3lejosv1' | 'ev3dev' | 'ev3pybricks' | 'xNN';
+/** The EV3 variants: ev3dev and Pybricks, xNN (ev3dev with neural networks, simulation only). */
+type Ev3Variant = 'ev3dev' | 'ev3pybricks' | 'xNN';
 
-/** How ev3dev differs from leJOS. */
-const EV3DEV: Partial<RobotPluginManifest> = {
-  targetLanguage: 'python',
-  codegen: {
-    runtime: 'ev3dev',
-    features: [
-      'volume',
-      'volume-reading',
-      'sound-files',
-      'speech',
-      'motor-stop-mode',
-      'motor-power',
-      'ev3-pictures',
-      'bluetooth',
-      'colour-rgb',
-      'text-position',
-      'infrared-beacon',
-      'infrared-remote',
-      'type-casts',
-    ],
-  },
-  dataTypes: DATA_TYPES.ev3dev,
-  sourceExtension: 'py',
-  binaryExtension: 'py',
-  compilerFamily: 'none',
-};
-
-/** How ev3dev, Pybricks and xNN differ from leJOS. */
+/** How Pybricks and xNN differ from ev3dev. */
 const EV3_VARIANTS: Record<Ev3Variant, Partial<RobotPluginManifest>> = {
-  ev3lejosv1: {},
-  ev3dev: EV3DEV,
+  ev3dev: {},
   // Programs are compiled to MicroPython bytecode and sent by USB cable or Bluetooth.
   ev3pybricks: {
-    targetLanguage: 'python',
     codegen: {
       runtime: 'pybricks-ev3',
       features: [
@@ -197,9 +165,9 @@ const EV3_VARIANTS: Record<Ev3Variant, Partial<RobotPluginManifest>> = {
         'type-casts',
       ],
     },
-    sourceExtension: 'py',
     binaryExtension: 'mpy',
     compilerFamily: 'python-mpy',
+    dataTypes: DATA_TYPES.standard,
     hardwareNotes: [
       'Needs the Pybricks firmware 4.1 or later on the EV3.',
       'To connect by Bluetooth, pair the EV3 with the computer first.',
@@ -218,9 +186,8 @@ const EV3_VARIANTS: Record<Ev3Variant, Partial<RobotPluginManifest>> = {
       },
     ],
   },
-  // ev3dev's blocks, which include all of leJOS's, so that legacy xNN programs keep theirs.
+  // ev3dev, whose blocks include all of those of the legacy xNN robot, which ran leJOS.
   xNN: {
-    ...EV3DEV,
     group: 'xNN',
     builtinExtensions: ['nn'],
     hardwareNotes: [
@@ -242,9 +209,9 @@ function buildEv3Manifest(id: Ev3Variant, displayName: string): RobotPluginManif
     group: 'ev3',
     displayName,
     announcement: 'none',
-    targetLanguage: 'java',
+    targetLanguage: 'python',
     codegen: {
-      runtime: 'lejos',
+      runtime: 'ev3dev',
       features: [
         'volume',
         'volume-reading',
@@ -252,15 +219,18 @@ function buildEv3Manifest(id: Ev3Variant, displayName: string): RobotPluginManif
         'speech',
         'motor-stop-mode',
         'motor-power',
+        'ev3-pictures',
+        'bluetooth',
         'colour-rgb',
         'text-position',
         'infrared-beacon',
+        'infrared-remote',
         'type-casts',
       ],
     },
-    sourceExtension: 'java',
-    binaryExtension: 'jar',
-    compilerFamily: 'ev3-lejos',
+    sourceExtension: 'py',
+    binaryExtension: 'py',
+    compilerFamily: 'none',
     configurationStyle: 'port-blocks',
     hasSimulation: true,
     supportsMultiSim: true,
@@ -286,7 +256,7 @@ function buildEv3Manifest(id: Ev3Variant, displayName: string): RobotPluginManif
     customCategories: [],
     hardware: EV3_HARDWARE,
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.ev3),
-    dataTypes: DATA_TYPES.standard,
+    dataTypes: DATA_TYPES.ev3dev,
     presetConfigurations: [
       standardPreset(id, EV3_DEFAULT_COMPONENTS, { wheelDiameterCm: 5.6, trackWidthCm: 18.0 }),
     ],
@@ -296,7 +266,6 @@ function buildEv3Manifest(id: Ev3Variant, displayName: string): RobotPluginManif
 }
 
 export const EV3_PLATFORMS: RobotPluginManifest[] = [
-  buildEv3Manifest('ev3lejosv1', 'EV3 (leJOS)'),
   buildEv3Manifest('ev3dev', 'EV3 (ev3dev)'),
   buildEv3Manifest('ev3pybricks', 'EV3 (Pybricks)'),
   buildEv3Manifest('xNN', 'xNN (Neural Networks & EV3 Simulator)'),

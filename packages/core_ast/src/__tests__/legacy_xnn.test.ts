@@ -41,7 +41,7 @@ function generated(file: string, robot: RobotId): string {
   const config = file.startsWith('common/')
     ? manifest.presetConfigurations[0].configuration
     : configuration;
-  return generateTargetSourceCode(ast, config, manifest, { programName: 'NEPOprog' });
+  return generateTargetSourceCode(ast, config, manifest);
 }
 
 /**
@@ -54,16 +54,6 @@ function networkLines(code: string): string[] {
     .map((line) => line.trim())
     .filter((line) => /____(w_|b_|nnStep)/.test(line) && !line.startsWith('global '))
     .sort();
-}
-
-/**
- * The network's variables and step of `code`, without initial values: the legacy lab writes
- * them as the user typed them, e.g. `-1/15f`, EDU Lab as numbers.
- */
-function networkStructure(code: string): string[] {
-  return networkLines(code)
-    .filter((line) => line.startsWith('private float') || /^____\w+ = ____b_/.test(line))
-    .map((line) => line.replace(/ = [^_].*$/, ''));
 }
 
 describe('legacy xNN programs', () => {
@@ -103,19 +93,10 @@ describe('legacy xNN programs', () => {
   it.each([
     ['common/neuralNetwork.xml', 'ev3dev', 'ev3dev.py'],
     ['common/neuralNetwork.xml', 'microbitv2', 'microbitv2.py'],
-    ['common/neuralNetwork.xml', 'ev3lejosv1', 'ev3lejosv1.java'],
     ['common/neuralNetwork.xml', 'calliope2017NoBlue', 'calliope2017NoBlue.cpp'],
   ] as const)('generate the network code of the legacy lab: %s on %s', (file, robot, expected) => {
     const legacy = fs.readFileSync(path.join(FIXTURES, 'expected', expected), 'utf8');
     expect(networkLines(generated(file, robot))).toEqual(networkLines(legacy));
-  });
-
-  // The legacy lab's xNN robot ran leJOS, so its Java is compared with the leJOS robot's.
-  it('generate the network of the legacy xNN robot in Java', () => {
-    const legacy = fs.readFileSync(path.join(FIXTURES, 'expected', 'xNN_nn_step.java'), 'utf8');
-    const code = generated('robot/nn_step.xml', 'ev3lejosv1');
-    expect(networkStructure(code)).toEqual(networkStructure(legacy));
-    expect(networkStructure(code)).toHaveLength(22);
   });
 
   it.each(PROGRAMS)('generate the code of ev3dev on the xNN robot: %s', (file) => {

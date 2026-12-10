@@ -6,7 +6,6 @@ import type { NepoExpr, NepoProgram, NepoStmt } from '../index.js';
 import {
   checkProgramTypes,
   generateCppSource,
-  generateJavaSource,
   generatePythonSource,
   generateStackMachineBytecode,
   migrateLegacyXml,
@@ -113,19 +112,13 @@ describe('list blocks', () => {
     expect(python(sublist('FIRST', 'LAST'))).toContain('___x = ___l[:]');
   });
 
-  it('generates sub-lists in C++ and Java', () => {
+  it('generates sub-lists in C++', () => {
     const cpp = generateCppSource(
       program('uno', [sublist('FROM_END', 'LAST')]),
       { robot: 'uno', components: {} },
       codegen('uno'),
     );
     expect(cpp).toContain('___x = _getSubList(___l, ___l.size() - 1 - 1, ___l.size() - 1);');
-    const java = generateJavaSource(
-      program('ev3lejosv1', [sublist('FIRST', 'FROM_START')]),
-      { robot: 'ev3lejosv1', components: {} },
-      codegen('ev3lejosv1'),
-    );
-    expect(java).toContain('___x = new ArrayList<>(___l.subList((int) (0), (int) (2f) + 1));');
   });
 
   it('compiles sub-lists and remove statements for the stack machine', () => {

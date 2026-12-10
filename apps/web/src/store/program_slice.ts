@@ -29,7 +29,7 @@ import type {
   StackMachineProgram,
   ValidationDiagnostic,
 } from '@edulab/protocol';
-import { programFileName, toRobotId } from '@edulab/protocol';
+import { toRobotId } from '@edulab/protocol';
 import type { LabSlice } from './lab_state.js';
 
 /** Where the start block of a new program sits, in workspace coordinates. */
@@ -101,9 +101,8 @@ export interface ProgramSlice {
   newProgram: () => void;
 }
 
-/** Code generation settings, with the lab's program name, which is null while untitled. */
-interface ArtifactOptions extends Omit<CodegenOptions, 'programName'> {
-  programName: string | null;
+/** Code generation settings, with the program's neural network. */
+interface ArtifactOptions extends CodegenOptions {
   neuralNetwork: NeuralNetwork;
 }
 
@@ -112,14 +111,11 @@ function computeArtifacts(
   ws: BlocklyWorkspaceState,
   config: ConfigurationModel,
   manifest: RobotPluginManifest,
-  { programName, neuralNetwork, ...options }: ArtifactOptions,
+  { neuralNetwork, ...options }: ArtifactOptions,
 ) {
   const ast = parseBlocklyWorkspaceToAst(ws, manifest.id, neuralNetwork);
   const validation = validateProgramAgainstConfiguration(ast, config, manifest);
-  const generatedSourceCode = generateTargetSourceCode(ast, config, manifest, {
-    ...options,
-    programName: programFileName(programName),
-  });
+  const generatedSourceCode = generateTargetSourceCode(ast, config, manifest, options);
   const simBytecode = generateStackMachineBytecode(ast, config);
   return {
     diagnostics: validation.diagnostics,
@@ -171,7 +167,6 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
     nativeCodeOverride: null,
     labChanged: false,
     ...computeArtifacts(DEFAULT_START_WORKSPACE, initial.configuration, initial.manifest, {
-      programName: null,
       neuralNetwork: defaultNeuralNetwork(),
     }),
 
@@ -185,7 +180,6 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
       const neuralNetwork = defaultNeuralNetwork();
       const programName = null;
       const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
-        programName,
         neuralNetwork,
         locale: get().locale,
       });
@@ -225,7 +219,6 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
       const workspaceState = restoreBlockIds(shared.program);
       const neuralNetwork = shared.neuralNetwork ?? get().neuralNetwork;
       const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
-        programName: get().programName,
         neuralNetwork,
         locale: get().locale,
       });
@@ -264,7 +257,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
     },
 
     selectPresetConfiguration: (presetIdOrName) => {
-      const { manifest, savedConfigurations, workspaceState, programName, neuralNetwork } = get();
+      const { manifest, savedConfigurations, workspaceState, neuralNetwork } = get();
       const userSaved = savedConfigurations.find(
         (c) => c.name.toLowerCase() === presetIdOrName.toLowerCase(),
       );
@@ -272,7 +265,6 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
         ? structuredClone(userSaved.configuration)
         : structuredClone(getPresetConfiguration(manifest.id, presetIdOrName).configuration);
       const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
-        programName,
         neuralNetwork,
         locale: get().locale,
       });
@@ -280,9 +272,8 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
     },
 
     updateConfiguration: (configuration) => {
-      const { workspaceState, manifest, programName, neuralNetwork } = get();
+      const { workspaceState, manifest, neuralNetwork } = get();
       const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
-        programName,
         neuralNetwork,
         locale: get().locale,
       });
@@ -290,9 +281,8 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
     },
 
     setNeuralNetwork: (neuralNetwork) => {
-      const { workspaceState, configuration, manifest, programName } = get();
+      const { workspaceState, configuration, manifest } = get();
       const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
-        programName,
         neuralNetwork,
         locale: get().locale,
       });
@@ -361,9 +351,8 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
     },
 
     updateWorkspaceState: (workspaceState) => {
-      const { configuration, manifest, programName, neuralNetwork } = get();
+      const { configuration, manifest, neuralNetwork } = get();
       const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
-        programName,
         neuralNetwork,
         locale: get().locale,
       });
@@ -372,15 +361,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
 
     setNativeCodeOverride: (nativeCodeOverride) => set({ nativeCodeOverride, labChanged: true }),
 
-    setProgramName: (programName) => {
-      const { workspaceState, configuration, manifest, locale, neuralNetwork } = get();
-      const artifacts = computeArtifacts(workspaceState, configuration, manifest, {
-        programName,
-        neuralNetwork,
-        locale,
-      });
-      set({ programName, labChanged: true, ...artifacts });
-    },
+    setProgramName: (programName) => set({ programName, labChanged: true }),
 
     // The configuration and extensions belong to the program, so they are reset with it.
     newProgram: () => {

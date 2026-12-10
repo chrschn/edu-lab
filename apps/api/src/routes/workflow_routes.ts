@@ -96,7 +96,6 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
     const validation = validateProgramAgainstConfiguration(ast, req.configuration, manifest);
 
     const sourceCode = generateTargetSourceCode(ast, req.configuration, manifest, {
-      programName: req.programName,
       locale: req.language,
     });
 

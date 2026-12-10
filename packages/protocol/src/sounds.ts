@@ -89,7 +89,6 @@ export type SoundFile = NumberedSound | ThymioSound | Melody | Txt4Sound;
 
 const SOUND_FILES: Partial<Record<CodegenRuntime, readonly SoundFile[]>> = {
   ev3dev: NumberedSoundSchema.options,
-  lejos: NumberedSoundSchema.options,
   edison: NumberedSoundSchema.options,
   aseba: ThymioSoundSchema.options,
   'micropython-mbed': MelodySchema.options,

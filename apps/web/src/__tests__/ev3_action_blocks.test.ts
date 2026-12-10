@@ -20,7 +20,7 @@ function toolboxTypes(robotId: string): string[] {
 }
 
 describe('EV3 sound blocks', () => {
-  it.each(['ev3lejosv1', 'ev3dev', 'xNN'])('are offered for %s', (robotId) => {
+  it.each(['ev3dev', 'xNN'])('are offered for %s', (robotId) => {
     expect(toolboxTypes(robotId)).toEqual(expect.arrayContaining(SOUND_BLOCKS));
   });
 
@@ -45,7 +45,7 @@ describe('robActions_motor_stop', () => {
 
   it('offers floating or braking where the robot supports it', () => {
     expect(stopBlock('ev3dev').getFieldValue('MODE')).toBe('NONFLOAT');
-    expect(stopBlock('ev3lejosv1').getFieldValue('MODE')).toBe('NONFLOAT');
+    expect(stopBlock('ev3pybricks').getFieldValue('MODE')).toBe('NONFLOAT');
   });
 
   it('has no stop mode for other robots', () => {
@@ -84,7 +84,7 @@ describe('Bluetooth blocks', () => {
       ]),
     );
     expect(getRequiredPlatformManifest('ev3dev').dataTypes).toContain('Connection');
-    expect(toolboxTypes('ev3lejosv1')).not.toContain('robCommunication_sendBlock');
-    expect(getRequiredPlatformManifest('ev3lejosv1').dataTypes).not.toContain('Connection');
+    expect(toolboxTypes('ev3pybricks')).not.toContain('robCommunication_sendBlock');
+    expect(getRequiredPlatformManifest('ev3pybricks').dataTypes).not.toContain('Connection');
   });
 });

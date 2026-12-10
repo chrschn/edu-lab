@@ -267,7 +267,6 @@ export function robotSound(runtime: CodegenRuntime, file: string): SimSound | un
   let tones: readonly SimTone[] | undefined;
   switch (runtime) {
     case 'ev3dev':
-    case 'lejos':
       tones = numberedTones(file, (sound) => EV3_SOUNDS[sound]);
       break;
     case 'edison':

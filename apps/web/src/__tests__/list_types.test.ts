@@ -35,7 +35,7 @@ describe('list types', () => {
       'COLOUR',
       'CONNECTION',
     ]);
-    useRobot('ev3lejosv1');
+    useRobot('ev3pybricks');
     expect(optionValues(list, 'LIST_TYPE')).not.toContain('CONNECTION');
     expect(optionValues(list, 'LIST_TYPE')).toContain('COLOUR');
   });
@@ -52,7 +52,7 @@ describe('list types', () => {
     expect(getFieldString(connections, 'LIST_TYPE')).toBe('CONNECTION');
     expect(getFieldString(texts, 'TYPE')).toBe('STRING');
     // A type the robot has no lists of is kept and offered.
-    useRobot('ev3lejosv1');
+    useRobot('ev3dev');
     const images = load({ type: 'robLists_create_with', fields: { LIST_TYPE: 'Image' } });
     expect(getFieldString(images, 'LIST_TYPE')).toBe('IMAGE');
     expect(optionValues(images, 'LIST_TYPE')).toContain('IMAGE');

@@ -18,8 +18,8 @@ const flushEvents = async () => {
 describe('robSensors_getSample in a logic_compare', () => {
   beforeAll(() => registerNepoBlocks());
   beforeEach(() => {
-    setBlocklyRobotSource(() => getRequiredPlatformManifest('ev3lejosv1'));
-    setBlocklyConfigurationSource(() => presetOf('ev3lejosv1'));
+    setBlocklyRobotSource(() => getRequiredPlatformManifest('ev3dev'));
+    setBlocklyConfigurationSource(() => presetOf('ev3dev'));
   });
   afterEach(() => setBlocklyRobotSource(() => undefined));
 
@@ -142,7 +142,7 @@ describe('actuator port dropdown', () => {
     (block.getField(field) as Blockly.FieldDropdown).getOptions().map(([, value]) => value);
 
   it('offers the names of the configured motors', () => {
-    setBlocklyConfigurationSource(() => presetOf('ev3lejosv1'));
+    setBlocklyConfigurationSource(() => presetOf('ev3dev'));
     const ws = new Blockly.Workspace();
     const motor = ws.newBlock('robActions_motor_on');
     expect(options(motor, 'MOTORPORT')).toEqual(['B', 'C']);

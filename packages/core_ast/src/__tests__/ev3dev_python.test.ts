@@ -250,11 +250,6 @@ describe('ev3dev Python generator', () => {
     expect(code).toContain("'A': Hal.makeMediumMotor(ev3dev.OUTPUT_A, 'off', 'foreward'),");
     expect(code).toContain("hal.setRegulatedMotorSpeed('B', hal.getVolume())");
     expect(code).toContain("hal.drawText(str(hal.getUnregulatedMotorSpeed('A')), 0, 0)");
-
-    const lejos = getRequiredPlatformManifest('ev3lejosv1');
-    const java = generateTargetSourceCode(ast, config, lejos);
-    expect(java).toContain('hal.setRegulatedMotorSpeed(ActorPort.B, hal.getVolume());');
-    expect(java).toContain('hal.getUnregulatedMotorSpeed(ActorPort.A)');
   });
 
   it('reports motor power blocks for an unconfigured motor and on other robots', () => {
@@ -305,14 +300,6 @@ describe('ev3dev Python generator', () => {
     expect(generateTargetSourceCode(program, config, ev3dev, { locale: 'ja' })).toContain(
       'hal.setLanguage("en")',
     );
-    const java = generateTargetSourceCode(
-      program,
-      config,
-      getRequiredPlatformManifest('ev3lejosv1'),
-      { locale: 'fr' },
-    );
-    expect(java).toContain('public void run() throws Exception {\n        hal.setLanguage("fr");');
-    expect(java).toContain('hal.setLanguage("pt-pt");');
 
     // Without speech, the language isn't set.
     expect(python([])).not.toContain('setLanguage');
@@ -410,8 +397,6 @@ describe('ev3dev Python generator', () => {
     expect(code).toContain("hal.getHiTecIRSeekerSensorValue('2', 'AC')");
     expect(code).toContain("hal.getHiTecIRSeekerSensorValue('2', 'DC')");
     expect(supportsNode('python', sensor('IRSEEKER', 'MODULATED', '2'), ev3dev.codegen)).toBe(true);
-    const lejos = getRequiredPlatformManifest('ev3lejosv1').codegen;
-    expect(supportsNode('java', sensor('IRSEEKER', 'MODULATED', '2'), lejos)).toBe(false);
     // The simulation has a HiTechnic colour sensor, but no infrared ball for the IR seeker.
     expect(stackMachineRobotOnly(sensor('HT_COLOR', 'RGB', '1'))).toBeUndefined();
     expect(stackMachineRobotOnly(sensor('IRSEEKER', 'MODULATED', '2'))).toBe('irseeker');
@@ -486,7 +471,7 @@ describe('ev3dev Python generator', () => {
     expect(python([], config)).not.toContain('def ir_remote');
   });
 
-  it('reads the IR remote block on ev3dev and in the simulation, but not with leJOS', () => {
+  it('reads the IR remote block on ev3dev and in the simulation', () => {
     const config = defaultConfig();
     config.components['4'] = {
       id: '4',
@@ -526,13 +511,6 @@ describe('ev3dev Python generator', () => {
       text: { kind: 'SensorExpr', sensorType: 'IRREMOTE', mode: 'LEFT_DOWN', port: '4', slot: '2' },
     });
     expect(validateProgramAgainstConfiguration(ast, config, ev3dev).diagnostics).toEqual([]);
-    const lejos = getRequiredPlatformManifest('ev3lejosv1');
-    expect(
-      validateProgramAgainstConfiguration(ast, config, lejos).diagnostics.map((d) => [
-        d.code,
-        d.blockId,
-      ]),
-    ).toContainEqual(['UNSUPPORTED_ON_ROBOT', 'r']);
     expect(generateStackMachineBytecode(ast).ops).toContainEqual(
       expect.objectContaining({ sensorType: 'irremote', sensorMode: 'left_down', slot: '2' }),
     );
@@ -669,10 +647,8 @@ describe('ev3dev Python generator', () => {
       ['w', 'info'],
       ['k', 'info'],
     ]);
-    const lejos = getRequiredPlatformManifest('ev3lejosv1');
     const send = ast.mainStatements.find((stmt) => stmt.kind === 'BluetoothSendStmt');
     if (!send) throw new Error('No send block');
     expect(supportsNode('python', send, ev3dev.codegen)).toBe(true);
-    expect(supportsNode('java', send, lejos.codegen)).toBe(false);
   });
 });

@@ -31,7 +31,6 @@ describe('sound blocks', () => {
     ['calliopev3', [...TONES, FILE, EXPRESSION, SET_VOLUME, SPEAKER]],
     ['microbitv2', [...TONES, FILE, EXPRESSION, SET_VOLUME, SPEAKER]],
     ['joycar', [...TONES, FILE, SET_VOLUME]],
-    ['ev3lejosv1', [...TONES, FILE, SET_VOLUME, GET_VOLUME]],
     ['ev3dev', [...TONES, FILE, SET_VOLUME, GET_VOLUME]],
     ['xNN', [...TONES, FILE, SET_VOLUME, GET_VOLUME]],
     ['spike', TONES],

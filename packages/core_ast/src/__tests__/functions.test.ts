@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import type { BlocklyWorkspaceState, NepoProgram } from '../index.js';
 import {
   generateCppSource,
-  generateJavaSource,
   generatePythonSource,
   generateStackMachineBytecode,
   parseBlocklyWorkspaceToAst,
@@ -121,20 +120,6 @@ describe('functions in the code generators', () => {
     );
   });
 
-  it('generates Java methods and global variables', () => {
-    const ast = parseBlocklyWorkspaceToAst(functionProgram('ev3lejosv1'));
-    const code = generateJavaSource(
-      ast,
-      { robot: 'ev3lejosv1', components: {} },
-      getRequiredPlatformManifest('ev3lejosv1').codegen,
-    );
-    expect(code).toContain('    private float ___item;');
-    expect(code).toContain('        ___item = 0f;');
-    expect(code).toContain('    private float ____twice(float ___x) {');
-    expect(code).toContain('if ((___x > 0f)) return (___x * 2f);');
-    expect(code).toContain('___item = ____twice(21f);');
-  });
-
   it.each(['microbit', 'ev3dev'] as const)(
     'prefixes the names of variables and functions in Python for %s',
     (robot) => {
@@ -151,7 +136,7 @@ describe('functions in the code generators', () => {
   );
 
   it('compiles calls to the simulation bytecode', () => {
-    const ast = parseBlocklyWorkspaceToAst(functionProgram('ev3lejosv1'));
+    const ast = parseBlocklyWorkspaceToAst(functionProgram('ev3dev'));
     const { ops } = generateStackMachineBytecode(ast);
     const call = ops.find((op) => op.opc === C.CALL);
     expect(call?.[C.NAMES]).toEqual(['x']);

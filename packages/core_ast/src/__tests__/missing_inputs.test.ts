@@ -17,8 +17,7 @@ const bool = (id: string): BlocklyBlockState => ({
 /** The diagnostics of a program of the top-level blocks, the first of them the start block. */
 function diagnosticsOf(...blocks: BlocklyBlockState[]) {
   const ast = parseBlocklyWorkspaceToAst({ blocks: { languageVersion: 0, blocks } });
-  return validateProgramAgainstConfiguration(ast, { robot: 'ev3lejosv1', components: {} })
-    .diagnostics;
+  return validateProgramAgainstConfiguration(ast, { robot: 'ev3dev', components: {} }).diagnostics;
 }
 
 /** The blocks reported for an empty input in a program of the statement after the start block. */

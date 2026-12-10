@@ -20,7 +20,7 @@ describe('colour picker', () => {
   it('offers only the colours that the robot programs can use', () => {
     const ev3 = supportedColours(getRequiredPlatformManifest('ev3dev'));
     expect(ev3).toContain('#B30006');
-    expect(supportedColours(getRequiredPlatformManifest('ev3lejosv1'))).toEqual(ev3);
+    expect(supportedColours(getRequiredPlatformManifest('ev3pybricks'))).toEqual(ev3);
     expect(supportedColours(getRequiredPlatformManifest('spike'))).toContain('#E701A7');
     // Robots with RGB LEDs take any colour.
     expect(supportedColours(getRequiredPlatformManifest('calliope2017'))).toBeUndefined();

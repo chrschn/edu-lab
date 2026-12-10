@@ -19,11 +19,6 @@ const BUTTONS: Partial<Record<RobotId, { ports: string[]; code: string; any?: st
   microbit: { ports: ['A', 'B', 'ANY'], code: 'button_a.is_pressed()' },
   microbitv2: { ports: ['A', 'B', 'ANY'], code: 'button_a.is_pressed()' },
   joycar: { ports: ['A', 'B', 'ANY'], code: 'button_a.is_pressed()' },
-  ev3lejosv1: {
-    ports: ['ENTER', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'ESCAPE', 'ANY'],
-    code: 'hal.isPressed(BrickKey.ENTER)',
-    any: 'hal.isPressed(BrickKey.ANY)',
-  },
   xNN: {
     ports: ['ENTER', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'ESCAPE', 'ANY'],
     code: "hal.isKeyPressed('enter')",

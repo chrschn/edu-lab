@@ -99,7 +99,7 @@ describe('sound files', () => {
     expect(interpreter.isTerminated()).toBe(true);
   });
 
-  const simulated: CodegenRuntime[] = ['ev3dev', 'lejos', 'edison', 'aseba', 'micropython-mbed'];
+  const simulated: CodegenRuntime[] = ['ev3dev', 'edison', 'aseba', 'micropython-mbed'];
   it.each(simulated)('has all sounds that robots with %s offer', (runtime) => {
     for (const file of soundFiles(runtime)) {
       const sound = robotSound(runtime, file);

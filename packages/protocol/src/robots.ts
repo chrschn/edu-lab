@@ -18,7 +18,6 @@ export const ROBOT_IDS = [
   'festobionic',
   'festobionicflower',
   'festobionicv2',
-  'ev3lejosv1',
   'xNN',
   'ev3dev',
   'ev3pybricks',

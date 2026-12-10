@@ -5,8 +5,8 @@
 ## Features
 
 - **Block editor**: [Blockly](https://github.com/raspberrypifoundation/blockly) v11 with a beginner and an expert level, block search, and a toolbox that follows the robot's configuration. Type checks refuse blocks that don't fit. Configuration changes never delete blocks: those that no longer work are marked instead. Programs can be shared as links.
-- **32 robot platforms**, each described by a manifest: Calliope mini, micro:bit, Arduino, mBot, LEGO EV3 and SPIKE, Edison, Thymio, and [more](docs/robot_platforms.md).
-- **Code generation** in the browser, from one typed AST: Python, C++, Java, Aseba, and bytecode for the simulation.
+- **31 robot platforms**, each described by a manifest: Calliope mini, micro:bit, Arduino, mBot, LEGO EV3 and SPIKE, Edison, Thymio, and [more](docs/robot_platforms.md).
+- **Code generation** in the browser, from one typed AST: Python, C++, Aseba, and bytecode for the simulation.
 - **2D simulation** for 21 platforms, on a canvas with sensors, obstacles, and sound, plus an interactive view of the robot with its display, LEDs, and buttons.
 - **Programs on real robots**, straight from the browser:
   - Calliope mini 1.x and V3, micro:bit, and Joy-Car over WebUSB or WebHID
@@ -19,7 +19,7 @@
 
 EDU Lab is an early prototype. Notable gaps:
 
-- The server builds programs for the Calliope mini, micro:bit, Joy-Car, and mBot, and the browser those for Pybricks. The compilers for the other Arduino-based robots, the Festo robots and leJOS EV3, and the packaging for the TXT 4.0, are still missing.
+- The server builds programs for the Calliope mini, micro:bit, Joy-Car, and mBot, and the browser those for Pybricks. The compilers for the other Arduino-based robots, the Festo robots, and the packaging for the TXT 4.0, are still missing.
 - Several transports in the manifests, such as the serial bootloaders of the Arduino boards, have no browser driver yet (see the [architecture](docs/architecture.md#direct-browser-hardware-connectivity-packageshardware_web)).
 - The API has user accounts, stored programs and configurations, and the import of legacy XML programs, but the web app doesn't use them yet, so a program can only be kept as a share link.
 - The MakeCode extensions drawer only loads a built-in sample.

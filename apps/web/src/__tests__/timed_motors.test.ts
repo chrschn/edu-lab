@@ -24,7 +24,7 @@ describe('motion blocks of robots without wheel encoders', () => {
 
   it('keep the distance, angle and rotations of other robots', () => {
     for (const type of MOTION_BLOCKS) {
-      expect(specs('ev3lejosv1').get(type)?.message, type).not.toContain('%{BKY_MOTOR_TIME}');
+      expect(specs('ev3dev').get(type)?.message, type).not.toContain('%{BKY_MOTOR_TIME}');
     }
   });
 });

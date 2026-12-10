@@ -567,7 +567,7 @@ export const VoltageRangeSchema = z
 export type VoltageRange = z.infer<typeof VoltageRangeSchema>;
 
 /** Language of the generated code. */
-export const TargetLanguageSchema = z.enum(['python', 'cpp', 'java', 'aseba', 'json']);
+export const TargetLanguageSchema = z.enum(['python', 'cpp', 'aseba', 'json']);
 export type TargetLanguage = z.infer<typeof TargetLanguageSchema>;
 
 /**
@@ -592,8 +592,6 @@ export const CodegenRuntimeSchema = z.enum([
   'mbot2',
   'robotino',
   'txt4',
-  // Java
-  'lejos',
   // Aseba
   'aseba',
   // Stack machine bytecode
@@ -618,7 +616,6 @@ export const CODEGEN_RUNTIME_LANGUAGES: Readonly<Record<CodegenRuntime, TargetLa
   mbot2: 'python',
   robotino: 'python',
   txt4: 'python',
-  lejos: 'java',
   aseba: 'aseba',
   'stack-machine': 'json',
 };
@@ -650,7 +647,6 @@ export const CompilerFamilySchema = z.enum([
   'arm-esp32',
   'mbed-calliope',
   'mbed-hex-merge',
-  'ev3-lejos',
   'python-mpy',
   'python-zip',
 ]);
@@ -661,7 +657,6 @@ export const BinaryExtensionSchema = z.enum([
   'hex',
   'bin',
   'zip',
-  'jar',
   'mpy',
   'ft',
   'wav',
@@ -793,7 +788,7 @@ export const RobotPluginManifestSchema = z.object({
   announcement: z.enum(['none', 'beta', 'new']).default('none'),
   targetLanguage: TargetLanguageSchema,
   codegen: CodegenProfileSchema,
-  sourceExtension: z.enum(['py', 'cpp', 'java', 'aesl', 'json']),
+  sourceExtension: z.enum(['py', 'cpp', 'aesl', 'json']),
   binaryExtension: BinaryExtensionSchema,
   compilerFamily: CompilerFamilySchema,
   configurationStyle: z.enum(['new-visual', 'port-blocks', 'fixed']),

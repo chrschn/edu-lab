@@ -66,12 +66,11 @@ describe('sections', () => {
 });
 
 describe('program menu', () => {
-  it('renames the program in the generated code', () => {
-    useLabStore.getState().setRobotPlatform('ev3lejosv1');
+  it('renames the program', () => {
+    useLabStore.getState().setRobotPlatform('ev3dev');
     useLabStore.getState().setProgramName('LineFollower');
-    const { programName, generatedSourceCode, labChanged } = useLabStore.getState();
+    const { programName, labChanged } = useLabStore.getState();
     expect(programName).toBe('LineFollower');
-    expect(generatedSourceCode).toContain('LineFollower');
     expect(labChanged).toBe(true);
   });
 

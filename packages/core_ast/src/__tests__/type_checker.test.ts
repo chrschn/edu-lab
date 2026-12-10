@@ -73,7 +73,7 @@ function program(statements: BlocklyBlockState[], functions: BlocklyBlockState[]
 /** The type diagnostics of a program, as `[code, blockId, expected, actual]`. */
 function typeErrors(statements: BlocklyBlockState[], functions: BlocklyBlockState[] = []) {
   return validateProgramAgainstConfiguration(program(statements, functions), {
-    robot: 'ev3lejosv1',
+    robot: 'ev3dev',
     components: {},
   })
     .diagnostics.filter((d) => d.code === 'TYPE_MISMATCH' || d.code === 'VARIABLE_TYPE_MISMATCH')
@@ -265,7 +265,7 @@ describe('type checker', () => {
   it('reports a mismatch as an error that blocks running', () => {
     const { diagnostics } = validateProgramAgainstConfiguration(
       program([{ type: 'robControls_if', id: 'if', inputs: { IF0: { block: get('g', 'n') } } }]),
-      { robot: 'ev3lejosv1', components: {} },
+      { robot: 'ev3dev', components: {} },
     );
     // The global variables of the test program have no values.
     const errors = diagnostics.filter((d) => blocksRobotRun(d) && d.code !== 'MISSING_INPUT');

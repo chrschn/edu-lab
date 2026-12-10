@@ -132,7 +132,7 @@ describe('running on a token-daemon robot', () => {
       vi.fn(() =>
         Promise.resolve(
           new Response(
-            JSON.stringify({ rc: 'error', code: 'WRONG_ROBOT_TYPE', firmwareName: 'lejos' }),
+            JSON.stringify({ rc: 'error', code: 'WRONG_ROBOT_TYPE', firmwareName: 'arduino' }),
             { status: 409 },
           ),
         ),
@@ -145,7 +145,7 @@ describe('running on a token-daemon robot', () => {
     await submit();
     expect(container.querySelector('.edu-connect-error')?.textContent).toBe(
       t('CONNECT_DIALOG_WRONG_ROBOT_TYPE', {
-        firmware: 'lejos',
+        firmware: 'arduino',
         robot: useLabStore.getState().manifest.displayName,
       }),
     );

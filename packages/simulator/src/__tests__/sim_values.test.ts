@@ -12,7 +12,7 @@ const num = (value: number): StackMachineInstruction => ({
 
 /** An EV3 with its standard configuration in a new scene, running `ops` to their end. */
 function runEv3ToEnd(ops: StackMachineInstruction[]) {
-  const manifest = getRequiredPlatformManifest('ev3lejosv1');
+  const manifest = getRequiredPlatformManifest('ev3dev');
   const scene = new SimulationScene();
   const robot = scene.addRobot({
     manifest,

@@ -10,7 +10,7 @@ drive motors with them. The network runs in the simulator and in the code genera
 | `packages/protocol/src/neural_network.ts`  | `NeuralNetworkSchema`, `NnActivationSchema`, the size limits                               |
 | `packages/core_ast/src/neural_network/`    | the engine: model, forward pass, edits, activations, number notation, names, block renames |
 | `packages/blocks/src/nn_blocks.ts`         | the seven blocks, with `field_neuron` fields                                               |
-| `packages/core_ast/src/visitors/codegens/` | `neural_network.ts` (when to emit, units and sums) and the Python, C++ and Java visitors   |
+| `packages/core_ast/src/visitors/codegens/` | `neural_network.ts` (when to emit, units and sums) and the Python and C++ visitors         |
 | `packages/simulator/src/vm/interpreter.ts` | the network in the stack machine                                                           |
 | `apps/web/src/extensions/neural_network/`  | the xNN tab: toolbar, network view, value and name editor                                  |
 | `apps/web/src/blockly/neuron_fields.ts`    | the neuron dropdown of the blocks                                                          |
@@ -80,7 +80,7 @@ least one input and one output (`runnableNeuralNetwork`), so other programs get 
   the whole network. The interpreter keeps it with the neuron values; the step block runs
   `forward`, and the weight and bias blocks read and change the interpreter's copy. The simulation
   values panel lists every neuron.
-- **Python, C++, Java**: one global per neuron, bias (`____b_<neuron>`) and weight
+- **Python, C++**: one global per neuron, bias (`____b_<neuron>`) and weight
   (`____w_<from>_<to>`), and a `____nnStep()` function that computes the layers in order. The
   blocks read and write these globals. Aseba (Thymio) has no NN code.
 

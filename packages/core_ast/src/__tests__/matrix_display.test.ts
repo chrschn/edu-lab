@@ -205,7 +205,7 @@ describe('matrix display blocks', () => {
       expect(nodes.map((n) => supports(robot, n))).toEqual([false, false, true, true]);
     }
     expect(nodes.map((n) => supports('spikePybricks', n))).toEqual([false, false, true, true]);
-    for (const robot of ['ev3dev', 'uno', 'ev3lejosv1'] as const) {
+    for (const robot of ['ev3dev', 'uno'] as const) {
       expect(nodes.some((n) => supports(robot, n))).toBe(false);
     }
     expect(getRequiredPlatformManifest('calliope2017').codegen.features).toContain(

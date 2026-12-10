@@ -27,7 +27,7 @@ function runRobot(robotId: string, ops: Parameters<SimulationScene['restartProgr
 
 describe('robotViewState', () => {
   it('shows the EV3 brick light and the text on its display', () => {
-    const { robot, view } = runRobot('ev3lejosv1', [
+    const { robot, view } = runRobot('ev3dev', [
       { opc: C.EXPR, [C.EXPR]: C.STRING_CONST, [C.VALUE]: 'Hallo' },
       { opc: C.SHOW_TEXT_ACTION, [C.MODE]: 'text' },
       { opc: C.LIGHT_ACTION, [C.PORT]: '_L', [C.MODE]: 'on', [C.COLOR]: 'orange' },
@@ -84,7 +84,7 @@ describe('robotViewState', () => {
     expect(off.matrix?.flat().every((level) => level === 0)).toBe(true);
     expect(off.leds.every((color) => color === undefined)).toBe(true);
 
-    const ev3 = runRobot('ev3lejosv1', [
+    const ev3 = runRobot('ev3dev', [
       { opc: C.EXPR, [C.EXPR]: C.STRING_CONST, [C.VALUE]: 'Hallo' },
       { opc: C.SHOW_TEXT_ACTION, [C.MODE]: 'text' },
     ]);

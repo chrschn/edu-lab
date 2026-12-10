@@ -131,7 +131,7 @@ describe('simulation of', () => {
       const config = manifest.presetConfigurations[0].configuration;
       return filterToolboxPlacements(manifest, config, tier).map((p) => p.blockType);
     };
-    for (const robot of ['ev3lejosv1', 'ev3dev', 'microbit', 'calliope2017', 'spike', 'rcj']) {
+    for (const robot of ['ev3dev', 'ev3pybricks', 'microbit', 'calliope2017', 'spike', 'rcj']) {
       expect(toolbox(robot, 'expert')).toEqual(expect.arrayContaining(casts));
       expect(toolbox(robot, 'beginner')).not.toContain('math_cast_toString');
     }
@@ -218,10 +218,10 @@ describe('simulation of', () => {
       const config = manifest.presetConfigurations[0].configuration;
       return filterToolboxPlacements(manifest, config, 'beginner').map((p) => p.blockType);
     };
-    expect(toolbox('ev3lejosv1')).toEqual(
+    expect(toolbox('ev3dev')).toEqual(
       expect.arrayContaining(['robActions_brickLight_on', 'robActions_brickLight_off']),
     );
-    expect(toolbox('ev3lejosv1')).not.toContain('robActions_led_on');
+    expect(toolbox('ev3dev')).not.toContain('robActions_led_on');
     // Also robots with a fixed configuration offer only blocks for their components
     for (const robot of ['calliope2017NoBlue', 'bob3', 'rob3rta', 'edisonv2', 'thymio']) {
       expect(toolbox(robot)).not.toContain('robActions_brickLight_on');
@@ -252,7 +252,7 @@ describe('simulation of', () => {
   });
 
   it('driving and steering backward', () => {
-    const ev3 = getRequiredPlatformManifest('ev3lejosv1');
+    const ev3 = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene();
     const robot = scene.addRobot({
       manifest: ev3,
@@ -282,7 +282,7 @@ describe('simulation of', () => {
       type: 'robSensors_odometry_getSample',
       fields: { MODE: 'VALUE', SLOT: slot, SENSORPORT: '_OD' },
     });
-    const ev3 = getRequiredPlatformManifest('ev3lejosv1');
+    const ev3 = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene();
     const robot = scene.addRobot({
       manifest: ev3,

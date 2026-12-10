@@ -18,8 +18,8 @@ export const PYTHON_BINARY_OPS: Record<BinaryOp, string> = {
   OR: 'or',
 };
 
-/** Infix symbols of the binary operators in C++ and Java; `null` where a function is called. */
-export const C_FAMILY_BINARY_OPS: Record<BinaryOp, string | null> = {
+/** Infix symbols of the binary operators in C++; `null` where a function is called. */
+export const CPP_BINARY_OPS: Record<BinaryOp, string | null> = {
   ADD: '+',
   MINUS: '-',
   MULTIPLY: '*',

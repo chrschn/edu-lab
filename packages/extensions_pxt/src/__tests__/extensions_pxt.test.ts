@@ -96,6 +96,6 @@ namespace callibot2 {
     expect(isPxtExtensionAvailable(onlyCalliope, robot('calliopev3', ['pxt']))).toBe(true);
     expect(isPxtExtensionAvailable(onlyCalliope, robot('microbit', ['pxt']))).toBe(false);
     expect(isPxtExtensionAvailable({}, robot('microbit', ['pxt']))).toBe(true);
-    expect(isPxtExtensionAvailable({}, robot('ev3lejosv1', ['nn']))).toBe(false);
+    expect(isPxtExtensionAvailable({}, robot('ev3dev', ['nn']))).toBe(false);
   });
 });

@@ -36,7 +36,7 @@ describe('@edulab/simulator', () => {
   });
 
   it('activates SVG sensor mounts by cardinality (1 vs 2 ultrasonic sensors) and executes stack-machine bytecode', () => {
-    const ev3Manifest = getRequiredPlatformManifest('ev3lejosv1');
+    const ev3Manifest = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene();
 
     // 1 ultrasonic sensor -> activates 'sensor-ultrasonic-center' and hides left/right/rear
@@ -93,7 +93,7 @@ describe('@edulab/simulator', () => {
   });
 
   it('shows the EV3 brick light on its status LED, flashing in its mode', () => {
-    const ev3Manifest = getRequiredPlatformManifest('ev3lejosv1');
+    const ev3Manifest = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene();
     const robot = scene.addRobot({
       manifest: ev3Manifest,
@@ -138,7 +138,7 @@ describe('@edulab/simulator', () => {
   });
 
   it('ends the programs when stopped, which turns the LEDs back to the SVG color', () => {
-    const ev3Manifest = getRequiredPlatformManifest('ev3lejosv1');
+    const ev3Manifest = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene();
     const robot = scene.addRobot({
       manifest: ev3Manifest,
@@ -208,7 +208,7 @@ describe('@edulab/simulator', () => {
   });
 
   it('presses a touch sensor only when its bumper touches an obstacle', () => {
-    const ev3Manifest = getRequiredPlatformManifest('ev3lejosv1');
+    const ev3Manifest = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene();
     const robot = scene.addRobot({
       manifest: ev3Manifest,
@@ -245,7 +245,7 @@ describe('@edulab/simulator', () => {
   });
 
   it('casts a fan of ultrasonic rays and reads the nearest hit of any of them', () => {
-    const ev3Manifest = getRequiredPlatformManifest('ev3lejosv1');
+    const ev3Manifest = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene();
     const robot = scene.addRobot({
       manifest: ev3Manifest,
@@ -292,7 +292,7 @@ describe('@edulab/simulator', () => {
 
   const num = (value: number) => ({ opc: C.EXPR, [C.EXPR]: C.NUM_CONST, [C.VALUE]: value });
 
-  function runToEnd(ops: Array<Record<string, unknown>>, robotId: RobotId = 'ev3lejosv1') {
+  function runToEnd(ops: Array<Record<string, unknown>>, robotId: RobotId = 'ev3dev') {
     const scene = new SimulationScene();
     const robot = scene.addRobot({
       manifest: getRequiredPlatformManifest(robotId),
@@ -487,7 +487,7 @@ describe('@edulab/simulator', () => {
   });
 
   it('places a dragged robot only where it does not collide, keeping its odometry', () => {
-    const manifest = getRequiredPlatformManifest('ev3lejosv1');
+    const manifest = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene();
     const robot = scene.addRobot({
       manifest,
@@ -513,7 +513,7 @@ describe('@edulab/simulator', () => {
   });
 
   it('draws the whole path only while the pen is down', () => {
-    const manifest = getRequiredPlatformManifest('ev3lejosv1');
+    const manifest = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene();
     const robot = scene.addRobot({
       manifest,
@@ -549,7 +549,7 @@ describe('@edulab/simulator', () => {
   });
 
   it('collides as the chassis outline rotated with the robot', () => {
-    const manifest = getRequiredPlatformManifest('ev3lejosv1');
+    const manifest = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene();
     scene.obstacles = [{ id: 'box', x: 192, y: 72, width: 36, height: 36, color: '#000' }];
     const robot = scene.addRobot({
@@ -570,7 +570,7 @@ describe('@edulab/simulator', () => {
   });
 
   it('places a dragged obstacle only inside the scene and clear of robots and obstacles', () => {
-    const manifest = getRequiredPlatformManifest('ev3lejosv1');
+    const manifest = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene();
     const box = (id: string, x: number, y: number, size: number): SimObstacle => ({
       id,
@@ -604,7 +604,7 @@ describe('@edulab/simulator', () => {
   });
 
   it('resizes an obstacle by a corner as a rectangle, keeping the opposite corner', () => {
-    const manifest = getRequiredPlatformManifest('ev3lejosv1');
+    const manifest = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene();
     const obstacle: SimObstacle = {
       id: 'box',
@@ -660,7 +660,7 @@ describe('@edulab/simulator', () => {
   });
 
   it('sizes and lays out the scene by its background', () => {
-    const manifest = getRequiredPlatformManifest('ev3lejosv1');
+    const manifest = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene(SIM_BACKGROUNDS.simple);
     expect(scene.background).toBe(SIM_BACKGROUNDS.simple);
     expect(scene.width).toBe(243.33);

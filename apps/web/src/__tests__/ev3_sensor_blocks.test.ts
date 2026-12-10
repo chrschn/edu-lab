@@ -18,7 +18,7 @@ describe('EV3 sensor and display blocks', () => {
   beforeAll(() => registerNepoBlocks());
   afterEach(() => setBlocklyRobotSource(() => undefined));
 
-  it.each(['ev3lejosv1', 'ev3dev', 'ev3pybricks', 'xNN'])(
+  it.each(['ev3dev', 'ev3pybricks', 'xNN'])(
     'read ambient light, RGB and IR beacons on %s',
     (robotId) => {
       expect(modes(robotId, 'robSensors_colour_getSample')).toEqual([
@@ -31,22 +31,18 @@ describe('EV3 sensor and display blocks', () => {
     },
   );
 
-  it.each(['ev3lejosv1', 'ev3dev', 'ev3pybricks', 'xNN'])(
-    'show text at a column and row on %s',
-    (robotId) => {
-      setBlocklyRobotSource(() => getRequiredPlatformManifest(robotId));
-      const block = Blockly.serialization.blocks.append(
-        { type: 'robActions_display_text' },
-        new Blockly.Workspace(),
-      );
-      expect(block.inputList.map((input) => input.name)).toEqual(['OUT', 'COL', 'ROW']);
-    },
-  );
+  it.each(['ev3dev', 'ev3pybricks', 'xNN'])('show text at a column and row on %s', (robotId) => {
+    setBlocklyRobotSource(() => getRequiredPlatformManifest(robotId));
+    const block = Blockly.serialization.blocks.append(
+      { type: 'robActions_display_text' },
+      new Blockly.Workspace(),
+    );
+    expect(block.inputList.map((input) => input.name)).toEqual(['OUT', 'COL', 'ROW']);
+  });
 
   it.each([
     ['ev3dev', true],
     ['ev3pybricks', true],
-    ['ev3lejosv1', false],
     ['xNN', true],
   ])('read the IR remote buttons on %s: %s', (robotId, offered) => {
     const manifest = getRequiredPlatformManifest(robotId);

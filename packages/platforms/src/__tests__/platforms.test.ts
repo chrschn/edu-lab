@@ -230,7 +230,7 @@ describe('@edulab/platforms', () => {
   });
 
   it('pre-fills mandatory block inputs with the legacy lab toolbox defaults', () => {
-    const ev3 = getRequiredPlatformManifest('ev3lejosv1');
+    const ev3 = getRequiredPlatformManifest('ev3dev');
     const defaultsOf = (blockType: string) =>
       ev3.programmingBlocks.find((p) => p.blockType === blockType)?.defaultInputs;
     const shadowNum = (value: number) => ({
@@ -259,7 +259,7 @@ describe('@edulab/platforms', () => {
         .map((p) => p.defaultFields?.COLOUR);
 
     expect(paletteOf('calliope2017NoBlue')).toEqual(COLOUR_PALETTES.standard);
-    expect(paletteOf('ev3lejosv1')).toEqual(COLOUR_PALETTES.ev3);
+    expect(paletteOf('ev3dev')).toEqual(COLOUR_PALETTES.ev3);
     expect(paletteOf('bob3')).toEqual(COLOUR_PALETTES.bob3);
     expect(paletteOf('spike')).toEqual(COLOUR_PALETTES.spike);
     expect(paletteOf('rcj')).toEqual(COLOUR_PALETTES.rcj);
@@ -306,7 +306,7 @@ describe('@edulab/platforms', () => {
   it('offers the simulation backgrounds of each robot', () => {
     const backgroundIds = (robotId: string) =>
       simBackgroundsFor(getRequiredPlatformManifest(robotId)).map((b) => b.id);
-    expect(backgroundIds('ev3lejosv1')).toEqual([
+    expect(backgroundIds('ev3dev')).toEqual([
       'simple',
       'draw',
       'roberta',

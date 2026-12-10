@@ -13,16 +13,13 @@ import {
 import type { CodegenOptions } from './codegen_options.js';
 import { ASEBA_UNSUPPORTED_KINDS, asebaSupports, generateAsebaSource } from './aseba_visitor.js';
 import { CPP_UNSUPPORTED_KINDS, cppSupports, generateCppSource } from './cpp_visitor.js';
-import { generateJavaSource, JAVA_UNSUPPORTED_KINDS, javaSupports } from './java_visitor.js';
 import { pythonColours, pythonSupports } from './python_robots.js';
-import { EV3_COLOURS } from './colour_names.js';
 import { generatePythonSource, PYTHON_UNSUPPORTED_KINDS } from './python_visitor.js';
 
 /** Node kinds each generator does not support yet; `json` targets run the simulation bytecode. */
 const UNSUPPORTED_KINDS: Record<TargetLanguage, ReadonlySet<NepoNodeKind>> = {
   python: new Set(PYTHON_UNSUPPORTED_KINDS),
   cpp: new Set(CPP_UNSUPPORTED_KINDS),
-  java: new Set(JAVA_UNSUPPORTED_KINDS),
   aseba: new Set(ASEBA_UNSUPPORTED_KINDS),
   json: new Set(STACK_MACHINE_UNSUPPORTED_KINDS),
 };
@@ -33,7 +30,6 @@ const ROBOT_SUPPORT: Partial<
 > = {
   python: pythonSupports,
   cpp: cppSupports,
-  java: javaSupports,
   aseba: asebaSupports,
 };
 
@@ -42,8 +38,6 @@ const ROBOT_COLOURS: Partial<
   Record<TargetLanguage, (codegen: CodegenProfile) => Readonly<Record<string, string>> | undefined>
 > = {
   python: pythonColours,
-  // The Java generator only targets the EV3.
-  java: () => EV3_COLOURS,
 };
 
 /** The only colours, as upper-case hex, that the robot's programs can use, or `undefined` for any. */
@@ -79,8 +73,6 @@ export function generateTargetSourceCode(
       return generatePythonSource(program, config, manifest.codegen, withMatrix);
     case 'cpp':
       return generateCppSource(program, config, manifest.codegen, withMatrix);
-    case 'java':
-      return generateJavaSource(program, config, manifest.codegen, options);
     case 'aseba':
       return generateAsebaSource(program, config);
     case 'json':
@@ -88,5 +80,5 @@ export function generateTargetSourceCode(
   }
 }
 
-export { generatePythonSource, generateCppSource, generateJavaSource, generateAsebaSource };
+export { generatePythonSource, generateCppSource, generateAsebaSource };
 export type { CodegenOptions } from './codegen_options.js';

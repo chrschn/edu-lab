@@ -234,9 +234,7 @@ describe('conditional return', () => {
 
 describe('data types', () => {
   beforeAll(() => registerNepoBlocks());
-  afterEach(() =>
-    setBlocklyDataTypeSource(() => getRequiredPlatformManifest('ev3lejosv1').dataTypes),
-  );
+  afterEach(() => setBlocklyDataTypeSource(() => getRequiredPlatformManifest('ev3dev').dataTypes));
 
   const typeOptions = (block: Blockly.Block) =>
     (block.getField('TYPE') as Blockly.FieldDropdown).getOptions().map(([, value]) => value);

@@ -43,7 +43,7 @@ function plugGetter(drive: Blockly.Block, name: string): Blockly.Block {
 
 const typeErrors = (ws: Blockly.Workspace) =>
   validateProgramAgainstConfiguration(parseBlocklyWorkspaceToAst(saveWorkspaceState(ws)), {
-    robot: 'ev3lejosv1',
+    robot: 'ev3dev',
     components: {},
   })
     .diagnostics.filter((d) => d.code === 'TYPE_MISMATCH')

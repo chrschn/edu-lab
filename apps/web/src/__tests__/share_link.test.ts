@@ -71,7 +71,7 @@ describe('share links', () => {
   it('round-trips a shared program through the encoded link text', async () => {
     const shared: SharedProgram = {
       v: 1,
-      robot: 'ev3lejosv1',
+      robot: 'ev3dev',
       preset: 'standard',
       sim: { robotPose: { x: 40, y: 50, thetaRad: 1.571 } },
       program: stripBlockIds(PROGRAM),
@@ -83,19 +83,19 @@ describe('share links', () => {
 
   it('rejects corrupted link text', async () => {
     expect(await decodeSharedProgram('not-a-program')).toBeNull();
-    const encoded = await encodeSharedProgram({ v: 1, robot: 'ev3lejosv1', program: {} });
+    const encoded = await encodeSharedProgram({ v: 1, robot: 'ev3dev', program: {} });
     expect(await decodeSharedProgram(encoded.slice(0, -4))).toBeNull();
   });
 
   it('shares only what differs from the defaults, and loads it back', () => {
     const store = useLabStore.getState();
-    store.setRobotPlatform('ev3lejosv1');
+    store.setRobotPlatform('ev3dev');
     resetSimulationScene();
     const plain = currentSharedProgram();
-    expect(plain.robot).toBe('ev3lejosv1');
+    expect(plain.robot).toBe('ev3dev');
     expect(plain.configuration).toBeUndefined();
     // The background is always shared by its ID, the unchanged poses are not.
-    const defaultBackground = simBackgroundsFor(getRequiredPlatformManifest('ev3lejosv1'))[0];
+    const defaultBackground = simBackgroundsFor(getRequiredPlatformManifest('ev3dev'))[0];
     expect(plain.sim).toEqual({ background: defaultBackground?.id });
 
     const robot = getSimulationScene().robots[0];
@@ -108,7 +108,7 @@ describe('share links', () => {
 
     useLabStore.getState().loadSharedProgram({ ...moved, program: stripBlockIds(PROGRAM) });
     const loaded = useLabStore.getState();
-    expect(loaded.robotId).toBe('ev3lejosv1');
+    expect(loaded.robotId).toBe('ev3dev');
     expect(loaded.simStartLayout?.robotPose).toEqual({ x: 30, y: 40, thetaRad: 0.5 });
     expect(loaded.workspaceState.blocks.blocks[0]?.type).toBe('robControls_start');
     resetSimulationScene();
@@ -118,7 +118,7 @@ describe('share links', () => {
   it('falls back to the default background and poses when the shared one is gone', () => {
     useLabStore.getState().loadSharedProgram({
       v: 1,
-      robot: 'ev3lejosv1',
+      robot: 'ev3dev',
       sim: { background: 'no_such_background', robotPose: { x: 30, y: 40, thetaRad: 0.5 } },
       program: stripBlockIds(PROGRAM),
     });
@@ -145,11 +145,11 @@ describe('share links', () => {
       },
       history: { state: null, replaceState },
     });
-    useLabStore.getState().setRobotPlatform('ev3lejosv1');
+    useLabStore.getState().setRobotPlatform('ev3dev');
     const preset = useLabStore.getState().configuration.presetId;
 
     const link = new URL(await createShareLink());
-    expect(link.searchParams.get('loadSystem')).toBe('ev3lejosv1');
+    expect(link.searchParams.get('loadSystem')).toBe('ev3dev');
     expect(link.searchParams.get('loadConfig')).toBe(preset ?? null);
     expect(link.searchParams.get('lang')).toBe('de');
 
@@ -161,14 +161,14 @@ describe('share links', () => {
     await loadSharedProgramFromUrl();
 
     const reloaded = new URL(href);
-    expect(useLabStore.getState().robotId).toBe('ev3lejosv1');
+    expect(useLabStore.getState().robotId).toBe('ev3dev');
     expect(reloaded.hash).toBe('');
-    expect(reloaded.searchParams.get('loadSystem')).toBe('ev3lejosv1');
+    expect(reloaded.searchParams.get('loadSystem')).toBe('ev3dev');
     expect(reloaded.searchParams.get('lang')).toBe('de');
   });
   it('shares the neural network only while the nn extension is active', () => {
     const store = useLabStore.getState();
-    store.setRobotPlatform('ev3lejosv1');
+    store.setRobotPlatform('ev3dev');
     const neuralNetwork = withLayerSize(defaultNeuralNetwork(), 0, 2);
     useLabStore.getState().setNeuralNetwork(neuralNetwork);
     expect(currentSharedProgram().neuralNetwork).toBeUndefined();

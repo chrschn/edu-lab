@@ -62,14 +62,6 @@ describe('type casts', () => {
     expect(code).toContain('ord("abc"[int(1)])');
   });
 
-  it('generate Java', () => {
-    const code = castsSource('ev3lejosv1');
-    expect(code).toContain('String.valueOf(12f)');
-    expect(code).toContain('String.valueOf((char) (int) (65f))');
-    expect(code).toContain('Float.parseFloat("42")');
-    expect(code).toContain('((int) "abc".charAt((int) (1f)))');
-  });
-
   it('generate C++ for the Calliope mini', () => {
     const code = castsSource('calliope2017');
     expect(code).toContain('ManagedString(12)');

@@ -1,6 +1,7 @@
 # Supported Robot Platforms
 
-_(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
+_(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`, and the leJOS EV3
+`ev3lejosv0` and `ev3lejosv1`.)_
 
 | Family      | Plugin ID(s)                                                   | Group          | Lang / Bin      | Compiler Family  | Config Style  | 2D Sim                  | Primary Transport(s)                      | xNN                     |
 | :---------- | :------------------------------------------------------------- | :------------- | :-------------- | :--------------- | :------------ | :---------------------- | :---------------------------------------- | :---------------------- |
@@ -16,7 +17,6 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
 | **Arduino** | `rob3rta`                                                      | `rob3rta`      | `cpp` / `hex`   | `avr`            | `fixed`       | Yes                     | `webserial-progbob`, `token-daemon`       | Yes                     |
 | **Festo**   | `festobionic`, `festobionicflower`                             | `festobionic*` | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       | Yes                     |
 | **Festo**   | `festobionicv2` _(NEW: Issue #1753)_                           | `festobionic`  | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       | Yes                     |
-| **EV3**     | `ev3lejosv1`                                                   | `ev3`          | `java` / `jar`  | `ev3-lejos`      | `port-blocks` | Yes (multisim)          | `token-daemon`                            | Yes                     |
 | **EV3**     | `xNN` _(hidden)_                                               | `xNN`          | `py` / `py`     | `none`           | `port-blocks` | Yes (multisim)          | `sim-only`                                | Built in                |
 | **EV3**     | `ev3dev`                                                       | `ev3`          | `py` / `py`     | `none`           | `port-blocks` | Yes (multisim)          | `token-daemon`                            | Yes                     |
 | **EV3**     | `ev3pybricks`                                                  | `ev3`          | `py` / `mpy`    | `python-mpy`     | `port-blocks` | Yes (multisim)          | `webserial-pybricks`                      | Yes                     |
@@ -33,7 +33,7 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`.)_
 ## Neural networks (xNN)
 
 Robots marked "Yes" offer the "+ xNN" button; the `xNN` robot has it built in. The network runs in
-the simulation and in the generated Python, C++ or Java (see
+the simulation and in the generated Python or C++ (see
 [neural_networks.md](neural_networks.md)).
 
 - **Edison**: the robot computes with whole numbers only, so it offers just the `linear`
@@ -74,7 +74,7 @@ explanation.
   diagnosed, as are the HiTechnic sensors and the compass. Motors need an encoder.
 - **IR remote**: on Pybricks and ev3dev, a block reads whether a button of the IR remote is pressed
   on one of its 4 channels (ev3dev through the sensor's `IR-REMOTE` mode, as its runtime has no
-  call for it). leJOS has no such block. In the simulation, the robot window has the remote.
+  call for it). In the simulation, the robot window has the remote.
 
 ## SPIKE Prime
 

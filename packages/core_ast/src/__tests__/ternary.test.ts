@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import type { NepoProgram } from '../index.js';
 import {
   generateCppSource,
-  generateJavaSource,
   generatePythonSource,
   generateStackMachineBytecode,
   migrateLegacyXml,
@@ -54,12 +53,11 @@ describe('ternary expression', () => {
     });
   });
 
-  it('generates Python, C++ and Java', () => {
+  it('generates Python and C++', () => {
     const generate = (robot: RobotId, gen: typeof generatePythonSource) =>
       gen(ternaryProgram(robot, TRUE), { robot, components: {} }, codegen(robot));
     expect(generate('ev3dev', generatePythonSource)).toContain('(1 if True else 2)');
     expect(generate('mbot', generateCppSource)).toContain('(true ? 1 : 2)');
-    expect(generate('ev3lejosv1', generateJavaSource)).toContain('(true ? 1f : 2f)');
   });
 
   it('is not supported in Aseba', () => {
@@ -85,14 +83,14 @@ describe('ternary expression', () => {
   });
 
   it('reports a condition that is not a boolean and branches of other types', () => {
-    const program = ternaryProgram('ev3lejosv1', num('cond', 3));
+    const program = ternaryProgram('ev3dev', num('cond', 3));
     const [assign] = program.mainStatements;
     if (assign?.kind !== 'AssignStmt' || assign.expr.kind !== 'TernaryExpr') {
       throw new Error('expected a ternary assignment');
     }
     assign.expr.elseExpr = { kind: 'StringConst', meta: assign.expr.elseExpr.meta, value: 'a' };
     const mismatches = validateProgramAgainstConfiguration(program, {
-      robot: 'ev3lejosv1',
+      robot: 'ev3dev',
       components: {},
     })
       .diagnostics.filter((d) => d.code === 'TYPE_MISMATCH')

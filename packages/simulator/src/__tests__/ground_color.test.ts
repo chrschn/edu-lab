@@ -44,7 +44,7 @@ describe('ground color sensing', () => {
   });
 
   it('feeds color and line sensors from the background sampler', () => {
-    const manifest = getRequiredPlatformManifest('ev3lejosv1');
+    const manifest = getRequiredPlatformManifest('ev3dev');
     const scene = new SimulationScene(SIM_BACKGROUNDS.simple);
     // Black left of x = 80 cm, red right of it
     const sampler: GroundRgbSampler = (x) => (x < 80 ? [0, 0, 0] : [250, 0, 10]);

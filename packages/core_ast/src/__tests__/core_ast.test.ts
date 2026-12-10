@@ -44,7 +44,7 @@ describe('@edulab/core-ast', () => {
   const sampleLegacyExportXml = `
 <export xmlns="http://de.fhg.iais.roberta.blockly">
   <program>
-    <block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="ev3lejosv1" xmlversion="3.1" description="Test" tags="">
+    <block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="ev3dev" xmlversion="3.1" description="Test" tags="">
       <instance x="100" y="50">
         <block type="robControls_start" id="start_1" intask="true" deletable="false">
           <field name="DEBUG">FALSE</field>
@@ -113,7 +113,7 @@ describe('@edulab/core-ast', () => {
 
   it('migrates legacy <export> XML into Blockly v11+ workspace JSON, ConfigurationModel, and AST', () => {
     const { programWorkspace, configuration } = migrateLegacyXml(sampleLegacyExportXml);
-    expect(programWorkspace.edulabMeta?.robot).toBe('ev3lejosv1');
+    expect(programWorkspace.edulabMeta?.robot).toBe('ev3dev');
     expect(configuration.wheelDiameterCm).toBe(5.6);
     expect(configuration.trackWidthCm).toBe(18);
     expect(configuration.components['4']?.componentType).toBe('ULTRASONIC');
@@ -223,7 +223,7 @@ describe('@edulab/core-ast', () => {
       },
     });
     const { valid, diagnostics } = validateProgramAgainstConfiguration(ast, {
-      robot: 'ev3lejosv1',
+      robot: 'ev3dev',
       components: {},
     });
     expect(valid).toBe(false);
@@ -263,7 +263,7 @@ describe('@edulab/core-ast', () => {
       },
     });
     const { diagnostics } = validateProgramAgainstConfiguration(ast, {
-      robot: 'ev3lejosv1',
+      robot: 'ev3dev',
       components: {},
     });
     expect(withoutMissingInputs(diagnostics).map((d) => [d.severity, d.code, d.blockId])).toEqual([
@@ -316,7 +316,7 @@ describe('@edulab/core-ast', () => {
       },
     });
     const { valid, diagnostics } = validateProgramAgainstConfiguration(ast, {
-      robot: 'ev3lejosv1',
+      robot: 'ev3dev',
       components: {},
     });
     expect(valid).toBe(false);
@@ -355,7 +355,7 @@ describe('@edulab/core-ast', () => {
     });
     expect(ast.mainStatements.map((s) => s.meta.blockId)).toEqual(['break']);
     const { diagnostics } = validateProgramAgainstConfiguration(ast, {
-      robot: 'ev3lejosv1',
+      robot: 'ev3dev',
       components: {},
     });
     expect(diagnostics.map((d) => [d.code, d.blockId])).toEqual([
@@ -390,7 +390,7 @@ describe('@edulab/core-ast', () => {
       },
     });
     const { diagnostics } = validateProgramAgainstConfiguration(ast, {
-      robot: 'ev3lejosv1',
+      robot: 'ev3dev',
       components: {},
     });
     expect(diagnostics.map((d) => [d.code, d.messageI18nKey, d.blockId])).toEqual([
@@ -426,7 +426,7 @@ describe('@edulab/core-ast', () => {
       },
     });
     const { valid, diagnostics } = validateProgramAgainstConfiguration(ast, {
-      robot: 'ev3lejosv1',
+      robot: 'ev3dev',
       components: {},
     });
     expect(
@@ -455,7 +455,7 @@ describe('@edulab/core-ast', () => {
       },
     });
     const { diagnostics } = validateProgramAgainstConfiguration(ast, {
-      robot: 'ev3lejosv1',
+      robot: 'ev3dev',
       components: {},
     });
     expect(withoutMissingInputs(diagnostics).map((d) => [d.severity, d.code, d.blockId])).toEqual([
@@ -465,7 +465,7 @@ describe('@edulab/core-ast', () => {
 
   it('names the variable of legacy change and append blocks in a field', () => {
     const { programWorkspace } = migrateLegacyXml(`
-<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="ev3lejosv1" xmlversion="3.1">
+<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="ev3dev" xmlversion="3.1">
   <instance x="0" y="0">
     <block id="start" type="robControls_start"/>
     <block id="change" type="robMath_change">

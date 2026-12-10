@@ -49,7 +49,7 @@ import {
   usesMbotPixels,
 } from './mbot_cpp.js';
 import { neuralNetworkSum, neuralNetworkUnits, runnableNeuralNetwork } from './neural_network.js';
-import { C_FAMILY_BINARY_OPS } from './operators.js';
+import { CPP_BINARY_OPS } from './operators.js';
 import { usesRadio } from './radio.js';
 import type { UnsupportedNode } from './unsupported.js';
 import { UNKNOWN_KINDS } from './unsupported.js';
@@ -785,7 +785,7 @@ export function generateCppSource(
         // Whole numbers are divided as decimals too, and not all types have an operator !=.
         if (isCalliope && expr.op === 'DIVIDE') return `(${left} / ((double) ${right}))`;
         if (isCalliope && expr.op === 'NEQ') return `(!(${left} == ${right}))`;
-        return `(${left} ${C_FAMILY_BINARY_OPS[expr.op]} ${right})`;
+        return `(${left} ${CPP_BINARY_OPS[expr.op]} ${right})`;
       }
       case 'UnaryExpr':
         if (expr.op === 'NOT') return `(!${emitExpr(expr.expr)})`;

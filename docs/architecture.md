@@ -66,7 +66,7 @@ edu-lab/
     │       ├── ast/nodes.ts      # Discriminated-union AST (NepoProgram, NepoStmt, NepoExpr, NepoSourceMeta)
     │       ├── parser/           # blockly_json_to_ast.ts (Blockly JSON -> NepoProgram AST) with a parser registry; blocks/ holds the parsers per category
     │       ├── migrator/legacy_xml_migrator.ts # Legacy <export>/<block_set> XML -> Blockly v11+ JSON + ConfigurationModel
-    │       └── visitors/         # validator_visitor.ts, type_checker.ts, configuration_validator.ts, stack_machine_visitor.ts, codegens/{python,cpp,java,aseba}_visitor.ts
+    │       └── visitors/         # validator_visitor.ts, type_checker.ts, configuration_validator.ts, stack_machine_visitor.ts, codegens/{python,cpp,aseba}_visitor.ts
     ├── platforms/                # All 31 robot manifests, preset configs, SVG anchor contracts, & validate:svg
     │   ├── assets/               # robot_chassis/ (top views), robot_views/ (front views), backgrounds/
     │   ├── scripts/validate_svg.ts # Build-time verifier matching svg_ids.ts against SVG files
@@ -327,7 +327,7 @@ The chat drawer lets children ask about their program, robotics and the lab. Edd
 
 ## Neural Networks (xNN) (`packages/core_ast/src/neural_network`, `apps/web/src/extensions/neural_network`)
 
-A program can carry a small feed-forward neural network in its top-level `neuralNetwork` field, edited in the xNN tab and used by the blocks of the Neural Network category. One isomorphic engine runs it in the simulator, and the Python, C++ and Java generators emit it as globals and a `____nnStep()` function. The model, legacy import, validation, tab and platform support are in [neural_networks.md](neural_networks.md).
+A program can carry a small feed-forward neural network in its top-level `neuralNetwork` field, edited in the xNN tab and used by the blocks of the Neural Network category. One isomorphic engine runs it in the simulator, and the Python and C++ generators emit it as globals and a `____nnStep()` function. The model, legacy import, validation, tab and platform support are in [neural_networks.md](neural_networks.md).
 
 ## 100% Client-Side MakeCode (`pxt`) Extension Loader (`packages/extensions_pxt`)
 

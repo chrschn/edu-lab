@@ -5,7 +5,6 @@ import type { BinaryOp, NepoExpr, NepoProgram } from '../index.js';
 import {
   generateAsebaSource,
   generateCppSource,
-  generateJavaSource,
   generatePythonSource,
   supportsNode,
 } from '../index.js';
@@ -84,11 +83,6 @@ describe('binary operators', () => {
       POWER: 'pow(___a, ___b)',
     }[op];
     expect(source(generateCppSource, 'mbot', op)).toContain(expected);
-  });
-
-  it.each(OPS)('emits %s in Java', (op) => {
-    const expected = { ...C_FAMILY, POWER: '((float) Math.pow(___a, ___b))' }[op];
-    expect(source(generateJavaSource, 'ev3lejosv1', op)).toContain(expected);
   });
 
   it('emits arithmetic in Aseba and rejects the other operators', () => {
