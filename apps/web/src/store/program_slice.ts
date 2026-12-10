@@ -29,7 +29,7 @@ import type {
   StackMachineProgram,
   ValidationDiagnostic,
 } from '@edulab/protocol';
-import { programFileName } from '@edulab/protocol';
+import { programFileName, toRobotId } from '@edulab/protocol';
 import type { LabSlice } from './lab_state.js';
 
 /** Where the start block of a new program sits, in workspace coordinates. */
@@ -138,7 +138,7 @@ function getInitialRobotAndPresetFromUrl(): {
 
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
-    const sys = params.get('loadSystem');
+    const sys = toRobotId(params.get('loadSystem') ?? '');
     const cfg = params.get('loadConfig');
     // Unknown and disabled robots fall back to the default one.
     if (sys && getPlatformManifest(sys)) {

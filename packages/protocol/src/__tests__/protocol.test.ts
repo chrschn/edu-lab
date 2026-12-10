@@ -6,6 +6,7 @@ import {
   ProgramNameSchema,
   isValidProgramName,
   numberedProgramName,
+  toRobotId,
 } from '../index.js';
 
 describe('@edulab/protocol', () => {
@@ -22,6 +23,12 @@ describe('@edulab/protocol', () => {
     });
     expect(placement.subcategory).toBe('DRIVE');
     expect(C.DRIVE_ACTION).toBe('DriveAction');
+  });
+
+  it('finds robot IDs ignoring case', () => {
+    expect(toRobotId('xnn')).toBe('xNN');
+    expect(toRobotId('EV3DEV')).toBe('ev3dev');
+    expect(toRobotId('ev3')).toBeUndefined();
   });
 
   it('accepts program names that make file names, dropping trailing spaces', () => {

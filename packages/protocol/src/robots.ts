@@ -44,3 +44,9 @@ const ROBOT_ID_SET: ReadonlySet<string> = new Set(ROBOT_IDS);
 export function isRobotId(id: unknown): id is RobotId {
   return typeof id === 'string' && ROBOT_ID_SET.has(id);
 }
+
+/** The robot ID that equals `id` ignoring case, e.g. from a link typed by hand. */
+export function toRobotId(id: string): RobotId | undefined {
+  const lower = id.toLowerCase();
+  return ROBOT_IDS.find((robot) => robot.toLowerCase() === lower);
+}

@@ -720,7 +720,7 @@ function usesNeuralNetwork(converted: ConvertedProgram): boolean {
 }
 
 /** Imported programs may name retired robots, which fall back to the given robot. */
-function toRobotId(robot: string | undefined, fallback: RobotId): RobotId {
+function importedRobotId(robot: string | undefined, fallback: RobotId): RobotId {
   return isRobotId(robot) ? robot : fallback;
 }
 
@@ -773,7 +773,7 @@ function convertConfigBlockSetXml(
   blockSetEl: SimpleXmlElement,
   fallbackRobot: RobotId = DEFAULT_ROBOT_ID,
 ): ConfigurationModel {
-  const robot = toRobotId(blockSetEl.attrs.robottype, fallbackRobot);
+  const robot = importedRobotId(blockSetEl.attrs.robottype, fallbackRobot);
   const hardware = hardwareOf(robot);
   const components: Record<string, ConfigComponentInstance> = {};
   let wheelDiameterCm: number | undefined;
@@ -1011,7 +1011,7 @@ export function migrateLegacyXml(
     const configuration = confBlockSet
       ? convertConfigBlockSetXml(
           confBlockSet,
-          toRobotId(program.programWorkspace.edulabMeta?.robot, fallbackRobot),
+          importedRobotId(program.programWorkspace.edulabMeta?.robot, fallbackRobot),
         )
       : { robot: fallbackRobot, components: {} };
 
@@ -1036,7 +1036,7 @@ export function migrateLegacyXml(
     return {
       ...program,
       configuration: {
-        robot: toRobotId(root.attrs.robottype, fallbackRobot),
+        robot: importedRobotId(root.attrs.robottype, fallbackRobot),
         components: {},
       },
       usesNeuralNetwork: usesNeuralNetwork(program),
