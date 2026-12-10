@@ -308,6 +308,8 @@ Errors are `{rc: 'error', code}` with an `AccountErrorCode` from the protocol.
   parents' address, so a migrated account counts as 16 or older exactly when it wasn't ticked;
 - legacy salted SHA-1 passwords are wrapped and upgraded to scrypt at the first login;
 - each program becomes a `programs` row, its content, and one `import` version;
+- programs and configurations of retired robots (see [robot_platforms.md](robot_platforms.md)) keep
+  the robot's name, and the lab refuses to open them with a message naming it;
 - groups, their members and the members' programs are skipped and counted in the report.
 
 ## Storage estimate

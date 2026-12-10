@@ -26,9 +26,11 @@ import type { FormEvent, ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiError, apiErrorKey, apiRequest } from '../api/api_client.js';
 import {
+  assertSupportedRobot,
   copyCloudProgram,
   openCloudProgram,
   openVersion,
+  programErrorMessage,
   recordVersion,
   reloadCloudProgram,
   saveAsCopy,
@@ -393,14 +395,20 @@ function OpenDialog({
         if (closeAfter) onClose();
         else setReload((n) => n + 1);
       })
-      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
+      .catch((err: unknown) => setError(programErrorMessage(err, locale)));
   };
 
   /** Opens the chosen program, version or a copy of the chosen template. */
   const load = (id: string, versionId: string | null) => {
     if (!confirmReplace()) return;
-    if (templates.some((tpl) => tpl.id === id)) act(() => copyCloudProgram(id));
-    else if (versionId) act(() => openVersion(id, versionId, versionId === versions?.[0]?.id));
+    const template = templates.find((tpl) => tpl.id === id);
+    // A template the lab can't open isn't copied.
+    if (template) {
+      act(async () => {
+        assertSupportedRobot(template);
+        await copyCloudProgram(id);
+      });
+    } else if (versionId) act(() => openVersion(id, versionId, versionId === versions?.[0]?.id));
     else act(() => openCloudProgram(id));
   };
 

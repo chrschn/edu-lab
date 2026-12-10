@@ -1,7 +1,8 @@
 # Supported Robot Platforms
 
 _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`, and the leJOS EV3
-`ev3lejosv0` and `ev3lejosv1`.)_
+`ev3lejosv0` and `ev3lejosv1`. The lab doesn't open their migrated legacy programs and
+configurations, and says why.)_
 
 | Family      | Plugin ID(s)                                                   | Group          | Lang / Bin      | Compiler Family  | Config Style  | 2D Sim                  | Primary Transport(s)                      | xNN                     |
 | :---------- | :------------------------------------------------------------- | :------------- | :-------------- | :--------------- | :------------ | :---------------------- | :---------------------------------------- | :---------------------- |

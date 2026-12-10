@@ -1,5 +1,7 @@
 /** The open program in the cloud: opening, saving, autosave, and versions on each run. */
-import type { ProgramDraft, SessionUser, VersionTrigger } from '@edulab/protocol';
+import { t } from '@edulab/i18n';
+import { getPlatformManifest } from '@edulab/platforms';
+import type { ProgramDraft, ProgramSummary, SessionUser, VersionTrigger } from '@edulab/protocol';
 import {
   AddVersionResponseSchema,
   OkResponseSchema,
@@ -12,7 +14,7 @@ import {
 } from '@edulab/protocol';
 import { currentProgramDraft } from '../share/share_link.js';
 import { useLabStore } from '../store/use_lab_store.js';
-import { ApiError, apiRequest } from './api_client.js';
+import { ApiError, apiErrorKey, apiRequest } from './api_client.js';
 import type { SaveOutcome } from './save_queue.js';
 import { SaveQueue } from './save_queue.js';
 
@@ -33,6 +35,27 @@ let lastSavedJson: string | null = null;
 let changeCount = 0;
 let autosaveTimer: number | null = null;
 let firstUnsavedAt: number | null = null;
+
+/** A program of a robot the lab doesn't offer: a retired one of a legacy program, or a disabled one. */
+export class UnsupportedRobotError extends Error {
+  constructor(readonly robot: string) {
+    super(`Unsupported robot: ${robot}`);
+    this.name = 'UnsupportedRobotError';
+  }
+}
+
+/** The message that explains why opening or another request for a program failed. */
+export function programErrorMessage(error: unknown, locale: string): string {
+  return error instanceof UnsupportedRobotError
+    ? t('PROGRAM_UNSUPPORTED_ROBOT', { robot: error.robot }, locale)
+    : t(apiErrorKey(error), undefined, locale);
+}
+
+/** Throws if the program's robot isn't one the lab offers, which can't open the program. */
+export function assertSupportedRobot({ robot }: Pick<ProgramSummary, 'robot'>): void {
+  // The row keeps the robot of a migrated legacy program, while its draft names a robot of the lab.
+  if (!getPlatformManifest(robot)) throw new UnsupportedRobotError(robot);
+}
 
 /** Asks the server who is logged in. */
 export async function refreshSession(): Promise<SessionUser | null> {
@@ -190,6 +213,7 @@ function openDraft(draft: ProgramDraft, name: string, id: string, revision: numb
 /** Opens a program of the cloud in the lab. */
 export async function openCloudProgram(id: string): Promise<void> {
   const { program, draft } = await apiRequest(ProgramResponseSchema, 'GET', `/api/programs/${id}`);
+  assertSupportedRobot(program);
   openDraft(draft, program.name, program.id, program.revision);
 }
 
@@ -216,6 +240,7 @@ export async function copyCloudProgram(id: string, name?: string): Promise<void>
     `/api/programs/${id}/copy`,
     name ? { name } : {},
   );
+  assertSupportedRobot(program);
   openDraft(draft, program.name, program.id, program.revision);
 }
 
@@ -236,6 +261,7 @@ export async function openVersion(
       `/api/programs/${programId}/versions/${versionId}`,
     ),
   ]);
+  assertSupportedRobot(program);
   // The draft is replaced, so its changes since the latest version are kept as one; an open
   // program's are in the lab, possibly not saved yet.
   const isOpen = useLabStore.getState().cloudProgram?.id === programId;

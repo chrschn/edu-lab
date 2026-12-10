@@ -1319,6 +1319,10 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   PROGRAM_DELETE: 'Löschen',
   PROGRAM_DELETE_CONFIRM: '„{{name}}“ mit allen Versionen löschen?',
   PROGRAM_REPLACE_CONFIRM: 'Dein Programm ist nicht gespeichert und wird ersetzt. Fortfahren?',
+  CONFIGURATION_UNSUPPORTED_ROBOT:
+    'Diese Konfiguration ist für den Roboter „{{robot}}“, den EDU Lab nicht unterstützt. Sie kann nicht geöffnet werden.',
+  PROGRAM_UNSUPPORTED_ROBOT:
+    'Dieses Programm ist für den Roboter „{{robot}}“, den EDU Lab nicht unterstützt. Es kann nicht geöffnet werden.',
   PROGRAM_PICK_ONE: 'Wähle ein Programm, um es hier zu sehen.',
   VERSION_TRIGGER_run_sim: 'Simulation gestartet',
   VERSION_TRIGGER_run_robot: 'auf dem Roboter gestartet',

@@ -1,4 +1,5 @@
 import { t } from '@edulab/i18n';
+import { getPlatformManifest } from '@edulab/platforms';
 import type {
   ConfigurationSummary,
   GroupDetail,
@@ -26,7 +27,7 @@ import type { FormEvent, ReactElement, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
 import { loadCloudConfigurations } from '../api/cloud_configurations.js';
-import { openCloudProgram, refreshSession } from '../api/cloud_programs.js';
+import { openCloudProgram, programErrorMessage, refreshSession } from '../api/cloud_programs.js';
 import { openPlatform } from '../components/platform_card.js';
 import { RenameDialog } from '../components/program_chip.js';
 import { Icon } from '../icons/icon.js';
@@ -338,7 +339,7 @@ function openInLab(id: string, locale: string, onError: (message: string) => voi
     return;
   openCloudProgram(id)
     .then(() => useLabStore.getState().setSection('lab'))
-    .catch((err: unknown) => onError(t(apiErrorKey(err), undefined, locale)));
+    .catch((err: unknown) => onError(programErrorMessage(err, locale)));
 }
 
 /** Renames one of the user's cloud programs, in the lab too if it is open there. */
@@ -564,9 +565,17 @@ function ProgramsPanel(): ReactElement {
  * Opens a configuration in the lab: on the lab's robot it replaces the configuration and keeps the
  * program; another robot resets the lab, after asking if that would lose its changes.
  */
-function openConfigurationInLab(saved: ConfigurationSummary, locale: string): void {
+function openConfigurationInLab(
+  saved: ConfigurationSummary,
+  locale: string,
+  onError: (message: string) => void,
+): void {
   const { robotId, labChanged, cloudProgram } = useLabStore.getState();
-  if (!isRobotId(saved.robot)) return;
+  // Retired robots of migrated legacy configurations, and robots this lab disables.
+  if (!isRobotId(saved.robot) || !getPlatformManifest(saved.robot)) {
+    onError(t('CONFIGURATION_UNSUPPORTED_ROBOT', { robot: saved.robot }, locale));
+    return;
+  }
   if (saved.robot !== robotId) {
     if (
       !cloudProgram &&
@@ -594,7 +603,7 @@ function openConfigurationById(
   )
     .then(({ configurations }) => {
       const saved = configurations.find((c) => c.id === id && !c.group);
-      if (saved) openConfigurationInLab(saved, locale);
+      if (saved) openConfigurationInLab(saved, locale, onError);
       else onError(t('ACCOUNT_ERROR_not_found', undefined, locale));
     })
     .catch((err: unknown) => onError(t(apiErrorKey(err), undefined, locale)));
@@ -659,7 +668,7 @@ function ConfigurationsPanel(): ReactElement {
         <div className="edu-open-list">
           {shown.map((c) => (
             <div key={c.id} className="edu-open-item">
-              <RowMain selected={false} onOpen={() => openConfigurationInLab(c, locale)}>
+              <RowMain selected={false} onOpen={() => openConfigurationInLab(c, locale, setError)}>
                 <strong>{c.name}</strong>
                 <span>
                   {robotName(c.robot)} · {formatTime(c.updatedAt, locale)} ·{' '}
@@ -673,7 +682,7 @@ function ConfigurationsPanel(): ReactElement {
               <RowAction
                 icon="openProgram"
                 label={t('CONFIGURATION_OPEN', undefined, locale)}
-                onClick={() => openConfigurationInLab(c, locale)}
+                onClick={() => openConfigurationInLab(c, locale, setError)}
               />
               <RowAction
                 icon="pen"

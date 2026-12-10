@@ -132,7 +132,8 @@ export async function migrateHsqldbScriptContent(
     return legacyRobotIdToName.get(Number(str)) ?? (str || DEFAULT_ROBOT_ID);
   };
 
-  // Rows keep the names of retired robots, but their programs and configurations are converted for the default robot.
+  // Rows keep the names of retired robots, whose programs and configurations the lab refuses to
+  // open. Their content is converted for the default robot, since it must name a robot of the lab.
   const asRobotId = (robot: string): RobotId => (isRobotId(robot) ? robot : DEFAULT_ROBOT_ID);
 
   const lines = scriptContent.split(/\r?\n/);

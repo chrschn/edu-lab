@@ -1285,6 +1285,10 @@ export const EN_MESSAGES = {
   PROGRAM_DELETE: 'Delete',
   PROGRAM_DELETE_CONFIRM: 'Delete “{{name}}” with all its versions?',
   PROGRAM_REPLACE_CONFIRM: "Your program isn't saved and will be replaced. Continue?",
+  CONFIGURATION_UNSUPPORTED_ROBOT:
+    "This configuration is for the robot “{{robot}}”, which EDU Lab doesn't support. It can't be opened.",
+  PROGRAM_UNSUPPORTED_ROBOT:
+    "This program is for the robot “{{robot}}”, which EDU Lab doesn't support. It can't be opened.",
   PROGRAM_PICK_ONE: 'Choose a program to see it here.',
   VERSION_TRIGGER_run_sim: 'simulation run',
   VERSION_TRIGGER_run_robot: 'robot run',
