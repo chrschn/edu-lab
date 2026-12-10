@@ -75,15 +75,9 @@ export type ApproveResult = ApproveSuccess | ApproveFailure;
 
 /** Whether the daemon runs the firmware of the platform the user selected. */
 export function robotMatchesPlatform(robot: string, daemon: DaemonIdentity): boolean {
-  // The legacy lab's aliases: Arduino-based plugins share one daemon, xNN runs on the EV3.
-  let client = robot;
-  if (client === 'botnroll' || client === 'arduino') client = 'ardu';
-  if (client.toLowerCase() === 'xnn') client = 'ev3';
-  return (
-    daemon.robot === client ||
-    daemon.firmwareName === client ||
-    daemon.robot + daemon.firmwareName === client
-  );
+  // Arduino-based plugins share one daemon.
+  const client = robot === 'botnroll' || robot === 'arduino' ? 'ardu' : robot;
+  return daemon.robot === client || daemon.firmwareName === client;
 }
 
 /** Sessions of robot daemons that poll `/rest/pushcmd` and `/rest/download`. */

@@ -69,7 +69,7 @@ describe('RobotCommunicator', () => {
   it('rejects a token of another robot type and keeps the robot waiting', async () => {
     const communicator = new RobotCommunicator(SHORT_TIMINGS);
     const registered = communicator.handlePushCmd(request('register'));
-    expect(communicator.approveToken(TOKEN, 'ev3lejosv1')).toEqual({
+    expect(communicator.approveToken(TOKEN, 'ev3pybricks')).toEqual({
       ok: false,
       code: 'WRONG_ROBOT_TYPE',
       firmwareName: 'ev3dev',
@@ -154,14 +154,10 @@ describe('RobotCommunicator', () => {
   it('matches robot types like the legacy lab', () => {
     const ev3dev = { robot: '', firmwareName: 'ev3dev' };
     expect(robotMatchesPlatform('ev3dev', ev3dev)).toBe(true);
-    expect(robotMatchesPlatform('ev3lejosv1', ev3dev)).toBe(false);
+    expect(robotMatchesPlatform('ev3pybricks', ev3dev)).toBe(false);
     const arduino = { robot: 'ardu', firmwareName: 'arduino' };
     expect(robotMatchesPlatform('botnroll', arduino)).toBe(true);
     expect(robotMatchesPlatform('arduino', arduino)).toBe(true);
-    expect(robotMatchesPlatform('xNN', { robot: 'ev3', firmwareName: 'lejos' })).toBe(true);
-    expect(robotMatchesPlatform('ev3lejosv1', { robot: 'ev3', firmwareName: 'lejosv1' })).toBe(
-      true,
-    );
   });
 });
 
@@ -188,7 +184,7 @@ describe('robot routes', () => {
       const wrongType = await app.inject({
         method: 'POST',
         url: '/api/robot/token',
-        payload: { token: TOKEN, robot: 'ev3lejosv1' },
+        payload: { token: TOKEN, robot: 'ev3pybricks' },
       });
       expect(wrongType.statusCode).toBe(409);
       expect(wrongType.json<RobotApproveErrorResponse>()).toMatchObject({
