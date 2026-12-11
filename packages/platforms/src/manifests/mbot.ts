@@ -84,11 +84,10 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
       {
         kind: 'webserial-stk500',
         labelI18nKey: 'TRANSPORT_WEBSERIAL_STK500',
-        baudRate: 115200,
         boardFqbn: 'arduino:avr:uno',
         // The mCore's USB serial chip, a CH340.
         usbFilters: [{ vendorId: 0x1a86 }],
-        stk500: OPTIBOOT_ATMEGA328P,
+        stk500: [OPTIBOOT_ATMEGA328P],
       },
       TRANSPORTS.tokenDaemon,
     ],

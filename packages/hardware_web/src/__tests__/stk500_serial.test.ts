@@ -1,17 +1,25 @@
-import type { TransportDescriptor } from '@edulab/protocol';
+import type { Stk500Bootloader, TransportDescriptor } from '@edulab/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DriverEvent, SerialApi, SerialPortLike } from '../index.js';
 import { Stk500SerialDriver, WebHardwareConnectionManager } from '../index.js';
 
-const BOOTLOADER = { signature: [0x1e, 0x95, 0x0f], pageSize: 128, flashBytes: 32_256 } as const;
+const OPTIBOOT: Stk500Bootloader = {
+  baudRate: 115_200,
+  signature: [0x1e, 0x95, 0x0f],
+  pageSize: 128,
+  flashBytes: 32_256,
+};
+const ATMEGABOOT: Stk500Bootloader = { ...OPTIBOOT, baudRate: 57_600, flashBytes: 30_720 };
 
 const TRANSPORT: TransportDescriptor = {
   kind: 'webserial-stk500',
   labelI18nKey: 'TRANSPORT_WEBSERIAL_STK500',
-  baudRate: 115200,
   usbFilters: [{ vendorId: 0x1a86 }],
-  stk500: { ...BOOTLOADER, signature: [...BOOTLOADER.signature] },
+  stk500: [OPTIBOOT],
 };
+
+/** A Nano, which may have either bootloader. */
+const NANO_TRANSPORT: TransportDescriptor = { ...TRANSPORT, stk500: [OPTIBOOT, ATMEGABOOT] };
 
 /** An ATmega328P with Optiboot, which runs its bootloader after a reset by DTR. */
 class FakeBoard implements SerialPortLike, SerialApi {
@@ -20,6 +28,8 @@ class FakeBoard implements SerialPortLike, SerialApi {
   writable: WritableStream<Uint8Array> | null = null;
   readonly commands: string[] = [];
   baudRate = 0;
+  /** The baud rate its bootloader talks at; at another one it gets only garbage. */
+  bootloaderBaudRate = 115_200;
   signature = [0x1e, 0x95, 0x0f];
   /** How many syncs the bootloader misses after the reset. */
   missedSyncs = 0;
@@ -62,7 +72,7 @@ class FakeBoard implements SerialPortLike, SerialApi {
   setSignals(signals: { dataTerminalReady?: boolean }): Promise<void> {
     // The rising DTR resets the board into its bootloader; the old program printed something.
     if (signals.dataTerminalReady) {
-      this.inBootloader = !this.silent;
+      this.inBootloader = !this.silent && this.baudRate === this.bootloaderBaudRate;
       this.send([0x41, 0x42]);
     }
     return Promise.resolve();
@@ -215,6 +225,39 @@ describe('Stk500SerialDriver', () => {
   it('reports a board that does not answer', async () => {
     board.silent = true;
     await expect(flash(16)).rejects.toMatchObject({ code: 'COMMUNICATION' });
+  });
+
+  it('finds the bootloader that answers at its baud rate', async () => {
+    await driver.connect(NANO_TRANSPORT);
+    board.bootloaderBaudRate = 57_600;
+    await flash(300);
+    expect(board.baudRate).toBe(57_600);
+    expect(board.commands.at(-1)).toBe('leave');
+    expect(board.closed).toBe(true);
+  });
+
+  it('takes the first bootloader that answers', async () => {
+    await driver.connect(NANO_TRANSPORT);
+    await flash(16);
+    expect(board.baudRate).toBe(115_200);
+  });
+
+  it('names the baud rates it tried when no bootloader answers', async () => {
+    await driver.connect(NANO_TRANSPORT);
+    board.silent = true;
+    await expect(flash(16)).rejects.toMatchObject({
+      code: 'COMMUNICATION',
+      message: expect.stringContaining('115200 or 57600') as unknown,
+    });
+    expect(board.closed).toBe(true);
+  });
+
+  it('refuses a program too large for the bootloader that answered', async () => {
+    await driver.connect(NANO_TRANSPORT);
+    board.bootloaderBaudRate = 57_600;
+    await expect(flash(31_000)).rejects.toMatchObject({ code: 'PROGRAM_TOO_LARGE' });
+    expect(board.commands).toEqual(['signature']);
+    expect(board.closed).toBe(true);
   });
 
   it('reports a flash that differs from the program', async () => {

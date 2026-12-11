@@ -521,6 +521,8 @@ export type BatteryType = z.infer<typeof BatteryTypeSchema>;
 
 /** The STK500v1 bootloader of an AVR board, which the browser flashes programs with. */
 export const Stk500BootloaderSchema = z.object({
+  /** The baud rate it talks at. */
+  baudRate: z.number().int().positive(),
   /** The three signature bytes of the microcontroller. */
   signature: z.tuple([z.number().int(), z.number().int(), z.number().int()]),
   /** The flash page size in bytes. */
@@ -555,8 +557,8 @@ export const TransportDescriptorSchema = z.object({
   battery: z.object({ type: BatteryTypeSchema, millivolts: z.string() }).optional(),
   /** A page that explains how to give the user access to the device on Linux. */
   linuxAccessUrl: z.url().optional(),
-  /** The board's bootloader, for `webserial-stk500`. */
-  stk500: Stk500BootloaderSchema.optional(),
+  /** The bootloaders a board may have, for `webserial-stk500`: the first one that answers wins. */
+  stk500: z.array(Stk500BootloaderSchema).min(1).optional(),
   /** For `sim-only`: the robots that its programs can be converted to, to run them on hardware. */
   convertTo: z.array(z.enum(ROBOT_IDS)).min(1).optional(),
 });

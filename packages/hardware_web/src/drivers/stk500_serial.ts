@@ -1,6 +1,7 @@
 /**
- * Flashes programs onto AVR boards with the STK500v1 bootloader of the Arduino Uno (Optiboot),
- * e.g. the mBot, over USB serial. The board starts the program after the bootloader is left.
+ * Flashes programs onto AVR boards with an STK500v1 bootloader (Optiboot of the Arduino Uno, or the
+ * older ATmegaBOOT), e.g. the mBot, over USB serial. The board starts the program after the
+ * bootloader is left.
  */
 import type { Stk500Bootloader, TransportDescriptor } from '@edulab/protocol';
 import type { HexRecord } from '../intel_hex.js';
@@ -34,8 +35,7 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
   private readonly events = new DriverEvents();
   private api: SerialApi | null = null;
   private port: SerialPortLike | null = null;
-  private baudRate = 115200;
-  private bootloader: Stk500Bootloader | undefined;
+  private bootloaders: readonly Stk500Bootloader[] = [];
   private flashing = false;
   /** The bytes the board sent and nobody read yet, while the port is open. */
   private received: number[] = [];
@@ -62,8 +62,7 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
       throw new HardwareError('COMMUNICATION', String(error));
     }
     this.api = serial;
-    this.baudRate = descriptor.baudRate ?? 115200;
-    this.bootloader = descriptor.stk500;
+    this.bootloaders = descriptor.stk500;
     serial.addEventListener('disconnect', this.onDisconnected);
   }
 
@@ -76,15 +75,50 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
   }
 
   async flashAndRun(payload: FlashPayload, onProgress?: (fraction: number) => void): Promise<void> {
-    const { port, bootloader } = this;
-    if (!port || !bootloader) throw new HardwareError('NOT_CONNECTED');
+    const { port, bootloaders } = this;
+    if (!port || bootloaders.length === 0) throw new HardwareError('NOT_CONNECTED');
     if (this.flashing) throw new HardwareError('BUSY');
-    const image = flashImage(payload, bootloader);
+    const image = flashImage(payload);
+    if (bootloaders.every((bootloader) => image.length > bootloader.flashBytes)) {
+      throw new HardwareError('PROGRAM_TOO_LARGE');
+    }
     this.flashing = true;
     try {
-      await port.open({ baudRate: this.baudRate });
-    } catch (error) {
+      // The board's bootloader is the first one that answers at its baud rate.
+      for (const bootloader of bootloaders) {
+        if (await this.flashWith(port, bootloader, image, onProgress)) return;
+      }
+      const baudRates = bootloaders.map((bootloader) => bootloader.baudRate).join(' or ');
+      throw new HardwareError(
+        'COMMUNICATION',
+        `The board did not answer at ${baudRates} baud; is it switched on?`,
+      );
+    } finally {
       this.flashing = false;
+    }
+  }
+
+  disconnect(): Promise<void> {
+    this.api?.removeEventListener('disconnect', this.onDisconnected);
+    this.api = null;
+    this.port = null;
+    return Promise.resolve();
+  }
+
+  onEvent(listener: DriverEventListener): () => void {
+    return this.events.subscribe(listener);
+  }
+
+  /** Flashes the image if the board answers as the bootloader; false if it doesn't answer. */
+  private async flashWith(
+    port: SerialPortLike,
+    bootloader: Stk500Bootloader,
+    image: Uint8Array,
+    onProgress?: (fraction: number) => void,
+  ): Promise<boolean> {
+    try {
+      await port.open({ baudRate: bootloader.baudRate });
+    } catch (error) {
       // Browsers don't tell whether the port is in use or the user may not open it.
       throw new HardwareError('PORT_OPEN_FAILED', String(error));
     }
@@ -99,11 +133,12 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
         return this.answer(answerLength, ANSWER_TIMEOUT_MS);
       };
       await this.resetIntoBootloader(port);
-      await this.sync(writer);
+      if (!(await this.sync(writer))) return false;
       const signature = await send(new Uint8Array([STK_READ_SIGN, CRC_EOP]), 3);
       if (!bootloader.signature.every((byte, i) => byte === signature[i])) {
         throw new HardwareError('FLASH_FAILED', `The board is another one (${hex(signature)}).`);
       }
+      if (image.length > bootloader.flashBytes) throw new HardwareError('PROGRAM_TOO_LARGE');
       await send(new Uint8Array([STK_ENTER_PROGMODE, CRC_EOP]));
       const pages = buildStk500v1FlashPackets(image, bootloader.pageSize);
       for (const [i, { loadAddressCmd, progPageCmd }] of pages.entries()) {
@@ -125,6 +160,7 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
       }
       // The bootloader starts the program once it is left.
       await send(new Uint8Array([STK_LEAVE_PROGMODE, CRC_EOP]));
+      return true;
     } catch (error) {
       if (error instanceof HardwareError) throw error;
       throw new HardwareError('COMMUNICATION', String(error));
@@ -136,19 +172,7 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
       // Closing fails if the board is gone.
       await port.close().catch(() => undefined);
       this.received = [];
-      this.flashing = false;
     }
-  }
-
-  disconnect(): Promise<void> {
-    this.api?.removeEventListener('disconnect', this.onDisconnected);
-    this.api = null;
-    this.port = null;
-    return Promise.resolve();
-  }
-
-  onEvent(listener: DriverEventListener): () => void {
-    return this.events.subscribe(listener);
   }
 
   /** Resets the board, as the Arduino IDE does, which then runs its bootloader for a while. */
@@ -160,8 +184,8 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
     this.received = [];
   }
 
-  /** Asks the bootloader for its sync until it answers; what the program sent before is dropped. */
-  private async sync(writer: WritableStreamDefaultWriter<Uint8Array>): Promise<void> {
+  /** Asks the bootloader for its sync until it answers; false if it never does. */
+  private async sync(writer: WritableStreamDefaultWriter<Uint8Array>): Promise<boolean> {
     for (let attempt = 0; attempt < SYNC_ATTEMPTS; attempt++) {
       this.received = [];
       await writer.write(new Uint8Array([STK_GET_SYNC, CRC_EOP]));
@@ -170,12 +194,13 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
         // The answers to earlier attempts may follow.
         await wait(SYNC_TIMEOUT_MS);
         this.received = [];
-        return;
+        return true;
       } catch {
-        // The bootloader isn't running yet, or the answer was mixed with the program's output.
+        // The bootloader isn't running yet, or the answer was mixed with the program's output,
+        // which this drops.
       }
     }
-    throw new HardwareError('COMMUNICATION', 'The board did not answer; is it switched on?');
+    return false;
   }
 
   /** The `length` bytes of the board's answer between `STK_INSYNC` and `STK_OK`. */
@@ -224,12 +249,11 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
   };
 }
 
-/** The program's bytes from address 0, unused gaps erased; throws if it doesn't fit. */
-function flashImage(payload: FlashPayload, bootloader: Stk500Bootloader): Uint8Array {
+/** The program's bytes from address 0, unused gaps erased. */
+function flashImage(payload: FlashPayload): Uint8Array {
   if (!payload.compiledBase64) throw new HardwareError('FLASH_FAILED', 'The program is no HEX.');
   const records = hexRecords(atob(payload.compiledBase64));
   const end = Math.max(0, ...records.map((r) => r.address + r.data.length));
-  if (end > bootloader.flashBytes) throw new HardwareError('PROGRAM_TOO_LARGE');
   const image = new Uint8Array(end).fill(0xff);
   for (const { address, data } of records) image.set(data, address);
   return image;

@@ -9,7 +9,7 @@ import type {
   StandardCategory,
   TransportDescriptor,
 } from '@edulab/protocol';
-import { OPTIBOOT_ATMEGA328P } from '../avr_targets.js';
+import { ATMEGABOOT_ATMEGA328P, OPTIBOOT_ATMEGA328P } from '../avr_targets.js';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import { builtinType } from '../hardware.js';
 import {
@@ -213,18 +213,23 @@ const ARDUINO_USB_FILTERS = [
   { vendorId: 0x0403 },
 ];
 
-/** The bootloader of each AVR Arduino; the boards without one aren't flashed in the browser yet. */
+/** The bootloaders of each AVR Arduino; the boards without one aren't flashed in the browser yet. */
 const AVR_BOARDS: Record<
   'uno' | 'nano' | 'mega',
   Pick<TransportDescriptor, 'baudRate' | 'boardFqbn' | 'usbFilters' | 'stk500'>
 > = {
   uno: {
-    baudRate: 115200,
     boardFqbn: 'arduino:avr:uno',
     usbFilters: ARDUINO_USB_FILTERS,
-    stk500: OPTIBOOT_ATMEGA328P,
+    stk500: [OPTIBOOT_ATMEGA328P],
   },
-  nano: { baudRate: 57600, boardFqbn: 'arduino:avr:nano' },
+  // Nanos are sold with either bootloader; a program too large for the older one is refused when
+  // the board answers with it.
+  nano: {
+    boardFqbn: 'arduino:avr:nano',
+    usbFilters: ARDUINO_USB_FILTERS,
+    stk500: [OPTIBOOT_ATMEGA328P, ATMEGABOOT_ATMEGA328P],
+  },
   mega: { baudRate: 115200, boardFqbn: 'arduino:avr:mega' },
 };
 

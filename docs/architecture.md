@@ -211,10 +211,13 @@ edu-lab/
       After Disconnect or a change of the platform, the next connection asks, so that another board
       can be selected.
 - **STK500v1** (`webserial-stk500`, `drivers/stk500_serial.ts`): flashes AVR boards whose
-  transport names their bootloader (`stk500`: signature, page size, flash below the bootloader),
-  so far the mBot. It resets the board into its bootloader with DTR and RTS, as avrdude does for the
-  Arduino Uno, checks the signature, writes and reads back every page, and leaves the bootloader,
-  which starts the program. The port is only open while flashing.
+  transport names their bootloaders (`stk500`: baud rate, signature, page size, flash below the
+  bootloader), so far the mBot, the Arduino Uno and the Arduino Nano. It resets the board into its
+  bootloader with DTR and RTS, as avrdude does for the Arduino Uno, and takes the first bootloader
+  that answers at its baud rate: a Nano has Optiboot (115200 baud) or the older ATmegaBOOT (57600
+  baud, 2 KB less flash). It then checks the signature and the program's size, writes and reads
+  back every page, and leaves the bootloader, which starts the program. The port is only open
+  while flashing.
 - The other transport kinds have no driver yet: `webserial-progbob`, `webserial-bossa`, `webserial-esptool`, `webble-wedo`, `webble-uart`,
   `webaudio-edison`, `websocket-thymio`. `token-daemon` goes through the lab server
   (`/rest/pushcmd` and `/rest/download` in `RobotCommunicator`).

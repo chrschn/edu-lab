@@ -14,15 +14,24 @@ export interface AvrTarget {
   fCpu: number;
   sdk: AvrSdk;
   ramBytes: number;
-  /** The bootloader, and with it the flash that programs may use. */
+  /** The bootloader with the most flash for programs, which the compiler checks the size against. */
   bootloader: Stk500Bootloader;
 }
 
 /** The Optiboot bootloader of the Arduino Uno on an ATmega328P, in the last 512 bytes. */
 export const OPTIBOOT_ATMEGA328P: Stk500Bootloader = {
+  baudRate: 115_200,
   signature: [0x1e, 0x95, 0x0f],
   pageSize: 128,
   flashBytes: 32_256,
+};
+
+/** The bootloader of older Arduino Nanos (ATmegaBOOT), in the last 2 KB. */
+export const ATMEGABOOT_ATMEGA328P: Stk500Bootloader = {
+  baudRate: 57_600,
+  signature: [0x1e, 0x95, 0x0f],
+  pageSize: 128,
+  flashBytes: 30_720,
 };
 
 const ATMEGA328P_UNO: Omit<AvrTarget, 'sdk'> = {
