@@ -20,6 +20,14 @@ import type { MethodSignature } from '../type_checker.js';
 import { expressionType } from '../type_checker.js';
 import type { CallibotConnector } from './callibot.js';
 import { callibotMotors, callibotPart, componentConnector, usesCallibot } from './callibot.js';
+import {
+  arduinoDisplay,
+  arduinoPinRead,
+  arduinoPrefix,
+  arduinoSensor,
+  arduinoSetup,
+  isArduinoRgbLed,
+} from './arduino_cpp.js';
 import { ADDON_SENSOR_TYPES, tcs3472Settings, usedCalliopeAddons } from './calliope_addons.js';
 import { fillTemplate } from './extension_templates.js';
 import type { CodegenOptions } from './codegen_options.js';
@@ -458,6 +466,7 @@ export function generateCppSource(
   const isFesto = runtime === 'festo-esp32';
   const isNibo = runtime === 'nibo';
   const isMbot = runtime === 'mbot';
+  const isArduino = runtime === 'arduino';
   const neopixel = codegen.neopixel;
   const lines: string[] = [];
   // The Calli:bot is set up at the start and stopped at the end.
@@ -528,6 +537,8 @@ export function generateCppSource(
     lines.push('Bob3 rob;');
   } else if (isMbot) {
     lines.push(...mbotPrefix(program, config));
+  } else if (isArduino) {
+    lines.push(...arduinoPrefix(config));
   } else {
     lines.push('#include <Arduino.h>');
     lines.push('#include <NEPODefs.h>');
@@ -638,7 +649,10 @@ export function generateCppSource(
         const buzzers = Object.values(config.components).filter((c) => isOfType(c, ['BUZZER']));
         const buzzer = buzzers.find((c) => c.name === port) ?? buzzers[0];
         const name = buzzer?.name ?? port ?? 'B';
-        if (buzzer) declarations.add(`int _buzzer_${name} = ${buzzer.connections.PORT ?? ''};`);
+        // The Arduino's prefix declares all its parts.
+        if (buzzer && !isArduino) {
+          declarations.add(`int _buzzer_${name} = ${buzzer.connections.PORT ?? ''};`);
+        }
         return `tone(_buzzer_${name}, ${frequency}, ${duration}); delay(${duration});`;
       }
     }
@@ -690,21 +704,22 @@ export function generateCppSource(
   const isReverse = (motor: string) => componentProperty(motor, 'MOTOR_REVERSE') === 'ON';
 
   /** The red, green and blue channels of the mBot's LED colour; computed ones are kept first. */
-  const mbotChannels = (color: NepoExpr | undefined, indent: string): string => {
-    if (!color) return '0xff, 0x00, 0x00';
+  /** The red, green and blue channel of an LED's colour, red without one. */
+  const colourChannels = (color: NepoExpr | undefined, indent: string): string[] => {
+    if (!color) return ['0xff', '0x00', '0x00'];
     if (color.kind === 'ColorConst') {
       const hex = color.hexValue.replace('#', '').toLowerCase();
-      return [0, 2, 4].map((i) => `0x${hex.slice(i, i + 2) || 'ff'}`).join(', ');
+      return [0, 2, 4].map((i) => `0x${hex.slice(i, i + 2) || 'ff'}`);
     }
     if (color.kind === 'RgbColorExpr') {
-      return [color.r, color.g, color.b].map(emitExpr).join(', ');
+      return [color.r, color.g, color.b].map(emitExpr);
     }
     let value = emitExpr(color);
     if (color.kind !== 'VarRef') {
       lines.push(`${indent}_v_colour_temp = ${value};`);
       value = '_v_colour_temp';
     }
-    return `RCHANNEL(${value}), GCHANNEL(${value}), BCHANNEL(${value})`;
+    return [`RCHANNEL(${value})`, `GCHANNEL(${value})`, `BCHANNEL(${value})`];
   };
 
   function emitExpr(expr: NepoExpr): string {
@@ -884,6 +899,10 @@ export function generateCppSource(
             return `!__meLineFollower${port}.readSensor${expr.slot === '2' ? 2 : 1}()`;
           }
         }
+        if (isArduino) {
+          const code = arduinoSensor(expr, (helper) => declarations.add(helper));
+          if (code) return code;
+        }
         if (expr.sensorType === 'TIMER') {
           declarations.add(`unsigned long __time_${expr.port} = millis();`);
           return `(int) (millis() - __time_${expr.port})`;
@@ -896,6 +915,7 @@ export function generateCppSource(
           const pin = componentPort(expr.pin) ?? expr.pin;
           return `_uBit.io.${CALLIOPE_PINS[pin] ?? pin}.${CALLIOPE_PIN_READS[expr.mode]}()`;
         }
+        if (isArduino) return arduinoPinRead(expr);
         return expr.mode === 'ANALOG' ? `analogRead(${expr.pin})` : `digitalRead(${expr.pin})`;
       }
       case 'MethodCallExpr':
@@ -1102,8 +1122,14 @@ export function generateCppSource(
           );
         } else if (isCalliope) {
           lines.push(`${indent}${calliopeMotorOn(stmt.port, emitExpr(stmt.speed))}`);
-        } else if (isFesto) {
+        } else if (isFesto || (isArduino && stmt.isServo)) {
           lines.push(`${indent}_servo_${stmt.port}.write(${emitExpr(stmt.speed)});`);
+        } else if (isArduino) {
+          // A stepper turns at the speed in rpm for whole turns of its steps per turn.
+          const turns = stmt.durationValue ? emitExpr(stmt.durationValue) : '1';
+          const steps = stmt.durationMode === 'DEGREE' ? `(${turns})/360` : `(${turns})`;
+          lines.push(`${indent}_stepper_${stmt.port}.setSpeed(${emitExpr(stmt.speed)});`);
+          lines.push(`${indent}_stepper_${stmt.port}.step(_SPU_${stmt.port}*${steps});`);
         } else if (isMbot) {
           // Only the right motor of the drive turns forwards at positive speeds.
           const motor = mbotMotor(config, stmt.port);
@@ -1201,6 +1227,13 @@ export function generateCppSource(
         if (isCalliope) {
           const fn = stmt.mode === 'CHARACTER' ? 'print' : 'scroll';
           lines.push(`${indent}_uBit.display.${fn}(${emitString(stmt.text)});`);
+        } else if (isArduino && arduinoDisplay(config, stmt.port)) {
+          const display = `_lcd_${stmt.port}`;
+          const col = stmt.col ? emitExpr(stmt.col) : '0';
+          const row = stmt.row ? emitExpr(stmt.row) : '0';
+          const oled = arduinoDisplay(config, stmt.port) === 'OLED' ? ', true' : '';
+          lines.push(`${indent}${display}.setCursor(${col},${row});`);
+          lines.push(`${indent}_printToDisplay(${display}, ${emitExpr(stmt.text)}${oled});`);
         } else if (isMbot && mbotMatrixPort(config, stmt.port) !== undefined) {
           // The text scrolls through once.
           const text =
@@ -1245,7 +1278,15 @@ export function generateCppSource(
         }
         break;
       case 'ClearDisplayActionStmt':
-        if (isCalliope) {
+        if (isArduino) {
+          const display = arduinoDisplay(config, stmt.port);
+          if (display === 'OLED') {
+            lines.push(`${indent}_lcd_${stmt.port}.clearDisplay();`);
+            lines.push(`${indent}_lcd_${stmt.port}.display();`);
+          } else if (display) {
+            lines.push(`${indent}_lcd_${stmt.port}.clear();`);
+          }
+        } else if (isCalliope) {
           lines.push(`${indent}_uBit.display.clear();`);
         } else if (mbotPixels) {
           mbotPixelHelper(MBOT_CLEAR_HELPER);
@@ -1294,7 +1335,7 @@ export function generateCppSource(
           );
         } else if (isMbot) {
           lines.push(
-            `${indent}_meRgbLed.setColor(${mbotLedIndex(stmt.port)}, ${mbotChannels(stmt.color, indent)});`,
+            `${indent}_meRgbLed.setColor(${mbotLedIndex(stmt.port)}, ${colourChannels(stmt.color, indent).join(', ')});`,
           );
           lines.push(`${indent}_meRgbLed.show();`);
         } else if (neopixel) {
@@ -1304,6 +1345,11 @@ export function generateCppSource(
           lines.push(`${indent}_rgbled_R.show();`);
         } else if (isNibo) {
           lines.push(`${indent}rob.setLed(EYE_1, RED);`);
+        } else if (isArduino && isArduinoRgbLed(config, stmt.port)) {
+          const channels = colourChannels(stmt.color, indent);
+          ['red', 'green', 'blue'].forEach((colour, i) => {
+            lines.push(`${indent}analogWrite(_led_${colour}_${stmt.port}, ${channels[i]});`);
+          });
         } else {
           lines.push(`${indent}digitalWrite(_led_${stmt.port}, HIGH);`);
         }
@@ -1331,6 +1377,10 @@ export function generateCppSource(
           lines.push(`${indent}_rgbled_R.show();`);
         } else if (isNibo) {
           lines.push(`${indent}rob.setLed(EYE_1, OFF);`);
+        } else if (isArduino && isArduinoRgbLed(config, stmt.port)) {
+          for (const colour of ['red', 'green', 'blue']) {
+            lines.push(`${indent}analogWrite(_led_${colour}_${stmt.port}, 0);`);
+          }
         } else {
           lines.push(`${indent}digitalWrite(_led_${stmt.port}, LOW);`);
         }
@@ -1347,6 +1397,11 @@ export function generateCppSource(
           const method = stmt.mode === 'ANALOG' ? 'setAnalogValue' : 'setDigitalValue';
           const pin = calliopePin(stmt.pin);
           lines.push(`${indent}_uBit.io.${pin}.${method}(${emitExpr(stmt.value)});`);
+          break;
+        }
+        if (isArduino) {
+          const write = stmt.mode === 'ANALOG' ? 'analogWrite' : 'digitalWrite';
+          lines.push(`${indent}${write}(_output_${stmt.pin}, (int)${emitExpr(stmt.value)});`);
           break;
         }
         lines.push(
@@ -1614,6 +1669,7 @@ export function generateCppSource(
     lines.push('void setup()');
     lines.push('{');
     lines.push('    Serial.begin(9600);');
+    if (isArduino) lines.push(...arduinoSetup(config).map((line) => `    ${line}`));
     // The LED matrix starts at the brightness that the program reads before it sets one.
     if (isMbot && uses(program, (node) => node.kind === 'DisplayGetBrightnessExpr')) {
       mbotBrightnessHelper();
