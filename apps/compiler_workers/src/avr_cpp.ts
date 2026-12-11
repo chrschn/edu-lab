@@ -9,7 +9,7 @@ import { failure, inBuildDir, queuedBuild, runSteps } from './cpp_build.js';
 import { sdkDir, toolchainDir } from './toolchain.js';
 
 /** The library packs, in `resources/avr/`. */
-export const AVR_SDKS: readonly AvrSdk[] = ['mbot', 'arduino_uno'];
+export const AVR_SDKS: readonly AvrSdk[] = ['mbot', 'arduino_uno', 'arduino_nano'];
 
 /** The include folders of a pack: the core, the variant and each library, see `pack_avr_sdk.sh`. */
 async function includeDirs(sdk: string): Promise<string[]> {

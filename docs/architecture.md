@@ -239,11 +239,12 @@ edu-lab/
   bootloader. `pnpm --filter @edulab/compiler-workers run test:compiler` compiles the generated
   code of the legacy lab's test programs for each board; run it after changing the C++ generator.
 - **AVR C++** (`avr`: robots with an entry in `AVR_TARGETS` of `@edulab/platforms`, so far the
-  mBot and the Arduino Uno): the server compiles only the program with `avr-g++` 7.3.0 and the
+  mBot, the Arduino Uno and the Arduino Nano): the server compiles only the program with `avr-g++` 7.3.0 and the
   flags of the Arduino core (`apps/compiler_workers/src/avr_cpp.ts`), and links it against the
   Arduino core and the libraries prebuilt in `resources/avr/<sdk>.tar.zst`, whose folders under
   `libraries/` are the include paths. `scripts/pack_avr_sdk.sh <sdk>` builds a pack: `mbot` with
-  Makeblock's libraries, `arduino_uno` with those of the parts wired to an Arduino's pins. A
+  Makeblock's libraries, `arduino_uno` and `arduino_nano` with those of the parts wired to an
+  Arduino's pins (the Nano's with its eight analog inputs). A
   program that leaves too little flash for the bootloader or needs more than the RAM is
   `TOO_LARGE`. The compiler is taken from `AVR_GCC_BIN_DIR`, `.cache/toolchain/` or the `PATH`.
   The other AVR robots get a stand-in HEX and download their source.

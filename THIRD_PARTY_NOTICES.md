@@ -151,7 +151,7 @@ there too, so that the libraries can be changed and relinked.
 ## Arduino C++ libraries
 
 Headers, sources and libraries compiled from them for the ATmega328P in
-`apps/compiler_workers/resources/avr/arduino_uno.tar.zst`, packed by
+`apps/compiler_workers/resources/avr/arduino_uno.tar.zst` and `arduino_nano.tar.zst`, packed by
 `apps/compiler_workers/scripts/pack_avr_sdk.sh`. They are linked into the programs that the server
 compiles for the Arduino boards, for the parts wired to their pins. The license texts are in the
 archive, under `licenses/`; the sources are there too, so that the libraries can be changed and

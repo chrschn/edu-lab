@@ -51,7 +51,8 @@ function arduinoConnectors(board: ArduinoBoard): Connector[] {
         id: `A${n}`,
         label: `A${n}`,
         kind: 'pin',
-        provides: ['digital', 'analog'],
+        // A6 and A7 of the ATmega328P in the Nano are inputs to the ADC only.
+        provides: board === 'nano' && n >= 6 ? ['analog'] : ['digital', 'analog'],
       }),
     ),
     {

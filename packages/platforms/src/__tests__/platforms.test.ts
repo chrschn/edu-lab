@@ -527,8 +527,21 @@ describe('AVR targets', () => {
   it('are found by robot', () => {
     expect(avrTarget('mbot')?.mcu).toBe('atmega328p');
     expect(avrTarget('uno')?.sdk).toBe('arduino_uno');
+    expect(avrTarget('nano')).toMatchObject({
+      sdk: 'arduino_nano',
+      boardDefine: 'ARDUINO_AVR_NANO',
+    });
     expect(avrTarget('mega')).toBeUndefined();
     expect(avrTarget('toString')).toBeUndefined();
+  });
+});
+
+describe('Arduino pins', () => {
+  it('give the Nano analog-only A6 and A7', () => {
+    const connectors = getRequiredPlatformManifest('nano').hardware?.connectors ?? [];
+    expect(connectors.find((c) => c.id === 'A5')?.provides).toEqual(['digital', 'analog']);
+    expect(connectors.find((c) => c.id === 'A6')?.provides).toEqual(['analog']);
+    expect(connectors.find((c) => c.id === 'A7')?.provides).toEqual(['analog']);
   });
 });
 

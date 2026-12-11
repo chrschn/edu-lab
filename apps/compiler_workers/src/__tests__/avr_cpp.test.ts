@@ -98,8 +98,8 @@ const LEGACY_PROGRAMS = path.resolve(
 );
 
 /** The legacy test programs of the AVR robots, as `[robot, file]`. */
-const FIXTURES = (['mbot', 'uno'] as const).flatMap((robot) => {
-  const dir = path.join(LEGACY_PROGRAMS, robot === 'uno' ? 'ardu' : robot);
+const FIXTURES = (['mbot', 'uno', 'nano'] as const).flatMap((robot) => {
+  const dir = path.join(LEGACY_PROGRAMS, robot === 'mbot' ? robot : 'ardu');
   const files = fs.readdirSync(dir).filter((file) => file.endsWith('.xml'));
   return files.map((file) => [robot, path.join(dir, file)] as const);
 });
