@@ -328,9 +328,11 @@ describe('Calliope add-on modules', () => {
         ].sort(),
       );
     }
-    // Other boards don't drive the modules.
+    // Other boards don't drive the modules; an Arduino reads a humidity sensor on its pin.
     expect(offered('microbitv2', standardConfig('microbitv2'))).toEqual([]);
-    expect(offered('uno', configWith('uno', [['H', 'HUMIDITY', '2']]))).toEqual([]);
+    expect(offered('uno', configWith('uno', [['H', 'HUMIDITY', '2']]))).toEqual([
+      'robSensors_humidity_getSample',
+    ]);
   });
 
   it('requires the configured module', () => {

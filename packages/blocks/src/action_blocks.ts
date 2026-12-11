@@ -164,7 +164,7 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     type: 'robActions_motor_on_for',
     message0: '%{BKY_ACTION_MOTOR} %1 %{BKY_ON} %{BKY_MOTOR_SPEED} %2 %{BKY_FOR} %3 %4',
     args0: [
-      componentPortArg('MOTORPORT', ['MOTOR', 'ENCODER', 'SERVO']),
+      componentPortArg('MOTORPORT', ['MOTOR', 'ENCODER', 'SERVO', 'STEPMOTOR']),
       { type: 'input_value', name: 'POWER', check: 'Number' },
       {
         type: 'field_dropdown',
@@ -241,6 +241,25 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     args0: [
       componentPortArg('MOTORPORT', ['SERVO']),
       { type: 'input_value', name: 'POWER', check: 'Number' },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+  },
+  // A relay module, which switches on at LOW, as the common ones do.
+  {
+    type: 'robActions_set_relay',
+    message0: '%{BKY_SET_RELAY} %1 %2',
+    args0: [
+      componentPortArg('ACTORPORT', ['RELAY']),
+      {
+        type: 'field_dropdown',
+        name: 'RELAYSTATE',
+        options: [
+          ['%{BKY_ON}', 'ON'],
+          ['%{BKY_OFF}', 'OFF'],
+        ],
+      },
     ],
     previousStatement: null,
     nextStatement: null,

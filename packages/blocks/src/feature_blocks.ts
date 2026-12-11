@@ -22,6 +22,9 @@ const FOREWARD_BACKWARD = {
   ],
 };
 
+/** The displays that can be wired to an Arduino board. */
+const WIRED_DISPLAYS = ['LCD', 'LCDI2C', 'OLEDSSD1306I2C'] as const;
+
 const statement: Pick<NepoBlockJson, 'previousStatement' | 'nextStatement'> = {
   previousStatement: null,
   nextStatement: null,
@@ -506,6 +509,64 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
       ],
       ...statement,
       colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  }, // The displays of an Arduino board, which the program names, with the column and row of a text.
+  {
+    feature: 'wired-parts',
+    block: {
+      type: 'robActions_display_text',
+      message0:
+        '%{BKY_DISPLAY_SHOW} %{BKY_DISPLAY_TEXT} %1 %2 %{BKY_DISPLAY_COL} %3 %{BKY_DISPLAY_ROW} %4',
+      args0: [
+        componentPortArg('ACTORPORT', WIRED_DISPLAYS),
+        { type: 'input_value', name: 'OUT', align: 'RIGHT' },
+        { type: 'input_value', name: 'COL', check: 'Number', align: 'RIGHT' },
+        { type: 'input_value', name: 'ROW', check: 'Number', align: 'RIGHT' },
+      ],
+      inputsInline: false,
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
+  {
+    feature: 'wired-parts',
+    block: {
+      type: 'robActions_display_clear',
+      message0: '%{BKY_DISPLAY_CLEAR} %1',
+      args0: [componentPortArg('ACTORPORT', WIRED_DISPLAYS)],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
+  // An IR receiver reads the code of a remote's button, or whether it got one.
+  {
+    feature: 'wired-parts',
+    block: {
+      type: 'robSensors_infrared_getSample',
+      message0: '%{BKY_SENSOR_GET} %1 %{BKY_SENSOR_INFRARED} %2',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'MODE',
+          options: [
+            ['%{BKY_MODE_VALUE}', 'VALUE'],
+            ['%{BKY_MODE_PRESENCE}', 'PRESENCE'],
+          ],
+        },
+        { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'INFRARED' },
+      ],
+      output: null,
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    },
+  },
+  {
+    feature: 'wired-parts',
+    block: {
+      type: 'robSensors_ultrasonic_getSample',
+      message0: '%{BKY_SENSOR_GET} %{BKY_MODE_DISTANCE} cm %{BKY_SENSOR_ULTRASONIC} %1',
+      args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'ULTRASONIC' }],
+      output: 'Number',
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
     },
   },
 ];

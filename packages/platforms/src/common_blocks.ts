@@ -826,6 +826,7 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       minCount: 1,
     },
     defaultInputs: { POWER: num(30) },
+    unlessCodegenFeatures: ['wired-parts'],
   },
   {
     blockType: 'robActions_motor_on_for',
@@ -838,6 +839,25 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       minCount: 1,
     },
     defaultInputs: { POWER: num(30), VALUE: num(1) },
+    unlessCodegenFeatures: ['wired-parts'],
+  },
+  // A stepper wired to an Arduino board turns at a speed in rpm.
+  {
+    blockType: 'robActions_motor_on_for',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'MOVE',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['STEPMOTOR'], minCount: 1 },
+    codegenFeature: 'wired-parts',
+    defaultInputs: { POWER: num(10), VALUE: num(1) },
+  },
+  {
+    blockType: 'robActions_set_relay',
+    tier: 'expert',
+    category: 'ACTION',
+    subcategory: 'MOVE',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['RELAY'], minCount: 1 },
+    codegenFeature: 'wired-parts',
   },
   {
     blockType: 'robActions_motor_getPower',
@@ -927,7 +947,20 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       minCount: 1,
     },
     defaultInputs: { OUT: text('DEFAULT_TEXT_HELLO') },
-    unlessCodegenFeatures: ['text-position'],
+    unlessCodegenFeatures: ['text-position', 'wired-parts'],
+  },
+  {
+    blockType: 'robActions_display_text',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['LCD', 'LCDI2C', 'OLEDSSD1306I2C'],
+      minCount: 1,
+    },
+    defaultInputs: { OUT: text('DEFAULT_TEXT_HELLO'), COL: num(0), ROW: num(0) },
+    codegenFeature: 'wired-parts',
   },
   {
     blockType: 'robActions_display_text',
@@ -991,6 +1024,19 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
       componentTypes: ['DISPLAY', 'LEDMATRIX', 'LCD'],
       minCount: 1,
     },
+    unlessCodegenFeatures: ['wired-parts'],
+  },
+  {
+    blockType: 'robActions_display_clear',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'DISPLAY',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['LCD', 'LCDI2C', 'OLEDSSD1306I2C'],
+      minCount: 1,
+    },
+    codegenFeature: 'wired-parts',
   },
   // Pixels of the LED matrix, brightness 0 to 9; only the Calliope's and the mBot's C++ dim the
   // whole display.
@@ -1513,6 +1559,36 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     codegenFeature: 'calliope-addons',
   },
   {
+    blockType: 'robSensors_humidity_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['HUMIDITY'], minCount: 1 },
+    codegenFeature: 'wired-parts',
+  },
+  {
+    blockType: 'robSensors_moisture_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['MOISTURE'], minCount: 1 },
+    codegenFeature: 'wired-parts',
+  },
+  ...(['DROP', 'PULSE', 'POTENTIOMETER', 'RFID'] as const).map(
+    (sensor): BlockPlacement => ({
+      blockType: `robSensors_${sensor.toLowerCase()}_getSample`,
+      tier: 'expert',
+      category: 'SENSORS',
+      availabilityRule: { kind: 'requiresComponent', componentTypes: [sensor], minCount: 1 },
+      codegenFeature: 'wired-parts',
+    }),
+  ),
+  {
+    blockType: 'robSensors_motion_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['MOTION'], minCount: 1 },
+    codegenFeature: 'wired-parts',
+  },
+  {
     blockType: 'robSensors_colourtcs3472_getSample',
     tier: 'expert',
     category: 'SENSORS',
@@ -1576,6 +1652,18 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     },
     codegenFeature: 'board-sensors',
     defaultFields: { MODE: 'DIGITAL' },
+  },
+  // The pins of an Arduino board that its program reads.
+  {
+    blockType: 'robSensors_pin_getSample',
+    tier: 'beginner',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['DIGITALOUT', 'ANALOGOUT'],
+      minCount: 1,
+    },
+    codegenFeature: 'wired-parts',
   },
   {
     blockType: 'robSensors_encoder_reset',

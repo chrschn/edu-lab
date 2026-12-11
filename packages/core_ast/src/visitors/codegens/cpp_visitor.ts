@@ -119,6 +119,7 @@ const CPP_BUTTONS: Partial<Record<CodegenRuntime, CppButtons>> = {
     any: 'bnr.buttonIsPressed(123)',
   },
   mbot: { read: () => '(analogRead(A7) < 512)' },
+  arduino: { read: (name) => `digitalRead(_taster_${name})` },
 };
 
 /** Code that is true while the button `port` (or any for `ANY`) is pressed. */
@@ -135,6 +136,17 @@ function cppButtonPressed(
   if (port !== C.ANY) return read(port);
   return buttons.any ?? `(${keys.map((c) => read(c.name)).join(' || ')})`;
 }
+
+/** The sensors that can be wired to an Arduino board's pins, besides the common ones. */
+const WIRED_SENSOR_TYPES: readonly string[] = [
+  'HUMIDITY',
+  'MOISTURE',
+  'DROP',
+  'MOTION',
+  'PULSE',
+  'POTENTIOMETER',
+  'RFID',
+];
 
 /** The runtimes of robots that play tones. */
 const TONE_RUNTIMES: readonly CodegenRuntime[] = ['calliope-mbed', 'arduino', 'mbot', 'botnroll'];
@@ -156,6 +168,10 @@ export function cppSupports(
     case 'SensorResetStmt':
       return node.sensorType === 'TIMER';
     case 'SensorExpr':
+      // Humidity and moisture sensors can also be wired to an Arduino board.
+      if (WIRED_SENSOR_TYPES.includes(node.sensorType) && features?.includes('wired-parts')) {
+        return true;
+      }
       if (ADDON_SENSOR_TYPES.includes(node.sensorType)) {
         return runtime === 'calliope-mbed' && (features?.includes('calliope-addons') ?? false);
       }
@@ -185,6 +201,8 @@ export function cppSupports(
       return runtime === 'calliope-mbed' && (features?.includes('calliope-addons') ?? false);
     case 'SwitchLedMatrixActionStmt':
       return runtime === 'calliope-mbed' && (features?.includes('display-switch') ?? false);
+    case 'RelayActionStmt':
+      return features?.includes('wired-parts') ?? false;
     default:
       return true;
   }
@@ -1291,6 +1309,10 @@ export function generateCppSource(
         }
         break;
       }
+      case 'RelayActionStmt':
+        // Relay modules switch on at LOW.
+        lines.push(`${indent}digitalWrite(_relay_${stmt.port}, ${stmt.on ? 'LOW' : 'HIGH'});`);
+        break;
       case 'LedOffActionStmt': {
         const rgbLed = isCalliope ? callibotPart(config, stmt.port, 'rgbled') : undefined;
         const led = isCalliope ? callibotPart(config, stmt.port, 'led') : undefined;

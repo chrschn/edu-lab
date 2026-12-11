@@ -305,6 +305,15 @@ const SENSOR_BLOCKS: Partial<Record<string, { type: string; modeless?: boolean }
   COMPASS: { type: 'robSensors_compass_getSample', modeless: true },
   SOUND: { type: 'robSensors_sound_getSample', modeless: true },
   TEMPERATURE: { type: 'robSensors_temperature_getSample', modeless: true },
+  // The parts wired to an Arduino board; its programs read pins as `OUT` sensors.
+  OUT: { type: 'robSensors_pin_getSample' },
+  HUMIDITY: { type: 'robSensors_humidity_getSample' },
+  MOISTURE: { type: 'robSensors_moisture_getSample', modeless: true },
+  DROP: { type: 'robSensors_drop_getSample', modeless: true },
+  MOTION: { type: 'robSensors_motion_getSample', modeless: true },
+  PULSE: { type: 'robSensors_pulse_getSample', modeless: true },
+  POTENTIOMETER: { type: 'robSensors_potentiometer_getSample', modeless: true },
+  RFID: { type: 'robSensors_rfid_getSample' },
 };
 
 /**
@@ -481,6 +490,26 @@ const LEGACY_BLOCKS: Partial<Record<string, LegacyBlockRename>> = {
   actions_rgbLed_off: { type: 'robActions_led_off' },
   mbedColour_picker: { type: 'robColour_picker' },
   mbedColour_rgb: { type: 'robColour_rgb' },
+  // The Arduino blocks. The start block's loop runs in the lab's main program, after the
+  // declarations.
+  robControls_start_ardu: { type: 'robControls_start' },
+  robControls_loopForever_ardu: { type: 'robControls_loopForever' },
+  robActions_motor_on_for_ardu: { type: 'robActions_servo_on_for_ardu' },
+  robActions_display_text_i2c: { type: 'robActions_display_text' },
+  robActions_display_text_oledssd1306i2c: { type: 'robActions_display_text' },
+  robActions_display_clear_i2c: { type: 'robActions_display_clear' },
+  robActions_display_clear_oledssd1306i2c: { type: 'robActions_display_clear' },
+  robActions_write_pin: {
+    type: 'robActions_write_pin',
+    fields: { MODE: 'VALUETYPE', ACTORPORT: 'PIN' },
+  },
+  // The legacy relay block labels its states the wrong way round: `OFF` reads "on".
+  robActions_set_relay: {
+    type: 'robActions_set_relay',
+    values: { RELAYSTATE: { OFF: 'ON', ON: 'OFF' } },
+  },
+  robSensors_out_getSample: { type: 'robSensors_pin_getSample' },
+  naoColour_rgb: { type: 'robColour_rgb' },
   // Legacy encoders count `ROTATION`s.
   robSensors_encoder_getSample: {
     type: 'robSensors_encoder_getSample',

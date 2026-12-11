@@ -578,7 +578,7 @@ export function validateProgramAgainstConfiguration(
         usedHardware.usedActors.push({ port: stmt.port, actorType });
         const accepted: readonly ComponentType[] = stmt.isServo
           ? ['SERVO', 'MOTOR']
-          : ['MOTOR', 'ENCODER', 'SERVO'];
+          : ['MOTOR', 'ENCODER', 'SERVO', 'STEPMOTOR'];
         if (!findComponentForPortOrType(config, stmt.port, accepted, manifest)) {
           diagnostics.push({
             severity: 'error',
@@ -593,6 +593,18 @@ export function validateProgramAgainstConfiguration(
       case 'MotorStopActionStmt':
       case 'MotorSetPowerActionStmt':
         useMotor(stmt.port, stmt.meta.blockId);
+        break;
+      case 'RelayActionStmt':
+        usedHardware.usedActors.push({ port: stmt.port, actorType: 'RELAY' });
+        if (!findComponentForPortOrType(config, stmt.port, ['RELAY'], manifest)) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'MISSING_CONFIG_COMPONENT',
+            messageI18nKey: 'VALIDATION_MISSING_COMPONENT',
+            messageParams: { componentType: 'RELAY', port: stmt.port },
+            blockId: stmt.meta.blockId,
+          });
+        }
         break;
       case 'MotorPairOnActionStmt':
         useMotor(stmt.portA, stmt.meta.blockId);

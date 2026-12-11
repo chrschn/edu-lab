@@ -78,6 +78,7 @@ describe('Calliope sensor blocks', () => {
     expect(
       manifest.programmingBlocks
         .filter((p) => p.blockType === 'robSensors_pin_getSample')
+        .filter((p) => p.codegenFeature === 'board-sensors')
         .map((p) => p.defaultFields?.MODE),
     ).toEqual([undefined, 'DIGITAL']);
   });

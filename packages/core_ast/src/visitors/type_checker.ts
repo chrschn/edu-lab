@@ -94,11 +94,20 @@ const SENSOR_TYPES: Partial<Record<string, NepoDataType | Partial<Record<string,
     HUMIDITY: 'NUMBER',
     MOISTURE: 'NUMBER',
     TCS3472: { COLOUR: 'COLOUR', LIGHT: 'NUMBER', RGB: 'ARRAY_NUMBER' },
+    DROP: 'NUMBER',
+    MOTION: 'BOOLEAN',
+    PULSE: 'NUMBER',
+    POTENTIOMETER: 'NUMBER',
+    RFID: { IDONE: 'STRING', PRESENCE: 'BOOLEAN' },
   };
 
 function sensorType(sensor: string, mode: string, scope: TypeScope): NepoDataType {
   // A side of a two-sided line follower sees a line or not.
   if (sensor === 'INFRARED' && scope.features?.includes('line-sides')) return 'BOOLEAN';
+  // An IR receiver wired to a board's pin got a code or not.
+  if (sensor === 'INFRARED' && mode === 'PRESENCE' && scope.features?.includes('wired-parts')) {
+    return 'BOOLEAN';
+  }
   // Seeking beacons gives the heading and distance of each of the 4 channels.
   if (sensor === 'INFRARED' && mode === 'PRESENCE') return 'ARRAY_NUMBER';
   const type = SENSOR_TYPES[sensor];

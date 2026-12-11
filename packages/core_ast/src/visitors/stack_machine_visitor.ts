@@ -1027,6 +1027,7 @@ export function generateStackMachineBytecode(
       case 'FourDigitDisplayShowActionStmt':
       case 'FourDigitDisplayClearActionStmt':
       case 'LedBarSetActionStmt':
+      case 'RelayActionStmt':
         break;
       default:
         stmt satisfies UnsupportedNode<NepoStmt, typeof STACK_MACHINE_UNSUPPORTED_KINDS>;

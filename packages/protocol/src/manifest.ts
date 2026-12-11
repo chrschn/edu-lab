@@ -294,6 +294,8 @@ export const CodegenFeatureSchema = z.enum([
   'line-sides',
   /** Runs motion blocks for a time in ms, as robots without wheel encoders, e.g. the mBot, do. */
   'timed-motors',
+  /** Drives parts wired to an Arduino board's pins: named displays, steppers, relays, sensors. */
+  'wired-parts',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 

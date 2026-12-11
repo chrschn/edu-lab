@@ -64,6 +64,8 @@ import { SPEECH_VOICES, speechVoiceOfLocale } from '../../ast/speech_language.js
 /** Node kinds the Python generator does not support; see also {@link pythonSupports}. */
 export const PYTHON_UNSUPPORTED_KINDS = [
   ...UNKNOWN_KINDS,
+  // Relays are wired to Arduino boards, whose code is C++.
+  'RelayActionStmt',
   // Only the Calliope's C++ dims the whole display.
   'DisplaySetBrightnessActionStmt',
   'DisplayGetBrightnessExpr',
@@ -892,6 +894,7 @@ export function generatePythonSource(
       case 'UnknownStmt':
       case 'DisplaySetBrightnessActionStmt':
       case 'IrSendStmt':
+      case 'RelayActionStmt':
         break;
       default:
         emitRobotStmt(stmt, indent);

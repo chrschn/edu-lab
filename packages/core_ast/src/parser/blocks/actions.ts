@@ -533,6 +533,15 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
       };
     },
   },
+  {
+    types: ['robActions_set_relay'],
+    parse: (block, meta) => ({
+      kind: 'RelayActionStmt',
+      meta,
+      port: getFieldString(block, 'ACTORPORT', ''),
+      on: getFieldString(block, 'RELAYSTATE', 'ON').toUpperCase() !== 'OFF',
+    }),
+  },
   // Pin & Serial Actions
   {
     types: ['robActions_write_pin', 'mbedActions_write_to_pin'],

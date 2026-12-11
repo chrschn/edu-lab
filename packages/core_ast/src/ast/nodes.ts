@@ -694,6 +694,12 @@ export type NepoStmt =
       brightness: NepoExpr;
     }
   | {
+      kind: 'RelayActionStmt';
+      meta: NepoSourceMeta;
+      port: string;
+      on: boolean;
+    }
+  | {
       kind: 'LedOnActionStmt';
       meta: NepoSourceMeta;
       port: string;

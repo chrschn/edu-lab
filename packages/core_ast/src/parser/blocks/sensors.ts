@@ -141,7 +141,8 @@ export const GENERIC_SENSOR_EXPRESSION: BlockParser<NepoExpr> = {
       // Legacy blocks of built-in sensors, e.g. gestures, have an empty port.
       const port = getFieldString(block, 'SENSORPORT') || 'NO_PORT';
       const slot = getFieldString(block, 'SLOT', '');
-      if (sensorType === 'PIN') {
+      // Legacy Arduino programs read their pins as `OUT` sensors.
+      if (sensorType === 'PIN' || sensorType === 'OUT') {
         return {
           kind: 'PinReadExpr',
           meta,

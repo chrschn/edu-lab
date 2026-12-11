@@ -289,6 +289,52 @@ export const SENSOR_BLOCKS: NepoBlockJson[] = [
     nextStatement: null,
     colour: STANDARD_CATEGORY_COLORS.SENSORS,
   },
+  // Parts wired to an Arduino board's pins
+  {
+    type: 'robSensors_drop_getSample',
+    message0: '%{BKY_SENSOR_GET} %{BKY_MODE_VALUE} % %{BKY_SENSOR_DROP} %1',
+    args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'DROP' }],
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+  },
+  {
+    type: 'robSensors_motion_getSample',
+    message0: '%{BKY_SENSOR_GET} %{BKY_MODE_PRESENCE} %{BKY_SENSOR_MOTION} %1',
+    args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'MOTION' }],
+    output: 'Boolean',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+  },
+  {
+    type: 'robSensors_pulse_getSample',
+    message0: '%{BKY_SENSOR_GET} %{BKY_MODE_VALUE} %{BKY_SENSOR_PULSE} %1',
+    args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'PULSE' }],
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+  },
+  {
+    type: 'robSensors_potentiometer_getSample',
+    message0: '%{BKY_SENSOR_GET} %{BKY_MODE_VALUE} V %{BKY_SENSOR_POTENTIOMETER} %1',
+    args0: [{ type: 'field_component_port', name: 'SENSORPORT', sensorType: 'POTENTIOMETER' }],
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+  },
+  {
+    type: 'robSensors_rfid_getSample',
+    message0: '%{BKY_SENSOR_GET} %1 %{BKY_SENSOR_RFID} %2',
+    args0: [
+      {
+        type: 'field_dropdown',
+        name: 'MODE',
+        options: [
+          ['%{BKY_MODE_IDONE}', 'IDONE'],
+          ['%{BKY_MODE_PRESENCE}', 'PRESENCE'],
+        ],
+      },
+      { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'RFID' },
+    ],
+    output: null,
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+  },
   {
     type: 'robSensors_getSample',
     message0: '%{BKY_SENSOR_GET} %1 %2 %3',

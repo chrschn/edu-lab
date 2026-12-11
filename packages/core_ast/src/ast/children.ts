@@ -95,6 +95,7 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
     case 'UnknownStmt':
     case 'StopDriveStmt':
     case 'MotorStopActionStmt':
+    case 'RelayActionStmt':
     case 'MotorPairStopActionStmt':
     case 'MotionKitActionStmt':
     case 'SwitchLedMatrixActionStmt':

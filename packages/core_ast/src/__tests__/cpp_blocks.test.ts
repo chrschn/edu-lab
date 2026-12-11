@@ -298,7 +298,7 @@ describe('C++ blocks only some robots support', () => {
     expect(
       unsupported('calliope2017', [{ kind: 'PlayFileActionStmt', meta: meta('f'), fileName: '1' }]),
     ).toEqual(['f']);
-    // Buttons: read by the Calliope's code, but not by an Uno's.
+    // Buttons: read by the Calliope's and an Uno's code, but not by the Bob3's.
     const button = (robot: RobotId) =>
       unsupported(robot, [
         assign('b', {
@@ -310,6 +310,7 @@ describe('C++ blocks only some robots support', () => {
         }),
       ]);
     expect(button('calliope2017')).toEqual([]);
-    expect(button('uno')).toEqual(['k']);
+    expect(button('uno')).toEqual([]);
+    expect(button('bob3')).toEqual(['k']);
   });
 });

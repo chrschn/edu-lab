@@ -2,7 +2,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
-import { migrateLegacyXml } from '../index.js';
+import {
+  migrateLegacyXml,
+  parseBlocklyWorkspaceToAst,
+  validateProgramAgainstConfiguration,
+} from '../index.js';
 
 const manifest = getRequiredPlatformManifest('uno');
 
@@ -36,5 +40,16 @@ describe('the configurations of the legacy Arduino programs', () => {
     const address = (type: string) => components.find((c) => c.componentType === type)?.properties;
     expect(address('LCDI2C')).toEqual({ ADDRESS: '0x27' });
     expect(address('OLEDSSD1306I2C')).toEqual({ ADDRESS: '0x3D' });
+  });
+});
+
+describe('the legacy Arduino programs', () => {
+  const files = fs.readdirSync(LEGACY_PROGRAMS).filter((file) => file.endsWith('.xml'));
+  it.each(files)('validates every block of %s', (file) => {
+    const migrated = migrate(file);
+    const configuration = { ...migrated.configuration, robot: manifest.id };
+    const program = parseBlocklyWorkspaceToAst(migrated.programWorkspace, manifest.id);
+    const { diagnostics } = validateProgramAgainstConfiguration(program, configuration, manifest);
+    expect(diagnostics).toEqual([]);
   });
 });
