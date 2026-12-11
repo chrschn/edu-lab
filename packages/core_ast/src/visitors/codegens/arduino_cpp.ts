@@ -36,7 +36,7 @@ function includes(config: ConfigurationModel): string[] {
   if (hasPart(config, ['SERVO'])) lines.push('#include <Servo.h>');
   if (hasPart(config, ['STEPMOTOR'])) lines.push('#include <Stepper.h>');
   if (hasPart(config, ['LCD'])) lines.push('#include <LiquidCrystal.h>');
-  if (hasPart(config, ['LCDI2C'])) lines.push('#include <LiquidCrystal_I2C.h>');
+  if (hasPart(config, ['LCDI2C'])) lines.push('#include <lcd_i2c.h>');
   if (hasPart(config, ['OLEDSSD1306I2C'])) lines.push('#include <Adafruit_SSD1306.h>');
   if (hasPart(config, ['HUMIDITY'])) lines.push('#include <DHT.h>');
   if (hasPart(config, ['INFRARED'])) {

@@ -63,11 +63,11 @@ describe('compiling C++ for AVR boards', () => {
   });
 
   it('leaves the AVR robots without a library pack to the stand-in', async () => {
-    expect(avrTarget('uno')).toBeUndefined();
-    expect(await new LocalProcessCompilerRunner().compile(job('uno'))).toMatchObject({
+    expect(avrTarget('mega')).toBeUndefined();
+    expect(await new LocalProcessCompilerRunner().compile(job('mega'))).toMatchObject({
       success: true,
     });
-    expect(await compileAvrCpp('uno', BLINK)).toMatchObject({ error: 'UNAVAILABLE' });
+    expect(await compileAvrCpp('mega', BLINK)).toMatchObject({ error: 'UNAVAILABLE' });
   });
 
   it('refuses C++ programs where only a worker may compile them', async () => {
@@ -83,7 +83,7 @@ describe('compiling C++ for AVR boards', () => {
     try {
       const response = await fetch(`${url}/compile`, {
         method: 'POST',
-        body: JSON.stringify(job('uno')),
+        body: JSON.stringify(job('mega')),
       });
       expect(response.status).toBe(400);
     } finally {
@@ -92,27 +92,30 @@ describe('compiling C++ for AVR boards', () => {
   });
 });
 
-const FIXTURES = path.resolve(
+const LEGACY_PROGRAMS = path.resolve(
   import.meta.dirname,
-  '../../../../packages/core_ast/src/__tests__/fixtures/legacy_programs/mbot',
+  '../../../../packages/core_ast/src/__tests__/fixtures/legacy_programs',
 );
+
+/** The legacy test programs of the AVR robots, as `[robot, file]`. */
+const FIXTURES = (['mbot', 'uno'] as const).flatMap((robot) => {
+  const dir = path.join(LEGACY_PROGRAMS, robot === 'uno' ? 'ardu' : robot);
+  const files = fs.readdirSync(dir).filter((file) => file.endsWith('.xml'));
+  return files.map((file) => [robot, path.join(dir, file)] as const);
+});
 
 const TIMEOUT_MS = 60_000;
 
 describe.skipIf(!TEST_COMPILER)('with the AVR toolchain', () => {
-  it.concurrent.each(fs.readdirSync(FIXTURES))(
-    'compiles the legacy program %s',
-    async (file) => {
-      const manifest = getRequiredPlatformManifest('mbot');
-      const xml = fs.readFileSync(path.join(FIXTURES, file), 'utf8');
-      const { programWorkspace, configuration } = migrateLegacyXml(xml, 'mbot');
-      const program = parseBlocklyWorkspaceToAst(programWorkspace, 'mbot');
-      const source = generateTargetSourceCode(
-        program,
-        { ...configuration, robot: 'mbot' },
-        manifest,
-      );
-      const result = await compileAvrCpp('mbot', source);
+  it.concurrent.each(FIXTURES)(
+    'compiles the legacy program of the %s %s',
+    async (robot, file) => {
+      const manifest = getRequiredPlatformManifest(robot);
+      const xml = fs.readFileSync(file, 'utf8');
+      const { programWorkspace, configuration } = migrateLegacyXml(xml, robot);
+      const program = parseBlocklyWorkspaceToAst(programWorkspace, robot);
+      const source = generateTargetSourceCode(program, { ...configuration, robot }, manifest);
+      const result = await compileAvrCpp(robot, source);
       expect(result.success, result.compilerOutput).toBe(true);
       const hex = Buffer.from(result.compiledBase64 ?? '', 'base64').toString('ascii');
       const end = Math.max(...parseHexSegments(hex).map((s) => s.address + s.data.length));

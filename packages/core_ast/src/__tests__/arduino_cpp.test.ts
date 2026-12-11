@@ -67,13 +67,13 @@ describe('the legacy Arduino programs', () => {
 
 /**
  * Lines of the legacy lab's C++ code of its Arduino test programs, which the lab's code has too.
- * The lab includes the libraries by their headers' names, declares the OLED and the DHT sensor
- * without macros, and keeps colours in 32 bits.
+ * The lab includes the libraries by their headers' names, with its own I2C LCD library, declares
+ * the OLED and the DHT sensor without macros, and keeps colours in 32 bits.
  */
 const LEGACY_LINES: Readonly<Record<string, readonly string[]>> = {
   'action.xml': [
     '#include <Servo.h>',
-    '#include <LiquidCrystal_I2C.h>',
+    '#include <lcd_i2c.h>',
     '#include <Adafruit_SSD1306.h>',
     '#include <Stepper.h>',
     'int _led_red_R2 = 5;',

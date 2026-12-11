@@ -526,7 +526,8 @@ describe('AVR targets', () => {
 
   it('are found by robot', () => {
     expect(avrTarget('mbot')?.mcu).toBe('atmega328p');
-    expect(avrTarget('uno')).toBeUndefined();
+    expect(avrTarget('uno')?.sdk).toBe('arduino_uno');
+    expect(avrTarget('mega')).toBeUndefined();
     expect(avrTarget('toString')).toBeUndefined();
   });
 });

@@ -348,7 +348,7 @@ describe('AVR boards', () => {
       expect.objectContaining({ compiledBase64: HEX_BASE64, binaryExtension: 'hex' }),
     );
 
-    act(() => state().setRobotPlatform('uno'));
+    act(() => state().setRobotPlatform('mega'));
     act(() => downloadProgram());
     await settle();
     expect(requests).toHaveLength(1);

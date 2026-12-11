@@ -1,4 +1,4 @@
-/** Compiles C++ programs for the AVR boards (the mBot) to Intel HEX. */
+/** Compiles C++ programs for the AVR boards (the mBot and the Arduinos) to Intel HEX. */
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { AvrSdk, AvrTarget } from '@edulab/platforms';
@@ -9,20 +9,17 @@ import { failure, inBuildDir, queuedBuild, runSteps } from './cpp_build.js';
 import { sdkDir, toolchainDir } from './toolchain.js';
 
 /** The library packs, in `resources/avr/`. */
-export const AVR_SDKS: readonly AvrSdk[] = ['mbot'];
+export const AVR_SDKS: readonly AvrSdk[] = ['mbot', 'arduino_uno'];
 
-/** The include folders of the packs, see `scripts/pack_avr_sdk.sh`. */
-const INCLUDE_DIRS = [
-  'core',
-  'variant',
-  'libraries/ArduinoSTL',
-  'libraries/EEPROM',
-  'libraries/Makeblock',
-  'libraries/RobertaFunctions',
-  'libraries/SPI',
-  'libraries/SoftwareSerial',
-  'libraries/Wire',
-];
+/** The include folders of a pack: the core, the variant and each library, see `pack_avr_sdk.sh`. */
+async function includeDirs(sdk: string): Promise<string[]> {
+  const libraries = await fs.readdir(path.join(sdk, 'libraries'));
+  return [
+    path.join(sdk, 'core'),
+    path.join(sdk, 'variant'),
+    ...libraries.sort().map((library) => path.join(sdk, 'libraries', library)),
+  ];
+}
 
 const COMPILE_FLAGS = [
   '-Os',
@@ -53,6 +50,7 @@ export async function compileAvrCpp(robot: string, sourceCode: string): Promise<
 async function build(target: AvrTarget, sourceCode: string): Promise<CompileResult> {
   const sdk = await avrSdkDir(target.sdk);
   const bin = await avrToolchainDir();
+  const includes = await includeDirs(sdk);
   return inBuildDir('avr', bin, sdk, sourceCode, async (dir) => {
     const mcu = `-mmcu=${target.mcu}`;
     const failed = await runSteps(
@@ -61,7 +59,7 @@ async function build(target: AvrTarget, sourceCode: string): Promise<CompileResu
         [
           'avr-g++',
           [
-            ...INCLUDE_DIRS.map((include) => `-I${path.join(sdk, include)}`),
+            ...includes.map((include) => `-I${include}`),
             ...COMPILE_FLAGS,
             mcu,
             `-DF_CPU=${target.fCpu}L`,

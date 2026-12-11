@@ -148,6 +148,39 @@ there too, so that the libraries can be changed and relinked.
   Public License 2.1
 - **NEPODefs.h**: from the Open Roberta Lab, see [Open Roberta Lab](#open-roberta-lab)
 
+## Arduino C++ libraries
+
+Headers, sources and libraries compiled from them for the ATmega328P in
+`apps/compiler_workers/resources/avr/arduino_uno.tar.zst`, packed by
+`apps/compiler_workers/scripts/pack_avr_sdk.sh`. They are linked into the programs that the server
+compiles for the Arduino boards, for the parts wired to their pins. The license texts are in the
+archive, under `licenses/`; the sources are there too, so that the libraries can be changed and
+relinked. The versions are those of the Open Roberta Lab.
+
+- **Arduino AVR core 1.8.6** and **ArduinoSTL**, as for the mBot (see
+  [mBot C++ libraries](#mbot-c-libraries))
+- **Servo 1.1.6** (https://github.com/arduino-libraries/Servo, its AVR sources only): Copyright
+  2009 Michael Margolis, Arduino; GNU Lesser General Public License 2.1 or later
+- **Stepper 1.1.3** (https://github.com/arduino-libraries/Stepper): Tom Igoe, David Mellis and
+  others; GNU Lesser General Public License 2.1 or later
+- **LiquidCrystal 1.0.7** (the n-gineer fork, commit `439ae31` of
+  https://github.com/n-gineer/LiquidCrystal): Arduino, Adafruit; GNU Lesser General Public
+  License 2.1 or later
+- **Adafruit GFX Library 1.10.10** (https://github.com/adafruit/Adafruit-GFX-Library, without its
+  fonts) and **Adafruit SSD1306 2.4.3** (https://github.com/adafruit/Adafruit_SSD1306): Copyright
+  2012 Adafruit Industries; BSD License
+- **Adafruit BusIO 1.9.3** (https://github.com/adafruit/Adafruit_BusIO): Copyright 2017 Adafruit
+  Industries; MIT License
+- **DHT sensor library 1.3.10** (https://github.com/adafruit/DHT-sensor-library, `DHT.h` and
+  `DHT.cpp`): Copyright 2020 Adafruit Industries; MIT License
+- **IRremote 3.9.0** (https://github.com/Arduino-IRremote/Arduino-IRremote): Copyright 2009 Ken
+  Shirriff and others; MIT License
+- **MFRC522 1.4.7** (https://github.com/miguelbalboa/rfid): The Unlicense
+- **NEPODefs.h**: from the Open Roberta Lab, see [Open Roberta Lab](#open-roberta-lab)
+
+The I2C LCD library, `apps/compiler_workers/libraries/lcd_i2c/`, is EDU Lab's own: the Open Roberta
+Lab's has no license.
+
 ## Melodies and sound expressions
 
 The simulation plays the melodies and sound expressions of the mbed boards. They are in

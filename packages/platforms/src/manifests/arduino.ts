@@ -9,6 +9,7 @@ import type {
   StandardCategory,
   TransportDescriptor,
 } from '@edulab/protocol';
+import { OPTIBOOT_ATMEGA328P } from '../avr_targets.js';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import { builtinType } from '../hardware.js';
 import {
@@ -203,9 +204,25 @@ function arduinoHardware(board: ArduinoBoard): HardwareCatalogue {
   };
 }
 
-/** The bootloader baud rate and the board of each AVR Arduino. */
-const AVR_BOARDS: Record<'uno' | 'nano' | 'mega', { baudRate: number; boardFqbn: string }> = {
-  uno: { baudRate: 115200, boardFqbn: 'arduino:avr:uno' },
+/** The USB serial chips of genuine Arduinos and of clones: Arduino, CH340 and FTDI. */
+const ARDUINO_USB_FILTERS = [
+  { vendorId: 0x2341 },
+  { vendorId: 0x2a03 },
+  { vendorId: 0x1a86 },
+  { vendorId: 0x0403 },
+];
+
+/** The bootloader of each AVR Arduino; the boards without one aren't flashed in the browser yet. */
+const AVR_BOARDS: Record<
+  'uno' | 'nano' | 'mega',
+  Pick<TransportDescriptor, 'baudRate' | 'boardFqbn' | 'usbFilters' | 'stk500'>
+> = {
+  uno: {
+    baudRate: 115200,
+    boardFqbn: 'arduino:avr:uno',
+    usbFilters: ARDUINO_USB_FILTERS,
+    stk500: OPTIBOOT_ATMEGA328P,
+  },
   nano: { baudRate: 57600, boardFqbn: 'arduino:avr:nano' },
   mega: { baudRate: 115200, boardFqbn: 'arduino:avr:mega' },
 };

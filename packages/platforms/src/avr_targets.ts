@@ -3,7 +3,7 @@ import type { RobotId, Stk500Bootloader } from '@edulab/protocol';
 import { isRobotId } from '@edulab/protocol';
 
 /** A library pack of the compiler worker, `resources/avr/<sdk>.tar.zst`. */
-export type AvrSdk = 'mbot';
+export type AvrSdk = 'mbot' | 'arduino_uno';
 
 export interface AvrTarget {
   /** The microcontroller, as `-mmcu` names it. */
@@ -36,6 +36,7 @@ const ATMEGA328P_UNO: Omit<AvrTarget, 'sdk'> = {
 /** The robots whose C++ programs the lab compiles to AVR HEX files. */
 export const AVR_TARGETS: Partial<Record<RobotId, AvrTarget>> = {
   mbot: { ...ATMEGA328P_UNO, sdk: 'mbot' },
+  uno: { ...ATMEGA328P_UNO, sdk: 'arduino_uno' },
 };
 
 /** The robot's AVR target; undefined if the lab doesn't compile its programs. */

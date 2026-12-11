@@ -38,7 +38,8 @@ edu-lab/
 │   │   ├── src/worker_server.ts  # The compiler worker's HTTP server (entry point: worker.ts)
 │   │   ├── resources/micropython/ # Runtime images (micro:bit V1/V2, Calliope V3) and the V3 Python libraries
 │   │   ├── resources/calliope/   # The Calliope's C++ libraries, packed by scripts/pack_calliope_sdk.sh
-│   │   ├── resources/avr/        # The mBot's prebuilt Arduino core and libraries, by scripts/pack_avr_sdk.sh
+│   │   ├── resources/avr/        # Prebuilt Arduino cores and libraries per board, by scripts/pack_avr_sdk.sh
+│   │   ├── libraries/            # EDU Lab's own Arduino libraries, packed with the others (lcd_i2c)
 │   │   └── docker/Dockerfile     # The compiler worker's image
 │   └── web/                      # React 19 + Official Blockly v11+ + Zustand frontend (Vite)
 │       └── src/
@@ -238,12 +239,14 @@ edu-lab/
   bootloader. `pnpm --filter @edulab/compiler-workers run test:compiler` compiles the generated
   code of the legacy lab's test programs for each board; run it after changing the C++ generator.
 - **AVR C++** (`avr`: robots with an entry in `AVR_TARGETS` of `@edulab/platforms`, so far the
-  mBot): the server compiles only the program with `avr-g++` 7.3.0 and the flags of the Arduino
-  core (`apps/compiler_workers/src/avr_cpp.ts`), and links it against the Arduino core and the
-  libraries prebuilt in `resources/avr/<sdk>.tar.zst`. A program that leaves too little flash for
-  the bootloader or needs more than the RAM is `TOO_LARGE`. The compiler is taken from
-  `AVR_GCC_BIN_DIR`, `.cache/toolchain/` or the `PATH`. The other AVR robots get a stand-in HEX
-  and download their source.
+  mBot and the Arduino Uno): the server compiles only the program with `avr-g++` 7.3.0 and the
+  flags of the Arduino core (`apps/compiler_workers/src/avr_cpp.ts`), and links it against the
+  Arduino core and the libraries prebuilt in `resources/avr/<sdk>.tar.zst`, whose folders under
+  `libraries/` are the include paths. `scripts/pack_avr_sdk.sh <sdk>` builds a pack: `mbot` with
+  Makeblock's libraries, `arduino_uno` with those of the parts wired to an Arduino's pins. A
+  program that leaves too little flash for the bootloader or needs more than the RAM is
+  `TOO_LARGE`. The compiler is taken from `AVR_GCC_BIN_DIR`, `.cache/toolchain/` or the `PATH`.
+  The other AVR robots get a stand-in HEX and download their source.
 
 The lab compiles programs of these `.hex` families on the server (`server_compiler.ts` in
 `apps/web/src/hardware/`), both for the driver and for downloads, with the `compilenative` workflow,
