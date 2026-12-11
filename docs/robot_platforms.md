@@ -106,3 +106,19 @@ explanation.
   the legacy lab, the drive blocks' distance and the motor blocks' duration are milliseconds on the
   robot. Images are bitmaps of a byte per column with the top row in bit 7, the LED matrix's font
   order. Brightness 0 to 9 maps to the matrix's 0 (off) to 8.
+
+## Arduino Uno and Nano
+
+- **Parts**: the configuration wires parts to the board's pins: LEDs and RGB LEDs, buzzer, relay,
+  servo, stepper (28BYJ-48 with ULN2003), character LCDs (parallel or on an I2C backpack), the
+  SSD1306 OLED, and the sensors (keys, light, infrared, temperature, ultrasonic, potentiometer,
+  drop, pulse, moisture, humidity, motion, RFID), plus pins read and written by number. The Nano's
+  A6 and A7 take analog parts only. There is no simulation.
+- **Robot**: the generated C++ uses the legacy `NEPODefs.h` and declares each part under its legacy
+  name. The server compiles it with avr-gcc 7.3.0 against the Arduino AVR core 1.8.6 and the
+  libraries of the parts (see THIRD_PARTY_NOTICES.md), prebuilt per board. The I2C LCD uses EDU
+  Lab's own small driver (`apps/compiler_workers/libraries/lcd_i2c`). Buzzer, servo and infrared
+  can't be used together, since they share timers. Chromium-based browsers flash the HEX over Web
+  Serial: the Uno through Optiboot at 115200 baud, the Nano through Optiboot or, on older boards,
+  ATmegaBOOT at 57600 baud, whichever answers. As in the legacy lab, the program's loop runs in
+  `setup()`. The Mega has no compiler pack yet and downloads its source.
