@@ -361,7 +361,7 @@ describe('platform availability', () => {
     expect(getVisiblePlatforms()).toHaveLength(ALL_ROBOT_PLATFORMS.length);
   });
 
-  it('ships a repository configuration with six visible platforms and none disabled', () => {
+  it('ships a repository configuration with eight visible platforms and none disabled', () => {
     const file = path.resolve(import.meta.dirname, '../../../../config/platforms.json');
     const config = PlatformAvailabilityConfigSchema.parse(
       JSON.parse(fs.readFileSync(file, 'utf-8')),
@@ -372,7 +372,16 @@ describe('platform availability', () => {
         .map((p) => p.id)
         .sort(),
     ).toEqual(
-      ['calliope2017NoBlue', 'ev3dev', 'ev3pybricks', 'mbot', 'spike', 'spikePybricks'].sort(),
+      [
+        'calliope2017NoBlue',
+        'ev3dev',
+        'ev3pybricks',
+        'mbot',
+        'nano',
+        'spike',
+        'spikePybricks',
+        'uno',
+      ].sort(),
     );
     expect(getLoadablePlatforms()).toHaveLength(ALL_ROBOT_PLATFORMS.length);
     expect(getDefaultPlatformId()).toBe('calliope2017NoBlue');
