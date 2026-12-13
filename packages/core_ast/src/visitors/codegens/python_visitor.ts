@@ -145,6 +145,8 @@ export function generatePythonSource(
   { locale, matrix = NO_MATRIX }: CodegenOptions = {},
 ): string {
   const runtime = codegen.runtime;
+  // Without floating point, `/` divides whole numbers and rounds down.
+  const integers = codegen.integersOnly ?? false;
   const lines: string[] = [];
   // The motors and sensors of the EV3 that the program uses.
   const ev3dev = runtime === 'ev3dev' ? new Ev3devHardware(program, config) : null;
@@ -397,8 +399,10 @@ export function generatePythonSource(
       }
       case 'VarRef':
         return pyVar(expr.name);
-      case 'BinaryExpr':
-        return `(${emitExpr(expr.left)} ${PYTHON_BINARY_OPS[expr.op]} ${emitExpr(expr.right)})`;
+      case 'BinaryExpr': {
+        const op = integers && expr.op === 'DIVIDE' ? '//' : PYTHON_BINARY_OPS[expr.op];
+        return `(${emitExpr(expr.left)} ${op} ${emitExpr(expr.right)})`;
+      }
       case 'UnaryExpr':
         return expr.op === 'NOT' ? `(not ${emitExpr(expr.expr)})` : `(-${emitExpr(expr.expr)})`;
       case 'TernaryExpr':
@@ -431,12 +435,13 @@ export function generatePythonSource(
             return pybricks || spike || ev3Pybricks
               ? `(math.log(${a}) / math.log(10))`
               : `math.log10(${a})`;
+          // Whole numbers are rounded already.
           case 'ROUND':
-            return `round(${a})`;
+            return integers ? a : `round(${a})`;
           case 'ROUNDUP':
-            return `math.ceil(${a})`;
+            return integers ? a : `math.ceil(${a})`;
           case 'ROUNDDOWN':
-            return `math.floor(${a})`;
+            return integers ? a : `math.floor(${a})`;
           case 'SQUARE':
             return `(${a} ** 2)`;
           case 'POW10':
@@ -483,7 +488,7 @@ export function generatePythonSource(
           ? `chr(int(${emitExpr(expr.value)}))`
           : `str(${emitExpr(expr.value)})`;
       case 'TextToNumberExpr':
-        return `float(${emitExpr(expr.value)})`;
+        return `${integers ? 'int' : 'float'}(${emitExpr(expr.value)})`;
       case 'CharCodeExpr':
         return `ord(${emitExpr(expr.text)}[int(${emitExpr(expr.index)})])`;
       case 'ListCreateExpr':

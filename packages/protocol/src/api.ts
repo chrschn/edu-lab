@@ -14,6 +14,8 @@ export const ValidationCodeSchema = z.enum([
   // Program
   'UNKNOWN_BLOCK',
   'UNSUPPORTED_ON_ROBOT',
+  /** Needs decimals, which a robot that calculates with whole numbers only lacks. */
+  'DECIMALS_ON_ROBOT',
   /** Runs in the simulation only as a stand-in, but works on the robot; informs, never blocks. */
   'ROBOT_ONLY',
   'VARIABLE_OUT_OF_SCOPE',

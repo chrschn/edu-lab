@@ -605,6 +605,8 @@ export const EN_MESSAGES = {
   VALIDATION_NN_NOT_INTEGER:
     'This robot computes with whole numbers only. Make the weights and biases of the neural network whole numbers, by editing them or with "Random weights and biases".',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'This block is not supported on {{robot}} yet.',
+  VALIDATION_DECIMALS_ON_ROBOT:
+    "{{robot}} calculates with whole numbers only, so this block with decimals doesn't work on it.",
   VALIDATION_ROBOT_ONLY_RADIO:
     'Works on the real hardware. In the simulation, messages are not sent anywhere and none arrive, so receiving returns 0, false or an empty text, and the signal strength is 0.',
   VALIDATION_ROBOT_ONLY_IR:

@@ -18,6 +18,7 @@ import {
   SPIKE_COLOURS,
 } from './colour_names.js';
 import { EV3DEV_SENSOR_TYPES } from './ev3dev_python.js';
+import { needsDecimals } from './integers.js';
 import { PYBRICKS_EV3_SENSOR_TYPES, pybricksEv3Button } from './pybricks_ev3_python.js';
 import { PYBRICKS_SENSOR_TYPES } from './pybricks_python.js';
 import { spikeSupportsSensor } from './spike_python.js';
@@ -392,6 +393,7 @@ const MATRIX_RUNTIMES: readonly CodegenRuntime[] = ['micropython-mbed', 'spike',
 /** Whether the Python generator can translate the node for the robot. */
 export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfile): boolean {
   const runtime = codegen.runtime;
+  if (codegen.integersOnly && needsDecimals(node)) return false;
   switch (node.kind) {
     case 'SensorResetStmt':
       return SENSOR_RESET_RUNTIMES[node.sensorType]?.includes(runtime) ?? false;

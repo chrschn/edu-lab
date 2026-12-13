@@ -17,6 +17,7 @@ import { neuronBias, neuronWeight } from '../neural_network/nn_model.js';
 import { invalidNeuronNames } from '../neural_network/nn_names.js';
 import { motionKitPinConflict } from './codegens/calliope_addons.js';
 import { supportsNode } from './codegens/index.js';
+import { needsDecimals } from './codegens/integers.js';
 import { validateConfiguration } from './configuration_validator.js';
 import type { KeyedDiagnostic } from './keyed_diagnostic.js';
 import { checkProgramTypes } from './type_checker.js';
@@ -125,7 +126,7 @@ export const blocksRobotRun = (d: ValidationDiagnostic) => d.severity === 'error
 
 /** Whether a diagnostic prevents running the program in the simulation. */
 export const blocksSimulationRun = (d: ValidationDiagnostic) =>
-  d.severity === 'error' && d.code !== 'UNSUPPORTED_ON_ROBOT';
+  d.severity === 'error' && d.code !== 'UNSUPPORTED_ON_ROBOT' && d.code !== 'DECIMALS_ON_ROBOT';
 
 /** Configuration component types that can serve each sensor type. */
 const SENSOR_COMPONENT_TYPES: Record<string, readonly ComponentType[]> = {
@@ -260,7 +261,15 @@ export function validateProgramAgainstConfiguration(
     forEachNode(program, (node) => {
       if (isUnknown(node)) return;
       const onRobot = supportsNode(manifest.targetLanguage, node, manifest.codegen);
-      if (!onRobot) {
+      if (!onRobot && manifest.codegen.integersOnly && needsDecimals(node)) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'DECIMALS_ON_ROBOT',
+          messageI18nKey: 'VALIDATION_DECIMALS_ON_ROBOT',
+          messageParams: { robot: manifest.displayName },
+          blockId: node.meta.blockId,
+        });
+      } else if (!onRobot) {
         diagnostics.push({
           severity: 'error',
           code: 'UNSUPPORTED_ON_ROBOT',

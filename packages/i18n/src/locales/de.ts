@@ -627,6 +627,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   VALIDATION_NN_NOT_INTEGER:
     'Dieser Roboter rechnet nur mit ganzen Zahlen. Mach die Gewichte und Bias des neuronalen Netzes zu ganzen Zahlen, indem du sie bearbeitest oder mit „Zufällige Gewichte und Bias“.',
   VALIDATION_UNSUPPORTED_ON_ROBOT: 'Dieser Block wird auf {{robot}} noch nicht unterstützt.',
+  VALIDATION_DECIMALS_ON_ROBOT:
+    '{{robot}} rechnet nur mit ganzen Zahlen, daher funktioniert dieser Block mit Kommazahlen dort nicht.',
   VALIDATION_ROBOT_ONLY_RADIO:
     'Funktioniert auf der echten Hardware. In der Simulation werden Nachrichten nirgendwohin gesendet und keine empfangen, daher liefert das Empfangen 0, falsch oder einen leeren Text und die Empfangsstärke 0.',
   VALIDATION_ROBOT_ONLY_IR:

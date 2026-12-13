@@ -276,6 +276,21 @@ export function withTimedMotors(blocks: BlockPlacement[]): BlockPlacement[] {
   });
 }
 
+/** Blocks whose every option is a decimal: trigonometry, constants such as π, random fractions. */
+const DECIMAL_BLOCKS: ReadonlySet<string> = new Set([
+  'math_trig',
+  'math_constant',
+  'math_random_float',
+]);
+
+/**
+ * `blocks` without those that only calculate decimals, for robots with whole numbers only. Blocks
+ * with some decimal options stay; validation reports those options.
+ */
+export function withoutDecimalBlocks(blocks: BlockPlacement[]): BlockPlacement[] {
+  return blocks.filter((p) => !DECIMAL_BLOCKS.has(p.blockType));
+}
+
 /**
  * Replaces the colour picker placement with one picker per palette colour, and moves the default
  * colours of other blocks to the closest palette colour, so they are colours the robot knows.

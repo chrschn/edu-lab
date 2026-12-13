@@ -642,6 +642,8 @@ export const CodegenProfileSchema = z.object({
   servoPins: z.record(z.string(), z.string()).optional(),
   /** GPIO of a servo without a configured connector. */
   defaultServoPin: z.string().optional(),
+  /** The firmware has no floating point, so programs calculate with whole numbers only. */
+  integersOnly: z.boolean().optional(),
 });
 export type CodegenProfile = z.infer<typeof CodegenProfileSchema>;
 
