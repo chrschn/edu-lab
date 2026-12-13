@@ -543,6 +543,17 @@ export const Stk500BootloaderSchema = z.object({
 });
 export type Stk500Bootloader = z.infer<typeof Stk500BootloaderSchema>;
 
+/** An AVR microcontroller that an STK500v2 ISP programmer (the ProgBob) flashes directly. */
+export const IspTargetSchema = z.object({
+  /** The three signature bytes of the microcontroller. */
+  signature: z.tuple([z.number().int(), z.number().int(), z.number().int()]),
+  /** The flash page size in bytes. */
+  pageSize: z.number().int().positive(),
+  /** The whole flash, as there is no bootloader. */
+  flashBytes: z.number().int().positive(),
+});
+export type IspTarget = z.infer<typeof IspTargetSchema>;
+
 export const TransportDescriptorSchema = z.object({
   kind: TransportKindSchema,
   labelI18nKey: z.string(),
@@ -570,6 +581,8 @@ export const TransportDescriptorSchema = z.object({
   linuxAccessUrl: z.url().optional(),
   /** The bootloaders a board may have, for `webserial-stk500`: the first one that answers wins. */
   stk500: z.array(Stk500BootloaderSchema).min(1).optional(),
+  /** The microcontroller that `webserial-progbob` programs. */
+  isp: IspTargetSchema.optional(),
   /** For `sim-only`: the robots that its programs can be converted to, to run them on hardware. */
   convertTo: z.array(z.enum(ROBOT_IDS)).min(1).optional(),
 });
@@ -654,6 +667,8 @@ export const CodegenProfileSchema = z.object({
   defaultServoPin: z.string().optional(),
   /** The firmware has no floating point, so programs calculate with whole numbers only. */
   integersOnly: z.boolean().optional(),
+  /** The robot of the `nibo` runtime, whose library has its own header and touch sensors. */
+  nibo: z.enum(['bob3', 'rob3rta']).optional(),
 });
 export type CodegenProfile = z.infer<typeof CodegenProfileSchema>;
 

@@ -1,4 +1,9 @@
-import type { ConfigComponentInstance, RobotPluginManifest } from '@edulab/protocol';
+import type {
+  ConfigComponentInstance,
+  IspTarget,
+  RobotPluginManifest,
+  TransportDescriptor,
+} from '@edulab/protocol';
 import {
   ALL_STANDARD_BLOCKS,
   COLOUR_PALETTES,
@@ -8,12 +13,20 @@ import {
 import { STATIONARY_BOARD_SVG_IDS } from '../svg_ids.js';
 import { TRANSPORTS, builtinComponent, standardPreset } from '../manifest_builders.js';
 
-/** BOB3 and ROB3RTA share the same board; ROB3RTA's touch sensors are ears instead of arms. */
+/** The ATmega328PB of the ROB3RTA, which the ProgBob programs over ISP. */
+const ATMEGA328PB: IspTarget = { signature: [0x1e, 0x95, 0x16], pageSize: 128, flashBytes: 32_768 };
+
+/**
+ * BOB3 and ROB3RTA share the library and the ProgBob adapter. The ROB3RTA has touch pads on its
+ * ears and wheels instead of arms, and two white LEDs on its belly.
+ */
 const BOB3_VARIANTS: Record<
   'bob3' | 'rob3rta',
   {
     manifest: Partial<Pick<RobotPluginManifest, 'hasSimulation' | 'chassis' | 'robotView'>>;
     components: Record<string, ConfigComponentInstance>;
+    /** The microcontroller that the ProgBob flashes; BOB3 has none yet, as it has no compiler. */
+    isp?: IspTarget;
   }
 > = {
   bob3: {
@@ -37,9 +50,16 @@ const BOB3_VARIANTS: Record<
       },
     },
     components: {
+      LED_3: builtinComponent('LED_3', 'led3', 'LED'),
+      LED_4: builtinComponent('LED_4', 'led4', 'LED'),
       EAR_1: builtinComponent('EAR_1', 'ear1', 'TOUCH'),
       EAR_2: builtinComponent('EAR_2', 'ear2', 'TOUCH'),
+      WHEEL_A: builtinComponent('WHEEL_A', 'wheelA', 'TOUCH'),
+      WHEEL_B: builtinComponent('WHEEL_B', 'wheelB', 'TOUCH'),
+      WHEEL_C: builtinComponent('WHEEL_C', 'wheelC', 'TOUCH'),
+      WHEEL_D: builtinComponent('WHEEL_D', 'wheelD', 'TOUCH'),
     },
+    isp: ATMEGA328PB,
   },
 };
 
@@ -52,13 +72,19 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
     _T: builtinComponent('_T', 'temp', 'TEMPERATURE'),
     ...variant.components,
   };
+  const progbob: TransportDescriptor = {
+    kind: 'webserial-progbob',
+    labelI18nKey: 'TRANSPORT_WEBSERIAL_PROGBOB',
+    usbFilters: [{ vendorId: 0x16c0, productId: 0x0933 }],
+    ...(variant.isp && { isp: variant.isp }),
+  };
   return {
     id,
     group: id,
     displayName,
     announcement: 'none',
     targetLanguage: 'cpp',
-    codegen: { runtime: 'nibo' },
+    codegen: { runtime: 'nibo', nibo: id },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',
     compilerFamily: 'avr',
@@ -67,15 +93,7 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
     supportsMultiSim: false,
     kinematics: 'stationary',
     supportedExtensions: ['nn'],
-    transports: [
-      {
-        kind: 'webserial-progbob',
-        labelI18nKey: 'TRANSPORT_WEBSERIAL_PROGBOB',
-        baudRate: 115200,
-        usbFilters: [{ vendorId: 0x16d0, productId: 0x0963 }],
-      },
-      TRANSPORTS.tokenDaemon,
-    ],
+    transports: [progbob, TRANSPORTS.tokenDaemon],
     customCategories: [],
     programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.bob3),
     dataTypes: DATA_TYPES.bob3,
