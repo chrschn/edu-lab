@@ -36,6 +36,7 @@ const BUTTONS: Partial<Record<RobotId, { ports: string[]; code: string; any?: st
   },
   spikePybricks: { ports: ['L', 'R', 'ANY'], code: '(Button.LEFT in hub.buttons.pressed())' },
   spike: { ports: ['L', 'R', 'ANY'], code: '(button.pressed(button.LEFT) > 0)' },
+  movePybricks: { ports: ['K'], code: '(Button.CENTER in hub.buttons.pressed())' },
   rcj: { ports: ['LEFT', 'RIGHT', 'ANY'], code: '' },
   mbot2: {
     ports: ['A', 'B', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'CENTER', 'ANY'],

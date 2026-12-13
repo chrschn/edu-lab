@@ -68,7 +68,7 @@ edu-lab/
     │       ├── parser/           # blockly_json_to_ast.ts (Blockly JSON -> NepoProgram AST) with a parser registry; blocks/ holds the parsers per category
     │       ├── migrator/legacy_xml_migrator.ts # Legacy <export>/<block_set> XML -> Blockly v11+ JSON + ConfigurationModel
     │       └── visitors/         # validator_visitor.ts, type_checker.ts, configuration_validator.ts, stack_machine_visitor.ts, codegens/{python,cpp,aseba}_visitor.ts
-    ├── platforms/                # All 31 robot manifests, preset configs, SVG anchor contracts, & validate:svg
+    ├── platforms/                # All 32 robot manifests, preset configs, SVG anchor contracts, & validate:svg
     │   ├── assets/               # robot_chassis/ (top views), robot_views/ (front views), backgrounds/
     │   ├── scripts/validate_svg.ts # Build-time verifier matching svg_ids.ts against SVG files
     │   └── src/manifests/        # One file per robot family (calliope.ts, ev3.ts, …); index.ts orders ALL_ROBOT_PLATFORMS

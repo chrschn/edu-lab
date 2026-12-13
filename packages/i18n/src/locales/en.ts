@@ -374,6 +374,11 @@ export const EN_MESSAGES = {
   PRESET_CALLIBOT2_DESC:
     'Calliope mini mounted on a Knotech Calli:bot 2 I²C mobile chassis with dual motors, 4 RGB LEDs, ultrasonic, and 2 line sensors.',
   PRESET_JOYCAR: 'Joy-Car Standard',
+  PRESET_BOOST: 'Boost',
+  PRESET_BOOST_DESC:
+    'The Pybricks starter bot: the hub drives on its motors A and B, with the Color & Distance sensor on port C and a motor on port D.',
+  PRESET_MOVEHUB: 'Move hub',
+  PRESET_MOVEHUB_DESC: 'The hub alone, with its motors A and B and nothing on ports C and D.',
   PRESET_FESTO_V2: 'Festo Bionics Kit V2 (4 Servos + 5 RGB LEDs)',
 
   // Hardware Transports
@@ -572,6 +577,7 @@ export const EN_MESSAGES = {
   CONNECTOR_JOYSTICK_UP: 'Joystick up',
   CONNECTOR_KEY_A: 'Button A',
   CONNECTOR_KEY_B: 'Button B',
+  CONNECTOR_KEY_CENTER: 'Button',
   CONNECTOR_KEY_LEFT: 'Left button',
   CONNECTOR_KEY_RIGHT: 'Right button',
   CONNECTOR_LED_BUILTIN: 'Built-in LED',

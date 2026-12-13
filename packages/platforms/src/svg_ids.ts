@@ -97,6 +97,20 @@ export const SPIKE_SVG_IDS: SvgAnchorContract = {
   sensorMounts: SPIKE_SENSOR_MOUNTS,
 };
 
+/** LEGO BOOST Move hub: its light, and the Color & Distance sensor at the front or the sides. */
+export const MOVE_SVG_IDS: SvgAnchorContract = {
+  chassis: 'robot-chassis',
+  wheelLeft: 'wheel-left',
+  wheelRight: 'wheel-right',
+  leds: {
+    _R: 'led-status',
+  },
+  pins: {},
+  sensorMounts: {
+    COLOR: MOBILE_DIFF_DRIVE_SVG_IDS.sensorMounts.COLOR,
+  },
+};
+
 /**
  * Makeblock mBot: its two RGB LEDs, ultrasonic sensors, one line follower, whose left and right
  * sensors are the children `<id>-left` and `<id>-right`, and the LED matrix module, which is

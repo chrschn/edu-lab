@@ -23,6 +23,7 @@ export const ROBOT_IDS = [
   'ev3pybricks',
   'spike',
   'spikePybricks',
+  'movePybricks',
   'rcj',
   'mbot2',
   'edisonv2',

@@ -351,6 +351,15 @@ export const CHASSIS_GEOMETRY: Record<string, ChassisGeometry> = {
       'sensor-temp-die': { forward: 1.97, right: 0 },
     },
   },
+  'movePybricks': {
+    widthCm: 10.4, lengthCm: 12.4, pivotXCm: 5.2, pivotYCm: 7,
+    outline: [[1.22, -5.18], [2.62, -4.33], [6.79, -1.06], [6.78, 1.08], [2.65, 4.31], [1.26, 5.17], [-1.22, 5.18], [-2.73, 4.22], [-4.59, 0.86], [-4.58, -0.88], [-2.71, -4.25], [-1.18, -5.19]],
+    sensors: {
+      'sensor-color-center': { forward: 6.2, right: 0 },
+      'sensor-color-left': { forward: 3.5, right: -3.5 },
+      'sensor-color-right': { forward: 3.5, right: 3.5 },
+    },
+  },
   'nano': {
     widthCm: 15, lengthCm: 18.75, pivotXCm: 7.5, pivotYCm: 8.1563,
     outline: [[2.67, -6.73], [5.54, -4.87], [5.99, -4.41], [6.25, -3.81], [6.27, 3.64], [6.08, 4.27], [5.67, 4.77], [2.71, 6.71], [-2.67, 6.73], [-7.04, 4.87], [-7.49, 4.41], [-7.75, 3.81], [-7.77, -3.64], [-7.58, -4.27], [-7.17, -4.77], [-6.9, -4.95], [-2.63, -6.74]],

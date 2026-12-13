@@ -392,6 +392,12 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   PRESET_CALLIBOT2_DESC:
     'Calliope mini auf einem Knotech Calli:bot 2 I²C-Fahrwerk mit 2 Motoren, 4 RGB-LEDs, Ultraschall- und 2 Spur-Sensoren.',
   PRESET_JOYCAR: 'Joy-Car Standard',
+  PRESET_BOOST: 'Boost',
+  PRESET_BOOST_DESC:
+    'Der Pybricks-Starter-Roboter: Der Hub fährt mit seinen Motoren A und B, mit dem Farb- und Abstandssensor an Port C und einem Motor an Port D.',
+  PRESET_MOVEHUB: 'Move Hub',
+  PRESET_MOVEHUB_DESC:
+    'Der Hub allein, mit seinen Motoren A und B und nichts an den Ports C und D.',
   PRESET_FESTO_V2: 'Festo Bionics Kit V2 (4 Servos + 5 RGB-LEDs)',
 
   // Hardware Transports
@@ -594,6 +600,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CONNECTOR_JOYSTICK_UP: 'Joystick oben',
   CONNECTOR_KEY_A: 'Taste A',
   CONNECTOR_KEY_B: 'Taste B',
+  CONNECTOR_KEY_CENTER: 'Taste',
   CONNECTOR_KEY_LEFT: 'Linke Taste',
   CONNECTOR_KEY_RIGHT: 'Rechte Taste',
   CONNECTOR_LED_BUILTIN: 'Eingebaute LED',

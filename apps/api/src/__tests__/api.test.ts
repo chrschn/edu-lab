@@ -57,7 +57,7 @@ describe('@edulab/api (Fastify + Drizzle PGlite + Legacy HSQLDB Migration)', () 
       // Verify /api/init returns all 32 active robot plugins
       const initRes = await app.inject({ method: 'GET', url: '/api/init' });
       expect(initRes.statusCode).toBe(200);
-      expect(initRes.json<{ robots: unknown[] }>().robots).toHaveLength(31);
+      expect(initRes.json<{ robots: unknown[] }>().robots).toHaveLength(32);
 
       // teacher1 logs in with the original password, which is upgraded to plain scrypt
       const loginRes = await app.inject({

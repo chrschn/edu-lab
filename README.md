@@ -5,7 +5,7 @@
 ## Features
 
 - **Block editor**: [Blockly](https://github.com/raspberrypifoundation/blockly) v11 with a beginner and an expert level, block search, and a toolbox that follows the robot's configuration. Type checks refuse blocks that don't fit. Configuration changes never delete blocks: those that no longer work are marked instead. Programs can be shared as links.
-- **31 robot platforms**, each described by a manifest: Calliope mini, micro:bit, Arduino, mBot, LEGO EV3 and SPIKE, Edison, Thymio, and [more](docs/robot_platforms.md).
+- **32 robot platforms**, each described by a manifest: Calliope mini, micro:bit, Arduino, mBot, LEGO EV3 and SPIKE, Edison, Thymio, and [more](docs/robot_platforms.md).
 - **Code generation** in the browser, from one typed AST: Python, C++, Aseba, and bytecode for the simulation.
 - **2D simulation** for 21 platforms, on a canvas with sensors, obstacles, and sound, plus an interactive view of the robot with its display, LEDs, and buttons.
 - **Programs on real robots**, straight from the browser:

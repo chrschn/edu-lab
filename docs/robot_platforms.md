@@ -23,6 +23,7 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`, an
 | **Spike**   | `spikePybricks`                                                | `spike`        | `py` / `mpy`    | `python-mpy`     | `new-visual`  | Yes (multisim)          | `webble-pybricks`                         | Yes                     |
 | **Spike**   | `spike` _(SPIKE 3 firmware)_                                   | `spike`        | `py` / `py`     | `none`           | `new-visual`  | Yes (multisim)          | `webserial-repl` (raw REPL)               | Yes                     |
 | **Spike**   | `rcj`                                                          | `rcj`          | `json` / `json` | `none`           | `new-visual`  | Yes (multisim)          | `sim-only`                                | Yes                     |
+| **BOOST**   | `movePybricks` _(hidden)_                                      | `move`         | `py` / `mpy`    | `python-mpy`     | `new-visual`  | No                      | `webble-pybricks`                         | `linear`, whole numbers |
 | **Other**   | `mbot2`                                                        | `mbot2`        | `py` / `py`     | `none`           | `new-visual`  | No                      | `webserial-repl`, `token-daemon`          | Yes                     |
 | **Other**   | `edisonv2`, `edisonv3`                                         | `edison`       | `py` / `wav`    | `none`           | `fixed`       | Yes (multisim)          | `webaudio-edison` (+ `webusb-daplink` v3) | `linear`, whole numbers |
 | **Other**   | `txt4`                                                         | `txt4`         | `py` / `ft`     | `python-zip`     | `new-visual`  | Yes (multisim)          | `token-daemon`                            | Yes                     |
@@ -89,6 +90,25 @@ explanation.
   encoder distances, gyro axes, gestures, 5×5 images and animations, the hub light, and encoder and
   gyro resets. The simulation simulates all of them; the robot view has a panel for the hub's
   position and gestures.
+
+## BOOST Move Hub
+
+- **Pybricks (`movePybricks`)**: the LEGO BOOST Move hub with Pybricks firmware 3.2 or later.
+  Programs are compiled to `.mpy` in the browser and run over Web Bluetooth (Chrome or Edge).
+- **Whole numbers only**: the firmware has no floating point, so the generated code calculates with
+  whole numbers (`integersOnly` in the codegen profile): `/` rounds down, the blocks that only
+  calculate decimals are not in the toolbox, and decimal constants, roots, trigonometry and the
+  like are reported on their block. Random numbers come from a Lehmer generator, as the firmware
+  has no `urandom`.
+- **Hardware**: motors A and B are built into the hub (they can't be removed from the
+  configuration); ports C and D take the interactive motor or the Color & Distance sensor. That
+  sensor is a colour sensor whose block also reads its relative distance (`colour-distance`), 0
+  (close) to 100 % (far). Motor speeds in percent map to 1200 °/s, which all of the hub's motors
+  reach. The hub has one button, which would stop the program, so a program that reads it turns
+  that off (the lab still stops it), a light, and an accelerometer for the tilt about x and y and
+  gestures (`hub-tilt`), but no display, speaker or gyro.
+- **Presets**: "Boost", the Pybricks starter bot (the hub between two wheels on A and B, the
+  Color & Distance sensor on C, a motor on D), and "Move hub", the hub alone.
 
 ## mBot
 

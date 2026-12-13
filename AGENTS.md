@@ -92,7 +92,7 @@ Use Jujutsu (`jj`) for version control (the `jj` skill); fall back to `git` only
 - [docs/architecture.md](docs/architecture.md): full file tree; manifests and toolbox filtering; URL
   parameters and languages; AST, validation and codegen; simulation (chassis SVGs, sensors, robot
   view); hardware transports; MakeCode loader; database and password migration
-- [docs/robot_platforms.md](docs/robot_platforms.md): all 31 platforms with languages, compilers,
+- [docs/robot_platforms.md](docs/robot_platforms.md): all 32 platforms with languages, compilers,
   simulation and transports
 - [docs/playbooks.md](docs/playbooks.md): adding a robot platform, simulation support or a chassis
   SVG, a block, sensor or actuator

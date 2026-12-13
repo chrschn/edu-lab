@@ -9,6 +9,7 @@ import { FESTO_PLATFORMS } from './festo.js';
 import { MBOT_PLATFORMS } from './mbot.js';
 import { MBOT2_PLATFORMS } from './mbot2.js';
 import { MICROBIT_PLATFORMS } from './microbit.js';
+import { MOVE_PLATFORMS } from './move.js';
 import { ROBOTINO_PLATFORMS } from './robotino.js';
 import { SPIKE_PLATFORMS } from './spike.js';
 import { THYMIO_PLATFORMS } from './thymio.js';
@@ -26,6 +27,7 @@ export const ALL_ROBOT_PLATFORMS: RobotPluginManifest[] = [
   ...BOB3_PLATFORMS,
   ...FESTO_PLATFORMS,
   ...SPIKE_PLATFORMS,
+  ...MOVE_PLATFORMS,
   ...MBOT2_PLATFORMS,
   ...EDISON_PLATFORMS,
   ...TXT4_PLATFORMS,

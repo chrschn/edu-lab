@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 124" width="10.4cm" height="12.4cm">
+  <!-- The Pybricks starter bot for the BOOST Move hub, seen from above, in mm. -->
+  <g id="robot-chassis">
+    <!-- Technic beams across the front and the back of the frame -->
+    <rect x="8" y="42" width="88" height="8" rx="4" fill="#36aebf"/>
+    <rect x="8" y="90" width="88" height="8" rx="4" fill="#36aebf"/>
+    <g fill="#2a8c99">
+      <circle cx="16" cy="46" r="2"/>
+      <circle cx="88" cy="46" r="2"/>
+      <circle cx="16" cy="94" r="2"/>
+      <circle cx="88" cy="94" r="2"/>
+    </g>
+    <!-- White plates with a ball caster at the front and at the back -->
+    <rect x="42" y="24" width="20" height="26" rx="2" fill="#f5f7f8" stroke="#c8cdd0" stroke-width="0.8"/>
+    <rect x="42" y="90" width="20" height="26" rx="2" fill="#f5f7f8" stroke="#c8cdd0" stroke-width="0.8"/>
+    <circle cx="52" cy="32" r="6" fill="#222222"/>
+    <circle cx="52" cy="108" r="6" fill="#222222"/>
+    <circle cx="50" cy="30" r="1.6" fill="#555555"/>
+    <circle cx="50" cy="106" r="1.6" fill="#555555"/>
+    <!-- BOOST wheels on the hub's motors A (left) and B (right) -->
+    <rect id="wheel-left" x="0" y="55" width="14" height="30" rx="4" fill="#222222"/>
+    <rect id="wheel-right" x="90" y="55" width="14" height="30" rx="4" fill="#222222"/>
+    <g fill="#3a3a3a">
+      <rect x="2" y="58" width="10" height="2" rx="1"/>
+      <rect x="2" y="64" width="10" height="2" rx="1"/>
+      <rect x="2" y="70" width="10" height="2" rx="1"/>
+      <rect x="2" y="76" width="10" height="2" rx="1"/>
+      <rect x="92" y="58" width="10" height="2" rx="1"/>
+      <rect x="92" y="64" width="10" height="2" rx="1"/>
+      <rect x="92" y="70" width="10" height="2" rx="1"/>
+      <rect x="92" y="76" width="10" height="2" rx="1"/>
+    </g>
+    <!-- The upright Move hub: grey motor housings, white top with studs -->
+    <rect x="14" y="52" width="76" height="36" rx="4" fill="#a0a5a9"/>
+    <rect x="24" y="54" width="56" height="32" rx="3" fill="#f5f7f8" stroke="#c8cdd0" stroke-width="0.8"/>
+    <g fill="#e9ecee" stroke="#c8cdd0" stroke-width="0.5">
+      <circle cx="32" cy="66" r="2.4"/>
+      <circle cx="40" cy="66" r="2.4"/>
+      <circle cx="48" cy="66" r="2.4"/>
+      <circle cx="56" cy="66" r="2.4"/>
+      <circle cx="64" cy="66" r="2.4"/>
+      <circle cx="72" cy="66" r="2.4"/>
+      <circle cx="32" cy="74" r="2.4"/>
+      <circle cx="40" cy="74" r="2.4"/>
+      <circle cx="48" cy="74" r="2.4"/>
+      <circle cx="56" cy="74" r="2.4"/>
+      <circle cx="64" cy="74" r="2.4"/>
+      <circle cx="72" cy="74" r="2.4"/>
+    </g>
+    <!-- The hub's light at its front, above the green button -->
+    <rect id="led-status" x="47" y="56" width="10" height="3" rx="1.5" fill="#eef3f5" stroke="#b9c2c6" stroke-width="0.6"/>
+    <rect x="49" y="80" width="6" height="4" rx="1" fill="#00a33a"/>
+    <!-- The Color & Distance sensor on its arm at the front, or two at the frame's corners -->
+    <rect x="49" y="12" width="6" height="14" fill="#6c6e68"/>
+    <g id="sensor-color-center">
+      <rect x="40" y="2" width="24" height="12" rx="2" fill="#f5f7f8" stroke="#6c6e68" stroke-width="1"/>
+      <circle cx="47" cy="7" r="2.6" fill="#222222"/>
+      <circle cx="57" cy="7" r="2.6" fill="#222222"/>
+      <circle cx="52" cy="8" r="1.6" fill="#3a6fd8"/>
+    </g>
+    <g id="sensor-color-left">
+      <rect x="8" y="30" width="18" height="10" rx="2" fill="#f5f7f8" stroke="#6c6e68" stroke-width="1"/>
+      <circle cx="17" cy="35" r="2.4" fill="#222222"/>
+    </g>
+    <g id="sensor-color-right">
+      <rect x="78" y="30" width="18" height="10" rx="2" fill="#f5f7f8" stroke="#6c6e68" stroke-width="1"/>
+      <circle cx="87" cy="35" r="2.4" fill="#222222"/>
+    </g>
+  </g>
+</svg>
