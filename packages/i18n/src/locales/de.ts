@@ -212,6 +212,20 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   DRAWER_SIM: 'Simulation',
   DRAWER_CODE: 'Code',
   DRAWER_EXTENSIONS: 'Erweiterungen',
+  DRAWER_SERIAL: 'Serieller Monitor',
+  SERIAL_CLEAR: 'Leeren',
+  SERIAL_COPY: 'Kopieren',
+  SERIAL_COPIED: 'Ausgabe des seriellen Monitors kopiert.',
+  SERIAL_AUTOSCROLL: 'Neuen Zeilen folgen',
+  SERIAL_EMPTY:
+    'Was der Block „Zeige auf Serial Monitor“ ausgibt, erscheint hier, aus der Simulation und vom Roboter.',
+  SERIAL_SIM_ONLY:
+    'Dieser Roboter schickt seine Ausgabe nicht ans Lab, daher erscheint hier nur die Ausgabe der Simulation.',
+  SERIAL_SIM_STARTED: 'Simulation gestartet um {{time}}',
+  SERIAL_ROBOT_STARTED: '{{brick}}: Programm gestartet um {{time}}',
+  SERIAL_NO_OUTPUT: '{{brick}}: die Firmware dieses Boards schickt keine Ausgabe ans Lab',
+  SERIAL_SOURCE_SIM: 'Sim',
+  SERIAL_SOURCE_ROBOT: 'Roboter',
   TAB_PROGRAM: 'Programm',
   TAB_CONFIGURATION: 'Roboter-Konfiguration',
   TAB_NN: 'Neuronales Netz (xNN)',
@@ -683,6 +697,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   // those of the legacy lab's Blockly.Msg; Blockly's own messages (blockly/msg/<locale>) cover
   // the rest.
   ACTION_SERIAL_PRINT: 'Zeige auf Serial Monitor',
+  ACTION_SERIAL_PRINT_TOOLTIP: 'Zeigt den Wert im seriellen Monitor, einer Schublade rechts.',
   ACTION_MOTOR: 'Motor',
   ACTION_SERVO: 'Servomotor',
   BRICKLIGHT_COLOR: 'Farbe',

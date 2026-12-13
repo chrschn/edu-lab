@@ -9,6 +9,7 @@ import { createLocaleSlice } from './locale_slice.js';
 import { createNeuralNetworkSlice } from './neural_network_slice.js';
 import { createProgramSlice } from './program_slice.js';
 import { createRobotLinkSlice } from './robot_link_slice.js';
+import { createSerialMonitorSlice } from './serial_monitor_slice.js';
 import { createSimulationSlice } from './simulation_slice.js';
 import { createToastSlice } from './toast_slice.js';
 
@@ -23,6 +24,7 @@ export type {
   RobotLinkVia,
   TransportProblem,
 } from './robot_link_slice.js';
+export type { SerialLine, SerialSource } from './serial_monitor_slice.js';
 export type { ScreenPoint } from './simulation_slice.js';
 export type {
   DiagnosticsReveal,
@@ -42,6 +44,7 @@ export const useLabStore = create<LabState>()((...args) => {
     ...createSimulationSlice(...args),
     ...createToastSlice(...args),
     ...createRobotLinkSlice(...args),
+    ...createSerialMonitorSlice(...args),
     ...createChatSlice(...args),
     ...createCloudSlice(...args),
     ...createNeuralNetworkSlice(...args),

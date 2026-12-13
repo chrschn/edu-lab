@@ -12,6 +12,8 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
     'Tab "Simulation" on the right edge: opens the simulation drawer, which runs the program on a simulated robot.',
   drawer_code:
     'Tab "Code" on the right edge: opens a drawer with the program as generated source code.',
+  drawer_serial:
+    'Tab "Serial monitor" on the right edge, below "Code": opens a drawer that lists what the block "show on Serial Monitor" prints, from the simulation and from a connected robot, with buttons to clear and copy it. A simulated program keeps running while this drawer is open. Not on the Thymio.',
   drawer_extensions:
     'Tab "Extensions" on the right edge: opens a drawer to load MakeCode extensions.',
   section_lab:

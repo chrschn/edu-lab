@@ -372,6 +372,7 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     previousStatement: null,
     nextStatement: null,
     colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_ACTION_SERIAL_PRINT_TOOLTIP}',
   },
   // ACTION > LIGHTS blocks
   {

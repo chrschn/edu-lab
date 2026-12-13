@@ -26,6 +26,7 @@ export const ChatUiIdSchema = z.enum([
   'tab_nn',
   'drawer_sim',
   'drawer_code',
+  'drawer_serial',
   'drawer_extensions',
   'section_lab',
   'section_tutorials',

@@ -198,6 +198,20 @@ export const EN_MESSAGES = {
   DRAWER_SIM: 'Simulation',
   DRAWER_CODE: 'Code',
   DRAWER_EXTENSIONS: 'Extensions',
+  DRAWER_SERIAL: 'Serial monitor',
+  SERIAL_CLEAR: 'Clear',
+  SERIAL_COPY: 'Copy',
+  SERIAL_COPIED: 'Serial monitor output copied.',
+  SERIAL_AUTOSCROLL: 'Follow new lines',
+  SERIAL_EMPTY:
+    'What the block "show on Serial Monitor" prints appears here, from the simulation and from the robot.',
+  SERIAL_SIM_ONLY:
+    "This robot doesn't send its output to the lab, so only the simulation's output appears here.",
+  SERIAL_SIM_STARTED: 'Simulation started at {{time}}',
+  SERIAL_ROBOT_STARTED: '{{brick}}: program started at {{time}}',
+  SERIAL_NO_OUTPUT: "{{brick}}: this board's firmware doesn't send output to the lab",
+  SERIAL_SOURCE_SIM: 'Sim',
+  SERIAL_SOURCE_ROBOT: 'Robot',
   TAB_PROGRAM: 'Program',
   TAB_CONFIGURATION: 'Robot Configuration',
   TAB_NN: 'Neural Network (xNN)',
@@ -659,6 +673,7 @@ export const EN_MESSAGES = {
   // those of the legacy lab's Blockly.Msg; Blockly's own messages (blockly/msg/<locale>) cover
   // the rest.
   ACTION_SERIAL_PRINT: 'show on Serial Monitor',
+  ACTION_SERIAL_PRINT_TOOLTIP: 'Shows the value on the Serial Monitor, a drawer on the right.',
   ACTION_MOTOR: 'motor',
   ACTION_SERVO: 'servo motor',
   BRICKLIGHT_COLOR: 'colour',

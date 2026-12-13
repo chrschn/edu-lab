@@ -13,6 +13,7 @@
 }
 
 .edu-drawer-tab {
+  position: relative;
   width: 38px;
   padding: var(--edu-space-3) 0;
   display: flex;
@@ -36,6 +37,23 @@
 
 .edu-drawer-tab .edu-icon {
   font-size: 20px;
+}
+
+/* Anchors the badge to the icon. */
+.edu-drawer-tab-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Dot on the icon's lower right corner when the drawer has news, e.g. new serial output. */
+.edu-drawer-tab-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--edu-danger);
 }
 
 .edu-drawer-tab-label {

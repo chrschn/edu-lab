@@ -8,6 +8,7 @@ import type { LocaleSlice } from './locale_slice.js';
 import type { NeuralNetworkSlice } from './neural_network_slice.js';
 import type { ProgramSlice } from './program_slice.js';
 import type { RobotLinkSlice } from './robot_link_slice.js';
+import type { SerialMonitorSlice } from './serial_monitor_slice.js';
 import type { SimulationSlice } from './simulation_slice.js';
 import type { ToastSlice } from './toast_slice.js';
 
@@ -18,6 +19,7 @@ export type LabState = LocaleSlice &
   SimulationSlice &
   ToastSlice &
   RobotLinkSlice &
+  SerialMonitorSlice &
   ChatSlice &
   CloudSlice &
   NeuralNetworkSlice;

@@ -1,0 +1,63 @@
+.edu-serial-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: var(--edu-space-2);
+}
+
+.edu-serial-toolbar {
+  display: flex;
+  gap: var(--edu-space-2);
+}
+
+.edu-serial-toolbar .edu-tier-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.edu-serial-empty {
+  padding: var(--edu-space-2);
+}
+
+/* Printed lines in a monospace font, each tagged with where it comes from. */
+.edu-serial-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--edu-space-2) var(--edu-space-3);
+  border-radius: 6px;
+  border: 1px solid var(--edu-border);
+  background: var(--edu-surface);
+  color: var(--edu-text);
+  font-family: monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.edu-serial-line {
+  display: flex;
+  gap: var(--edu-space-2);
+}
+
+.edu-serial-source {
+  flex-shrink: 0;
+  min-width: 5ch;
+  color: var(--edu-muted);
+}
+
+.edu-serial-line.robot .edu-serial-source {
+  color: var(--edu-teal-dark);
+}
+
+.edu-serial-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.edu-serial-marker {
+  margin: var(--edu-space-1) 0;
+  border-top: 1px dashed currentColor;
+  padding-top: var(--edu-space-1);
+  font-size: 11px;
+  color: var(--edu-muted);
+}

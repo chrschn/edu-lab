@@ -39,6 +39,7 @@ export const CHAT_UI_ELEMENTS: Readonly<Record<ChatUiId, ChatUiElement>> = {
   tab_nn: { icon: 'catNn', labelKey: 'TAB_NN', look: 'tab' },
   drawer_sim: { icon: 'route', labelKey: 'DRAWER_SIM', look: 'drawer' },
   drawer_code: { icon: 'codeBlocks', labelKey: 'DRAWER_CODE', look: 'drawer' },
+  drawer_serial: { icon: 'terminal', labelKey: 'DRAWER_SERIAL', look: 'drawer' },
   drawer_extensions: { icon: 'extension', labelKey: 'DRAWER_EXTENSIONS', look: 'drawer' },
   section_lab: { icon: 'edit', labelKey: 'MENU_LAB', look: 'nav' },
   section_tutorials: { icon: 'tutorials', labelKey: 'MENU_TUTORIALS', look: 'nav' },

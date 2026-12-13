@@ -17,7 +17,7 @@ export type SectionId = 'lab' | 'tutorials' | 'gallery' | 'account';
 export type AccountPanel = 'profile' | 'programs' | 'configurations' | 'groups';
 
 /** The drawers on the right. */
-export type DrawerId = 'sim' | 'code' | 'pxt' | 'chat';
+export type DrawerId = 'sim' | 'code' | 'serial' | 'pxt' | 'chat';
 
 /** The windows that float above the simulation. */
 export type FloatingWindowId = 'simValuesPanel' | 'simRobotView';
@@ -86,9 +86,14 @@ export const createLayoutSlice: LabSlice<LayoutSlice> = (set, get) => ({
     }
     set({ activeTab });
   },
-  // Leaving the SIM drawer stops the simulated program; the next start runs it from the beginning
+  // Leaving the SIM drawer stops the simulated program, unless the serial monitor shows its
+  // output; the next start runs it from the beginning.
   setActiveDrawer: (activeDrawer) =>
-    set(activeDrawer === 'sim' ? { activeDrawer } : { activeDrawer, simRunning: false }),
+    set(
+      activeDrawer === 'sim' || activeDrawer === 'serial'
+        ? { activeDrawer, ...(activeDrawer === 'serial' && { serialUnread: false }) }
+        : { activeDrawer, simRunning: false },
+    ),
   setDrawerWidthPx: (drawerWidthPx) => set({ drawerWidthPx }),
   setShowRobotModal: (showRobotModal) => set({ showRobotModal }),
   setShowLanding: (showLanding) => set({ showLanding }),

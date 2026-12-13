@@ -46,6 +46,13 @@ export function RightDrawerShell(): ReactElement {
         .map(([drawer]) => drawer),
     ),
   );
+  const badgedDrawers = useLabStore(
+    useShallow((s) =>
+      panelEntries(DRAWER_PANELS)
+        .filter(([, panel]) => panel.hasBadge?.(s) ?? false)
+        .map(([drawer]) => drawer),
+    ),
+  );
   // Only the simulation can be maximized; the other drawers keep their width.
   const maximized = useLabStore((s) => s.activeDrawer === 'sim' && s.simMaximized);
 
@@ -176,7 +183,10 @@ export function RightDrawerShell(): ReactElement {
               aria-expanded={activeDrawer === drawer}
               aria-controls={DRAWER_PANEL_ID}
             >
-              <Icon name={icon} />
+              <span className="edu-drawer-tab-icon">
+                <Icon name={icon} />
+                {badgedDrawers.includes(drawer) && <span className="edu-drawer-tab-badge" />}
+              </span>
               <span className="edu-drawer-tab-label">{t(labelKey, undefined, locale)}</span>
             </button>
           );

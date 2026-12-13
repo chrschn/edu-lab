@@ -8,6 +8,7 @@ import { ConfigurationTab } from '../configuration/configuration_tab.js';
 import { NeuralNetworkTab } from '../extensions/neural_network/nn_tab.js';
 import { PxtExtensionDrawer } from '../extensions/pxt_extension_drawer.js';
 import type { IconName } from '../icons/icons.js';
+import { SerialMonitorDrawer } from '../serial/serial_monitor_drawer.js';
 import { SimulationDrawer } from '../simulation/simulation_drawer.js';
 import type { DrawerId, LabState, TabId } from '../store/use_lab_store.js';
 
@@ -26,6 +27,8 @@ export interface DrawerPanel {
   component: ComponentType;
   /** Whether the drawer is offered; without this, always. */
   isAvailable?: (state: LabState) => boolean;
+  /** Whether its tab shows a dot, e.g. for news that arrived while the drawer was closed. */
+  hasBadge?: (state: LabState) => boolean;
 }
 
 /** The tabs, in their order on the tab bar. */
@@ -43,6 +46,14 @@ export const TAB_PANELS: Readonly<Record<TabId, TabPanel>> = {
 export const DRAWER_PANELS: Readonly<Record<DrawerId, DrawerPanel>> = {
   sim: { labelKey: 'DRAWER_SIM', icon: 'route', component: SimulationDrawer },
   code: { labelKey: 'DRAWER_CODE', icon: 'codeBlocks', component: SourceCodeDrawer },
+  serial: {
+    labelKey: 'DRAWER_SERIAL',
+    icon: 'terminal',
+    component: SerialMonitorDrawer,
+    // The Aseba generator can't translate the block that prints.
+    isAvailable: (state) => state.manifest.targetLanguage !== 'aseba',
+    hasBadge: (state) => state.serialUnread,
+  },
   pxt: { labelKey: 'DRAWER_EXTENSIONS', icon: 'extension', component: PxtExtensionDrawer },
   chat: {
     labelKey: 'DRAWER_CHAT',

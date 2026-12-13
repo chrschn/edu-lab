@@ -110,6 +110,7 @@ export interface SimHardwareState {
     volume: number;
     speech: SimSpeech | null;
     pins: Record<string, number>;
+    /** Printed lines the UI hasn't taken yet; it empties the array as it shows them. */
     serialOutput: string[];
   };
   /** The program's neural network, as the program changed it, and its neurons' values. */

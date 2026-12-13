@@ -59,6 +59,17 @@ export function publishSimulationTelemetry(): void {
   }
 }
 
+/** Moves the lines the simulated program printed into the serial monitor. */
+export function publishSerialOutput(): void {
+  const output = currentScene.robots[0]?.interpreter.hardwareState.actions.serialOutput;
+  if (!output?.length) return;
+  const text = output
+    .splice(0)
+    .map((line) => `${line}\n`)
+    .join('');
+  useLabStore.getState().appendSerialText('sim', text);
+}
+
 /** Whether the point is inside `scene`. */
 function insideScene(scene: SimulationScene, x: number, y: number): boolean {
   return x >= 0 && y >= 0 && x <= scene.width && y <= scene.height;
@@ -190,6 +201,9 @@ export function useSimulationEngine(): void {
     if (!simRunning) return;
     // Every start runs the program from the beginning, at about 60 fps until it ends.
     restartSimulationProgram();
+    const { locale, addSerialMarker } = useLabStore.getState();
+    const time = new Date().toLocaleTimeString(locale);
+    addSerialMarker('sim', t('SERIAL_SIM_STARTED', { time }, locale));
     // Still within the click that starts the program, as browsers require.
     const { ops } = useLabStore.getState().simBytecode;
     if (ops.some((op) => SOUND_OPCODES.includes(op.opc))) soundPlayer.unlock();
@@ -209,6 +223,7 @@ export function useSimulationEngine(): void {
       publishSimulationTelemetry();
       const interpreter = currentScene.robots[0]?.interpreter;
       const actions = interpreter?.hardwareState.actions;
+      publishSerialOutput();
       if (actions?.sound && actions.sound !== lastSound) {
         lastSound = actions.sound;
         soundPlayer.play(lastSound, actions.speakerOn ? actions.volume : 0);
