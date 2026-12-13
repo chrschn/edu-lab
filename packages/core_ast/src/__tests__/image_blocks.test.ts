@@ -212,7 +212,7 @@ describe('image blocks', () => {
     ] as const) {
       expect(supports(robot), robot).toEqual([true, true]);
     }
-    for (const robot of ['ev3dev', 'uno', 'thymio'] as const) {
+    for (const robot of ['ev3dev', 'uno'] as const) {
       expect(supports(robot), robot).toEqual([false, false]);
     }
   });

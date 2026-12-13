@@ -8,7 +8,6 @@ import {
   expressionTone,
   melodyTones,
   robotSound,
-  soundDurationMs,
   StackMachineInterpreter,
 } from '../index.js';
 import { SOUND_EXPRESSIONS } from '../engine/sound_data.js';
@@ -99,7 +98,7 @@ describe('sound files', () => {
     expect(interpreter.isTerminated()).toBe(true);
   });
 
-  const simulated: CodegenRuntime[] = ['ev3dev', 'edison', 'aseba', 'micropython-mbed'];
+  const simulated: CodegenRuntime[] = ['ev3dev', 'edison', 'micropython-mbed'];
   it.each(simulated)('has all sounds that robots with %s offer', (runtime) => {
     for (const file of soundFiles(runtime)) {
       const sound = robotSound(runtime, file);
@@ -115,13 +114,6 @@ describe('sound files', () => {
   it('plays the sounds of the EV3 connector', () => {
     expect(robotSound('ev3dev', '4')).toEqual({ tones: [{ frequencyHz: 100, durationMs: 500 }] });
     expect(robotSound('ev3dev', '5')).toBeUndefined();
-  });
-
-  it('lets the Thymio wait for a second', () => {
-    for (const file of soundFiles('aseba')) {
-      const sound = robotSound('aseba', file);
-      expect(sound && soundDurationMs(sound)).toBe(1000);
-    }
   });
 });
 

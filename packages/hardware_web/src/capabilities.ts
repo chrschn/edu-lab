@@ -54,7 +54,6 @@ export function requiredBrowserApi(kind: TransportKind): BrowserApi | undefined 
       return 'webbluetooth';
     case 'webaudio-edison':
       return 'webaudio';
-    case 'websocket-thymio':
     case 'token-daemon':
     case 'file-download':
     case 'sim-only':

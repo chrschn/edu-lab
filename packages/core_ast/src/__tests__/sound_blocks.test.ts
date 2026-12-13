@@ -4,7 +4,6 @@ import { C } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../index.js';
 import {
-  generateAsebaSource,
   generateCppSource,
   generatePythonSource,
   generateStackMachineBytecode,
@@ -55,8 +54,6 @@ function source(robot: RobotId, ...statements: NepoStmt[]): string {
   switch (targetLanguage) {
     case 'cpp':
       return generateCppSource(ast, config, codegen);
-    case 'aseba':
-      return generateAsebaSource(ast, config);
     default:
       return generatePythonSource(ast, config, codegen);
   }
@@ -78,7 +75,6 @@ describe('tones', () => {
     expect(source('mbot', NOTE)).toContain('MeBuzzer _meBuzzer;');
     expect(source('botnroll', NOTE)).toContain('tone(9, 261.626, 500); delay(500);');
     expect(source('calliope2017', NOTE)).toContain('_uBit.soundmotor.soundOn(261.626);');
-    expect(source('thymio', NOTE)).toContain('call sound.freq(261, 500 / 16)');
   });
 
   it('wait on the Edison', () => {
@@ -116,7 +112,6 @@ describe('sound files and the speaker', () => {
   it('are only supported where the robot has the sound', () => {
     expect(supports('ev3dev', play('4'))).toBe(true);
     expect(supports('ev3dev', play('5'))).toBe(false);
-    expect(supports('thymio', play('7'))).toBe(true);
     expect(supports('txt4', play('01_Airplane'))).toBe(true);
     expect(supports('microbit', play('NYAN'))).toBe(true);
     expect(supports('microbit', play('GIGGLE'))).toBe(false);
@@ -125,7 +120,6 @@ describe('sound files and the speaker', () => {
   });
 
   it('generate the calls of the robot', () => {
-    expect(source('thymio', play('7'))).toContain('call sound.system(7)');
     expect(source('calliopev3', play('YAWN'))).toContain('audio.play(Sound.YAWN)');
     expect(source('microbitv2', speaker(true))).toContain('speaker.on()');
     expect(source('calliopev3', speaker(false))).toContain('speaker.off()');

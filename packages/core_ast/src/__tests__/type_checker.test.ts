@@ -316,7 +316,7 @@ describe('line followers', () => {
       B: { block: { type: 'logic_boolean', id: 'true', fields: { BOOL: 'TRUE' } } },
     },
   };
-  const mismatches = (robot: 'mbot' | 'thymio') =>
+  const mismatches = (robot: 'mbot' | 'botnroll') =>
     validateProgramAgainstConfiguration(
       program([{ type: 'robControls_if', id: 'if', inputs: { IF0: { block: lineIsTrue } } }]),
       { robot, components: {} },
@@ -327,7 +327,7 @@ describe('line followers', () => {
 
   it('see a line or not on a side of a two-sided one, else read a number', () => {
     expect(mismatches('mbot')).toEqual([]);
-    expect(mismatches('thymio')).toEqual(['true']);
+    expect(mismatches('botnroll')).toEqual(['true']);
   });
 });
 

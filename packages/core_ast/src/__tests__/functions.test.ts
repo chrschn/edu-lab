@@ -205,16 +205,11 @@ describe('blocks a code generator does not support', () => {
       ],
     };
 
-    // Python, C++, and the simulation support appending text, Aseba does not.
+    // Python, C++, and the simulation support appending text.
     expect(codes('python', appendText('microbit'))).toEqual([]);
     expect(codes('cpp', appendText('uno'))).toEqual([]);
-    expect(codes('aseba', appendText('thymio'))).toContainEqual(['UNSUPPORTED_ON_ROBOT', 'append']);
     // Python supports MakeCode extension values, and the simulation stands in for them.
     expect(codes('python', extensionValue)).toEqual([]);
-    // Functions are supported everywhere except on the Thymio (Aseba).
     expect(codes('cpp', functionProgram('calliope2017NoBlue'))).toEqual([]);
-    expect(codes('aseba', functionProgram('thymio')).map(([, id]) => id)).toEqual(
-      expect.arrayContaining(['call', 'ifret']),
-    );
   });
 });

@@ -107,15 +107,6 @@ describe('serial monitor drawer', () => {
     useLabStore.getState().setActiveDrawer('code');
     expect(useLabStore.getState().simRunning).toBe(false);
   });
-
-  it('is offered on every robot but the Thymio', () => {
-    const available = (robot: string) => {
-      useLabStore.getState().setRobotPlatform(robot);
-      return DRAWER_PANELS.serial.isAvailable?.(useLabStore.getState());
-    };
-    expect(available('calliope2017NoBlue')).toBe(true);
-    expect(available('thymio')).toBe(false);
-  });
 });
 
 describe('serial monitor view', () => {

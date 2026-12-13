@@ -2,12 +2,7 @@ import type { CodegenProfile, ConfigurationModel, RobotId } from '@edulab/protoc
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { describe, expect, it } from 'vitest';
 import type { BinaryOp, NepoExpr, NepoProgram } from '../index.js';
-import {
-  generateAsebaSource,
-  generateCppSource,
-  generatePythonSource,
-  supportsNode,
-} from '../index.js';
+import { generateCppSource, generatePythonSource } from '../index.js';
 
 const meta = { blockId: 'op', blockType: 'test' };
 const ref = (name: string): NepoExpr => ({ kind: 'VarRef', meta, name });
@@ -83,37 +78,5 @@ describe('binary operators', () => {
       POWER: 'pow(___a, ___b)',
     }[op];
     expect(source(generateCppSource, 'mbot', op)).toContain(expected);
-  });
-
-  it('emits arithmetic in Aseba and rejects the other operators', () => {
-    const arithmetic: Partial<Record<BinaryOp, string>> = {
-      ADD: '+',
-      MINUS: '-',
-      MULTIPLY: '*',
-      DIVIDE: '/',
-      MOD: '%',
-    };
-    for (const op of OPS) {
-      const symbol = arithmetic[op];
-      expect(
-        supportsNode('aseba', binary(op), getRequiredPlatformManifest('thymio').codegen),
-        op,
-      ).toBe(symbol !== undefined);
-      if (symbol !== undefined) {
-        // Aseba has no assignments yet, so the operator goes into a tone's frequency.
-        const program: NepoProgram = {
-          robot: 'thymio',
-          startMeta: meta,
-          globalVariables: [],
-          methods: [],
-          mainStatements: [
-            { kind: 'ToneActionStmt', meta, frequency: binary(op), duration: ref('d') },
-          ],
-        };
-        expect(generateAsebaSource(program, { robot: 'thymio', components: {} })).toContain(
-          `(___a ${symbol} ___b)`,
-        );
-      }
-    }
   });
 });

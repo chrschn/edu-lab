@@ -59,17 +59,6 @@ const BUTTONS: Partial<Record<RobotId, { ports: string[]; code: string; any?: st
     any: 'bnr.buttonIsPressed(123)',
   },
   mbot: { ports: ['BUTTON'], code: '(analogRead(A7) < 512)' },
-  thymio: {
-    ports: [
-      'BUTTON_FORWARD',
-      'BUTTON_BACKWARD',
-      'BUTTON_LEFT',
-      'BUTTON_RIGHT',
-      'BUTTON_CENTER',
-      'ANY',
-    ],
-    code: '(button.forward == 1)',
-  },
 };
 
 /** A program that uses whether the button `port` is pressed. */
@@ -79,23 +68,12 @@ function buttonProgram(robot: RobotId, port: string): BlocklyWorkspaceState {
     id: 'key',
     fields: { SENSORPORT: port },
   };
-  // The Thymio generator doesn't translate variables yet, so it plays the value as a tone.
-  const statement: BlocklyBlockState =
-    robot === 'thymio'
-      ? {
-          type: 'robActions_play_tone',
-          id: 'use',
-          inputs: {
-            FREQUENCE: { block: key },
-            DURATION: { block: { type: 'math_number', id: 'd', fields: { NUM: 100 } } },
-          },
-        }
-      : {
-          type: 'variables_set',
-          id: 'use',
-          fields: { VAR: 'pressed' },
-          inputs: { VALUE: { block: key } },
-        };
+  const statement: BlocklyBlockState = {
+    type: 'variables_set',
+    id: 'use',
+    fields: { VAR: 'pressed' },
+    inputs: { VALUE: { block: key } },
+  };
   return {
     blocks: {
       languageVersion: 0,
@@ -136,10 +114,7 @@ describe('button blocks', () => {
           ast,
           config,
           manifest,
-        ).diagnostics.filter(
-          // Thymio plays the Boolean as a tone (see `buttonProgram`), a known type mismatch.
-          (d) => d.blockId === 'key' && !(robot === 'thymio' && d.code === 'TYPE_MISMATCH'),
-        );
+        ).diagnostics.filter((d) => d.blockId === 'key');
         expect(errors, port).toEqual([]);
       }
     },

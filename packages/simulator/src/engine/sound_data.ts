@@ -1,5 +1,5 @@
 /** The sounds that robots play by name, as their runtimes store them. */
-import type { Melody, NumberedSound, SoundExpression, ThymioSound } from '@edulab/protocol';
+import type { Melody, NumberedSound, SoundExpression } from '@edulab/protocol';
 import type { SimTone } from './sounds.js';
 
 /**
@@ -125,16 +125,4 @@ export const EDISON_SOUNDS: Readonly<Record<NumberedSound, string>> = {
   '2': 'g4c4g4c4g4c4z',
   '3': 'c8e8f4g4o4g4b4g8e4n2z',
   '4': 'c4d4e4f4g2g2a4a4a4a4g2R2a4a4a4a4g2f4f4f4e2e2g4g4g4g4c1z',
-};
-
-/** Stand-ins for the sounds in the Thymio's firmware, which are similar, but not the same. */
-export const THYMIO_SOUNDS: Readonly<Record<ThymioSound, readonly SimTone[]>> = {
-  '0': [tone(440, 120), tone(554, 120), tone(659, 120), tone(880, 240)],
-  '1': [tone(880, 120), tone(659, 120), tone(554, 120), tone(440, 240)],
-  '2': [tone(880, 80)],
-  '3': [tone(660, 80), tone(990, 120)],
-  '4': [tone(1200, 100), tone(1000, 100), tone(800, 100), tone(600, 100), tone(400, 200)],
-  '5': [tone(150, 250)],
-  '6': [tone(660, 120), tone(0, 40), tone(660, 120), tone(880, 200)],
-  '7': [tone(990, 80), tone(0, 40), tone(990, 80)],
 };

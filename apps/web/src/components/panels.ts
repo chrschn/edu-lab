@@ -50,8 +50,6 @@ export const DRAWER_PANELS: Readonly<Record<DrawerId, DrawerPanel>> = {
     labelKey: 'DRAWER_SERIAL',
     icon: 'terminal',
     component: SerialMonitorDrawer,
-    // The Aseba generator can't translate the block that prints.
-    isAvailable: (state) => state.manifest.targetLanguage !== 'aseba',
     hasBadge: (state) => state.serialUnread,
   },
   pxt: { labelKey: 'DRAWER_EXTENSIONS', icon: 'extension', component: PxtExtensionDrawer },

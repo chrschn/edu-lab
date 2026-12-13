@@ -512,7 +512,6 @@ export const TransportKindSchema = z.enum([
   'webble-wedo',
   'webble-uart',
   'webaudio-edison',
-  'websocket-thymio',
   'token-daemon',
   'file-download',
   'sim-only',
@@ -581,7 +580,7 @@ export const VoltageRangeSchema = z
 export type VoltageRange = z.infer<typeof VoltageRangeSchema>;
 
 /** Language of the generated code. */
-export const TargetLanguageSchema = z.enum(['python', 'cpp', 'aseba', 'json']);
+export const TargetLanguageSchema = z.enum(['python', 'cpp', 'json']);
 export type TargetLanguage = z.infer<typeof TargetLanguageSchema>;
 
 /**
@@ -607,8 +606,6 @@ export const CodegenRuntimeSchema = z.enum([
   'mbot2',
   'robotino',
   'txt4',
-  // Aseba
-  'aseba',
   // Stack machine bytecode
   'stack-machine',
 ]);
@@ -632,7 +629,6 @@ export const CODEGEN_RUNTIME_LANGUAGES: Readonly<Record<CodegenRuntime, TargetLa
   mbot2: 'python',
   robotino: 'python',
   txt4: 'python',
-  aseba: 'aseba',
   'stack-machine': 'json',
 };
 
@@ -679,7 +675,6 @@ export const BinaryExtensionSchema = z.enum([
   'ft',
   'wav',
   'py',
-  'aesl',
   'json',
 ]);
 export type BinaryExtension = z.infer<typeof BinaryExtensionSchema>;
@@ -806,7 +801,7 @@ export const RobotPluginManifestSchema = z.object({
   announcement: z.enum(['none', 'beta', 'new']).default('none'),
   targetLanguage: TargetLanguageSchema,
   codegen: CodegenProfileSchema,
-  sourceExtension: z.enum(['py', 'cpp', 'aesl', 'json']),
+  sourceExtension: z.enum(['py', 'cpp', 'json']),
   binaryExtension: BinaryExtensionSchema,
   compilerFamily: CompilerFamilySchema,
   configurationStyle: z.enum(['new-visual', 'port-blocks', 'fixed']),

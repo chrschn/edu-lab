@@ -223,15 +223,5 @@ describe('chat prompt', () => {
       expect(inactive).not.toContain('"Next layer"');
       expect(inactive?.length ?? 0).toBeLessThan(active.length - 2000);
     });
-
-    it('names robots with xNN for a robot without it', () => {
-      const manifest = getRequiredPlatformManifest('thymio');
-      const system =
-        buildChatPrompt(request({ configuration: manifest.presetConfigurations[0]?.configuration }))
-          .messages[0]?.content ?? '';
-      expect(system).toContain('This robot has no neural network extension (xNN).');
-      expect(system).toContain('[[ui:robot_selector]]');
-      expect(system).toMatch(/robot_selector\]\]: .*EV3/);
-    });
   });
 });

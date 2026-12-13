@@ -135,7 +135,7 @@ describe('simulation of', () => {
       expect(toolbox(robot, 'expert')).toEqual(expect.arrayContaining(casts));
       expect(toolbox(robot, 'beginner')).not.toContain('math_cast_toString');
     }
-    for (const robot of ['uno', 'wedo', 'edisonv2', 'thymio']) {
+    for (const robot of ['uno', 'wedo', 'edisonv2']) {
       expect(toolbox(robot, 'expert')).not.toContain('math_cast_toString');
     }
   });
@@ -223,7 +223,7 @@ describe('simulation of', () => {
     );
     expect(toolbox('ev3dev')).not.toContain('robActions_led_on');
     // Also robots with a fixed configuration offer only blocks for their components
-    for (const robot of ['calliope2017NoBlue', 'bob3', 'rob3rta', 'edisonv2', 'thymio']) {
+    for (const robot of ['calliope2017NoBlue', 'bob3', 'rob3rta', 'edisonv2']) {
       expect(toolbox(robot)).not.toContain('robActions_brickLight_on');
     }
     expect(toolbox('bob3')).toEqual(

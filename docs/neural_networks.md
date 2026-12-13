@@ -82,7 +82,7 @@ least one input and one output (`runnableNeuralNetwork`), so other programs get 
   values panel lists every neuron.
 - **Python, C++**: one global per neuron, bias (`____b_<neuron>`) and weight
   (`____w_<from>_<to>`), and a `____nnStep()` function that computes the layers in order. The
-  blocks read and write these globals. Aseba (Thymio) has no NN code.
+  blocks read and write these globals.
 
 The generated code matches the legacy lab's, checked against its cross-compiler tests
 (`packages/core_ast/src/__tests__/legacy_xnn.test.ts`).
@@ -155,9 +155,8 @@ Like the test data, the training data and the charts aren't saved with the progr
 
 A robot offers xNN with `nn` in its manifest's `supportedExtensions` (the "+ xNN" tab button) or
 `builtinExtensions` (always on, like the simulation-only xNN robot of the EV3 family, see
-[robot_platforms.md](robot_platforms.md#xnn)). Every robot whose code
-generator writes the network has it: all robots but the Thymio, whose Aseba generator doesn't yet
-handle variables, assignments and loops. [robot_platforms.md](robot_platforms.md) lists them.
+[robot_platforms.md](robot_platforms.md#xnn)). Every robot has it;
+[robot_platforms.md](robot_platforms.md) lists the restrictions.
 
 Two manifest fields restrict the network, and validation enforces them for programs that use NN
 blocks (the tab's lists follow them too):
@@ -170,8 +169,7 @@ blocks (the tab's lists follow them too):
   `linear` only.
 
 Unlike the legacy lab, EDU Lab also offers xNN on the Calliope mini V3, Bot'n Roll, Bob3, Rob3rta
-and the Festo boards. The legacy lab offered it on the Thymio, with weights written into Aseba as
-typed.
+and the Festo boards.
 
 ## The chat buddy
 

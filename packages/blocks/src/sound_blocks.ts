@@ -1,11 +1,5 @@
 import type { MessageKey } from '@edulab/i18n';
-import type {
-  CodegenRuntime,
-  Melody,
-  SoundExpression,
-  ThymioSound,
-  Txt4Sound,
-} from '@edulab/protocol';
+import type { CodegenRuntime, Melody, SoundExpression, Txt4Sound } from '@edulab/protocol';
 import { soundFiles, SoundExpressionSchema } from '@edulab/protocol';
 import { STANDARD_CATEGORY_COLORS } from './category_colours.js';
 import type { NepoBlockJson } from './nepo_block_json.js';
@@ -47,17 +41,6 @@ const MELODY_LABELS: Readonly<Record<Melody | SoundExpression, string>> = {
   YAWN: label('SOUND_YAWN'),
 };
 
-const THYMIO_LABELS: Readonly<Record<ThymioSound, string>> = {
-  '0': label('SOUND_STARTUP'),
-  '1': label('SOUND_SHUTDOWN'),
-  '2': label('SOUND_ARROW'),
-  '3': label('SOUND_CENTRAL'),
-  '4': label('SOUND_SCARY'),
-  '5': label('SOUND_COLLISION'),
-  '6': label('SOUND_TARGET_FRIENDLY'),
-  '7': label('SOUND_TARGET_DETECTED'),
-};
-
 const TXT4_LABELS: Readonly<Record<Txt4Sound, string>> = {
   '01_Airplane': label('SOUND_AIRPLANE'),
   '02_Alarm': label('SOUND_ALARM'),
@@ -92,8 +75,7 @@ const TXT4_LABELS: Readonly<Record<Txt4Sound, string>> = {
 
 /** The label of a sound; those of the EV3 and Edison are numbered from 1. */
 function soundLabel(runtime: CodegenRuntime, file: string): string {
-  const labels: Partial<Record<string, string>> =
-    runtime === 'aseba' ? THYMIO_LABELS : { ...MELODY_LABELS, ...TXT4_LABELS };
+  const labels: Partial<Record<string, string>> = { ...MELODY_LABELS, ...TXT4_LABELS };
   return labels[file] ?? String(Number(file) + 1);
 }
 

@@ -1,7 +1,7 @@
 # Supported Robot Platforms
 
-_(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`, and the leJOS EV3
-`ev3lejosv0` and `ev3lejosv1`.)_
+_(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`, the leJOS EV3
+`ev3lejosv0` and `ev3lejosv1`, and the Thymio `thymio`.)_
 
 | Family      | Plugin ID(s)                                                   | Group          | Lang / Bin      | Compiler Family  | Config Style  | 2D Sim                  | Primary Transport(s)                      | xNN                     |
 | :---------- | :------------------------------------------------------------- | :------------- | :-------------- | :--------------- | :------------ | :---------------------- | :---------------------------------------- | :---------------------- |
@@ -28,14 +28,12 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`, an
 | **Other**   | `edisonv2`, `edisonv3`                                         | `edison`       | `py` / `wav`    | `none`           | `fixed`       | Yes (multisim)          | `webaudio-edison` (+ `webusb-daplink` v3) | `linear`, whole numbers |
 | **Other**   | `txt4`                                                         | `txt4`         | `py` / `ft`     | `python-zip`     | `new-visual`  | Yes (multisim)          | `token-daemon`                            | Yes                     |
 | **Other**   | `robotino`                                                     | `robotino`     | `py` / `py`     | `none`           | `new-visual`  | Yes (omnidrive)         | `token-daemon`                            | Yes                     |
-| **Other**   | `thymio`                                                       | `thymio`       | `aesl` / `aesl` | `none`           | `fixed`       | Yes (multisim)          | `websocket-thymio`                        | No (Aseba generator)    |
 | **Other**   | `wedo`                                                         | `wedo`         | `json` / `json` | `none`           | `new-visual`  | No                      | `webble-wedo`                             | Yes                     |
 
 ## Serial monitor
 
 The "Serial monitor" drawer shows what the block "show on Serial Monitor" prints in the simulation
-of every robot but the Thymio, whose generator can't translate the block. On hardware, it shows
-the output of these links:
+of every robot. On hardware, it shows the output of these links:
 
 - **Pybricks** (EV3, SPIKE, BOOST Move hub) and the **MicroPython REPL** (SPIKE with LEGO firmware,
   mBot 2): the program's output and errors.
@@ -58,7 +56,6 @@ the simulation and in the generated Python or C++ (see
   draws whole numbers there. Training gives decimals, which need rounding before a run on the robot.
 - **AVR boards** (Uno, Nano, mBot, Bot'n Roll, Rob3rta with 2 KB RAM; Bob3 with 1 KB): every neuron,
   weight and bias is a 4-byte global, so only small networks fit next to the program.
-- **Thymio**: no xNN until the Aseba generator handles variables, assignments and loops.
 
 ## xNN
 

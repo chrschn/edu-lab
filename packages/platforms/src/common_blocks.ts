@@ -235,7 +235,6 @@ export const DATA_TYPES = {
   bob3: ['Number', 'Boolean', 'Colour'],
   wedo: ['Number', 'Boolean', 'String', 'Colour'],
   edison: ['Number', 'Boolean', 'Array_Number'],
-  thymio: ['Number', 'Colour', 'Array_Number', 'Array_Colour'],
 } satisfies Record<string, DataType[]>;
 
 /** The colour of `options` nearest to `target` in RGB, all as `#rrggbb`. */

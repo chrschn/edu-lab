@@ -30,7 +30,6 @@ export const ROBOT_IDS = [
   'edisonv3',
   'txt4',
   'robotino',
-  'thymio',
   'wedo',
 ] as const;
 

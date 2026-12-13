@@ -5,10 +5,6 @@ import type { CodegenRuntime } from './manifest.js';
 export const NumberedSoundSchema = z.enum(['0', '1', '2', '3', '4']);
 export type NumberedSound = z.infer<typeof NumberedSoundSchema>;
 
-/** The system sounds of the Thymio, by number. */
-export const ThymioSoundSchema = z.enum(['0', '1', '2', '3', '4', '5', '6', '7']);
-export type ThymioSound = z.infer<typeof ThymioSoundSchema>;
-
 /** The melodies of the MicroPython `music` module. */
 export const MelodySchema = z.enum([
   'DADADADUM',
@@ -85,12 +81,11 @@ export const Txt4SoundSchema = z.enum([
 export type Txt4Sound = z.infer<typeof Txt4SoundSchema>;
 
 /** A sound that the "play file" block of some robot plays. */
-export type SoundFile = NumberedSound | ThymioSound | Melody | Txt4Sound;
+export type SoundFile = NumberedSound | Melody | Txt4Sound;
 
 const SOUND_FILES: Partial<Record<CodegenRuntime, readonly SoundFile[]>> = {
   ev3dev: NumberedSoundSchema.options,
   edison: NumberedSoundSchema.options,
-  aseba: ThymioSoundSchema.options,
   'micropython-mbed': MelodySchema.options,
   txt4: Txt4SoundSchema.options,
 };

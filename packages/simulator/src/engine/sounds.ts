@@ -1,18 +1,7 @@
 /** The sounds of the simulated robots, as tones for the web app to play. */
 import type { CodegenRuntime, NumberedSound } from '@edulab/protocol';
-import {
-  MelodySchema,
-  NumberedSoundSchema,
-  SoundExpressionSchema,
-  ThymioSoundSchema,
-} from '@edulab/protocol';
-import {
-  EDISON_SOUNDS,
-  EV3_SOUNDS,
-  MELODIES,
-  SOUND_EXPRESSIONS,
-  THYMIO_SOUNDS,
-} from './sound_data.js';
+import { MelodySchema, NumberedSoundSchema, SoundExpressionSchema } from '@edulab/protocol';
+import { EDISON_SOUNDS, EV3_SOUNDS, MELODIES, SOUND_EXPRESSIONS } from './sound_data.js';
 
 export type SimWave = 'sine' | 'sawtooth' | 'triangle' | 'square' | 'noise';
 
@@ -251,9 +240,6 @@ export function expressionTone(effect: string, random: () => number = Math.rando
   return { frequencyHz, durationMs, wave: WAVES[digits(0, 1)] ?? 'square', volume, changes };
 }
 
-/** The sounds that the Thymio's program waits for take one second. */
-const THYMIO_SOUND_MS = 1000;
-
 function numberedTones(
   file: string,
   tones: (sound: NumberedSound) => readonly SimTone[],
@@ -272,14 +258,6 @@ export function robotSound(runtime: CodegenRuntime, file: string): SimSound | un
     case 'edison':
       tones = numberedTones(file, (sound) => edisonTones(EDISON_SOUNDS[sound]));
       break;
-    case 'aseba': {
-      const sound = ThymioSoundSchema.safeParse(file).data;
-      if (sound) {
-        const played = THYMIO_SOUNDS[sound];
-        tones = [...played, rest(THYMIO_SOUND_MS - soundDurationMs({ tones: played }))];
-      }
-      break;
-    }
     case 'micropython-mbed': {
       const name = file.toUpperCase();
       const melody = MelodySchema.safeParse(name).data;

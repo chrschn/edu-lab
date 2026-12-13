@@ -10,7 +10,7 @@ AST/codegen core, a 2D simulator, browser drivers for robots, and a Fastify/Driz
 - `apps/api`: Fastify 5 server, Drizzle ORM (PostgreSQL / PGlite), legacy database migrator
 - `apps/compiler_workers`: cross-compiler orchestrator
 - `packages/protocol`: Zod schemas (manifests, block placements, presets, opcodes); no internal deps
-- `packages/core_ast`: Blockly JSON / legacy XML → AST → validation, codegen (Python, C++, Aseba), bytecode
+- `packages/core_ast`: Blockly JSON / legacy XML → AST → validation, codegen (Python, C++), bytecode
 - `packages/blocks`: Blockly-free block definitions (Blockly JSON), shared by the web app and the API
 - `packages/platforms`: robot manifests (`src/manifests/<family>.ts`), presets, SVG assets and their ID contracts
 - `packages/simulator`: stack machine VM and 2D simulation scene
@@ -92,7 +92,7 @@ Use Jujutsu (`jj`) for version control (the `jj` skill); fall back to `git` only
 - [docs/architecture.md](docs/architecture.md): full file tree; manifests and toolbox filtering; URL
   parameters and languages; AST, validation and codegen; simulation (chassis SVGs, sensors, robot
   view); hardware transports; MakeCode loader; database and password migration
-- [docs/robot_platforms.md](docs/robot_platforms.md): all 32 platforms with languages, compilers,
+- [docs/robot_platforms.md](docs/robot_platforms.md): all 31 platforms with languages, compilers,
   simulation and transports
 - [docs/playbooks.md](docs/playbooks.md): adding a robot platform, simulation support or a chassis
   SVG, a block, sensor or actuator

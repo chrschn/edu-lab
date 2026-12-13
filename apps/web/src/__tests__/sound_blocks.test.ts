@@ -36,7 +36,6 @@ describe('sound blocks', () => {
     ['spike', TONES],
     ['rcj', TONES],
     ['edisonv2', [...TONES, FILE]],
-    ['thymio', [...TONES, FILE]],
     ['txt4', [FILE]],
     ['mbot', TONES],
     ['mbot2', [...TONES, SET_VOLUME, GET_VOLUME]],
@@ -73,7 +72,7 @@ describe('robActions_play_file', () => {
       .map(([label, value]) => [typeof label === 'string' ? label : '', value]);
   }
 
-  it.each(['ev3dev', 'edisonv2', 'thymio', 'microbit', 'calliopev3', 'txt4'] as const)(
+  it.each(['ev3dev', 'edisonv2', 'microbit', 'calliopev3', 'txt4'] as const)(
     'offers the sounds of %s',
     (robot) => {
       const { runtime } = getRequiredPlatformManifest(robot).codegen;
@@ -86,7 +85,7 @@ describe('robActions_play_file', () => {
   });
 
   it('labels every sound with a text', () => {
-    for (const robot of ['thymio', 'microbit', 'txt4'] as const) {
+    for (const robot of ['microbit', 'txt4'] as const) {
       const labels = options(robot).map(([label]) => label);
       expect(new Set(labels).size).toBe(labels.length);
       expect(labels.every((label) => !/BKY_|NaN/.test(label))).toBe(true);

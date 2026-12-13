@@ -324,7 +324,6 @@ describe('@edulab/platforms', () => {
       'blank',
       'math',
     ]);
-    expect(backgroundIds('thymio')).toEqual(['simple_small', 'draw', 'rescue', 'math']);
     expect(backgroundIds('edisonv3')).toEqual(['simple_edison', 'draw', 'rescue', 'math']);
     expect(backgroundIds('robotino')).toEqual(['square', 'maze']);
     for (const [id, background] of Object.entries(SIM_BACKGROUNDS)) {

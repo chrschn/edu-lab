@@ -14,7 +14,7 @@ const specs = (robot: RobotId) =>
   blockSpecs(blockSpecContext(getRequiredPlatformManifest(robot), undefined));
 
 describe('motion blocks of robots without wheel encoders', () => {
-  it.each<RobotId>(['mbot', 'botnroll', 'thymio', 'joycar'])('ask %s for a time in ms', (robot) => {
+  it.each<RobotId>(['mbot', 'botnroll', 'joycar'])('ask %s for a time in ms', (robot) => {
     for (const type of MOTION_BLOCKS) {
       const spec = specs(robot).get(type);
       expect(spec?.message, type).toContain('%{BKY_MOTOR_TIME}');

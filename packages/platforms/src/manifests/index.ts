@@ -12,7 +12,6 @@ import { MICROBIT_PLATFORMS } from './microbit.js';
 import { MOVE_PLATFORMS } from './move.js';
 import { ROBOTINO_PLATFORMS } from './robotino.js';
 import { SPIKE_PLATFORMS } from './spike.js';
-import { THYMIO_PLATFORMS } from './thymio.js';
 import { TXT4_PLATFORMS } from './txt4.js';
 import { WEDO_PLATFORMS } from './wedo.js';
 
@@ -32,6 +31,5 @@ export const ALL_ROBOT_PLATFORMS: RobotPluginManifest[] = [
   ...EDISON_PLATFORMS,
   ...TXT4_PLATFORMS,
   ...ROBOTINO_PLATFORMS,
-  ...THYMIO_PLATFORMS,
   ...WEDO_PLATFORMS,
 ];

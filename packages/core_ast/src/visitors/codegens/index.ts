@@ -11,7 +11,6 @@ import {
   stackMachineRobotOnly,
 } from '../stack_machine_visitor.js';
 import type { CodegenOptions } from './codegen_options.js';
-import { ASEBA_UNSUPPORTED_KINDS, asebaSupports, generateAsebaSource } from './aseba_visitor.js';
 import { CPP_UNSUPPORTED_KINDS, cppSupports, generateCppSource } from './cpp_visitor.js';
 import { pythonColours, pythonSupports } from './python_robots.js';
 import { generatePythonSource, PYTHON_UNSUPPORTED_KINDS } from './python_visitor.js';
@@ -20,7 +19,6 @@ import { generatePythonSource, PYTHON_UNSUPPORTED_KINDS } from './python_visitor
 const UNSUPPORTED_KINDS: Record<TargetLanguage, ReadonlySet<NepoNodeKind>> = {
   python: new Set(PYTHON_UNSUPPORTED_KINDS),
   cpp: new Set(CPP_UNSUPPORTED_KINDS),
-  aseba: new Set(ASEBA_UNSUPPORTED_KINDS),
   json: new Set(STACK_MACHINE_UNSUPPORTED_KINDS),
 };
 
@@ -30,7 +28,6 @@ const ROBOT_SUPPORT: Partial<
 > = {
   python: pythonSupports,
   cpp: cppSupports,
-  aseba: asebaSupports,
 };
 
 /** The colours each generator can name per robot, by upper-case hex; others take any colour. */
@@ -73,12 +70,10 @@ export function generateTargetSourceCode(
       return generatePythonSource(program, config, manifest.codegen, withMatrix);
     case 'cpp':
       return generateCppSource(program, config, manifest.codegen, withMatrix);
-    case 'aseba':
-      return generateAsebaSource(program, config);
     case 'json':
       return JSON.stringify(generateStackMachineBytecode(program, config), null, 2);
   }
 }
 
-export { generatePythonSource, generateCppSource, generateAsebaSource };
+export { generatePythonSource, generateCppSource };
 export type { CodegenOptions } from './codegen_options.js';

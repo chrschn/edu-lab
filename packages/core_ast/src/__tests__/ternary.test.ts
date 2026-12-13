@@ -9,7 +9,6 @@ import {
   generateStackMachineBytecode,
   migrateLegacyXml,
   parseBlocklyWorkspaceToAst,
-  supportsNode,
   validateProgramAgainstConfiguration,
 } from '../index.js';
 
@@ -58,12 +57,6 @@ describe('ternary expression', () => {
       gen(ternaryProgram(robot, TRUE), { robot, components: {} }, codegen(robot));
     expect(generate('ev3dev', generatePythonSource)).toContain('(1 if True else 2)');
     expect(generate('mbot', generateCppSource)).toContain('(true ? 1 : 2)');
-  });
-
-  it('is not supported in Aseba', () => {
-    const [assign] = ternaryProgram('thymio', TRUE).mainStatements;
-    if (assign?.kind !== 'AssignStmt') throw new Error('expected an assignment');
-    expect(supportsNode('aseba', assign.expr, codegen('thymio'))).toBe(false);
   });
 
   it('jumps over the branch not taken in the stack machine', () => {

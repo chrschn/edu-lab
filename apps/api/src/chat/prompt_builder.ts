@@ -131,7 +131,6 @@ const CONNECTIONS: Readonly<Record<TransportKind, string>> = {
   'webble-wedo': 'Bluetooth',
   'webble-uart': 'Bluetooth',
   'webaudio-edison': 'audio cable from the headphone socket',
-  'websocket-thymio': 'the Thymio Device Manager',
   'token-daemon':
     'Wi-Fi or USB through the connector program, which shows a token to type into the lab',
   'file-download': 'downloading the program file and copying it onto the robot',

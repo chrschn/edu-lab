@@ -35,24 +35,3 @@ export const CPP_BINARY_OPS: Record<BinaryOp, string | null> = {
   AND: '&&',
   OR: '||',
 };
-
-/**
- * Infix symbols of the binary operators in Aseba; `null` for those it lacks. Comparisons and
- * logic operators are only allowed in conditions, which the generator does not support yet.
- */
-export const ASEBA_BINARY_OPS: Record<BinaryOp, string | null> = {
-  ADD: '+',
-  MINUS: '-',
-  MULTIPLY: '*',
-  DIVIDE: '/',
-  MOD: '%',
-  POWER: null,
-  EQ: null,
-  NEQ: null,
-  LT: null,
-  LTE: null,
-  GT: null,
-  GTE: null,
-  AND: null,
-  OR: null,
-};
