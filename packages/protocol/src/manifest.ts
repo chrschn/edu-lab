@@ -523,6 +523,9 @@ export type TransportKind = z.infer<typeof TransportKindSchema>;
 export const BatteryTypeSchema = z.enum(['li-ion', 'unknown']);
 export type BatteryType = z.infer<typeof BatteryTypeSchema>;
 
+/** The baud rate at which the generated Arduino-style C++ programs print, and the lab reads. */
+export const ARDUINO_SERIAL_BAUD_RATE = 9600;
+
 /** The STK500v1 bootloader of an AVR board, which the browser flashes programs with. */
 export const Stk500BootloaderSchema = z.object({
   /** The baud rate it talks at. */

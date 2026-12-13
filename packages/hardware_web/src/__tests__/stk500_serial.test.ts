@@ -28,6 +28,8 @@ class FakeBoard implements SerialPortLike, SerialApi {
   writable: WritableStream<Uint8Array> | null = null;
   readonly commands: string[] = [];
   baudRate = 0;
+  /** The baud rate of the bootloader that wrote the last program. */
+  flashedAt = 0;
   /** The baud rate its bootloader talks at; at another one it gets only garbage. */
   bootloaderBaudRate = 115_200;
   signature = [0x1e, 0x95, 0x0f];
@@ -76,6 +78,11 @@ class FakeBoard implements SerialPortLike, SerialApi {
       this.send([0x41, 0x42]);
     }
     return Promise.resolve();
+  }
+
+  /** What the running program prints. */
+  print(text: string): void {
+    this.send([...new TextEncoder().encode(text)]);
   }
 
   private send(bytes: number[]): void {
@@ -128,6 +135,7 @@ class FakeBoard implements SerialPortLike, SerialApi {
       }
       case 0x51:
         this.commands.push('leave');
+        this.flashedAt = this.baudRate;
         this.inBootloader = false;
         this.programStarted = true;
         ok();
@@ -186,7 +194,7 @@ describe('Stk500SerialDriver', () => {
   it('writes, verifies and starts the program', async () => {
     const progress: number[] = [];
     await flash(300, (fraction) => progress.push(fraction));
-    expect(board.baudRate).toBe(115200);
+    expect(board.flashedAt).toBe(115200);
     expect(board.commands).toEqual([
       'signature',
       'enter',
@@ -200,6 +208,26 @@ describe('Stk500SerialDriver', () => {
     );
     expect(board.programStarted).toBe(true);
     expect(progress.at(-1)).toBe(1);
+  });
+
+  it("reads the program's output at its baud rate after the flash", async () => {
+    const events: DriverEvent[] = [];
+    driver.onEvent((event) => events.push(event));
+    await flash(16);
+    expect({ baudRate: board.baudRate, closed: board.closed }).toEqual({
+      baudRate: 9600,
+      closed: false,
+    });
+    board.print('distance: 4');
+    board.print('2\n');
+    await vi.runAllTimersAsync();
+    const output = events.flatMap((event) => (event.kind === 'output' ? [event.text] : []));
+    expect(output.join('')).toBe('distance: 42\n');
+  });
+
+  it('closes the port when it is disconnected', async () => {
+    await flash(16);
+    await driver.disconnect();
     expect(board.closed).toBe(true);
   });
 
@@ -231,15 +259,14 @@ describe('Stk500SerialDriver', () => {
     await driver.connect(NANO_TRANSPORT);
     board.bootloaderBaudRate = 57_600;
     await flash(300);
-    expect(board.baudRate).toBe(57_600);
+    expect(board.flashedAt).toBe(57_600);
     expect(board.commands.at(-1)).toBe('leave');
-    expect(board.closed).toBe(true);
   });
 
   it('takes the first bootloader that answers', async () => {
     await driver.connect(NANO_TRANSPORT);
     await flash(16);
-    expect(board.baudRate).toBe(115_200);
+    expect(board.flashedAt).toBe(115_200);
   });
 
   it('names the baud rates it tried when no bootloader answers', async () => {

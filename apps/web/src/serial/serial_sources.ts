@@ -7,6 +7,7 @@ const OUTPUT_TRANSPORTS: ReadonlySet<TransportKind> = new Set<TransportKind>([
   'webble-pybricks',
   'webserial-pybricks',
   'webserial-repl',
+  'webserial-stk500',
 ]);
 
 /** Whether the robot's link can't send output, so only the simulation's appears. */

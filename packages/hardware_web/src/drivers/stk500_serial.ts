@@ -1,8 +1,9 @@
 /**
  * Flashes programs onto AVR boards with an STK500v1 bootloader (Optiboot of the Arduino Uno, or the
  * older ATmegaBOOT), e.g. the mBot, over USB serial. The board starts the program after the
- * bootloader is left.
+ * bootloader is left, and the driver then reads what the program prints, until the next flash.
  */
+import { ARDUINO_SERIAL_BAUD_RATE } from '@edulab/protocol';
 import type { Stk500Bootloader, TransportDescriptor } from '@edulab/protocol';
 import type { HexRecord } from '../intel_hex.js';
 import { parseHexRecords } from '../intel_hex.js';
@@ -40,6 +41,9 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
   /** The bytes the board sent and nobody read yet, while the port is open. */
   private received: number[] = [];
   private receivedChanged: (() => void) | null = null;
+  /** Reads the running program's output, from the flash until the next one or the disconnect. */
+  private monitor: { reader: ReadableStreamDefaultReader<Uint8Array>; done: Promise<void> } | null =
+    null;
 
   constructor(private readonly serial: () => SerialApi | undefined = browserSerial) {}
 
@@ -84,9 +88,13 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
     }
     this.flashing = true;
     try {
+      await this.stopMonitor(port);
       // The board's bootloader is the first one that answers at its baud rate.
       for (const bootloader of bootloaders) {
-        if (await this.flashWith(port, bootloader, image, onProgress)) return;
+        if (await this.flashWith(port, bootloader, image, onProgress)) {
+          await this.startMonitor(port);
+          return;
+        }
       }
       const baudRates = bootloaders.map((bootloader) => bootloader.baudRate).join(' or ');
       throw new HardwareError(
@@ -98,11 +106,12 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
     }
   }
 
-  disconnect(): Promise<void> {
+  async disconnect(): Promise<void> {
     this.api?.removeEventListener('disconnect', this.onDisconnected);
     this.api = null;
+    const { port } = this;
     this.port = null;
-    return Promise.resolve();
+    if (port) await this.stopMonitor(port);
   }
 
   onEvent(listener: DriverEventListener): () => void {
@@ -173,6 +182,49 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
       await port.close().catch(() => undefined);
       this.received = [];
     }
+  }
+
+  /** Opens the port at the program's baud rate and passes on what the program prints. */
+  private async startMonitor(port: SerialPortLike): Promise<void> {
+    try {
+      // Opening the port resets the board, so the program starts once more and none of its
+      // output is missed.
+      await port.open({ baudRate: ARDUINO_SERIAL_BAUD_RATE });
+    } catch {
+      // The program runs anyway; only its output is lost.
+      return;
+    }
+    const reader = port.readable?.getReader();
+    if (!reader) {
+      await port.close().catch(() => undefined);
+      return;
+    }
+    const decoder = new TextDecoder();
+    const read = async (): Promise<void> => {
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          const text = decoder.decode(value, { stream: true });
+          if (text) this.events.emit({ kind: 'output', text });
+        }
+      } catch {
+        // Reading fails when the port is closed or the board unplugged.
+      }
+    };
+    this.monitor = { reader, done: read() };
+  }
+
+  /** Stops reading the program's output and closes the port, so that it can be flashed. */
+  private async stopMonitor(port: SerialPortLike): Promise<void> {
+    const { monitor } = this;
+    if (!monitor) return;
+    this.monitor = null;
+    await monitor.reader.cancel().catch(() => undefined);
+    await monitor.done;
+    monitor.reader.releaseLock();
+    // Closing fails if the board is gone.
+    await port.close().catch(() => undefined);
   }
 
   /** Resets the board, as the Arduino IDE does, which then runs its bootloader for a while. */

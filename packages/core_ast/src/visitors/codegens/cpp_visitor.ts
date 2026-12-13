@@ -5,7 +5,7 @@ import type {
   NnActivation,
 } from '@edulab/protocol';
 import { fittedImage } from '@edulab/platforms';
-import { C, isOfType } from '@edulab/protocol';
+import { ARDUINO_SERIAL_BAUD_RATE, C, isOfType } from '@edulab/protocol';
 import type {
   ImageShiftDirection,
   NepoDataType,
@@ -1670,7 +1670,7 @@ export function generateCppSource(
     lines.push('');
     lines.push('void setup()');
     lines.push('{');
-    lines.push('    Serial.begin(9600);');
+    lines.push(`    Serial.begin(${ARDUINO_SERIAL_BAUD_RATE});`);
     if (isArduino) lines.push(...arduinoSetup(config).map((line) => `    ${line}`));
     // The LED matrix starts at the brightness that the program reads before it sets one.
     if (isMbot && uses(program, (node) => node.kind === 'DisplayGetBrightnessExpr')) {
