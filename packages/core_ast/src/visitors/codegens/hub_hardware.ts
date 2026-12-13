@@ -10,6 +10,16 @@ import { forEachNode } from '../../ast/children.js';
 import type { NepoProgram } from '../../ast/nodes.js';
 import { sizedMatrixCode } from './images.js';
 
+/** The configured wheel diameter in cm. */
+export function wheelDiameterCm(config: ConfigurationModel): number {
+  return config.wheelDiameterCm ?? 5.6;
+}
+
+/** The configured track width in cm. */
+export function trackWidthCm(config: ConfigurationModel): number {
+  return config.trackWidthCm ?? 11.5;
+}
+
 /** A helper function of the generated code, and the helpers it calls. */
 export interface HelperCode<H extends string> {
   code: string;
@@ -159,11 +169,11 @@ export class SpikeHubHardware<H extends string> extends HelperSet<H> {
 
   /** The wheel diameter in cm, for distances driven by a motor. */
   wheelDiameterCm(): number {
-    return this.config.wheelDiameterCm ?? 5.6;
+    return wheelDiameterCm(this.config);
   }
 
   trackWidthCm(): number {
-    return this.config.trackWidthCm ?? 11.5;
+    return trackWidthCm(this.config);
   }
 
   /** The configured sensors the program reads, with their type. */

@@ -96,39 +96,47 @@ export function pybricksDriveHelpers(
   };
 }
 
+/** The figures of a drive in whole numbers, which the integer helpers contain as numbers. */
+export interface IntegerDriveGeometry {
+  /** The wheel's circumference in mm. */
+  wheelCircumferenceMm: number;
+  /** The robot's speed in mm/s at full motor speed. */
+  fullSpeedMmSec: number;
+  /** The robot's turn rate in °/s at full motor speed. */
+  fullTurnRate: number;
+}
+
 /**
  * The drive helpers in whole numbers, for hubs without floating point: millimetres, degrees and
- * °/s, with π as 355/113.
+ * °/s. The drive's figures are numbers in the code rather than variables or helpers, which keeps
+ * the program small: the Move hub receives it only slowly.
  */
 export function pybricksIntegerDriveHelpers(
   getDegSecFromPercent: HelperCode<PybricksDriveHelper>,
+  geometry: IntegerDriveGeometry,
 ): Record<PybricksDriveHelper, HelperCode<PybricksDriveHelper>> {
-  const helpers = pybricksDriveHelpers(getDegSecFromPercent);
+  const { wheelCircumferenceMm: circumference, fullSpeedMmSec, fullTurnRate } = geometry;
+  // Speeds near 0 would never arrive, so they are raised to 2 %.
+  const minSpeedMmSec = Math.max(1, Math.floor((fullSpeedMmSec * 2) / 100));
   return {
-    ...helpers,
+    ...pybricksDriveHelpers(getDegSecFromPercent),
     circle_circumference: {
       code: `def circle_circumference(diameter):
     return diameter * 355 // 113`,
     },
     deg_sec_to_mm_sec: {
-      uses: ['circle_circumference'],
       code: `def deg_sec_to_mm_sec(deg_sec):
-    return deg_sec * circle_circumference(WHEEL_DIAMETER) // 360`,
+    return deg_sec * ${circumference} // 360`,
     },
     drive_straight: {
-      uses: ['get_deg_sec_from_percent', 'deg_sec_to_mm_sec'],
-      // Speeds near 0 would never arrive, so they are raised to 2 %.
       code: `def drive_straight(speed, dist):
     if speed == 0 or dist == 0:
         return
-    sign = 1 if speed > 0 else -1
-    if abs(speed) < 2:
-        speed = 2 * sign
-    drive_base.settings(straight_speed=abs(deg_sec_to_mm_sec(get_deg_sec_from_percent(speed))))
-    drive_base.straight(sign * dist * 10)`,
+    drive_base.settings(straight_speed=max(min(abs(speed), 100) * ${fullSpeedMmSec} // 100, ${minSpeedMmSec}))
+    drive_base.straight((dist if speed > 0 else -dist) * 10)`,
     },
     tank_drive_dist: {
-      uses: ['get_deg_sec_from_percent', 'circle_circumference'],
+      uses: ['get_deg_sec_from_percent'],
       // Each wheel turns in proportion to its speed, so that the robot's centre covers the
       // distance: twice the centre's angle times the wheel's share of the two speeds.
       code: `def tank_drive_dist(dist, left_speed, right_speed):
@@ -139,7 +147,7 @@ export function pybricksIntegerDriveHelpers(
     if dist == 0 or total == 0:
         return
     sign = 1 if dist > 0 else -1
-    double_angle = abs(dist) * 7200 // circle_circumference(WHEEL_DIAMETER)
+    double_angle = abs(dist) * 7200 // ${circumference}
     angle_left = abs(double_angle * deg_sec_left // total)
     angle_right = abs(double_angle * deg_sec_right // total)
     left_motor.run_angle(deg_sec_left or 1, sign * angle_left, wait=False)
@@ -148,14 +156,11 @@ export function pybricksIntegerDriveHelpers(
         wait(10)`,
     },
     turn_for: {
-      uses: ['get_deg_sec_from_percent'],
       code: `def turn_for(power, degrees, direction):
     if power == 0 or degrees == 0:
         return
-    sign = 1 if power > 0 else -1
-    turn_rate = abs(get_deg_sec_from_percent(power) * WHEEL_DIAMETER // TRACKWIDTH)
-    drive_base.settings(turn_rate=max(turn_rate, 5))
-    drive_base.turn(sign * degrees * direction)`,
+    drive_base.settings(turn_rate=max(min(abs(power), 100) * ${fullTurnRate} // 100, 5))
+    drive_base.turn((degrees if power > 0 else -degrees) * direction)`,
     },
   };
 }

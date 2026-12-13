@@ -18,7 +18,8 @@ export async function compileMpy(
 ): Promise<MpyCompileResult> {
   // The compiler is only loaded once a program for a Pybricks hub is run.
   const { compile } = await import('@pybricks/mpy-cross-v6');
-  const result = await compile(MAIN_FILE, source, undefined, wasmPath);
+  // Without line numbers, which the lab never shows, the program uploads faster.
+  const result = await compile(MAIN_FILE, source, ['-O3'], wasmPath);
   if (result.status === 0 && result.mpy) return { mpy: result.mpy, errors: [] };
   return {
     errors: result.err.length > 0 ? result.err : [`mpy-cross exited with ${result.status}`],

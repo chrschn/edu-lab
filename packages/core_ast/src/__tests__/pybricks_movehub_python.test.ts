@@ -86,19 +86,42 @@ describe('Pybricks Python generator for the Move hub', () => {
     expect(code).toMatch(
       /^from pybricks\.hubs import MoveHub\nfrom pybricks\.pupdevices import Motor\nfrom pybricks\.parameters import Port, Color, Direction\nfrom pybricks\.robotics import DriveBase\nfrom pybricks\.tools import wait\n/,
     );
-    expect(code).toContain('WHEEL_DIAMETER = 30\nTRACKWIDTH = 96\n');
+    // The drive's figures are numbers in the code, which uploads faster than variables.
+    expect(code).toContain(
+      'drive_base = DriveBase(left_motor, right_motor, wheel_diameter=30, axle_track=96)',
+    );
     // The motors accelerate at 12000 °/s², below the firmware's limit of 20000.
     expect(code).toContain(
       'drive_base.settings(straight_acceleration=3133, turn_acceleration=3750)',
     );
     expect(code).toContain('    return min(max(percent, -100), 100) * 12');
-    expect(code).toContain('    return diameter * 355 // 113');
+    // 1200 °/s on a 94 mm wheel is 313 mm/s, and turns the robot at 375 °/s.
     expect(code).toContain(
-      '    drive_base.drive(0, -get_deg_sec_from_percent(30) * WHEEL_DIAMETER // TRACKWIDTH)',
+      '    drive_base.settings(straight_speed=max(min(abs(speed), 100) * 313 // 100, 6))',
     );
+    expect(code).toContain('    drive_base.drive(0, -(min(max(30, -100), 100) * 375 // 100))');
+    expect(code).toContain('    double_angle = abs(dist) * 7200 // 94');
+    expect(code).not.toMatch(/WHEEL_DIAMETER|TRACKWIDTH|circle_circumference|deg_sec_to_mm_sec/);
     expect(code).toContain('    tank_drive_dist(20, 10, 30)');
     expect(code).not.toMatch(FLOAT_LITERAL);
     expect(code).not.toContain('math');
+  });
+
+  it('imports wait only if the code calls it', () => {
+    const drive = (distance?: NepoExpr): NepoStmt => ({
+      kind: 'DriveActionStmt',
+      meta: meta('d'),
+      direction: 'FOREWARD',
+      speed: num(30),
+      distance,
+    });
+    expect(python([drive(num(20))])).not.toContain('pybricks.tools');
+    expect(python([drive()])).toContain(
+      '    drive_base.drive((min(max(30, -100), 100) * 313 // 100), 0)',
+    );
+    expect(python([{ kind: 'WaitTimeStmt', meta: meta('w'), durationMs: num(500) }])).toContain(
+      'from pybricks.tools import wait\n',
+    );
   });
 
   it('reads the colour sensor, encoders, tilt, gestures and the button in whole numbers', () => {

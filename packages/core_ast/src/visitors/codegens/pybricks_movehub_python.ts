@@ -7,7 +7,9 @@ import type { ConfigurationModel } from '@edulab/protocol';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import { NO_MATRIX } from './images.js';
 import type { HelperCode } from './hub_hardware.js';
+import { trackWidthCm, wheelDiameterCm } from './hub_hardware.js';
 import { pybricksIntegerDriveHelpers } from './pybricks_drive.js';
+import type { IntegerDriveGeometry } from './pybricks_drive.js';
 import type { PybricksHelper } from './pybricks_python.js';
 import {
   PYBRICKS_HELPERS,
@@ -17,7 +19,10 @@ import {
 } from './pybricks_python.js';
 import { MOVE_HUB_COLOURS } from './colour_names.js';
 
-/** The motors' acceleration in °/s²: full speed (1200 °/s) in a tenth of a second, below Pybricks' 20000. */
+/** The speed in °/s that all motors of the hub reach. */
+const MOTOR_SPEED = 1200;
+
+/** The motors' acceleration in °/s²: full speed in a tenth of a second, below Pybricks' 20000. */
 const MOTOR_ACCELERATION = 12000;
 
 /** Converts an expression to Python. */
@@ -41,14 +46,34 @@ export function moveHubSupportsSensor(expr: Extract<NepoExpr, { kind: 'SensorExp
   return MOVE_HUB_SENSOR_TYPES.includes(expr.sensorType);
 }
 
-/** The helpers in whole numbers; accelerations are in mm/s², colour channels in percent. */
-const MOVE_HUB_HELPERS: Record<PybricksHelper, HelperCode<PybricksHelper>> = {
-  ...PYBRICKS_HELPERS,
-  ...pybricksIntegerDriveHelpers({
-    // All motors of the hub reach 1200 °/s (`percent` is clamped to ±100).
-    code: `def get_deg_sec_from_percent(percent):
-    return min(max(percent, -100), 100) * 12`,
-  }),
+/** The drive's figures in whole millimetres and degrees, written into the code as numbers. */
+interface MoveHubGeometry extends IntegerDriveGeometry {
+  wheelDiameterMm: number;
+  trackWidthMm: number;
+  /** In mm/s², at which the motors reach full speed within a tenth of a second. */
+  straightAcceleration: number;
+  /** In °/s², at which the motors reach full speed within a tenth of a second. */
+  turnAcceleration: number;
+}
+
+/** The figures of the configured drive; the accelerations stay below the firmware's limit. */
+function moveHubGeometry(config: ConfigurationModel): MoveHubGeometry {
+  const wheel = wholeMillimetres(wheelDiameterCm(config));
+  const track = Math.max(1, wholeMillimetres(trackWidthCm(config)));
+  const circumference = Math.round((wheel * 355) / 113);
+  return {
+    wheelDiameterMm: wheel,
+    trackWidthMm: track,
+    wheelCircumferenceMm: circumference,
+    fullSpeedMmSec: Math.floor((MOTOR_SPEED * circumference) / 360),
+    fullTurnRate: Math.floor((MOTOR_SPEED * wheel) / track),
+    straightAcceleration: Math.floor((MOTOR_ACCELERATION * circumference) / 360),
+    turnAcceleration: Math.floor((MOTOR_ACCELERATION * wheel) / track),
+  };
+}
+
+/** The sensor helpers in whole numbers; accelerations are in mm/s², colour channels in percent. */
+const MOVE_HUB_SENSOR_HELPERS: Partial<Record<PybricksHelper, HelperCode<PybricksHelper>>> = {
   // In free fall the hub measures almost no acceleration; the axes are added up, as their
   // squares would overflow the hub's whole numbers.
   is_free_fall: {
@@ -94,6 +119,22 @@ const MOVE_HUB_HELPERS: Record<PybricksHelper, HelperCode<PybricksHelper>> = {
   },
 };
 
+/** The helpers in whole numbers, those that drive for the configured drive. */
+function moveHubHelpers(
+  geometry: MoveHubGeometry,
+): Record<PybricksHelper, HelperCode<PybricksHelper>> {
+  const getDegSecFromPercent = {
+    // `percent` is clamped to ±100.
+    code: `def get_deg_sec_from_percent(percent):
+    return min(max(percent, -100), 100) * ${MOTOR_SPEED / 100}`,
+  };
+  return {
+    ...PYBRICKS_HELPERS,
+    ...pybricksIntegerDriveHelpers(getDegSecFromPercent, geometry),
+    ...MOVE_HUB_SENSOR_HELPERS,
+  };
+}
+
 /** Runs the program; on an error the hub light blinks red, and the error ends the program. */
 export const MOVE_HUB_MAIN: readonly string[] = [
   'def main():',
@@ -108,12 +149,19 @@ export const MOVE_HUB_MAIN: readonly string[] = [
 
 /** What a program uses of the Move hub, and the Pybricks code that sets it up. */
 export class MoveHubHardware extends PybricksHardware {
+  readonly geometry: MoveHubGeometry;
+
   constructor(program: NepoProgram, config: ConfigurationModel) {
-    super(program, config, NO_MATRIX, MOVE_HUB_HELPERS);
+    const geometry = moveHubGeometry(config);
+    super(program, config, NO_MATRIX, moveHubHelpers(geometry));
+    this.geometry = geometry;
   }
 
-  /** The imports of the generated program; `Color` is always needed for the error light. */
-  override importLines(): string[] {
+  /**
+   * The imports of the generated program; `Color` is always needed for the error light. Every
+   * name costs upload time, so `wait` is only imported if the code calls it.
+   */
+  override importLines(callsWait = true): string[] {
     const devices: string[] = [];
     if (this.motors.size > 0 || this.usesDrive) devices.push('Motor');
     if (this.usedSensors().some((s) => s.type === 'COLOR')) devices.push('ColorDistanceSensor');
@@ -123,14 +171,15 @@ export class MoveHubHardware extends PybricksHardware {
     if (this.usesButtons) parameters.push('Button');
     if (this.usesDrive) parameters.push('Direction');
     if (this.usesGestures) parameters.push('Side');
-    const tools = ['wait'];
+    const tools: string[] = [];
+    if (callsWait) tools.push('wait');
     if (this.timers.size > 0 || this.usesGestures) tools.push('StopWatch');
     return [
       'from pybricks.hubs import MoveHub',
       ...(devices.length > 0 ? [`from pybricks.pupdevices import ${devices.join(', ')}`] : []),
       `from pybricks.parameters import ${parameters.join(', ')}`,
       ...(this.usesDrive ? ['from pybricks.robotics import DriveBase'] : []),
-      `from pybricks.tools import ${tools.join(', ')}`,
+      ...(tools.length > 0 ? [`from pybricks.tools import ${tools.join(', ')}`] : []),
     ];
   }
 
@@ -139,14 +188,14 @@ export class MoveHubHardware extends PybricksHardware {
     const lines = ['hub = MoveHub()'];
     const drive = this.usesDrive ? this.driveMotors() : undefined;
     if (drive) {
-      const { straight, turn } = this.driveAccelerations();
+      const { wheelDiameterMm, trackWidthMm, straightAcceleration, turnAcceleration } =
+        this.geometry;
+      // The figures are numbers rather than variables, which keeps the program small.
       lines.push(
         `left_motor = Motor(Port.${drive.left}, Direction.COUNTERCLOCKWISE)`,
         `right_motor = Motor(Port.${drive.right})`,
-        `WHEEL_DIAMETER = ${wholeMillimetres(this.wheelDiameterCm())}`,
-        `TRACKWIDTH = ${wholeMillimetres(this.trackWidthCm())}`,
-        'drive_base = DriveBase(left_motor, right_motor, wheel_diameter=WHEEL_DIAMETER, axle_track=TRACKWIDTH)',
-        `drive_base.settings(straight_acceleration=${straight}, turn_acceleration=${turn})`,
+        `drive_base = DriveBase(left_motor, right_motor, wheel_diameter=${wheelDiameterMm}, axle_track=${trackWidthMm})`,
+        `drive_base.settings(straight_acceleration=${straightAcceleration}, turn_acceleration=${turnAcceleration})`,
       );
     }
     for (const name of this.usedMotors()) {
@@ -172,24 +221,6 @@ export class MoveHubHardware extends PybricksHardware {
     // The button would stop the program, so the program can read it; the lab still stops it.
     if (this.usesButtons) lines.push('hub.system.set_stop_button(None)');
     return lines;
-  }
-
-  /**
-   * The drive's accelerations in mm/s² and °/s² at which its motors reach full speed within a tenth
-   * of a second, which keeps them below the firmware's limit for any wheel and track.
-   */
-  driveAccelerations(): { straight: number; turn: number } {
-    const wheel = wholeMillimetres(this.wheelDiameterCm());
-    const track = Math.max(1, wholeMillimetres(this.trackWidthCm()));
-    return {
-      straight: Math.floor((MOTOR_ACCELERATION * this.wheelCircumferenceMm()) / 360),
-      turn: Math.floor((MOTOR_ACCELERATION * wheel) / track),
-    };
-  }
-
-  /** The wheel circumference in whole millimetres. */
-  wheelCircumferenceMm(): number {
-    return Math.round((wholeMillimetres(this.wheelDiameterCm()) * 355) / 113);
   }
 }
 
@@ -236,7 +267,8 @@ export function moveHubSensor(
     case 'ENCODER': {
       const angle = `${hardware.motor(port)}.angle()`;
       if (mode.startsWith('ROTATION')) return `(${angle} // 360)`;
-      if (mode === 'DISTANCE') return `(${angle} * ${hardware.wheelCircumferenceMm()} // 3600)`;
+      if (mode === 'DISTANCE')
+        return `(${angle} * ${hardware.geometry.wheelCircumferenceMm} // 3600)`;
       return angle;
     }
     case 'ULTRASONIC':
@@ -256,13 +288,28 @@ export function moveHubStatement(
   hardware: MoveHubHardware,
   emitExpr: EmitExpr,
 ): string | null | undefined {
+  const hasDrive = hardware.driveMotors() !== undefined;
+  const { fullSpeedMmSec, fullTurnRate } = hardware.geometry;
+  /** The share of the drive's full speed or turn rate, for a speed in percent. */
+  const ofFullSpeed = (speed: NepoExpr, full: number) =>
+    `(min(max(${emitExpr(speed)}, -100), 100) * ${full} // 100)`;
   switch (stmt.kind) {
+    case 'DriveActionStmt': {
+      if (!hasDrive || stmt.distance || stmt.regulated === false) break;
+      const sign = stmt.direction === 'BACKWARD' ? '-' : '';
+      return `drive_base.drive(${sign}${ofFullSpeed(stmt.speed, fullSpeedMmSec)}, 0)`;
+    }
     case 'TurnActionStmt': {
-      if (hardware.driveMotors() === undefined) return null;
+      if (!hasDrive) return null;
       if (stmt.angle || stmt.regulated === false) break;
-      const percent = `${hardware.use('get_deg_sec_from_percent')}(${emitExpr(stmt.speed)})`;
       const sign = stmt.direction === 'RIGHT' ? '' : '-';
-      return `drive_base.drive(0, ${sign}${percent} * WHEEL_DIAMETER // TRACKWIDTH)`;
+      return `drive_base.drive(0, ${sign}${ofFullSpeed(stmt.speed, fullTurnRate)})`;
+    }
+    // The helper drives the distance on its own, without `drive_straight`.
+    case 'CurveActionStmt': {
+      if (!hasDrive || !stmt.distance) break;
+      const sign = stmt.direction === 'BACKWARD' ? '-' : '';
+      return `${hardware.use('tank_drive_dist')}(${sign}${emitExpr(stmt.distance)}, ${emitExpr(stmt.speedLeft)}, ${emitExpr(stmt.speedRight)})`;
     }
     // The hub has neither a display nor a speaker; validation reports these blocks.
     case 'DisplayTextActionStmt':

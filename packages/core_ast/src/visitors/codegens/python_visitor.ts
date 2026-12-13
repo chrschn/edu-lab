@@ -181,10 +181,10 @@ export function generatePythonSource(
     case 'pybricks-ev3':
       lines.push(...(ev3Pybricks?.importLines() ?? []), '', ...(ev3Pybricks?.setupLines() ?? []));
       break;
+    // Their imports follow at the end, once the modules and tools they use are known.
     case 'pybricks-movehub':
-      lines.push(...(moveHub?.importLines() ?? []), '', ...(moveHub?.setupLines() ?? []));
+      lines.push(...(moveHub?.setupLines() ?? []));
       break;
-    // Its imports follow at the end, once the modules it uses are known.
     case 'spike':
       lines.push(...(spike?.setupLines() ?? []));
       break;
@@ -1217,6 +1217,7 @@ export function generatePythonSource(
   );
 
   if (spike) lines.unshift(...spike.importLines(), ...(lines[0] === '' ? [] : ['']));
+  if (moveHub) lines.unshift(...moveHub.importLines(/\bwait\(/.test(lines.join('\n'))), '');
 
   return lines.join('\n') + '\n';
 }
