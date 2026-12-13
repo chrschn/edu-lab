@@ -33,6 +33,9 @@ export type NepoDataType =
 /** The types of radio messages. */
 export type RadioDataType = Extract<NepoDataType, 'NUMBER' | 'BOOLEAN' | 'STRING'>;
 
+/** What infrared messages carry: texts (the mBot) or codes from 0 to 255 (BOB3, ROB3RTA). */
+export type IrDataType = Extract<NepoDataType, 'NUMBER' | 'STRING'>;
+
 /** Where an image is shifted to. */
 export type ImageShiftDirection = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
 
@@ -368,8 +371,14 @@ export type NepoExpr =
       meta: NepoSourceMeta;
     }
   | {
-      /** The last text the infrared receiver got, or '' if none arrived. */
+      /** The last message the infrared receiver got: '' or -1 if none arrived. */
       kind: 'IrReceiveExpr';
+      meta: NepoSourceMeta;
+      dataType: IrDataType;
+    }
+  | {
+      /** The number that the robot remembers, also when switched off. */
+      kind: 'RecallExpr';
       meta: NepoSourceMeta;
     }
   | {
@@ -568,10 +577,17 @@ export type NepoStmt =
       message: NepoExpr;
     }
   | {
-      /** Sends a text by infrared light to a robot facing this one. */
+      /** Sends a message by infrared light to a robot facing this one. */
       kind: 'IrSendStmt';
       meta: NepoSourceMeta;
+      dataType: IrDataType;
       message: NepoExpr;
+    }
+  | {
+      /** Remembers a whole number, also when the robot is switched off. */
+      kind: 'RememberStmt';
+      meta: NepoSourceMeta;
+      value: NepoExpr;
     }
   | {
       /** Sets the radio group (0 to 255) on which messages are sent and received. */

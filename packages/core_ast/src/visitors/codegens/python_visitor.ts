@@ -76,9 +76,12 @@ export const PYTHON_UNSUPPORTED_KINDS = [
   // Only the Calliope's C++ dims the whole display.
   'DisplaySetBrightnessActionStmt',
   'DisplayGetBrightnessExpr',
-  // Only the mBot sends texts by infrared light.
+  // Only the mBot, BOB3 and ROB3RTA send messages by infrared light.
   'IrSendStmt',
   'IrReceiveExpr',
+  // Only BOB3 and ROB3RTA remember a number when switched off.
+  'RememberStmt',
+  'RecallExpr',
 ] as const satisfies readonly NepoNodeKind[];
 
 /** Statements whose support depends on the robot ({@link pythonSupports}). */
@@ -398,6 +401,8 @@ export function generatePythonSource(
         return '0';
       case 'IrReceiveExpr':
         return "''";
+      case 'RecallExpr':
+        return '0';
       case 'MathConst': {
         const map: Record<string, string> = {
           PI: 'math.pi',
@@ -919,6 +924,7 @@ export function generatePythonSource(
       case 'UnknownStmt':
       case 'DisplaySetBrightnessActionStmt':
       case 'IrSendStmt':
+      case 'RememberStmt':
       case 'RelayActionStmt':
         break;
       default:

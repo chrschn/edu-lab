@@ -624,6 +624,40 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.MESSAGES,
     tooltip: '%{BKY_CONNECTION_IR_RECEIVE_TOOLTIP}',
   },
+  // Codes from 0 to 255 sent by infrared light between BOB3s and ROB3RTAs.
+  {
+    type: 'bob3Communication_sendBlock',
+    message0: '%{BKY_CONNECTION_SEND_DATA} %1',
+    args0: [{ type: 'input_value', name: 'sendData', check: 'Number', align: 'RIGHT' }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.MESSAGES,
+    tooltip: '%{BKY_CONNECTION_IR_CODE_SEND_TOOLTIP}',
+  },
+  {
+    type: 'bob3Communication_receiveBlock',
+    message0: '%{BKY_CONNECTION_RECEIVED_DATA}',
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.MESSAGES,
+    tooltip: '%{BKY_CONNECTION_IR_CODE_RECEIVE_TOOLTIP}',
+  },
+  // A number that the robot keeps when it is switched off.
+  {
+    type: 'bob3Actions_remember',
+    message0: '%{BKY_BOB3_REMEMBER_NUMBER} %1',
+    args0: [{ type: 'input_value', name: 'VALUE', check: 'Number' }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_BOB3_REMEMBER_NUMBER_TOOLTIP}',
+  },
+  {
+    type: 'bob3Actions_recall',
+    message0: '%{BKY_BOB3_RECALL_NUMBER}',
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_BOB3_RECALL_NUMBER_TOOLTIP}',
+  },
   {
     type: 'robCommunication_checkConnection',
     message0: '%{BKY_CONNECTION_CHECK}',

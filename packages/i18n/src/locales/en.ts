@@ -696,6 +696,10 @@ export const EN_MESSAGES = {
   CONNECTION_RECEIVED_DATA: 'receive message',
   CONNECTION_IR_RECEIVE_TOOLTIP:
     'Reads the last text that the infrared receiver got, or an empty text if none arrived.',
+  CONNECTION_IR_CODE_RECEIVE_TOOLTIP:
+    'Waits up to half a second for a code from 0 to 255 by infrared light, and returns it, or -1 if none arrived.',
+  CONNECTION_IR_CODE_SEND_TOOLTIP:
+    'Sends a code from 0 to 255 by infrared light to another robot. The robots must face each other.',
   CONNECTION_IR_SEND_TOOLTIP:
     'Sends a text by infrared light to another robot. The robots must face each other.',
   CONNECTION_RECEIVE_TOOLTIP: 'Waits for a message from the robot of the connection.',
@@ -1043,6 +1047,19 @@ export const EN_MESSAGES = {
   SENSOR_PINTOUCH: 'pin',
   MODE_PULSEHIGH: 'pulse time HIGH',
   MODE_PULSELOW: 'pulse time LOW',
+  BOB3_REMEMBER_NUMBER: 'remember number',
+  BOB3_REMEMBER_NUMBER_TOOLTIP: 'Remembers a whole number, also when the robot is switched off.',
+  BOB3_RECALL_NUMBER: 'recall number',
+  BOB3_RECALL_NUMBER_TOOLTIP: 'Returns the number that the robot remembers.',
+  SENSOR_CODE: 'code pad',
+  SENSOR_CODE_GETSAMPLE_TOOLTIP: 'Returns the number of the code pad.',
+  MODE_REFLEXION: 'reflected light',
+  SENSOR_INFRARED_REFLECTION_TOOLTIP:
+    'Returns the ambient infrared light, or how much light of its own infrared LED an obstacle reflects.',
+  NAO_LED_HEAD: 'head',
+  NAO_PART_BODY: 'body',
+  PORT_EAR: 'ear',
+  PORT_WHEEL: 'wheel',
   LEFT: 'left',
   CENTER: 'center',
   RIGHT: 'right',

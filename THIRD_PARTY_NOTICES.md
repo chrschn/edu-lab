@@ -38,10 +38,10 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
     `configuration.toolbox.xml` files
   - `packages/core_ast/src/__tests__/fixtures/legacy_configurations/`: the default robot
     configurations, from the Open Roberta Lab's `configuration.default.xml` files
-  - `packages/core_ast/src/__tests__/fixtures/legacy_programs/`: SPIKE, Calliope, mBot, Arduino
-    and xNN programs, from the Open Roberta Lab's cross-compiler tests
+  - `packages/core_ast/src/__tests__/fixtures/legacy_programs/`: SPIKE, Calliope, mBot, Arduino,
+    ROB3RTA and xNN programs, from the Open Roberta Lab's cross-compiler tests
     (`crossCompilerTests/robotSpecific/` and, filled into its Calliope and xNN templates,
-    `common/`), and the code it generates for the xNN and Arduino Uno programs
+    `common/`), and the code it generates for the xNN, Arduino Uno and ROB3RTA programs
     (`crossCompilerTests/_expected/`)
   - `packages/platforms/src/ev3_pictures.ts`: the predefined pictures of the EV3 display, from
     the Open Roberta Lab's `Ev3PythonVisitor.java`

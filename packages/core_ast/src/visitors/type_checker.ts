@@ -192,7 +192,9 @@ export function expressionType(expr: NepoExpr, scope: TypeScope): NepoDataType {
     case 'RadioReceiveExpr':
       return expr.dataType;
     case 'IrReceiveExpr':
-      return 'STRING';
+      return expr.dataType;
+    case 'RecallExpr':
+      return 'NUMBER';
     case 'RadioRssiExpr':
       return 'NUMBER';
     case 'MethodCallExpr':
@@ -426,7 +428,10 @@ class TypeWalker {
         this.expr(stmt.message, stmt.dataType, scope);
         break;
       case 'IrSendStmt':
-        this.expr(stmt.message, 'STRING', scope);
+        this.expr(stmt.message, stmt.dataType, scope);
+        break;
+      case 'RememberStmt':
+        number(stmt.value);
         break;
       case 'RadioSetChannelStmt':
         number(stmt.channel);

@@ -347,8 +347,8 @@ describe('mBot C++ generator', () => {
 
   it('sends and receives texts by infrared', () => {
     const program: NepoStmt[] = [
-      { kind: 'IrSendStmt', meta: meta('send'), message: text('Hi') },
-      show({ kind: 'IrReceiveExpr', meta: meta('receive') }),
+      { kind: 'IrSendStmt', dataType: 'STRING', meta: meta('send'), message: text('Hi') },
+      show({ kind: 'IrReceiveExpr', meta: meta('receive'), dataType: 'STRING' }),
     ];
     const code = cpp(program);
     expect(code).toContain('MeIR _meIr;');

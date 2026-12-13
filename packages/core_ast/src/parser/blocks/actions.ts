@@ -176,7 +176,30 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
       return {
         kind: 'IrSendStmt',
         meta,
+        dataType: 'STRING',
         message: parse.expr(getInputBlock(block, 'sendData') ?? defaultStringConst('')),
+      };
+    },
+  },
+  // The codes from 0 to 255 that BOB3 and ROB3RTA send each other.
+  {
+    types: ['bob3Communication_sendBlock'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'IrSendStmt',
+        meta,
+        dataType: 'NUMBER',
+        message: parse.expr(getInputBlock(block, 'sendData') ?? defaultNumConst(0)),
+      };
+    },
+  },
+  {
+    types: ['bob3Actions_remember'],
+    parse: (block, meta, parse) => {
+      return {
+        kind: 'RememberStmt',
+        meta,
+        value: parse.expr(getInputBlock(block, 'VALUE') ?? defaultNumConst(0)),
       };
     },
   },
@@ -677,7 +700,19 @@ export const ACTIONS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
   {
     types: ['robCommunication_ir_receiveBlock'],
     parse: (_block, meta) => {
-      return { kind: 'IrReceiveExpr', meta };
+      return { kind: 'IrReceiveExpr', meta, dataType: 'STRING' };
+    },
+  },
+  {
+    types: ['bob3Communication_receiveBlock'],
+    parse: (_block, meta) => {
+      return { kind: 'IrReceiveExpr', meta, dataType: 'NUMBER' };
+    },
+  },
+  {
+    types: ['bob3Actions_recall'],
+    parse: (_block, meta) => {
+      return { kind: 'RecallExpr', meta };
     },
   },
   {

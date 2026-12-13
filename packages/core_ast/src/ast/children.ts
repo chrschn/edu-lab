@@ -33,6 +33,7 @@ export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {
     case 'RadioReceiveExpr':
     case 'RadioRssiExpr':
     case 'IrReceiveExpr':
+    case 'RecallExpr':
       return [];
     case 'DisplayGetPixelExpr':
       return [expr.x, expr.y];
@@ -143,6 +144,8 @@ export function stmtExprs(stmt: NepoStmt): Array<NepoExpr | undefined> {
     case 'RadioSendStmt':
     case 'IrSendStmt':
       return [stmt.message];
+    case 'RememberStmt':
+      return [stmt.value];
     case 'RadioSetChannelStmt':
       return [stmt.channel];
     case 'OmniDriveActionStmt':

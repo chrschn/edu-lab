@@ -302,6 +302,14 @@ export const CodegenFeatureSchema = z.enum([
   'timed-motors',
   /** Drives parts wired to an Arduino board's pins: named displays, steppers, relays, sensors. */
   'wired-parts',
+  /** Reads the ambient infrared light and the light of its own IR LED that obstacles reflect. */
+  'infrared-reflection',
+  /** Sends and receives codes from 0 to 255 by infrared light, e.g. between ROB3RTAs. */
+  'infrared-codes',
+  /** Remembers a whole number, which the robot keeps when it is switched off. */
+  'number-memory',
+  /** Reads the number of the robot's code pad. */
+  'code-pad',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 
@@ -836,6 +844,11 @@ export const RobotPluginManifestSchema = z.object({
   simBackgrounds: z.array(SimBackgroundIdSchema).min(1).optional(),
   simStartPosCm: z.number().positive().optional(),
   robotView: RobotViewSchema.optional(),
+  /**
+   * Labels of built-in components in the blocks' port dropdowns, by component name, where the
+   * name says too little: message references such as `%{BKY_PORT_EAR} %{BKY_LEFT}`.
+   */
+  portLabels: z.record(z.string(), z.string()).optional(),
   /** The simulation shows the robot view as a stationary board, unless the robot drives. */
   boardSimulation: z.boolean().optional(),
   customCategories: z.array(CustomCategoryDefSchema).default([]),

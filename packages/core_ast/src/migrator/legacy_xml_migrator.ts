@@ -262,7 +262,7 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
     return { ...blockState, type: 'robActions_display_picture' };
   }
   if (type === 'robSensors_getSample') return specificSensorBlock(blockState);
-  if (type === 'actions_led') return ledOnOrOffBlock(blockState);
+  if (type === 'actions_led' || type === 'actions_led_nibo') return ledOnOrOffBlock(blockState);
   const renamed = LEGACY_BLOCKS[type];
   if (renamed) return withPixelFieldNames(renameLegacyBlock(blockState, renamed));
   const variableFieldType = VARIABLE_INPUT_BLOCKS[type];
@@ -488,6 +488,9 @@ const LEGACY_BLOCKS: Partial<Record<string, LegacyBlockRename>> = {
   // The LEDs of the Calli:bot, which are LEDs and RGB LEDs of the configuration.
   actions_rgbLed_on: { type: 'robActions_led_on', inputs: { COLOUR: 'COLOR' } },
   actions_rgbLed_off: { type: 'robActions_led_off' },
+  // The RGB LEDs of BOB3 and ROB3RTA, which the configuration calls `EYE_1` and `EYE_2`.
+  actions_rgbLed_on_nibo: { type: 'robActions_led_on', inputs: { COLOUR: 'COLOR' } },
+  actions_rgbLed_off_nibo: { type: 'robActions_led_off' },
   mbedColour_picker: { type: 'robColour_picker' },
   mbedColour_rgb: { type: 'robColour_rgb' },
   // The Arduino blocks. The start block's loop runs in the lab's main program, after the
@@ -642,6 +645,53 @@ const LEGACY_PROGRAM_PORTS: Partial<Record<RobotId, LegacyFieldValues>> = {
   },
 };
 
+/**
+ * The ROB3RTA's touch pad blocks as touch sensor blocks of its configuration, which names the pads
+ * by their legacy port and slot, e.g. `EAR_2` and `WHEEL_A`.
+ */
+function rob3rtaTouchPad(block: BlocklyBlockState): BlocklyBlockState {
+  const { SENSORTYPE: sensorType, SENSORPORT: port, SLOT: slot, ...fields } = block.fields ?? {};
+  const pinTouch =
+    block.type === 'robSensors_pintouch_getSample' ||
+    (block.type === 'robSensors_getSample' && sensorType === 'PINTOUCH_PRESSED');
+  if (!pinTouch || typeof port !== 'string' || typeof slot !== 'string') return block;
+  return {
+    ...block,
+    type: 'robSensors_touch_getSample',
+    fields: { ...fields, MODE: 'PRESSED', SENSORPORT: `${port}_${slot}` },
+  };
+}
+
+/** Legacy blocks that become other blocks only in the programs of one robot. */
+const LEGACY_ROBOT_BLOCKS: Partial<
+  Record<RobotId, (block: BlocklyBlockState) => BlocklyBlockState>
+> = { rob3rta: rob3rtaTouchPad };
+
+/** `block` and the blocks it holds, each changed by `fn`. */
+function mapBlockTree(
+  block: BlocklyBlockState,
+  fn: (block: BlocklyBlockState) => BlocklyBlockState,
+): BlocklyBlockState {
+  const changed = fn(block);
+  const inputs = changed.inputs
+    ? Object.fromEntries(
+        Object.entries(changed.inputs).map(([name, input]) => [
+          name,
+          {
+            ...input,
+            ...(input.block ? { block: mapBlockTree(input.block, fn) } : {}),
+            ...(input.shadow ? { shadow: mapBlockTree(input.shadow, fn) } : {}),
+          },
+        ]),
+      )
+    : undefined;
+  return {
+    ...changed,
+    ...(inputs ? { inputs } : {}),
+    ...(changed.next?.block ? { next: { block: mapBlockTree(changed.next.block, fn) } } : {}),
+  };
+}
+
 /** `block` and the blocks it holds, with their fields' legacy values replaced. */
 function withFieldValues(block: BlocklyBlockState, values: LegacyFieldValues): BlocklyBlockState {
   const byField = values[block.type];
@@ -702,10 +752,14 @@ function convertProgramBlockSetXml(blockSetEl: SimpleXmlElement): ConvertedProgr
     ...LEGACY_PROGRAM_VALUES,
     ...(isRobotId(robot) ? LEGACY_PROGRAM_PORTS[robot] : undefined),
   };
+  const robotBlocks = isRobotId(robot) ? LEGACY_ROBOT_BLOCKS[robot] : undefined;
   const programWorkspace: BlocklyWorkspaceState = {
     blocks: {
       languageVersion: 0,
-      blocks: topBlocks.map((block) => withFieldValues(block, values)),
+      blocks: topBlocks.map((block) => {
+        const converted = robotBlocks ? mapBlockTree(block, robotBlocks) : block;
+        return withFieldValues(converted, values);
+      }),
     },
     edulabMeta: {
       robot,

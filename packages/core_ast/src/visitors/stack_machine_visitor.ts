@@ -14,6 +14,8 @@ import { UNKNOWN_KINDS } from './codegens/unsupported.js';
 /** Node kinds the stack-machine generator (simulation) does not support. */
 export const STACK_MACHINE_UNSUPPORTED_KINDS = [
   ...UNKNOWN_KINDS,
+  'RememberStmt',
+  'RecallExpr',
 ] as const satisfies readonly NepoNodeKind[];
 
 /** Why the simulation runs a block only as a stand-in for the robot. */

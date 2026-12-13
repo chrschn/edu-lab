@@ -151,6 +151,14 @@ export const SENSOR_BLOCKS: NepoBlockJson[] = [
     colour: STANDARD_CATEGORY_COLORS.SENSORS,
     tooltip: '%{BKY_SENSOR_RSSI_GETSAMPLE_TOOLTIP}',
   },
+  // The number of the code pad of BOB3 and ROB3RTA.
+  {
+    type: 'robSensors_code_getSample',
+    message0: '%{BKY_SENSOR_GET} %{BKY_MODE_VALUE} %{BKY_SENSOR_CODE}',
+    output: 'Number',
+    colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    tooltip: '%{BKY_SENSOR_CODE_GETSAMPLE_TOOLTIP}',
+  },
   // The board's accelerometer, without a port, as in legacy programs.
   {
     type: 'robSensors_accelerometer_getSample',

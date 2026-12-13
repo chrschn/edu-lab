@@ -23,7 +23,9 @@ const ATMEGA328PB: IspTarget = { signature: [0x1e, 0x95, 0x16], pageSize: 128, f
 const BOB3_VARIANTS: Record<
   'bob3' | 'rob3rta',
   {
-    manifest: Partial<Pick<RobotPluginManifest, 'hasSimulation' | 'chassis' | 'robotView'>>;
+    manifest: Partial<
+      Pick<RobotPluginManifest, 'hasSimulation' | 'chassis' | 'robotView' | 'portLabels'>
+    >;
     components: Record<string, ConfigComponentInstance>;
     /** The microcontroller that the ProgBob flashes; BOB3 has none yet, as it has no compiler. */
     isp?: IspTarget;
@@ -47,6 +49,19 @@ const BOB3_VARIANTS: Record<
           { port: 'EYE_1', elementId: 'eye1' },
           { port: 'EYE_2', elementId: 'eye2' },
         ],
+      },
+      // The RGB LEDs sit where the ears are, the white ones on the belly.
+      portLabels: {
+        EYE_1: '%{BKY_NAO_LED_HEAD} %{BKY_RIGHT}',
+        EYE_2: '%{BKY_NAO_LED_HEAD} %{BKY_LEFT}',
+        LED_3: '%{BKY_NAO_PART_BODY} %{BKY_RIGHT}',
+        LED_4: '%{BKY_NAO_PART_BODY} %{BKY_LEFT}',
+        EAR_1: '%{BKY_PORT_EAR} %{BKY_RIGHT}',
+        EAR_2: '%{BKY_PORT_EAR} %{BKY_LEFT}',
+        WHEEL_A: '%{BKY_PORT_WHEEL} A',
+        WHEEL_B: '%{BKY_PORT_WHEEL} B',
+        WHEEL_C: '%{BKY_PORT_WHEEL} C',
+        WHEEL_D: '%{BKY_PORT_WHEEL} D',
       },
     },
     components: {
@@ -84,7 +99,11 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
     displayName,
     announcement: 'none',
     targetLanguage: 'cpp',
-    codegen: { runtime: 'nibo', nibo: id },
+    codegen: {
+      runtime: 'nibo',
+      nibo: id,
+      features: ['infrared-reflection', 'infrared-codes', 'number-memory', 'code-pad'],
+    },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',
     compilerFamily: 'avr',

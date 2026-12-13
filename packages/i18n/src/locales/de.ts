@@ -720,6 +720,10 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CONNECTION_RECEIVED_DATA: 'Empfange Nachricht',
   CONNECTION_IR_RECEIVE_TOOLTIP:
     'Liest den letzten Text, den der Infrarot-Empfänger bekommen hat, oder einen leeren Text, wenn keiner ankam.',
+  CONNECTION_IR_CODE_RECEIVE_TOOLTIP:
+    'Wartet bis zu einer halben Sekunde auf einen Code von 0 bis 255 per Infrarotlicht und gibt ihn zurück, oder -1, wenn keiner ankam.',
+  CONNECTION_IR_CODE_SEND_TOOLTIP:
+    'Sendet einen Code von 0 bis 255 per Infrarotlicht an einen anderen Roboter. Die Roboter müssen sich gegenüberstehen.',
   CONNECTION_IR_SEND_TOOLTIP:
     'Sendet einen Text per Infrarotlicht an einen anderen Roboter. Die Roboter müssen einander zugewandt sein.',
   CONNECTION_RECEIVE_TOOLTIP: 'Wartet auf eine Nachricht vom Roboter der Verbindung.',
@@ -1069,6 +1073,20 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   SENSOR_PINTOUCH: 'Pin',
   MODE_PULSEHIGH: 'Pulszeit HIGH',
   MODE_PULSELOW: 'Pulszeit LOW',
+  BOB3_REMEMBER_NUMBER: 'Speichere Zahl',
+  BOB3_REMEMBER_NUMBER_TOOLTIP:
+    'Speichert eine ganze Zahl, auch wenn der Roboter ausgeschaltet wird.',
+  BOB3_RECALL_NUMBER: 'lese Zahl aus Speicher',
+  BOB3_RECALL_NUMBER_TOOLTIP: 'Gibt die Zahl zurück, die der Roboter gespeichert hat.',
+  SENSOR_CODE: 'Code-Pad',
+  SENSOR_CODE_GETSAMPLE_TOOLTIP: 'Gibt die Zahl des Code-Pads zurück.',
+  MODE_REFLEXION: 'reflektiertes Licht',
+  SENSOR_INFRARED_REFLECTION_TOOLTIP:
+    'Gibt das Infrarotlicht der Umgebung zurück, oder wie viel Licht seiner eigenen Infrarot-LED ein Hindernis zurückwirft.',
+  NAO_LED_HEAD: 'Kopf',
+  NAO_PART_BODY: 'Körper',
+  PORT_EAR: 'Ohr',
+  PORT_WHEEL: 'Rad',
   LEFT: 'links',
   CENTER: 'mitte',
   RIGHT: 'rechts',

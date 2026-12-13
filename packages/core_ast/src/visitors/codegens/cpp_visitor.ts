@@ -195,7 +195,10 @@ export function cppSupports(
       return runtime === 'calliope-mbed' || runtime === 'mbot';
     case 'IrSendStmt':
     case 'IrReceiveExpr':
-      return runtime === 'mbot';
+      return runtime === 'mbot' || runtime === 'nibo';
+    case 'RememberStmt':
+    case 'RecallExpr':
+      return runtime === 'nibo';
     case 'RadioSendStmt':
     case 'RadioReceiveExpr':
     case 'RadioRssiExpr':
@@ -1027,9 +1030,13 @@ export function generateCppSource(
         if (isMbot) mbotPixelHelper(MBOT_GET_PIXEL_HELPER);
         else declarations.add(sizedMatrixCode(GET_PIXEL_HELPER, matrix));
         return `_getPixel(${emitExpr(expr.x)}, ${emitExpr(expr.y)})`;
-      // Only the mBot has infrared (see `cppSupports`).
+      // Only the mBot and the NIBO robots have infrared (see `cppSupports`); the NIBO robots
+      // wait up to half a second for a code, and get -1 without one.
       case 'IrReceiveExpr':
-        return '_meIr.getString()';
+        return isNibo ? 'rob.receiveIRCode(500)' : '_meIr.getString()';
+      // Only the NIBO robots remember numbers (see `cppSupports`).
+      case 'RecallExpr':
+        return 'recall()';
       // Only the Calliope has a radio (see `cppSupports`); booleans arrive as 0 or 1.
       case 'RadioReceiveExpr':
         return expr.dataType === 'STRING'
@@ -1564,9 +1571,16 @@ export function generateCppSource(
         );
         break;
       }
-      // Only the mBot has infrared (see `cppSupports`).
+      // Only the mBot and the NIBO robots have infrared (see `cppSupports`).
       case 'IrSendStmt':
-        lines.push(`${indent}_meIr.sendString(${emitExpr(stmt.message)});`);
+        lines.push(
+          isNibo
+            ? `${indent}rob.transmitIRCode(${emitExpr(stmt.message)});`
+            : `${indent}_meIr.sendString(${emitExpr(stmt.message)});`,
+        );
+        break;
+      case 'RememberStmt':
+        lines.push(`${indent}remember((int)(${emitExpr(stmt.value)}));`);
         break;
       case 'RadioSetChannelStmt':
         lines.push(`${indent}_uBit.radio.setGroup(${emitExpr(stmt.channel)});`);

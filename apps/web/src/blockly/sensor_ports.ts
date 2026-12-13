@@ -3,7 +3,7 @@ import { getSensorPortNames } from '@edulab/core-ast';
 import type { Capability, ComponentType, ConfigurationModel } from '@edulab/protocol';
 import { C, isOfType } from '@edulab/protocol';
 import * as Blockly from 'blockly';
-import { robotConnectors } from './robot_features.js';
+import { currentRobot, robotConnectors } from './robot_features.js';
 
 let configurationSource: () => ConfigurationModel | undefined = () => undefined;
 
@@ -94,7 +94,8 @@ export class FieldComponentPort extends Blockly.FieldDropdown {
   protected portLabel(port: string): string {
     if (port === NO_PORT) return Blockly.Msg['CONFIGURATION_NO_PORT'] || port;
     if (port === C.ANY) return Blockly.Msg['SENSOR_KEY_ANY'] || port;
-    return port;
+    const label = currentRobot()?.portLabels?.[port];
+    return label ? Blockly.utils.parsing.replaceMessageReferences(label) : port;
   }
 
   override setSourceBlock(block: Blockly.Block): void {

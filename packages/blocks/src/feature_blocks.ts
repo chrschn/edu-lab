@@ -360,6 +360,27 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
     },
   },
+  // The infrared sensor of BOB3 and ROB3RTA, which is built in, so it has no port.
+  {
+    feature: 'infrared-reflection',
+    block: {
+      type: 'robSensors_infrared_getSample',
+      message0: '%{BKY_SENSOR_GET} %1 %{BKY_SENSOR_INFRARED}',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'MODE',
+          options: [
+            ['%{BKY_MODE_AMBIENTLIGHT}', 'AMBIENTLIGHT'],
+            ['%{BKY_MODE_REFLEXION}', 'REFLEXION'],
+          ],
+        },
+      ],
+      output: 'Number',
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+      tooltip: '%{BKY_SENSOR_INFRARED_REFLECTION_TOOLTIP}',
+    },
+  },
   {
     feature: 'infrared-beacon',
     block: {
