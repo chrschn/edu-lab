@@ -8,6 +8,8 @@ export interface SensorPlacement {
   right: number;
   headingRad?: number;
   outline?: ReadonlyArray<readonly [number, number]>;
+  /** The element inside the sensor's that shows its readings, if not the whole sensor. */
+  indicatorId?: string;
 }
 
 /** Real size, pivot, and outline of a robot's chassis SVG, measured at build time. */

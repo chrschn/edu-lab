@@ -352,12 +352,11 @@ export const CHASSIS_GEOMETRY: Record<string, ChassisGeometry> = {
     },
   },
   'movePybricks': {
-    widthCm: 10.4, lengthCm: 12.4, pivotXCm: 5.2, pivotYCm: 7,
-    outline: [[1.22, -5.18], [2.62, -4.33], [6.79, -1.06], [6.78, 1.08], [2.65, 4.31], [1.26, 5.17], [-1.22, 5.18], [-2.73, 4.22], [-4.59, 0.86], [-4.58, -0.88], [-2.71, -4.25], [-1.18, -5.19]],
+    widthCm: 9.4, lengthCm: 12.225, pivotXCm: 4.7, pivotYCm: 9,
+    outline: [[1.22, -4.68], [4.76, -3.17], [8.99, 0.23], [8.99, 2.94], [8.91, 3.02], [1.14, 4.7], [-1.18, 4.69], [-3.18, 3.16], [-3.17, -3.17], [-1.29, -4.65]],
     sensors: {
-      'sensor-color-center': { forward: 6.2, right: 0 },
-      'sensor-color-left': { forward: 3.5, right: -3.5 },
-      'sensor-color-right': { forward: 3.5, right: 3.5 },
+      'sensor-color-right': { forward: 8.1, right: 0.77, indicatorId: 'sensor-color-right-indicator' },
+      'sensor-color-left': { forward: 8.1, right: -0.77, indicatorId: 'sensor-color-left-indicator' },
     },
   },
   'nano': {

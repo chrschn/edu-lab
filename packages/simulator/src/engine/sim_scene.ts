@@ -113,6 +113,7 @@ export interface ActiveSvgSensorMount {
   port: string;
   componentType: string;
   svgElementId: string;
+  fillElementId: string;
   localOffsetX: number;
   localOffsetY: number;
   localAngleRad: number;
@@ -228,6 +229,7 @@ function resolveActiveSvgSensors(
         port,
         componentType,
         svgElementId,
+        fillElementId: placement.indicatorId ?? svgElementId,
         localOffsetX: placement.forward,
         localOffsetY: placement.right,
         localAngleRad: placement.headingRad ?? 0,
@@ -770,7 +772,7 @@ export class SimulationScene {
         const colour = sensedColorValue(sensed, robot.colourPalette);
         if (mount.componentType !== 'INFRARED') {
           const fill = sensed === 'NONE' ? undefined : paletteColor(sensed, robot.colourPalette);
-          robot.sensorFills[mount.svgElementId] = fill ?? UNKNOWN_COLOR_FILL;
+          robot.sensorFills[mount.fillElementId] = fill ?? UNKNOWN_COLOR_FILL;
         }
         const light = Math.round(lightPercent(rgb));
         if (mount.componentType === 'HT_COLOR') {
@@ -825,7 +827,7 @@ export class SimulationScene {
         if (robot.manifest.codegen.features?.includes('touch-force'))
           values.force = pressed ? 100 : 0;
         setSensorValues(state, mount.port, 'touch', values);
-        if (pressed) robot.sensorFills[mount.svgElementId] = PRESSED_TOUCH_FILL;
+        if (pressed) robot.sensorFills[mount.fillElementId] = PRESSED_TOUCH_FILL;
       }
     }
   }

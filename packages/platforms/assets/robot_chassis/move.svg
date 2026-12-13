@@ -1,70 +1,123 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 124" width="10.4cm" height="12.4cm">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 94 122.25" width="9.4cm" height="12.225cm">
   <!-- The Pybricks starter bot for the BOOST Move hub, seen from above, in mm. -->
   <g id="robot-chassis">
-    <!-- Technic beams across the front and the back of the frame -->
-    <rect x="8" y="42" width="88" height="8" rx="4" fill="#36aebf"/>
-    <rect x="8" y="90" width="88" height="8" rx="4" fill="#36aebf"/>
-    <g fill="#2a8c99">
-      <circle cx="16" cy="46" r="2"/>
-      <circle cx="88" cy="46" r="2"/>
-      <circle cx="16" cy="94" r="2"/>
-      <circle cx="88" cy="94" r="2"/>
-    </g>
-    <!-- White plates with a ball caster at the front and at the back -->
-    <rect x="42" y="24" width="20" height="26" rx="2" fill="#f5f7f8" stroke="#c8cdd0" stroke-width="0.8"/>
-    <rect x="42" y="90" width="20" height="26" rx="2" fill="#f5f7f8" stroke="#c8cdd0" stroke-width="0.8"/>
-    <circle cx="52" cy="32" r="6" fill="#222222"/>
-    <circle cx="52" cy="108" r="6" fill="#222222"/>
-    <circle cx="50" cy="30" r="1.6" fill="#555555"/>
-    <circle cx="50" cy="106" r="1.6" fill="#555555"/>
-    <!-- BOOST wheels on the hub's motors A (left) and B (right) -->
-    <rect id="wheel-left" x="0" y="55" width="14" height="30" rx="4" fill="#222222"/>
-    <rect id="wheel-right" x="90" y="55" width="14" height="30" rx="4" fill="#222222"/>
+    <!-- Dark grey parts beside the hub's motors -->
+    <rect x="23" y="93.91" width="8" height="10.86" rx="1" fill="#5b5f62"/>
+    <rect x="63" y="93.91" width="8" height="10.86" rx="1" fill="#5b5f62"/>
+    <!-- BOOST wheels on the hub's motors A (left) and B (right), 8 cm apart -->
+    <rect id="wheel-left" x="0" y="75" width="14" height="30" rx="4" fill="#222222"/>
+    <rect id="wheel-right" x="80" y="75" width="14" height="30" rx="4" fill="#222222"/>
     <g fill="#3a3a3a">
-      <rect x="2" y="58" width="10" height="2" rx="1"/>
-      <rect x="2" y="64" width="10" height="2" rx="1"/>
-      <rect x="2" y="70" width="10" height="2" rx="1"/>
-      <rect x="2" y="76" width="10" height="2" rx="1"/>
-      <rect x="92" y="58" width="10" height="2" rx="1"/>
-      <rect x="92" y="64" width="10" height="2" rx="1"/>
-      <rect x="92" y="70" width="10" height="2" rx="1"/>
-      <rect x="92" y="76" width="10" height="2" rx="1"/>
+      <rect x="2" y="78" width="10" height="2" rx="1"/>
+      <rect x="2" y="84" width="10" height="2" rx="1"/>
+      <rect x="2" y="90" width="10" height="2" rx="1"/>
+      <rect x="2" y="96" width="10" height="2" rx="1"/>
+      <rect x="2" y="102" width="10" height="1.5" rx="0.75"/>
+      <rect x="82" y="78" width="10" height="2" rx="1"/>
+      <rect x="82" y="84" width="10" height="2" rx="1"/>
+      <rect x="82" y="90" width="10" height="2" rx="1"/>
+      <rect x="82" y="96" width="10" height="2" rx="1"/>
+      <rect x="82" y="102" width="10" height="1.5" rx="0.75"/>
     </g>
-    <!-- The upright Move hub: grey motor housings, white top with studs -->
-    <rect x="14" y="52" width="76" height="36" rx="4" fill="#a0a5a9"/>
-    <rect x="24" y="54" width="56" height="32" rx="3" fill="#f5f7f8" stroke="#c8cdd0" stroke-width="0.8"/>
-    <g fill="#e9ecee" stroke="#c8cdd0" stroke-width="0.5">
-      <circle cx="32" cy="66" r="2.4"/>
-      <circle cx="40" cy="66" r="2.4"/>
-      <circle cx="48" cy="66" r="2.4"/>
-      <circle cx="56" cy="66" r="2.4"/>
-      <circle cx="64" cy="66" r="2.4"/>
-      <circle cx="72" cy="66" r="2.4"/>
-      <circle cx="32" cy="74" r="2.4"/>
-      <circle cx="40" cy="74" r="2.4"/>
-      <circle cx="48" cy="74" r="2.4"/>
-      <circle cx="56" cy="74" r="2.4"/>
-      <circle cx="64" cy="74" r="2.4"/>
-      <circle cx="72" cy="74" r="2.4"/>
+    <!-- The frame: two blue beams and a plate at the back -->
+    <rect x="15" y="43" width="8" height="79" rx="1" fill="#36aebf"/>
+    <rect x="71" y="43" width="8" height="79" rx="1" fill="#36aebf"/>
+    <g fill="#4cc0d0" stroke="#2a8c99" stroke-width="0.4">
+      <circle cx="19" cy="62" r="2.4"/>
+      <circle cx="19" cy="70" r="2.4"/>
+      <circle cx="19" cy="78" r="2.4"/>
+      <circle cx="19" cy="86" r="2.4"/>
+      <circle cx="19" cy="94" r="2.4"/>
+      <circle cx="19" cy="102" r="2.4"/>
+      <circle cx="19" cy="110" r="2.4"/>
+      <circle cx="19" cy="118" r="2.4"/>
+      <circle cx="75" cy="62" r="2.4"/>
+      <circle cx="75" cy="70" r="2.4"/>
+      <circle cx="75" cy="78" r="2.4"/>
+      <circle cx="75" cy="86" r="2.4"/>
+      <circle cx="75" cy="94" r="2.4"/>
+      <circle cx="75" cy="102" r="2.4"/>
+      <circle cx="75" cy="110" r="2.4"/>
+      <circle cx="75" cy="118" r="2.4"/>
     </g>
-    <!-- The hub's light at its front, above the green button -->
-    <rect id="led-status" x="47" y="56" width="10" height="3" rx="1.5" fill="#eef3f5" stroke="#b9c2c6" stroke-width="0.6"/>
-    <rect x="49" y="80" width="6" height="4" rx="1" fill="#00a33a"/>
-    <!-- The Color & Distance sensor on its arm at the front, or two at the frame's corners -->
-    <rect x="49" y="12" width="6" height="14" fill="#6c6e68"/>
-    <g id="sensor-color-center">
-      <rect x="40" y="2" width="24" height="12" rx="2" fill="#f5f7f8" stroke="#6c6e68" stroke-width="1"/>
-      <circle cx="47" cy="7" r="2.6" fill="#222222"/>
-      <circle cx="57" cy="7" r="2.6" fill="#222222"/>
-      <circle cx="52" cy="8" r="1.6" fill="#3a6fd8"/>
+    <rect x="23" y="114" width="48" height="8" rx="1" fill="#f2f1ec" stroke="#c8cdd0" stroke-width="0.5"/>
+    <g fill="#ffffff" stroke="#c8cdd0" stroke-width="0.4">
+      <circle cx="27" cy="118" r="2.4"/>
+      <circle cx="35" cy="118" r="2.4"/>
+      <circle cx="43" cy="118" r="2.4"/>
+      <circle cx="51" cy="118" r="2.4"/>
+      <circle cx="59" cy="118" r="2.4"/>
+      <circle cx="67" cy="118" r="2.4"/>
     </g>
-    <g id="sensor-color-left">
-      <rect x="8" y="30" width="18" height="10" rx="2" fill="#f5f7f8" stroke="#6c6e68" stroke-width="1"/>
-      <circle cx="17" cy="35" r="2.4" fill="#222222"/>
+    <!-- Technic plate across the front, which holds the sensor arms -->
+    <rect x="15.12" y="42" width="63.76" height="16" rx="1" fill="#f2f1ec" stroke="#c8cdd0" stroke-width="0.5"/>
+    <g fill="#ffffff" stroke="#c8cdd0" stroke-width="0.4">
+      <circle cx="19" cy="46" r="2.4"/>
+      <circle cx="27" cy="46" r="2.4"/>
+      <circle cx="35" cy="46" r="2.4"/>
+      <circle cx="43" cy="46" r="2.4"/>
+      <circle cx="51" cy="46" r="2.4"/>
+      <circle cx="59" cy="46" r="2.4"/>
+      <circle cx="67" cy="46" r="2.4"/>
+      <circle cx="75" cy="46" r="2.4"/>
+      <circle cx="19" cy="54" r="2.4"/>
+      <circle cx="27" cy="54" r="2.4"/>
+      <circle cx="35" cy="54" r="2.4"/>
+      <circle cx="43" cy="54" r="2.4"/>
+      <circle cx="51" cy="54" r="2.4"/>
+      <circle cx="59" cy="54" r="2.4"/>
+      <circle cx="67" cy="54" r="2.4"/>
+      <circle cx="75" cy="54" r="2.4"/>
     </g>
+    <g fill="#2b2d2f">
+      <circle cx="23" cy="50" r="1.5"/>
+      <circle cx="31" cy="50" r="1.5"/>
+      <circle cx="39" cy="50" r="1.5"/>
+      <circle cx="47" cy="50" r="1.5"/>
+      <circle cx="55" cy="50" r="1.5"/>
+      <circle cx="63" cy="50" r="1.5"/>
+      <circle cx="71" cy="50" r="1.5"/>
+    </g>
+    <!-- The Move hub: white, wider where its motors are, with its grey face -->
+    <path d="M31.23 65.46H62.77V85.56H70.71V93.49H62.77V98.25H31.23V93.49H23.29V85.56H31.23Z" fill="#f5f7f8" stroke="#c8cdd0" stroke-width="0.8" stroke-linejoin="round"/>
+    <path d="M40.75 91.06H53.25L58.37 97.83H35.63Z" fill="#a0a5a9"/>
+    <!-- The hub's clear light -->
+    <rect id="led-status" x="43.11" y="69.1" width="7.42" height="14.68" rx="1" fill="#eef3f5" stroke="#b9c2c6" stroke-width="0.6"/>
+    <!-- The Color & Distance sensor on its arm, right of the front; its eye looks down and shows
+         the colour it sees. A second sensor mirrors it on the left. -->
     <g id="sensor-color-right">
-      <rect x="78" y="30" width="18" height="10" rx="2" fill="#f5f7f8" stroke="#6c6e68" stroke-width="1"/>
-      <circle cx="87" cy="35" r="2.4" fill="#222222"/>
+      <rect x="62.79" y="42" width="16" height="16" rx="1" fill="#6b6f72"/>
+      <g fill="#7d8184" stroke="#55595c" stroke-width="0.4">
+        <circle cx="66.79" cy="46" r="2.4"/>
+        <circle cx="74.79" cy="46" r="2.4"/>
+        <circle cx="66.79" cy="54" r="2.4"/>
+        <circle cx="74.79" cy="54" r="2.4"/>
+      </g>
+      <rect x="66.79" y="32" width="8" height="10" rx="1" fill="#5b5f62"/>
+      <rect x="67.79" y="20" width="6" height="12" rx="1" fill="#222222"/>
+      <rect x="64.29" y="0" width="13" height="20" rx="1.5" fill="#36aebf"/>
+      <circle cx="70.79" cy="10" r="2.5" fill="#2a8c99"/>
+      <rect x="48.29" y="0" width="16" height="18" rx="1.5" fill="#a8acaf"/>
+      <rect x="48.29" y="0" width="10" height="18" rx="1.5" fill="#c4c7c9"/>
+      <rect x="61.29" y="3" width="3" height="12" fill="#f5f7f8"/>
+      <circle id="sensor-color-right-indicator" cx="54.7" cy="9" r="4.7" fill="#6c6e68" stroke="#4a4c48" stroke-width="0.6"/>
+    </g>
+    <g id="sensor-color-left" transform="matrix(-1 0 0 1 94 0)">
+      <rect x="62.79" y="42" width="16" height="16" rx="1" fill="#6b6f72"/>
+      <g fill="#7d8184" stroke="#55595c" stroke-width="0.4">
+        <circle cx="66.79" cy="46" r="2.4"/>
+        <circle cx="74.79" cy="46" r="2.4"/>
+        <circle cx="66.79" cy="54" r="2.4"/>
+        <circle cx="74.79" cy="54" r="2.4"/>
+      </g>
+      <rect x="66.79" y="32" width="8" height="10" rx="1" fill="#5b5f62"/>
+      <rect x="67.79" y="20" width="6" height="12" rx="1" fill="#222222"/>
+      <rect x="64.29" y="0" width="13" height="20" rx="1.5" fill="#36aebf"/>
+      <circle cx="70.79" cy="10" r="2.5" fill="#2a8c99"/>
+      <rect x="48.29" y="0" width="16" height="18" rx="1.5" fill="#a8acaf"/>
+      <rect x="48.29" y="0" width="10" height="18" rx="1.5" fill="#c4c7c9"/>
+      <rect x="61.29" y="3" width="3" height="12" fill="#f5f7f8"/>
+      <circle id="sensor-color-left-indicator" cx="54.7" cy="9" r="4.7" fill="#6c6e68" stroke="#4a4c48" stroke-width="0.6"/>
     </g>
   </g>
 </svg>

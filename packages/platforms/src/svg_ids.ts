@@ -1,12 +1,17 @@
 import type { ComponentType, ConfigurationModel, SvgAnchorContract } from '@edulab/protocol';
 import { isComponentType } from '@edulab/protocol';
 
+/** Suffix of the ID of a sensor candidate's indicator element. */
+export const SENSOR_INDICATOR_SUFFIX = '-indicator';
+
 /**
  * Element ID contracts of the chassis SVGs, whose IDs must all exist in the SVG. Every chassis SVG
  * (checked by `pnpm run validate:svg`):
  * - states the robot's real size as root `width`/`height` in cm, with the `viewBox` aspect ratio;
  * - faces up (−y), turning around the midpoint of its wheels, or the `viewBox` center without;
- * - turns each ultrasonic candidate by a `rotate()`/`matrix()` to the direction it faces.
+ * - turns each ultrasonic candidate by a `rotate()`/`matrix()` to the direction it faces;
+ * - may hold an element `<candidate>-indicator` inside a sensor candidate, which then alone shows
+ *   the sensor's readings and marks where it senses, e.g. for a sensor drawn on its mount.
  */
 export const MOBILE_DIFF_DRIVE_SVG_IDS: SvgAnchorContract = {
   chassis: 'robot-chassis',
@@ -97,7 +102,7 @@ export const SPIKE_SVG_IDS: SvgAnchorContract = {
   sensorMounts: SPIKE_SENSOR_MOUNTS,
 };
 
-/** LEGO BOOST Move hub: its light, and the Color & Distance sensor at the front or the sides. */
+/** LEGO BOOST Move hub: its light, and the Color & Distance sensor on the right, or on both sides. */
 export const MOVE_SVG_IDS: SvgAnchorContract = {
   chassis: 'robot-chassis',
   wheelLeft: 'wheel-left',
@@ -107,7 +112,13 @@ export const MOVE_SVG_IDS: SvgAnchorContract = {
   },
   pins: {},
   sensorMounts: {
-    COLOR: MOBILE_DIFF_DRIVE_SVG_IDS.sensorMounts.COLOR,
+    COLOR: {
+      candidates: ['sensor-color-right', 'sensor-color-left'],
+      cardinalityMap: {
+        '1': ['sensor-color-right'],
+        '2': ['sensor-color-left', 'sensor-color-right'],
+      },
+    },
   },
 };
 

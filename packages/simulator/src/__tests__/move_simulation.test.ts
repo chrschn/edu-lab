@@ -17,10 +17,10 @@ const sensor = (sensorType: string, mode: string, port: string, slot?: string): 
 });
 
 /** Runs a program that sets the variable `v` to `value` on the Boost starter bot. */
-function read(
+function run(
   value: NepoExpr,
   { pose, orientation }: { pose?: SimRobotPose; orientation?: SimHubOrientation } = {},
-): unknown {
+): SimRobotInstance {
   const manifest = getRequiredPlatformManifest('movePybricks');
   const configuration = getPresetConfiguration('movePybricks').configuration;
   const statements: NepoStmt[] = [
@@ -45,7 +45,15 @@ function read(
   for (let frame = 0; frame < 30 && !scene.isProgramFinished(); frame++) {
     scene.step(1 / 60, frame * 17);
   }
-  return robot.interpreter.getVariable('v');
+  return robot;
+}
+
+/** The value `run` sets the variable `v` to. */
+function read(
+  value: NepoExpr,
+  options: { pose?: SimRobotPose; orientation?: SimHubOrientation } = {},
+): unknown {
+  return run(value, options).interpreter.getVariable('v');
 }
 
 describe('Move hub simulation', () => {
@@ -68,6 +76,12 @@ describe('Move hub simulation', () => {
     expect(near).toBeGreaterThanOrEqual(0);
     expect(near).toBeLessThan(100);
     expect(far).toBe(100);
+  });
+
+  it("shows the sensor's colour on its indicator and hides the unused left sensor", () => {
+    const robot = run(sensor('COLOR', 'COLOUR', 'C'));
+    expect(robot.hiddenSensorElementIds).toEqual(['sensor-color-left']);
+    expect(Object.keys(robot.sensorFills)).toEqual(['sensor-color-right-indicator']);
   });
 
   it('reads the tilt of the hub as it lies', () => {

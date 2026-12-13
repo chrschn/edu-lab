@@ -11,7 +11,12 @@ import { DOMParser, onErrorStopParsing } from '@xmldom/xmldom';
 import SvgPath from 'svgpath';
 import type { ChassisGeometry, SensorPlacement } from '../src/chassis_geometry.js';
 import { FALLBACK_CHASSIS } from '../src/chassis_geometry.js';
-import { ALL_ROBOT_PLATFORMS, matrixLedOrder, unusedSensorElementIds } from '../src/index.js';
+import {
+  ALL_ROBOT_PLATFORMS,
+  matrixLedOrder,
+  SENSOR_INDICATOR_SUFFIX,
+  unusedSensorElementIds,
+} from '../src/index.js';
 
 /** Path of the generated module holding the geometry of all robot chassis. */
 export const GENERATED_GEOMETRY_PATH = path.resolve(
@@ -340,13 +345,21 @@ export function measureChassisSvg(
       if (!element || sensors[id]) continue;
       const transform = transformChain(element);
       const points = shapePoints(element);
-      // A candidate without shapes, such as an empty `transform`, marks its origin.
+      // The indicator inside a candidate, which shows the readings, is where it senses; otherwise
+      // the whole candidate, and one without shapes, such as an empty `transform`, marks its origin.
+      const indicatorId = `${id}${SENSOR_INDICATOR_SUFFIX}`;
+      const indicator = findById(element, indicatorId);
+      if (!indicator && findById(root, indicatorId)) {
+        throw new Error(`has element id="${indicatorId}" outside its sensor element id="${id}"`);
+      }
+      const spotPoints = shapePoints(indicator ?? element);
       const position = toRobotFrame(
-        points.length > 0 ? boundingBoxCenter(points) : flattenPath('M0 0', transform)[0],
+        spotPoints.length > 0 ? boundingBoxCenter(spotPoints) : flattenPath('M0 0', transform)[0],
       );
       const placement: SensorPlacement = {
         forward: round(position.x, 2),
         right: round(position.y, 2),
+        ...(indicator ? { indicatorId } : {}),
       };
       if (ORIENTED_SENSOR_TYPES.has(componentType)) {
         if (!/\b(rotate|matrix)\s*\(/.test(transform)) {
@@ -463,9 +476,10 @@ export function renderChassisGeometryModule(chassisDir: string): {
         `    outline: [${g.outline.map(([x, y]) => `[${x}, ${y}]`).join(', ')}],`,
         '    sensors: {',
         ...Object.entries(g.sensors).map(
-          ([id, { forward, right, headingRad, outline }]) =>
+          ([id, { forward, right, headingRad, outline, indicatorId }]) =>
             `      '${id}': { forward: ${forward}, right: ${right}` +
             (headingRad === undefined ? '' : `, headingRad: ${headingRad}`) +
+            (indicatorId === undefined ? '' : `, indicatorId: '${indicatorId}'`) +
             (outline === undefined
               ? ''
               : `, outline: [${outline.map(([x, y]) => `[${x}, ${y}]`).join(', ')}]`) +
