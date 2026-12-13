@@ -35,9 +35,10 @@ const EVENT_ICONS: Readonly<Record<SimGestureEvent, IconName>> = {
 /** How the simulated hub lies, and buttons for gestures, on robots with a motion sensor. */
 export function GesturePanel(): ReactElement | null {
   const locale = useLabStore((s) => s.locale);
-  const hasGestures = useLabStore(
-    (s) => s.manifest.codegen.features?.includes('imu-gestures') ?? false,
-  );
+  const hasGestures = useLabStore((s) => {
+    const features = s.manifest.codegen.features ?? [];
+    return features.includes('imu-gestures') || features.includes('hub-tilt');
+  });
   const [orientation, setOrientation] = useState<SimHubOrientation>(
     () => getSimulationScene().robots[0]?.gestures.orientation ?? 'front',
   );

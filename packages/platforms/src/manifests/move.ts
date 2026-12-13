@@ -123,8 +123,8 @@ export const MOVE_PLATFORMS: RobotPluginManifest[] = [
     binaryExtension: 'mpy',
     compilerFamily: 'python-mpy',
     configurationStyle: 'new-visual',
-    hasSimulation: false,
-    supportsMultiSim: false,
+    hasSimulation: true,
+    supportsMultiSim: true,
     kinematics: 'differential',
     hardwareNotes: [
       'The firmware calculates with whole numbers only: division rounds down, and decimals are not available.',
@@ -144,6 +144,12 @@ export const MOVE_PLATFORMS: RobotPluginManifest[] = [
       },
     ],
     chassis: { file: 'move.svg', ids: MOVE_SVG_IDS },
+    robotView: {
+      file: 'move.svg',
+      name: 'Move Hub',
+      keys: [{ ports: ['K'], elementId: 'button' }],
+      leds: [{ port: '_R', elementId: 'light' }],
+    },
     customCategories: [],
     hardware: MOVE_HARDWARE,
     programmingBlocks: withoutDecimalBlocks(

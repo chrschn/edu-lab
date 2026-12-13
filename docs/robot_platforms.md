@@ -23,7 +23,7 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`, an
 | **Spike**   | `spikePybricks`                                                | `spike`        | `py` / `mpy`    | `python-mpy`     | `new-visual`  | Yes (multisim)          | `webble-pybricks`                         | Yes                     |
 | **Spike**   | `spike` _(SPIKE 3 firmware)_                                   | `spike`        | `py` / `py`     | `none`           | `new-visual`  | Yes (multisim)          | `webserial-repl` (raw REPL)               | Yes                     |
 | **Spike**   | `rcj`                                                          | `rcj`          | `json` / `json` | `none`           | `new-visual`  | Yes (multisim)          | `sim-only`                                | Yes                     |
-| **BOOST**   | `movePybricks` _(hidden)_                                      | `move`         | `py` / `mpy`    | `python-mpy`     | `new-visual`  | No                      | `webble-pybricks`                         | `linear`, whole numbers |
+| **BOOST**   | `movePybricks` _(hidden)_                                      | `move`         | `py` / `mpy`    | `python-mpy`     | `new-visual`  | Yes (multisim)          | `webble-pybricks`                         | `linear`, whole numbers |
 | **Other**   | `mbot2`                                                        | `mbot2`        | `py` / `py`     | `none`           | `new-visual`  | No                      | `webserial-repl`, `token-daemon`          | Yes                     |
 | **Other**   | `edisonv2`, `edisonv3`                                         | `edison`       | `py` / `wav`    | `none`           | `fixed`       | Yes (multisim)          | `webaudio-edison` (+ `webusb-daplink` v3) | `linear`, whole numbers |
 | **Other**   | `txt4`                                                         | `txt4`         | `py` / `ft`     | `python-zip`     | `new-visual`  | Yes (multisim)          | `token-daemon`                            | Yes                     |
@@ -107,6 +107,8 @@ explanation.
   reach. The hub has one button, which would stop the program, so a program that reads it turns
   that off (the lab still stops it), a light, and an accelerometer for the tilt about x and y and
   gestures (`hub-tilt`), but no display, speaker or gyro.
+- **Simulation**: divisions and sensor values round down to whole numbers, as on the hub. The
+  sensor's distance reaches 100 % at 10 cm; the gesture panel sets how the hub lies.
 - **Presets**: "Boost", the Pybricks starter bot (the hub between two wheels on A and B, the
   Color & Distance sensor on C, a motor on D), and "Move hub", the hub alone.
 

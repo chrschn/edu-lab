@@ -123,6 +123,8 @@ export interface ActiveSvgSensorMount {
 const DISTANCE_SENSOR_RANGE_CM = 250;
 /** Highest distance of an EV3 infrared sensor, a relative 0–100. */
 const IR_BEACON_RANGE = 100;
+/** The colour sensor's relative distance reaches 100 % at this distance, in cm. */
+const COLOUR_DISTANCE_RANGE_CM = 10;
 
 /** Ray directions relative to an ultrasonic sensor's heading, modeling its sound cone. */
 const ULTRASONIC_RAY_ANGLES_RAD = [-Math.PI / 8, -Math.PI / 16, 0, Math.PI / 16, Math.PI / 8];
@@ -180,6 +182,7 @@ function interpreterOptions(
     // Hubs with a motion sensor report the heading from -180 to 180 degrees.
     signedGyroAngle: manifest.codegen.features?.includes('imu-gestures') ?? false,
     timedMotors: manifest.codegen.features?.includes('timed-motors') ?? false,
+    integersOnly: manifest.codegen.integersOnly ?? false,
     sound: (file) => robotSound(manifest.codegen.runtime, file),
   };
 }
@@ -778,6 +781,7 @@ export class SimulationScene {
             ambientlight: 0,
           });
         } else {
+          const distanceCm = this.raycastDistanceCm(worldX, worldY, worldAngle);
           setSensorValues(state, mount.port, 'color', {
             color: colour,
             colour,
@@ -788,8 +792,11 @@ export class SimulationScene {
             redchannel: Math.round(rgb[0] / 2.55),
             greenchannel: Math.round(rgb[1] / 2.55),
             bluechannel: Math.round(rgb[2] / 2.55),
+            // The infrared distance of a colour and distance sensor, relative from 0 to 100 %.
+            distance: Math.round(
+              (100 * Math.min(distanceCm, COLOUR_DISTANCE_RANGE_CM)) / COLOUR_DISTANCE_RANGE_CM,
+            ),
           });
-          const distanceCm = this.raycastDistanceCm(worldX, worldY, worldAngle);
           setSensorValues(
             state,
             mount.port,

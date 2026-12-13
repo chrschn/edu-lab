@@ -330,6 +330,8 @@ export interface InterpreterOptions {
   signedGyroAngle?: boolean;
   /** Motion blocks run their motors for a time in ms, not for a distance, angle or rotations. */
   timedMotors?: boolean;
+  /** The robot calculates with whole numbers: division and sensor values round down. */
+  integersOnly?: boolean;
   /** The robot's sound of the name, if it can be simulated; others are skipped. */
   // The name comes from the bytecode, which the simulator takes as it is.
   sound?: (file: string) => SimSound | undefined;
@@ -546,8 +548,14 @@ export class StackMachineInterpreter {
                 ((sensorType === C.INFRARED || sensorType === C.IRREMOTE) && slot !== undefined)
               ? `${mode}_${slot}`
               : mode;
+        const value = readSensorValue(
+          sensor,
+          sensorType,
+          key,
+          this.options.signedGyroAngle ?? false,
+        );
         this.stack.push(
-          readSensorValue(sensor, sensorType, key, this.options.signedGyroAngle ?? false),
+          this.options.integersOnly && typeof value === 'number' ? Math.floor(value) : value,
         );
         return false;
       }
@@ -1107,7 +1115,10 @@ export class StackMachineInterpreter {
             this.stack.push(Number(left) * Number(right));
             break;
           case C.DIVIDE:
-            this.stack.push(Number(right) === 0 ? 0 : Number(left) / Number(right));
+            if (Number(right) === 0) this.stack.push(0);
+            else if (this.options.integersOnly) {
+              this.stack.push(Math.floor(Number(left) / Number(right)));
+            } else this.stack.push(Number(left) / Number(right));
             break;
           case C.MOD:
             this.stack.push(Number(left) % Number(right));
