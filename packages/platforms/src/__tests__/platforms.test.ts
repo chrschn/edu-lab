@@ -313,6 +313,16 @@ describe('@edulab/platforms', () => {
       'rescue',
       'blank',
       'math',
+      'simple_small',
+    ]);
+    expect(backgroundIds('movePybricks')).toEqual([
+      'simple_small',
+      'simple',
+      'draw',
+      'roberta',
+      'rescue',
+      'blank',
+      'math',
     ]);
     expect(backgroundIds('thymio')).toEqual(['simple_small', 'draw', 'rescue', 'math']);
     expect(backgroundIds('edisonv3')).toEqual(['simple_edison', 'draw', 'rescue', 'math']);

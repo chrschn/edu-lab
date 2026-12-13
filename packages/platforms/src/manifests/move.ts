@@ -126,6 +126,8 @@ export const MOVE_PLATFORMS: RobotPluginManifest[] = [
     hasSimulation: true,
     supportsMultiSim: true,
     kinematics: 'differential',
+    // The small starter bot fits the half-size test track best.
+    simBackgrounds: ['simple_small', 'simple', 'draw', 'roberta', 'rescue', 'blank', 'math'],
     hardwareNotes: [
       'The firmware calculates with whole numbers only: division rounds down, and decimals are not available.',
       'The hub has one button, a light, and a tilt sensor, but no display, no speaker and no gyro.',

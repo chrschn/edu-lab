@@ -11,7 +11,12 @@ export interface SimBackground {
 /** All simulation backgrounds by ID. */
 export const SIM_BACKGROUNDS: Readonly<Record<SimBackgroundId, SimBackground>> = {
   simple: { id: 'simple', file: 'simple.svg', widthCm: 243.33, heightCm: 153.33 },
-  simple_small: { id: 'simple_small', file: 'simple_small.svg', widthCm: 243.33, heightCm: 153.33 },
+  simple_small: {
+    id: 'simple_small',
+    file: 'simple_small.svg',
+    widthCm: 121.665,
+    heightCm: 76.665,
+  },
   simple_edison: {
     id: 'simple_edison',
     file: 'simple_edison.svg',
@@ -35,6 +40,7 @@ const DEFAULT_SIM_BACKGROUNDS: readonly SimBackgroundId[] = [
   'rescue',
   'blank',
   'math',
+  'simple_small',
 ];
 
 /** The backgrounds the simulation of `manifest` cycles through, the initial one first. */
