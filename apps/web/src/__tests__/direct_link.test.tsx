@@ -192,6 +192,22 @@ describe('running on a robot the browser connects to', () => {
     expect(fake.flashed).toHaveLength(2);
   });
 
+  it('passes what the program prints on to the serial monitor, after a marker', async () => {
+    useLabStore.getState().clearSerial();
+    runProgramOnRobot();
+    await settle();
+    fake.events.emit({ kind: 'output', text: '1\n2' });
+    fake.events.emit({ kind: 'output', text: '\n' });
+    const lines = useLabStore.getState().serialLines;
+    expect(lines.map(({ source, kind }) => `${source} ${kind}`)).toEqual([
+      'robot marker',
+      'robot line',
+      'robot line',
+    ]);
+    expect(lines[0]?.text).toContain('Pybricks Hub');
+    expect(lines.slice(1).map((line) => line.text)).toEqual(['1', '2']);
+  });
+
   it('stops the program, and shows the traceback line when the program fails', async () => {
     runProgramOnRobot();
     await settle();

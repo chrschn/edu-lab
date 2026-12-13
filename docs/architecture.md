@@ -292,8 +292,10 @@ download the program file.
 
 The robot link (`RobotLink` in `apps/web/src/store/robot_link_slice.ts`) records whether it goes
 `via` the daemon or a direct driver, so the status dot, its disconnect action and the stop button
-work for both. Direct links live in `apps/web/src/hardware/direct_link.ts`; when a program's
-output ends with a Python traceback, its last line is shown.
+work for both. Direct links live in `apps/web/src/hardware/direct_link.ts`. Drivers that read
+the program's output (Pybricks, MicroPython raw REPL) send it as `output` events, which the serial
+monitor shows after a marker for each run; when the output ends with a Python traceback, its last
+line is also shown as a toast. Daemon links send no output.
 
 Token-daemon flow, after the legacy lab's `RobotCommunicationData`:
 

@@ -47,6 +47,10 @@ export async function runOnDirectRobot(
     if (!payload) return;
     showToast('info', t('ROBOT_DIRECT_SENDING', { brick: brickName() }, locale));
     output = '';
+    const time = new Date().toLocaleTimeString(locale);
+    useLabStore
+      .getState()
+      .addSerialMarker('robot', t('SERIAL_ROBOT_STARTED', { brick: brickName(), time }, locale));
     setLinkProgress({ phase: 'sending', percent: 0 });
     await connected.flashAndRun(payload, (fraction) =>
       setLinkProgress({ phase: 'sending', percent: Math.round(fraction * 100) }),
@@ -131,6 +135,7 @@ function onDriverEvent(event: DriverEvent): void {
       return;
     case 'output':
       output = (output + event.text).slice(-OUTPUT_LIMIT);
+      useLabStore.getState().appendSerialText('robot', event.text);
       return;
     case 'battery': {
       const { robotLink, setRobotLink } = useLabStore.getState();
