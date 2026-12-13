@@ -25,6 +25,9 @@ const FOREWARD_BACKWARD = {
 /** The displays that can be wired to an Arduino board. */
 const WIRED_DISPLAYS = ['LCD', 'LCDI2C', 'OLEDSSD1306I2C'] as const;
 
+/** The LED matrix modules of the configuration, by port. */
+const LED_MATRIX_PORT = componentPortArg('ACTORPORT', ['LEDMATRIX']);
+
 const statement: Pick<NepoBlockJson, 'previousStatement' | 'nextStatement'> = {
   previousStatement: null,
   nextStatement: null,
@@ -535,6 +538,70 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
       ],
       output: 'Boolean',
       colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    },
+  },
+  // The mBot's display blocks name the LED matrix module by its port; before `matrix-images`.
+  {
+    feature: 'matrix-ports',
+    block: {
+      type: 'robActions_display_text',
+      message0: '%{BKY_DISPLAY_SHOW} %1 %{BKY_LED_MATRIX} %2 %3',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'TYPE',
+          options: [
+            ['%{BKY_DISPLAY_TEXT}', 'TEXT'],
+            ['%{BKY_DISPLAY_CHARACTER}', 'CHARACTER'],
+          ],
+        },
+        LED_MATRIX_PORT,
+        { type: 'input_value', name: 'OUT' },
+      ],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
+  {
+    feature: 'matrix-ports',
+    block: {
+      type: 'robActions_display_picture_new',
+      message0: '%{BKY_DISPLAY_SHOW} %1 %{BKY_LED_MATRIX} %2 %3',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'TYPE',
+          options: [
+            ['%{BKY_DISPLAY_IMAGE}', 'IMAGE'],
+            ['%{BKY_DISPLAY_ANIMATION}', 'ANIMATION'],
+          ],
+        },
+        LED_MATRIX_PORT,
+        { type: 'input_value', name: 'VALUE' },
+      ],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
+  {
+    feature: 'matrix-ports',
+    block: {
+      type: 'robActions_display_clear',
+      message0: '%{BKY_DISPLAY_CLEAR} %{BKY_LED_MATRIX} %1',
+      args0: [LED_MATRIX_PORT],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
+  {
+    feature: 'matrix-ports',
+    block: {
+      type: 'mbedActions_display_setBrightness',
+      message0: '%{BKY_SET} %{BKY_DISPLAY_BRIGHTNESS} %{BKY_LED_MATRIX} %1 %2',
+      args0: [LED_MATRIX_PORT, { type: 'input_value', name: 'BRIGHTNESS', check: 'Number' }],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+      tooltip: '%{BKY_DISPLAY_SET_BRIGHTNESS_TOOLTIP}',
     },
   },
   {

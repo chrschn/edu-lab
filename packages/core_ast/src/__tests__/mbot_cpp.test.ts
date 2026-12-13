@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
+import type { ConfigurationModel } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../index.js';
 import {
@@ -265,6 +266,82 @@ describe('mBot C++ generator', () => {
         '    drawStrLEDMatrix(&__meLEDMatrix_1, String(_getPixel(0, 0)), 100);',
         '    _clearImage(__meLEDMatrix_1);',
       ].join('\n'),
+    );
+  });
+
+  it('drives the LED matrix on the port that a display block names', () => {
+    const config: ConfigurationModel = {
+      ...preset,
+      components: {
+        ...preset.components,
+        '4': {
+          id: 'matrix4',
+          name: '4',
+          componentType: 'LEDMATRIX',
+          isBuiltin: false,
+          connections: { PORT: '4' },
+          properties: {},
+        },
+      },
+    };
+    const program: NepoProgram = {
+      robot: 'mbot',
+      startMeta: meta('start'),
+      globalVariables: [],
+      methods: [],
+      mainStatements: [
+        {
+          kind: 'DisplayTextActionStmt',
+          meta: meta('show'),
+          mode: 'TEXT',
+          text: text('Hi'),
+          port: '4',
+        },
+        {
+          kind: 'DisplayImageActionStmt',
+          meta: meta('image'),
+          mode: 'IMAGE',
+          image: image([[0, 0]]),
+          port: '1',
+        },
+        { kind: 'ClearDisplayActionStmt', meta: meta('clear'), port: '4' },
+        {
+          kind: 'DisplaySetBrightnessActionStmt',
+          meta: meta('dim'),
+          brightness: num(4),
+          port: '4',
+        },
+      ],
+    };
+    const code = generateTargetSourceCode(program, config, manifest);
+    expect(code).toContain('MeLEDMatrix __meLEDMatrix_1(1);');
+    expect(code).toContain('MeLEDMatrix __meLEDMatrix_4(4);');
+    expect(code).toContain(
+      [
+        '    drawStrLEDMatrix(&__meLEDMatrix_4, String("Hi"), 100);',
+        '    __meLEDMatrix_1.drawBitmap(0, 0, 16, &__ledMatrix0[0]);',
+        '    __meLEDMatrix_4.clearScreen();',
+        '    _setBrightness(__meLEDMatrix_4, 4);',
+      ].join('\n'),
+    );
+    expect(validateProgramAgainstConfiguration(program, config, manifest).diagnostics).toEqual([]);
+  });
+
+  it('reports a display block whose LED matrix port has no matrix', () => {
+    const program: NepoProgram = {
+      robot: 'mbot',
+      startMeta: meta('start'),
+      globalVariables: [],
+      methods: [],
+      mainStatements: [{ kind: 'ClearDisplayActionStmt', meta: meta('clear'), port: '2' }],
+    };
+    const { diagnostics } = validateProgramAgainstConfiguration(program, preset, manifest);
+    expect(diagnostics).toContainEqual(
+      expect.objectContaining({
+        code: 'MISSING_CONFIG_COMPONENT',
+        messageParams: { componentType: 'LEDMATRIX', port: '2' },
+        blockId: 'clear',
+      }),
     );
   });
 

@@ -65,7 +65,13 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
     targetLanguage: 'cpp',
     codegen: {
       runtime: 'mbot',
-      features: ['line-sides', 'matrix-images', 'display-brightness', 'timed-motors'],
+      features: [
+        'line-sides',
+        'matrix-images',
+        'matrix-ports',
+        'display-brightness',
+        'timed-motors',
+      ],
     },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',

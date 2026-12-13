@@ -276,6 +276,8 @@ export const CodegenFeatureSchema = z.enum([
   'encoder-distance',
   /** Shows images and animations of them on an LED matrix. */
   'matrix-images',
+  /** Names the LED matrix module of a display block by its port. */
+  'matrix-ports',
   /** Resets the angle of a motor's encoder and the heading of the gyro. */
   'sensor-resets',
   /** Dims the whole LED matrix, whatever it shows. */

@@ -415,13 +415,17 @@ export function validateProgramAgainstConfiguration(
   }
 
   /** Reports a display block if the robot's LED matrix is a module that isn't configured. */
-  function useLedMatrix(blockId: string): void {
-    if (!manifest || !isLedMatrixModule(manifest) || configuredLedMatrix(manifest, config)) return;
+  function useLedMatrix(blockId: string, port?: string): void {
+    if (!manifest || !isLedMatrixModule(manifest)) return;
+    const configured = port
+      ? Object.values(config.components).some((c) => c.name === port && isOfType(c, ['LEDMATRIX']))
+      : configuredLedMatrix(manifest, config) !== undefined;
+    if (configured) return;
     diagnostics.push({
       severity: 'error',
       code: 'MISSING_CONFIG_COMPONENT',
       messageI18nKey: 'VALIDATION_MISSING_COMPONENT',
-      messageParams: { componentType: 'LEDMATRIX', port: '' },
+      messageParams: { componentType: 'LEDMATRIX', port: port ?? '' },
       blockId,
     });
   }
@@ -651,6 +655,8 @@ export function validateProgramAgainstConfiguration(
       case 'DisplayImageActionStmt':
       case 'ClearDisplayActionStmt':
       case 'DisplaySetBrightnessActionStmt':
+        useLedMatrix(stmt.meta.blockId, stmt.port);
+        break;
       case 'DisplaySetPixelActionStmt':
         useLedMatrix(stmt.meta.blockId);
         break;

@@ -1301,7 +1301,9 @@ export function generateCppSource(
       case 'DisplaySetBrightnessActionStmt':
         if (isMbot) {
           mbotBrightnessHelper();
-          lines.push(`${indent}_setBrightness(${mbotScreen()}, ${emitExpr(stmt.brightness)});`);
+          lines.push(
+            `${indent}_setBrightness(${mbotScreen(stmt.port)}, ${emitExpr(stmt.brightness)});`,
+          );
           break;
         }
         declarations.add(BRIGHTNESS_HELPER);

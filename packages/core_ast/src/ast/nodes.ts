@@ -656,6 +656,7 @@ export type NepoStmt =
       kind: 'DisplaySetBrightnessActionStmt';
       meta: NepoSourceMeta;
       brightness: NepoExpr;
+      port?: string;
     }
   | {
       /** Lights the LED in column x, row y (from 0) of the matrix display with brightness 0 to 9. */

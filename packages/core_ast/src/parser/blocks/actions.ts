@@ -317,6 +317,7 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
         kind: 'DisplaySetBrightnessActionStmt',
         meta,
         brightness: parse.expr(getInputBlock(block, 'BRIGHTNESS') ?? defaultNumConst(9)),
+        port: getFieldString(block, 'ACTORPORT', '') || undefined,
       };
     },
   },

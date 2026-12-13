@@ -111,9 +111,9 @@ export function mbotPrefix(program: NepoProgram, config: ConfigurationModel): st
       case 'DisplayTextActionStmt':
       case 'DisplayImageActionStmt':
       case 'ClearDisplayActionStmt':
+      case 'DisplaySetBrightnessActionStmt':
         matrix(node.port);
         break;
-      case 'DisplaySetBrightnessActionStmt':
       case 'DisplaySetPixelActionStmt':
         matrix(undefined);
         break;
