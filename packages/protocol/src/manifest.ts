@@ -258,6 +258,8 @@ export const CodegenFeatureSchema = z.enum([
   'drive-stop-mode',
   /** Reads the hub's tilt about each axis and gestures such as tapping or shaking. */
   'imu-gestures',
+  /** Reads the tilt about x and y and the gestures of a hub with an accelerometer, but no gyro. */
+  'hub-tilt',
   /** Reads the colour sensor's ambient light and the red, green and blue channels. */
   'colour-channels',
   /** Reads the colour sensor's ambient light and its red, green and blue values as a list. */

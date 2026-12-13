@@ -128,6 +128,26 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
     },
   },
   {
+    // The tilt of a hub without a gyro, from its accelerometer: about x (pitch) and y (roll).
+    feature: 'hub-tilt',
+    block: {
+      type: 'robSensors_gyro_getSample',
+      message0: '%{BKY_SENSOR_GET} %{BKY_MODE_ANGLE} ° %{BKY_SENSOR_GYRO} %1',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'SLOT',
+          options: [
+            ['x', 'X'],
+            ['y', 'Y'],
+          ],
+        },
+      ],
+      output: 'Number',
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    },
+  },
+  {
     // Buttons A and B; the Calli:bot's bumpers have a block of their own.
     feature: 'board-sensors',
     block: {

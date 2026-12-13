@@ -1464,6 +1464,18 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     },
     codegenFeature: 'board-sensors',
   },
+  // The gestures of a hub without a gyro, as those of the SPIKE hub.
+  {
+    blockType: 'robSensors_gesture_getSample',
+    tier: 'expert',
+    category: 'SENSORS',
+    availabilityRule: {
+      kind: 'requiresComponent',
+      componentTypes: ['ACCELEROMETER'],
+      minCount: 1,
+    },
+    codegenFeature: 'hub-tilt',
+  },
   {
     blockType: 'robSensors_compass_getSample',
     tier: 'expert',

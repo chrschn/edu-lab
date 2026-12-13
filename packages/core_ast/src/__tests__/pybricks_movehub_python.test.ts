@@ -195,4 +195,11 @@ describe('Pybricks Python generator for the Move hub', () => {
     ]);
     expect(modes(['colour-channels'])).not.toContain('DISTANCE');
   });
+
+  it('offers a hub without a gyro only the tilt about x and y', () => {
+    const fields = blockSpecs({ features: ['hub-tilt'], dataTypes: [] }).get(
+      'robSensors_gyro_getSample',
+    )?.fields;
+    expect(fields?.map((f) => [f.name, f.options])).toEqual([['SLOT', ['X', 'Y']]]);
+  });
 });
