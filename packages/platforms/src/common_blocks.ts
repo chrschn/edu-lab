@@ -77,6 +77,17 @@ export const SPIKE_COLOUR_NAMES = {
 } as const satisfies Record<string, ColourName>;
 export type SpikeColourName = (typeof SPIKE_COLOUR_NAMES)[keyof typeof SPIKE_COLOUR_NAMES];
 
+/** The colours that the BOOST Color & Distance sensor detects, in the SPIKE palette's shades. */
+export const MOVE_COLOUR_NAMES = {
+  '#ebc300': 'NONE',
+  '#3590f5': 'BLUE',
+  '#0ba845': 'GREEN',
+  '#f7f700': 'YELLOW',
+  '#fa010c': 'RED',
+  '#000000': 'BLACK',
+  '#ffffff': 'WHITE',
+} as const satisfies Record<string, ColourName>;
+
 /** Colour names of each robot family's palette, in toolbox order, by hex value. */
 export const COLOUR_NAMES = {
   // Colours of LEDs given as RGB, named by their look.
@@ -124,6 +135,7 @@ export const COLOUR_NAMES = {
     '#000000': 'OFF',
   },
   spike: SPIKE_COLOUR_NAMES,
+  move: MOVE_COLOUR_NAMES,
   // The colours of the RoboCupJunior simulator's floor, as in the legacy lab.
   rcj: {
     '#ebc300': 'NONE',
@@ -157,6 +169,7 @@ export const COLOUR_PALETTES = {
   ev3: Object.keys(COLOUR_NAMES.ev3),
   bob3: Object.keys(COLOUR_NAMES.bob3),
   spike: Object.keys(COLOUR_NAMES.spike),
+  move: Object.keys(COLOUR_NAMES.move),
   rcj: Object.keys(COLOUR_NAMES.rcj),
   wedo: Object.keys(COLOUR_NAMES.wedo),
 } satisfies Record<keyof typeof COLOUR_NAMES, string[]>;

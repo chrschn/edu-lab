@@ -95,3 +95,67 @@ export function pybricksDriveHelpers(
     },
   };
 }
+
+/**
+ * The drive helpers in whole numbers, for hubs without floating point: millimetres, degrees and
+ * °/s, with π as 355/113.
+ */
+export function pybricksIntegerDriveHelpers(
+  getDegSecFromPercent: HelperCode<PybricksDriveHelper>,
+): Record<PybricksDriveHelper, HelperCode<PybricksDriveHelper>> {
+  const helpers = pybricksDriveHelpers(getDegSecFromPercent);
+  return {
+    ...helpers,
+    circle_circumference: {
+      code: `def circle_circumference(diameter):
+    return diameter * 355 // 113`,
+    },
+    deg_sec_to_mm_sec: {
+      uses: ['circle_circumference'],
+      code: `def deg_sec_to_mm_sec(deg_sec):
+    return deg_sec * circle_circumference(WHEEL_DIAMETER) // 360`,
+    },
+    drive_straight: {
+      uses: ['get_deg_sec_from_percent', 'deg_sec_to_mm_sec'],
+      // Speeds near 0 would never arrive, so they are raised to 2 %.
+      code: `def drive_straight(speed, dist):
+    if speed == 0 or dist == 0:
+        return
+    sign = 1 if speed > 0 else -1
+    if abs(speed) < 2:
+        speed = 2 * sign
+    drive_base.settings(straight_speed=abs(deg_sec_to_mm_sec(get_deg_sec_from_percent(speed))))
+    drive_base.straight(sign * dist * 10)`,
+    },
+    tank_drive_dist: {
+      uses: ['get_deg_sec_from_percent', 'circle_circumference'],
+      // Each wheel turns in proportion to its speed, so that the robot's centre covers the
+      // distance: twice the centre's angle times the wheel's share of the two speeds.
+      code: `def tank_drive_dist(dist, left_speed, right_speed):
+    deg_sec_left = get_deg_sec_from_percent(left_speed)
+    deg_sec_right = get_deg_sec_from_percent(right_speed)
+    total = deg_sec_left + deg_sec_right
+    # Speeds that cancel out drive no distance.
+    if dist == 0 or total == 0:
+        return
+    sign = 1 if dist > 0 else -1
+    double_angle = abs(dist) * 7200 // circle_circumference(WHEEL_DIAMETER)
+    angle_left = abs(double_angle * deg_sec_left // total)
+    angle_right = abs(double_angle * deg_sec_right // total)
+    left_motor.run_angle(deg_sec_left or 1, sign * angle_left, wait=False)
+    right_motor.run_angle(deg_sec_right or 1, sign * angle_right, wait=False)
+    while not (left_motor.done() and right_motor.done()):
+        wait(10)`,
+    },
+    turn_for: {
+      uses: ['get_deg_sec_from_percent'],
+      code: `def turn_for(power, degrees, direction):
+    if power == 0 or degrees == 0:
+        return
+    sign = 1 if power > 0 else -1
+    turn_rate = abs(get_deg_sec_from_percent(power) * WHEEL_DIAMETER // TRACKWIDTH)
+    drive_base.settings(turn_rate=max(turn_rate, 5))
+    drive_base.turn(sign * degrees * direction)`,
+    },
+  };
+}

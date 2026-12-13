@@ -1,4 +1,4 @@
-import { EV3_COLOUR_NAMES, SPIKE_COLOUR_NAMES } from '@edulab/platforms';
+import { EV3_COLOUR_NAMES, MOVE_COLOUR_NAMES, SPIKE_COLOUR_NAMES } from '@edulab/platforms';
 import type { SpikeColourName } from '@edulab/platforms';
 
 /** The colours of a palette by upper-case hex value, each name written by `format`. */
@@ -29,6 +29,9 @@ export const SPIKE_COLOURS = coloursByHex(
 
 /** The colours of the SPIKE palette as Pybricks colours, by upper-case hex value. */
 export const PYBRICKS_COLOURS = coloursByHex(SPIKE_COLOUR_NAMES, (name) => `Color.${name}`);
+
+/** The colours of the BOOST Color & Distance sensor as Pybricks colours, by upper-case hex value. */
+export const MOVE_HUB_COLOURS = coloursByHex(MOVE_COLOUR_NAMES, (name) => `Color.${name}`);
 
 /** The colours of the EV3 colour sensor as Pybricks colours, by upper-case hex value. */
 export const PYBRICKS_EV3_COLOURS = coloursByHex(EV3_COLOUR_NAMES, (name) => `Color.${name}`);

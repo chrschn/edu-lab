@@ -43,10 +43,11 @@ export type PybricksHelper =
   | 'hub_light_on'
   | 'display_text'
   | 'get_dist'
-  | 'hsv2rgb';
+  | 'hsv2rgb'
+  | 'randint';
 
 /** The helpers' code and the helpers each one calls; they are emitted in this order. */
-const PYBRICKS_HELPERS: Record<PybricksHelper, HelperCode<PybricksHelper>> = {
+export const PYBRICKS_HELPERS: Record<PybricksHelper, HelperCode<PybricksHelper>> = {
   ...pybricksDriveHelpers({
     // The SPIKE motors turn at up to 810 °/s (`percent` is clamped to ±100).
     code: `def get_deg_sec_from_percent(percent):
@@ -217,6 +218,16 @@ screen = Screen(hub.display)`,
         rgb = (c, 0, x)
     return [(n + m) * 255 for n in rgb]`,
   },
+  // A Lehmer generator for hubs without `urandom`; it starts from the battery's state.
+  randint: {
+    code: `_rand = (hub.battery.voltage() + hub.battery.current()) % 65536 + 1
+
+
+def randint(a, b):
+    global _rand
+    _rand = 75 * _rand % 65537
+    return a + _rand % (b - a + 1)`,
+  },
 };
 
 /** The hub's sad face, shown when the program fails. */
@@ -291,9 +302,15 @@ export class PybricksHardware extends SpikeHubHardware<PybricksHelper> {
   /** The program reads pixels, so it shows everything through `screen`, which remembers them. */
   private readonly readsPixels: boolean;
 
-  constructor(program: NepoProgram, config: ConfigurationModel, matrix: MatrixSize) {
-    const reads = readsPixels(program);
-    super(program, config, reads ? screenHelpers() : PYBRICKS_HELPERS, matrix);
+  /** @param helpers the helpers of a hub other than the SPIKE Prime hub, which has no display. */
+  constructor(
+    program: NepoProgram,
+    config: ConfigurationModel,
+    matrix: MatrixSize,
+    helpers?: Record<PybricksHelper, HelperCode<PybricksHelper>>,
+  ) {
+    const reads = !helpers && readsPixels(program);
+    super(program, config, helpers ?? (reads ? screenHelpers() : PYBRICKS_HELPERS), matrix);
     this.readsPixels = reads;
   }
 

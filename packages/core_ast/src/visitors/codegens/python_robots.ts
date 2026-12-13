@@ -13,12 +13,14 @@ import type { CallibotConnector } from './callibot.js';
 import { ADDON_SENSOR_TYPES } from './calliope_addons.js';
 import {
   EV3_COLOURS,
+  MOVE_HUB_COLOURS,
   PYBRICKS_COLOURS,
   PYBRICKS_EV3_COLOURS,
   SPIKE_COLOURS,
 } from './colour_names.js';
 import { EV3DEV_SENSOR_TYPES } from './ev3dev_python.js';
 import { needsDecimals } from './integers.js';
+import { moveHubSupportsSensor } from './pybricks_movehub_python.js';
 import { PYBRICKS_EV3_SENSOR_TYPES, pybricksEv3Button } from './pybricks_ev3_python.js';
 import { PYBRICKS_SENSOR_TYPES } from './pybricks_python.js';
 import { spikeSupportsSensor } from './spike_python.js';
@@ -252,12 +254,13 @@ const SENSOR_RESET_RUNTIMES: Record<string, readonly CodegenRuntime[]> = {
     'spike',
     'pybricks',
     'pybricks-ev3',
+    'pybricks-movehub',
     'mbot2',
     'ev3dev',
     'txt4',
     'robotino',
   ],
-  ENCODER: ['spike', 'pybricks', 'pybricks-ev3', 'mbot2', 'ev3dev', 'txt4'],
+  ENCODER: ['spike', 'pybricks', 'pybricks-ev3', 'pybricks-movehub', 'mbot2', 'ev3dev', 'txt4'],
   GYRO: ['spike', 'pybricks', 'pybricks-ev3', 'mbot2', 'ev3dev'],
   ODOMETRY: ['robotino'],
 };
@@ -311,6 +314,7 @@ const PYTHON_BUTTONS: Partial<Record<CodegenRuntime, PythonButtons>> = {
     any: "hal.isKeyPressed('any')",
   },
   pybricks: { read: (_name, pin) => `(Button.${pin} in hub.buttons.pressed())` },
+  'pybricks-movehub': { read: (_name, pin) => `(Button.${pin} in hub.buttons.pressed())` },
   'pybricks-ev3': {
     read: (name) => `(${pybricksEv3Button(name)} in ev3.buttons.pressed())`,
     any: '(len(ev3.buttons.pressed()) > 0)',
@@ -378,6 +382,8 @@ export function pythonColours(
       return PYBRICKS_COLOURS;
     case 'pybricks-ev3':
       return PYBRICKS_EV3_COLOURS;
+    case 'pybricks-movehub':
+      return MOVE_HUB_COLOURS;
     case 'spike':
       return SPIKE_COLOURS;
     case 'ev3dev':
@@ -454,6 +460,7 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
       }
       if (runtime === 'pybricks') return PYBRICKS_SENSOR_TYPES.includes(node.sensorType);
       if (runtime === 'pybricks-ev3') return PYBRICKS_EV3_SENSOR_TYPES.includes(node.sensorType);
+      if (runtime === 'pybricks-movehub') return moveHubSupportsSensor(node);
       if (runtime === 'spike') return spikeSupportsSensor(node);
       return runtime !== 'ev3dev' || EV3DEV_SENSOR_TYPES.includes(node.sensorType);
     case 'ColorConst': {
@@ -463,7 +470,8 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
     // Pybricks and SPIKE motors turn for an angle or a time, but not a distance.
     case 'MotorOnActionStmt':
       return (
-        !['pybricks', 'pybricks-ev3', 'spike'].includes(runtime) || node.durationMode !== 'DISTANCE'
+        !['pybricks', 'pybricks-ev3', 'pybricks-movehub', 'spike'].includes(runtime) ||
+        node.durationMode !== 'DISTANCE'
       );
     case 'DisplaySetPixelActionStmt':
     case 'DisplayGetPixelExpr':
@@ -474,7 +482,12 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
     case 'DisplayImageActionStmt':
     case 'LedOnActionStmt':
     case 'LedOffActionStmt':
+      if (runtime === 'pybricks-movehub') return node.kind !== 'DisplayImageActionStmt';
       return runtime !== 'ev3dev' && runtime !== 'pybricks-ev3';
+    // The Move hub has no display.
+    case 'DisplayTextActionStmt':
+    case 'ClearDisplayActionStmt':
+      return runtime !== 'pybricks-movehub';
     default:
       return true;
   }
