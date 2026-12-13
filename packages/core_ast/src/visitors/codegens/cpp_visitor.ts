@@ -176,6 +176,8 @@ export function cppSupports(
     case 'SensorResetStmt':
       return node.sensorType === 'TIMER';
     case 'SensorExpr':
+      // No colour sensor of a C++ robot measures a distance.
+      if (node.sensorType === 'COLOR' && node.mode === 'DISTANCE') return false;
       // Humidity and moisture sensors can also be wired to an Arduino board.
       if (WIRED_SENSOR_TYPES.includes(node.sensorType) && features?.includes('wired-parts')) {
         return true;

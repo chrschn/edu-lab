@@ -453,6 +453,10 @@ export function pythonSupports(node: NepoExpr | NepoStmt, codegen: CodegenProfil
       return runtime === 'robotino';
     case 'SensorExpr':
       if (node.sensorType === 'KEYS') return runtime in PYTHON_BUTTONS;
+      // Only the BOOST Color & Distance sensor measures a distance.
+      if (node.sensorType === 'COLOR' && node.mode === 'DISTANCE') {
+        return runtime === 'pybricks-movehub';
+      }
       if (ADDON_SENSOR_TYPES.includes(node.sensorType)) {
         return (
           runtime === 'micropython-mbed' && (codegen.features?.includes('calliope-addons') ?? false)

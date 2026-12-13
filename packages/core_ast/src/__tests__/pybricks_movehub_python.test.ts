@@ -1,4 +1,10 @@
-import type { CodegenProfile, ComponentType, ConfigurationModel } from '@edulab/protocol';
+import { blockSpecs } from '@edulab/blocks';
+import type {
+  CodegenFeature,
+  CodegenProfile,
+  ComponentType,
+  ConfigurationModel,
+} from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../index.js';
 import { generatePythonSource, supportsNode } from '../index.js';
@@ -161,5 +167,32 @@ describe('Pybricks Python generator for the Move hub', () => {
     expect(supportsNode('python', sensor('GYRO', 'ANGLE', '_A', 'Z'), codegen)).toBe(false);
     expect(supportsNode('python', sensor('GYRO', 'RATE', '_A', 'X'), codegen)).toBe(false);
     expect(supportsNode('python', sensor('ULTRASONIC', 'DISTANCE', 'C'), codegen)).toBe(false);
+  });
+
+  it('reads the relative distance of the Color & Distance sensor, which no other robot has', () => {
+    expect(python([print(sensor('COLOR', 'DISTANCE', 'C'))])).toContain(
+      '    print(color_sensor_C.distance())',
+    );
+    const distance = sensor('COLOR', 'DISTANCE', 'C');
+    expect(supportsNode('python', distance, codegen)).toBe(true);
+    expect(supportsNode('python', distance, { runtime: 'pybricks' })).toBe(false);
+    expect(supportsNode('cpp', distance, { runtime: 'mbot' })).toBe(false);
+  });
+
+  it('offers the distance mode with the colour channels to robots with both features', () => {
+    const modes = (features: CodegenFeature[]) =>
+      blockSpecs({ features, dataTypes: [] })
+        .get('robSensors_colour_getSample')
+        ?.fields.find((f) => f.name === 'MODE')?.options;
+    expect(modes(['colour-channels', 'colour-distance'])).toEqual([
+      'COLOUR',
+      'LIGHT',
+      'AMBIENTLIGHT',
+      'REDCHANNEL',
+      'GREENCHANNEL',
+      'BLUECHANNEL',
+      'DISTANCE',
+    ]);
+    expect(modes(['colour-channels'])).not.toContain('DISTANCE');
   });
 });

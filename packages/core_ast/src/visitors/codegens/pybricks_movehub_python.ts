@@ -226,6 +226,9 @@ export function moveHubSensor(
           return `${rgb()}[2]`;
         case 'RGB':
           return rgb();
+        // Relative, from 0 (close) to 100 % (far).
+        case 'DISTANCE':
+          return `${sensor}.distance()`;
         default:
           return `${sensor}.color()`;
       }

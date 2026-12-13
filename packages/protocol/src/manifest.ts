@@ -262,6 +262,8 @@ export const CodegenFeatureSchema = z.enum([
   'colour-channels',
   /** Reads the colour sensor's ambient light and its red, green and blue values as a list. */
   'colour-rgb',
+  /** Reads the relative distance that the colour sensor measures by infrared, besides the channels. */
+  'colour-distance',
   /** Reads the infrared sensor's distance and seeks IR beacons, instead of seeing lines. */
   'infrared-beacon',
   /** Reads which buttons of the IR remote are pressed, on each of its channels. */

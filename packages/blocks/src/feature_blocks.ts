@@ -249,6 +249,32 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
       colour: STANDARD_CATEGORY_COLORS.ACTION,
     },
   },
+  // Before `colour-channels`, whose modes it adds to, so robots with both get this one.
+  {
+    feature: 'colour-distance',
+    block: {
+      type: 'robSensors_colour_getSample',
+      message0: '%{BKY_SENSOR_GET} %1 %{BKY_SENSOR_COLOUR} %2',
+      args0: [
+        {
+          type: 'field_dropdown',
+          name: 'MODE',
+          options: [
+            ['%{BKY_MODE_COLOUR}', 'COLOUR'],
+            ['%{BKY_MODE_LIGHT} %', 'LIGHT'],
+            ['%{BKY_MODE_AMBIENTLIGHT} %', 'AMBIENTLIGHT'],
+            ['%{BKY_BRICKLIGHT_RED} %', 'REDCHANNEL'],
+            ['%{BKY_BRICKLIGHT_GREEN} %', 'GREENCHANNEL'],
+            ['%{BKY_BRICKLIGHT_BLUE} %', 'BLUECHANNEL'],
+            ['%{BKY_MODE_DISTANCE} %', 'DISTANCE'],
+          ],
+        },
+        { type: 'field_component_port', name: 'SENSORPORT', sensorType: 'COLOR' },
+      ],
+      output: null,
+      colour: STANDARD_CATEGORY_COLORS.SENSORS,
+    },
+  },
   {
     feature: 'colour-channels',
     block: {
