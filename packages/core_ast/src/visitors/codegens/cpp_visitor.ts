@@ -57,6 +57,7 @@ import {
   usesMbotPixels,
 } from './mbot_cpp.js';
 import { neuralNetworkSum, neuralNetworkUnits, runnableNeuralNetwork } from './neural_network.js';
+import { niboLedOn, niboPrefix, niboSensor } from './nibo_cpp.js';
 import { CPP_BINARY_OPS } from './operators.js';
 import { usesRadio } from './radio.js';
 import type { UnsupportedNode } from './unsupported.js';
@@ -538,8 +539,7 @@ export function generateCppSource(
       }
     }
   } else if (isNibo) {
-    lines.push('#include "bob3.h"');
-    lines.push('Bob3 rob;');
+    lines.push(...niboPrefix(codegen.nibo));
   } else if (isMbot) {
     lines.push(...mbotPrefix(program, config));
   } else if (isArduino) {
@@ -906,6 +906,10 @@ export function generateCppSource(
         }
         if (isArduino) {
           const code = arduinoSensor(expr, (helper) => declarations.add(helper));
+          if (code) return code;
+        }
+        if (isNibo) {
+          const code = niboSensor(expr, codegen.nibo);
           if (code) return code;
         }
         if (expr.sensorType === 'TIMER') {
@@ -1355,7 +1359,8 @@ export function generateCppSource(
           lines.push(`${indent}_rgbled_R.setPixelColor(${idx}, ${col});`);
           lines.push(`${indent}_rgbled_R.show();`);
         } else if (isNibo) {
-          lines.push(`${indent}rob.setLed(EYE_1, RED);`);
+          const colour = stmt.color && emitExpr(stmt.color);
+          lines.push(`${indent}${niboLedOn(config, stmt.port, colour)}`);
         } else if (isArduino && isArduinoRgbLed(config, stmt.port)) {
           const channels = colourChannels(stmt.color, indent);
           ['red', 'green', 'blue'].forEach((colour, i) => {
@@ -1387,7 +1392,7 @@ export function generateCppSource(
           lines.push(`${indent}_rgbled_R.setPixelColor(${idx}, _rgbled_R.Color(0, 0, 0));`);
           lines.push(`${indent}_rgbled_R.show();`);
         } else if (isNibo) {
-          lines.push(`${indent}rob.setLed(EYE_1, OFF);`);
+          lines.push(`${indent}rob.setLed(${stmt.port}, OFF);`);
         } else if (isArduino && isArduinoRgbLed(config, stmt.port)) {
           for (const colour of ['red', 'green', 'blue']) {
             lines.push(`${indent}analogWrite(_led_${colour}_${stmt.port}, 0);`);
@@ -1686,7 +1691,8 @@ export function generateCppSource(
     lines.push('');
     lines.push('void setup()');
     lines.push('{');
-    lines.push(`    Serial.begin(${ARDUINO_SERIAL_BAUD_RATE});`);
+    // The NIBO robots have no serial port.
+    if (!isNibo) lines.push(`    Serial.begin(${ARDUINO_SERIAL_BAUD_RATE});`);
     if (isArduino) lines.push(...arduinoSetup(config).map((line) => `    ${line}`));
     // The LED matrix starts at the brightness that the program reads before it sets one.
     if (isMbot && uses(program, (node) => node.kind === 'DisplayGetBrightnessExpr')) {
