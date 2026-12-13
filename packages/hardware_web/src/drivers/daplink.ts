@@ -1,6 +1,7 @@
 /** What the drivers share that flash programs onto boards with DAPLink firmware. */
+import { MBED_SERIAL_BAUD_RATE } from '@edulab/protocol';
 import type { TransportDescriptor, TransportKind } from '@edulab/protocol';
-import { flashHex } from '../daplink_protocol.js';
+import { flashHex, readUart, setUartBaudRate } from '../daplink_protocol.js';
 import type { PacketChannel } from '../daplink_protocol.js';
 import { DriverEvents, HardwareError, payloadBytes } from '../transport.js';
 import type {
@@ -12,6 +13,26 @@ import type {
 
 /** How long a board may be gone, in ms: flashing can make it reconnect. */
 const RECONNECT_TIME_MS = 5000;
+/** How often the program's output is read while it prints nothing, in ms. */
+const OUTPUT_POLL_MS = 50;
+/** How often reading the output is tried again after the board restarted, and how long apart. */
+const OUTPUT_ATTEMPTS = 5;
+const OUTPUT_RETRY_MS = 500;
+
+/** Waits `ms`, or until the signal ends the wait. */
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
+  });
+}
 
 /** The USB IDs of boards that a transport is for. */
 export interface BoardFilter {
@@ -53,6 +74,10 @@ export abstract class DapLinkDriver<B extends Board, A extends BoardApi<B>>
   private transfer: AbortController | null = null;
   /** Set while the board is gone. */
   private lostTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Reads the running program's output, from the flash until the next one or the disconnect. */
+  private monitor: { controller: AbortController; done: Promise<void> } | null = null;
+  /** Whether the firmware was found unable to send the output, which is reported once. */
+  private noOutput = false;
 
   constructor(private readonly browserApi: () => A | undefined) {}
 
@@ -111,21 +136,72 @@ export abstract class DapLinkDriver<B extends Board, A extends BoardApi<B>>
     if (this.transfer) throw new HardwareError('BUSY');
     this.transfer = new AbortController();
     try {
+      await this.stopMonitor();
       await this.flash(this.device, payloadBytes(payload), this.transfer.signal, onProgress);
     } finally {
       this.transfer = null;
     }
+    if (!this.noOutput) this.startMonitor();
   }
 
   async disconnect(): Promise<void> {
     const device = this.device;
     this.forget();
+    await this.stopMonitor();
     // Open only while flashing, which closing it ends.
     if (device?.opened) await device.close();
   }
 
   onEvent(listener: DriverEventListener): () => void {
     return this.events.subscribe(listener);
+  }
+
+  /** Starts reading what the program prints on the chip's UART. */
+  private startMonitor(): void {
+    const controller = new AbortController();
+    this.monitor = { controller, done: this.readOutput(controller.signal) };
+  }
+
+  /** Stops reading the program's output and waits until the board is closed. */
+  private async stopMonitor(): Promise<void> {
+    const { monitor } = this;
+    if (!monitor) return;
+    this.monitor = null;
+    monitor.controller.abort();
+    await monitor.done;
+  }
+
+  /** Passes on the program's output until the signal ends it, polling the firmware's UART bridge. */
+  private async readOutput(signal: AbortSignal): Promise<void> {
+    const decoder = new TextDecoder();
+    const poll = async (channel: PacketChannel): Promise<void> => {
+      await setUartBaudRate(channel, MBED_SERIAL_BAUD_RATE);
+      while (!signal.aborted) {
+        const bytes = await readUart(channel);
+        const text = decoder.decode(bytes, { stream: true });
+        // While the program prints, the next read follows at once.
+        if (text) this.events.emit({ kind: 'output', text });
+        else await wait(OUTPUT_POLL_MS, signal);
+      }
+    };
+    for (let attempt = 0; attempt < OUTPUT_ATTEMPTS; attempt++) {
+      // The board restarts after the flash, and may be gone for a moment.
+      await wait(OUTPUT_RETRY_MS, signal);
+      const device = this.device;
+      if (signal.aborted || !device) return;
+      try {
+        await this.withBoard(device, poll, signal);
+        return;
+      } catch (error) {
+        if (signal.aborted) return;
+        if (error instanceof HardwareError && error.code === 'INTERFACE_OUTDATED') {
+          // Old firmware has no UART bridge; the program runs anyway.
+          this.noOutput = true;
+          this.events.emit({ kind: 'noOutput' });
+          return;
+        }
+      }
+    }
   }
 
   /** Whether the device is one of the boards that the transport is for. */
@@ -177,6 +253,7 @@ export abstract class DapLinkDriver<B extends Board, A extends BoardApi<B>>
   private forget(): void {
     this.clearLostTimer();
     this.transfer?.abort();
+    this.monitor?.controller.abort();
     this.api?.removeEventListener('disconnect', this.onUnplugged);
     this.api?.removeEventListener('connect', this.onPlugged);
     this.api = null;

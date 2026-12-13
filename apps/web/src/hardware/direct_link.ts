@@ -137,6 +137,11 @@ function onDriverEvent(event: DriverEvent): void {
       output = (output + event.text).slice(-OUTPUT_LIMIT);
       useLabStore.getState().appendSerialText('robot', event.text);
       return;
+    case 'noOutput':
+      useLabStore
+        .getState()
+        .addSerialMarker('robot', t('SERIAL_NO_OUTPUT', { brick: brickName() }, locale));
+      return;
     case 'battery': {
       const { robotLink, setRobotLink } = useLabStore.getState();
       if (robotLink.via === 'direct' && robotLink.state !== 'none')

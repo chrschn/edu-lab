@@ -267,6 +267,8 @@ async function flash(board: FakeNrf51Board, hex = PROGRAM) {
   const progress: number[] = [];
   const payload = { programName: 'p', compiledBase64: btoa(hex), binaryExtension: 'hex' };
   await driver.flashAndRun(payload, (fraction) => progress.push(fraction));
+  // Stops reading the program's output, which would open the board once more.
+  await driver.disconnect();
   return progress;
 }
 

@@ -293,10 +293,16 @@ download the program file.
 The robot link (`RobotLink` in `apps/web/src/store/robot_link_slice.ts`) records whether it goes
 `via` the daemon or a direct driver, so the status dot, its disconnect action and the stop button
 work for both. Direct links live in `apps/web/src/hardware/direct_link.ts`. Drivers that read
-the program's output (Pybricks, MicroPython raw REPL, and STK500, which reopens the port at
-`ARDUINO_SERIAL_BAUD_RATE` after the flash, resetting the board once more) send it as `output` events, which the serial
-monitor shows after a marker for each run; when the output ends with a Python traceback, its last
-line is also shown as a toast. Daemon links send no output.
+the program's output send it as `output` events, which the serial monitor shows after a marker for
+each run; when the output ends with a Python traceback, its last line is also shown as a toast.
+Daemon links send no output. The drivers that read it:
+
+- Pybricks and the MicroPython raw REPL: what the program prints, over their own protocols.
+- STK500: after the flash, it reopens the port at `ARDUINO_SERIAL_BAUD_RATE`, which resets the
+  board once more, and reads it until the next flash or the disconnect.
+- DAPLink: after the flash, it polls the firmware's UART bridge (vendor commands `0x82` and `0x83`)
+  at `MBED_SERIAL_BAUD_RATE`. Firmware without the bridge sends a `noOutput` event, which the
+  serial monitor shows once as a marker.
 
 Token-daemon flow, after the legacy lab's `RobotCommunicationData`:
 

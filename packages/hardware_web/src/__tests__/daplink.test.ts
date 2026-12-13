@@ -36,6 +36,8 @@ const OPEN = 0x8a;
 const CLOSE = 0x8b;
 const WRITE = 0x8c;
 const RESET = 0x89;
+const UART_CONFIGURE = 0x82;
+const UART_READ = 0x83;
 /** The SWD commands that the fake boards refuse, before their flash commands are used. */
 const NO_SWD = [0x02, 0x03];
 
@@ -56,6 +58,11 @@ class FakeDapLink {
   commands: number[] = [];
   written = '';
   answer: (command: number, count: number) => number[] | null | undefined = () => undefined;
+  /** Whether the firmware bridges the chip's UART, which old firmware doesn't. */
+  uartBridge = true;
+  /** What the program printed and nobody read yet. */
+  uart: number[] = [];
+  baudRate = 0;
   private stream: 'closed' | 'open' | 'ended' = 'closed';
 
   /** Leaves the stream open, as a transfer that was cut off does. */
@@ -101,6 +108,15 @@ class FakeDapLink {
         return [command, 0];
       case RESET:
         return [command, 1];
+      case UART_CONFIGURE:
+        if (!this.uartBridge) return [0xff];
+        this.baudRate = new DataView(packet.buffer, packet.byteOffset + 1, 4).getUint32(0, true);
+        return [command, 1];
+      case UART_READ: {
+        if (!this.uartBridge) return [0xff];
+        const bytes = this.uart.splice(0, 62);
+        return [command, bytes.length, ...bytes];
+      }
       default:
         return [0xff];
     }
@@ -412,6 +428,35 @@ describe('DapLinkUsbDriver', () => {
       });
       await vi.advanceTimersByTimeAsync(10_000);
       await flashed;
+      expect(board.opened).toBe(false);
+    });
+
+    it("passes on the program's output, read at its baud rate after the flash", async () => {
+      const board = new FakeBoard();
+      const { driver, events } = await connect(board);
+      await driver.flashAndRun(payload);
+      board.uart.push(...new TextEncoder().encode('hello\n'));
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(board.baudRate).toBe(115_200);
+      expect(events).toEqual([{ kind: 'output', text: 'hello\n' }]);
+      expect(board.opened).toBe(true);
+
+      // The next flash stops reading first.
+      await driver.flashAndRun(payload);
+      expect(board.written).toBe(HEX + HEX);
+      await driver.disconnect();
+      expect(board.opened).toBe(false);
+    });
+
+    it('reports once that old firmware sends no output', async () => {
+      const board = new FakeBoard();
+      board.uartBridge = false;
+      const { driver, events } = await connect(board);
+      await driver.flashAndRun(payload);
+      await vi.advanceTimersByTimeAsync(1000);
+      await driver.flashAndRun(payload);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(events).toEqual([{ kind: 'noOutput' }]);
       expect(board.opened).toBe(false);
     });
 

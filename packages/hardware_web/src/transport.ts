@@ -45,6 +45,8 @@ export type DriverEvent =
   | { kind: 'disconnected' }
   | { kind: 'running'; running: boolean }
   | { kind: 'output'; text: string }
+  /** The device can't send the program's output, e.g. with old firmware. */
+  | { kind: 'noOutput' }
   | { kind: 'battery'; level: BatteryLevel }
   | { kind: 'batteryVoltage'; volts: number; type: BatteryType };
 

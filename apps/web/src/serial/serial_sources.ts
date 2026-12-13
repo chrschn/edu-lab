@@ -8,6 +8,8 @@ const OUTPUT_TRANSPORTS: ReadonlySet<TransportKind> = new Set<TransportKind>([
   'webserial-pybricks',
   'webserial-repl',
   'webserial-stk500',
+  'webusb-daplink',
+  'webhid-daplink',
 ]);
 
 /** Whether the robot's link can't send output, so only the simulation's appears. */

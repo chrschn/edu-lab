@@ -6,6 +6,8 @@ export const DAPLINK_PACKET_SIZE = 64;
 /** A packet holds the command, the number of bytes and then the data. */
 const CHUNK_SIZE = DAPLINK_PACKET_SIZE - 2;
 
+const COMMAND_UART_CONFIGURE = 0x82;
+const COMMAND_UART_READ = 0x83;
 const COMMAND_RESET = 0x89;
 const COMMAND_OPEN = 0x8a;
 const COMMAND_CLOSE = 0x8b;
@@ -108,6 +110,18 @@ async function writeHex(
   }
   if (writeError === undefined && percent < 100) onProgress?.(1);
   return writeError;
+}
+
+/** Sets the baud rate of the bridge between the board's chip's UART and the computer. */
+export async function setUartBaudRate(channel: PacketChannel, baudRate: number): Promise<void> {
+  const bytes = [0, 8, 16, 24].map((shift) => (baudRate >>> shift) & 0xff);
+  await sendCommand(channel, COMMAND_UART_CONFIGURE, bytes);
+}
+
+/** The bytes the board's chip sent on its UART since the last read, at most 62. */
+export async function readUart(channel: PacketChannel): Promise<Uint8Array> {
+  const answer = await sendCommand(channel, COMMAND_UART_READ);
+  return answer.subarray(2, 2 + answer[1]);
 }
 
 /** Sends a command and returns the status byte of the answer. */

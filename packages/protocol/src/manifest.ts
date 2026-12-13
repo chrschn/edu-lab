@@ -526,6 +526,9 @@ export type BatteryType = z.infer<typeof BatteryTypeSchema>;
 /** The baud rate at which the generated Arduino-style C++ programs print, and the lab reads. */
 export const ARDUINO_SERIAL_BAUD_RATE = 9600;
 
+/** The baud rate at which the programs of the Calliope and the micro:bit print, their default. */
+export const MBED_SERIAL_BAUD_RATE = 115_200;
+
 /** The STK500v1 bootloader of an AVR board, which the browser flashes programs with. */
 export const Stk500BootloaderSchema = z.object({
   /** The baud rate it talks at. */

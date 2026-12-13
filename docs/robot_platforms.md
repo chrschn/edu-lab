@@ -31,6 +31,22 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`, an
 | **Other**   | `thymio`                                                       | `thymio`       | `aesl` / `aesl` | `none`           | `fixed`       | Yes (multisim)          | `websocket-thymio`                        | No (Aseba generator)    |
 | **Other**   | `wedo`                                                         | `wedo`         | `json` / `json` | `none`           | `new-visual`  | No                      | `webble-wedo`                             | Yes                     |
 
+## Serial monitor
+
+The "Serial monitor" drawer shows what the block "show on Serial Monitor" prints in the simulation
+of every robot but the Thymio, whose generator can't translate the block. On hardware, it shows
+the output of these links:
+
+- **Pybricks** (EV3, SPIKE, BOOST Move hub) and the **MicroPython REPL** (SPIKE with LEGO firmware,
+  mBot 2): the program's output and errors.
+- **STK500** (Uno, Nano, mBot, Bot'n Roll): USB serial at 9600 baud after the flash, which resets
+  the board once more.
+- **DAPLink** (Calliope mini, micro:bit, Joy-Car): the firmware's UART bridge at 115200 baud.
+  Firmware without it is reported once in the monitor.
+
+The others send no output to the lab: the token-daemon robots (ev3dev, TXT 4.0, Robotino and the
+daemon fallback of the boards above), and Bob3, Rob3rta, Festo, Nano 33 BLE, Edison and WeDo.
+
 ## Neural networks (xNN)
 
 Robots marked "Yes" offer the "+ xNN" button; the `xNN` robot has it built in. The network runs in
