@@ -3,8 +3,10 @@
 # the libraries, prebuilt for the board's MCU, with their headers, sources and license texts.
 #
 # Usage: pack_avr_sdk.sh <pack> <arduino-resources checkout> <toolchain bin folder>
+#        pack_avr_sdk.sh rob3rta <toolchain bin folder>
 #
-# - pack: mbot (the mBot's mCore), arduino_uno or arduino_nano (parts wired to the pins)
+# - pack: mbot (the mBot's mCore), arduino_uno or arduino_nano (parts wired to the pins), rob3rta
+#   (EDU Lab's library in libraries/rob3rta, without the Arduino core)
 # - arduino-resources: https://github.com/OpenRoberta/arduino-resources, commit e2bb640, for
 #   NEPODefs.h
 # - toolchain: avr-gcc 7.3.0-atmel3.6.1-arduino7, see docker/Dockerfile
@@ -13,8 +15,6 @@
 set -euo pipefail
 
 pack="$1"
-rsc="$(realpath "$2")/RobotArdu/libraries"
-gcc="$(realpath "$3")"
 here="$(realpath "$(dirname "$0")/..")"
 out="$here/resources/avr"
 
@@ -22,8 +22,15 @@ out="$here/resources/avr"
 case "$pack" in
   mbot | arduino_uno) variant=standard board=ARDUINO_AVR_UNO ;;
   arduino_nano) variant=eightanaloginputs board=ARDUINO_AVR_NANO ;;
+  rob3rta) ;;
   *) echo "Unknown pack: $pack" >&2 && exit 1 ;;
 esac
+if [ "$pack" = rob3rta ]; then
+  gcc="$(realpath "$2")"
+else
+  rsc="$(realpath "$2")/RobotArdu/libraries"
+  gcc="$(realpath "$3")"
+fi
 
 core_url=https://downloads.arduino.cc/cores/staging/avr-1.8.6.tar.bz2
 core_sha=ff1d17274b5a952f172074bd36c3924336baefded0232e10982f8999c2f7c3b6
@@ -54,6 +61,58 @@ rfid_sha=c8dbcc220c581f4817b68df4fab24b38c3a726c5c016dad0fb5fcf2fe6e74e50
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cd "$work"
+sdk="$work/sdk"
+cxx_flags=(-std=gnu++11 -fpermissive -fno-exceptions -fno-threadsafe-statics -Wno-error=narrowing)
+
+# Compiles the sources of a folder into the archive, with $flags and $cxx_flags.
+build() {
+  local name=$1 dir=$2 objects="$work/obj/$1"
+  mkdir -p "$objects"
+  while IFS= read -r -d '' source; do
+    local object="$objects/$(echo "${source#"$dir"/}" | tr / _).o"
+    case "$source" in
+      *.cpp) "$gcc/avr-g++" "${flags[@]}" "${cxx_flags[@]}" "$source" -o "$object" ;;
+      *.c) "$gcc/avr-gcc" "${flags[@]}" -std=gnu11 "$source" -o "$object" ;;
+      *.S) "$gcc/avr-gcc" "${flags[@]}" -x assembler-with-cpp "$source" -o "$object" ;;
+    esac
+  done < <(find "$dir" -type f \( -name '*.cpp' -o -name '*.c' -o -name '*.S' \) -print0 | sort -z)
+  rm -f "$sdk/lib/$name.a"
+  "$gcc/avr-gcc-ar" rcsD "$sdk/lib/$name.a" "$objects"/*.o
+}
+
+# Keeps only what the build needs (headers, archives, and the sources and license texts of the
+# libraries) and writes the pack.
+finish() {
+  find "$sdk" -type f -not \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \
+    -o -name '*.S' -o -name '*.a' -o -path '*/licenses/*' -o -name 'new' -o -path '*/ArduinoSTL/*' \) \
+    -delete
+  find "$sdk" -type d -empty -delete
+  find "$sdk" -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
+
+  mkdir -p "$out"
+  cd "$sdk"
+  tar --sort=name --mtime='2000-01-01 00:00Z' --owner=0 --group=0 --numeric-owner -cf - . |
+    zstd -19 --quiet --force -o "$out/$pack.tar.zst"
+  ls -l "$out"
+}
+
+# ROB3RTA: only EDU Lab's library, whose main() takes the place of the Arduino core's.
+if [ "$pack" = rob3rta ]; then
+  mkdir -p "$sdk/lib" "$sdk/libraries" "$sdk/licenses"
+  cp -r "$here/libraries/rob3rta" "$sdk/libraries/rob3rta"
+  sed -n '/^Copyright/,/SUCH DAMAGE\./p' "$sdk/libraries/rob3rta/analog.c" >"$sdk/licenses/BSD-nicai.txt"
+  cat >"$sdk/licenses/README.txt" <<EOF
+ROB3RTA library (libraries/rob3rta): EDU Lab, Apache-2.0; analog.c, analog.h, iodefs.h and
+  iodefs_rob3rta.h: nicai-systems, BSD-3-Clause, see BSD-nicai.txt
+  https://github.com/OpenRoberta/arduino-resources/tree/41916ef/rob3rta
+lib/libora.a is built from these sources by pack_avr_sdk.sh of EDU Lab.
+EOF
+  flags=(-c -Os -w -ffunction-sections -fdata-sections -mmcu=atmega328pb -DF_CPU=8000000L
+    -D_ROB3RTA_ -I"$sdk/libraries/rob3rta")
+  build libora "$sdk/libraries/rob3rta"
+  finish
+  exit 0
+fi
 
 download() {
   curl -fsSL -o "$2" "$1"
@@ -84,7 +143,6 @@ else
 fi
 
 # The pack: core/, variant/, libraries/<name>/ (headers and sources) and lib/*.a.
-sdk="$work/sdk"
 mkdir -p "$sdk/lib" "$sdk/libraries"
 cp -r in/avr-1.8.6/cores/arduino "$sdk/core"
 cp -r "in/avr-1.8.6/variants/$variant" "$sdk/variant"
@@ -168,23 +226,7 @@ fi
 flags=(-c -Os -w -ffunction-sections -fdata-sections -mmcu=atmega328p -DF_CPU=16000000L
   -DARDUINO=10810 "-D$board" -DARDUINO_ARCH_AVR -I"$sdk/core" -I"$sdk/variant")
 for library in "$sdk"/libraries/*/; do flags+=(-I"$library"); done
-cxx_flags=(-std=gnu++11 -fpermissive -fno-exceptions -fno-threadsafe-statics -Wno-error=narrowing)
 
-# Compiles the sources of a folder into the archive.
-build() {
-  local name=$1 dir=$2 objects="$work/obj/$1"
-  mkdir -p "$objects"
-  while IFS= read -r -d '' source; do
-    local object="$objects/$(echo "${source#"$dir"/}" | tr / _).o"
-    case "$source" in
-      *.cpp) "$gcc/avr-g++" "${flags[@]}" "${cxx_flags[@]}" "$source" -o "$object" ;;
-      *.c) "$gcc/avr-gcc" "${flags[@]}" -std=gnu11 "$source" -o "$object" ;;
-      *.S) "$gcc/avr-gcc" "${flags[@]}" -x assembler-with-cpp "$source" -o "$object" ;;
-    esac
-  done < <(find "$dir" -type f \( -name '*.cpp' -o -name '*.c' -o -name '*.S' \) -print0 | sort -z)
-  rm -f "$sdk/lib/$name.a"
-  "$gcc/avr-gcc-ar" rcsD "$sdk/lib/$name.a" "$objects"/*.o
-}
 build core "$sdk/core"
 # The libraries with sources; EEPROM, RobertaFunctions and IRremote are headers only.
 compiled=(Wire SPI SoftwareSerial)
@@ -200,16 +242,4 @@ for library in "${compiled[@]}"; do
 done
 "$gcc/avr-gcc-ar" rcsD "$sdk/lib/libora.a" "$work"/obj/lib*/*.o
 for library in "${compiled[@]}"; do rm "$sdk/lib/lib$library.a"; done
-
-# Only what the build needs: headers, archives, and the sources and license texts of the libraries.
-find "$sdk" -type f -not \( -name '*.h' -o -name '*.hpp' -o -name '*.c' -o -name '*.cpp' \
-  -o -name '*.S' -o -name '*.a' -o -path '*/licenses/*' -o -name 'new' -o -path '*/ArduinoSTL/*' \) \
-  -delete
-find "$sdk" -type d -empty -delete
-find "$sdk" -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
-
-mkdir -p "$out"
-cd "$sdk"
-tar --sort=name --mtime='2000-01-01 00:00Z' --owner=0 --group=0 --numeric-owner -cf - . |
-  zstd -19 --quiet --force -o "$out/$pack.tar.zst"
-ls -l "$out"
+finish

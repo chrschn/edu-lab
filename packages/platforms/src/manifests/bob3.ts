@@ -10,11 +10,9 @@ import {
   DATA_TYPES,
   withColourPalette,
 } from '../common_blocks.js';
+import { ISP_ATMEGA328PB } from '../avr_targets.js';
 import { STATIONARY_BOARD_SVG_IDS } from '../svg_ids.js';
 import { TRANSPORTS, builtinComponent, standardPreset } from '../manifest_builders.js';
-
-/** The ATmega328PB of the ROB3RTA, which the ProgBob programs over ISP. */
-const ATMEGA328PB: IspTarget = { signature: [0x1e, 0x95, 0x16], pageSize: 128, flashBytes: 32_768 };
 
 /**
  * BOB3 and ROB3RTA share the library and the ProgBob adapter. The ROB3RTA has touch pads on its
@@ -74,7 +72,7 @@ const BOB3_VARIANTS: Record<
       WHEEL_C: builtinComponent('WHEEL_C', 'wheelC', 'TOUCH'),
       WHEEL_D: builtinComponent('WHEEL_D', 'wheelD', 'TOUCH'),
     },
-    isp: ATMEGA328PB,
+    isp: ISP_ATMEGA328PB,
   },
 };
 

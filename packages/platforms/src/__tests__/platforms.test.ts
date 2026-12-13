@@ -546,10 +546,9 @@ describe('AVR targets', () => {
   it('are found by robot', () => {
     expect(avrTarget('mbot')?.mcu).toBe('atmega328p');
     expect(avrTarget('uno')?.sdk).toBe('arduino_uno');
-    expect(avrTarget('nano')).toMatchObject({
-      sdk: 'arduino_nano',
-      boardDefine: 'ARDUINO_AVR_NANO',
-    });
+    expect(avrTarget('nano')).toMatchObject({ sdk: 'arduino_nano' });
+    expect(avrTarget('nano')?.defines).toContain('ARDUINO_AVR_NANO');
+    expect(avrTarget('rob3rta')).toMatchObject({ mcu: 'atmega328pb', fCpu: 8_000_000 });
     expect(avrTarget('mega')).toBeUndefined();
     expect(avrTarget('toString')).toBeUndefined();
   });

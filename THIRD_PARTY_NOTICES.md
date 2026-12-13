@@ -181,6 +181,23 @@ relinked. The versions are those of the Open Roberta Lab.
 The I2C LCD library, `apps/compiler_workers/libraries/lcd_i2c/`, is EDU Lab's own: the Open Roberta
 Lab's has no license.
 
+## ROB3RTA C++ library
+
+The ROB3RTA library, `apps/compiler_workers/libraries/rob3rta/`, packed and compiled for the
+ATmega328PB into `apps/compiler_workers/resources/avr/rob3rta.tar.zst` by
+`apps/compiler_workers/scripts/pack_avr_sdk.sh`, is EDU Lab's own, except for its sampling of the
+touch pads and sensors:
+
+- **`analog.c`, `analog.h`, `iodefs.h`, `iodefs_rob3rta.h`** (unchanged, from `rob3rta/` at commit
+  `41916ef` of https://github.com/OpenRoberta/arduino-resources): Copyright (c) 2015, 2016 by Nils
+  Springob, nicai-systems, Germany; BSD 3-Clause License, whose text is in each file's header and in
+  the archive under `licenses/`
+
+The vendor's other library files have no license and aren't used. Its IR messages are sent in the
+same format, so that robots with either firmware understand each other; the code is EDU Lab's own.
+BobDude 1.5.1 of nicai-systems (GNU General Public License 3.0) served as a reference for the
+ProgBob's protocol and the HEX records that mark ROB3RTA programs; no code of it is used.
+
 ## Melodies and sound expressions
 
 The simulation plays the melodies and sound expressions of the mbed boards. They are in

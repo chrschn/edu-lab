@@ -98,8 +98,8 @@ const LEGACY_PROGRAMS = path.resolve(
 );
 
 /** The legacy test programs of the AVR robots, as `[robot, file]`. */
-const FIXTURES = (['mbot', 'uno', 'nano'] as const).flatMap((robot) => {
-  const dir = path.join(LEGACY_PROGRAMS, robot === 'mbot' ? robot : 'ardu');
+const FIXTURES = (['mbot', 'uno', 'nano', 'rob3rta'] as const).flatMap((robot) => {
+  const dir = path.join(LEGACY_PROGRAMS, robot === 'uno' || robot === 'nano' ? 'ardu' : robot);
   const files = fs.readdirSync(dir).filter((file) => file.endsWith('.xml'));
   return files.map((file) => [robot, path.join(dir, file)] as const);
 });
@@ -119,7 +119,19 @@ describe.skipIf(!TEST_COMPILER)('with the AVR toolchain', () => {
       expect(result.success, result.compilerOutput).toBe(true);
       const hex = Buffer.from(result.compiledBase64 ?? '', 'base64').toString('ascii');
       const end = Math.max(...parseHexSegments(hex).map((s) => s.address + s.data.length));
-      expect(end).toBeLessThanOrEqual(32_256);
+      expect(end).toBeLessThanOrEqual(avrTarget(robot)?.flashBytes ?? 0);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    "marks ROB3RTA programs for the vendor's upload tool",
+    async () => {
+      const result = await compileAvrCpp('rob3rta', 'void setup() {}\nvoid loop() {}\n');
+      expect(result.success, result.compilerOutput).toBe(true);
+      const hex = Buffer.from(result.compiledBase64 ?? '', 'base64').toString('ascii');
+      expect(hex.startsWith(':02000002BE330B\r\n:020000020000FC\r\n:')).toBe(true);
+      expect(parseHexSegments(hex)[0]?.address).toBe(0);
     },
     TIMEOUT_MS,
   );

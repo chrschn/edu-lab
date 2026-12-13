@@ -1,21 +1,26 @@
-/** The AVR boards that the lab compiles C++ programs for and flashes over STK500v1. */
-import type { RobotId, Stk500Bootloader } from '@edulab/protocol';
+/** The AVR boards and robots that the lab compiles C++ programs for. */
+import type { IspTarget, RobotId, Stk500Bootloader } from '@edulab/protocol';
 import { isRobotId } from '@edulab/protocol';
 
 /** A library pack of the compiler worker, `resources/avr/<sdk>.tar.zst`. */
-export type AvrSdk = 'mbot' | 'arduino_uno' | 'arduino_nano';
+export type AvrSdk = 'mbot' | 'arduino_uno' | 'arduino_nano' | 'rob3rta';
 
 export interface AvrTarget {
   /** The microcontroller, as `-mmcu` names it. */
   mcu: string;
-  /** The board's define of the Arduino core, e.g. `ARDUINO_AVR_UNO`. */
-  boardDefine: string;
+  /** The preprocessor defines of the pack's libraries, e.g. `ARDUINO_AVR_UNO`. */
+  defines: readonly string[];
   /** The clock in Hz. */
   fCpu: number;
   sdk: AvrSdk;
   ramBytes: number;
-  /** The bootloader with the most flash for programs, which the compiler checks the size against. */
-  bootloader: Stk500Bootloader;
+  /**
+   * The flash for programs, which the compiler checks the size against: what the bootloader with
+   * the least space leaves free, or all of it on boards that are programmed over ISP.
+   */
+  flashBytes: number;
+  /** Intel HEX records in front of the program, by which the vendor's upload tool knows the robot. */
+  hexPrefix?: readonly string[];
 }
 
 /** The Optiboot bootloader of the Arduino Uno on an ATmega328P, in the last 512 bytes. */
@@ -34,19 +39,40 @@ export const ATMEGABOOT_ATMEGA328P: Stk500Bootloader = {
   flashBytes: 30_720,
 };
 
+/** The ATmega328PB of the ROB3RTA, which the ProgBob programs over ISP. */
+export const ISP_ATMEGA328PB: IspTarget = {
+  signature: [0x1e, 0x95, 0x16],
+  pageSize: 128,
+  flashBytes: 32_768,
+};
+
+/** The defines of the Arduino AVR core for a board. */
+function arduinoDefines(board: string): readonly string[] {
+  return ['ARDUINO=10810', board, 'ARDUINO_ARCH_AVR'];
+}
+
 const ATMEGA328P_UNO: Omit<AvrTarget, 'sdk'> = {
   mcu: 'atmega328p',
-  boardDefine: 'ARDUINO_AVR_UNO',
+  defines: arduinoDefines('ARDUINO_AVR_UNO'),
   fCpu: 16_000_000,
   ramBytes: 2048,
-  bootloader: OPTIBOOT_ATMEGA328P,
+  flashBytes: OPTIBOOT_ATMEGA328P.flashBytes,
 };
 
 /** The robots whose C++ programs the lab compiles to AVR HEX files. */
 export const AVR_TARGETS: Partial<Record<RobotId, AvrTarget>> = {
   mbot: { ...ATMEGA328P_UNO, sdk: 'mbot' },
   uno: { ...ATMEGA328P_UNO, sdk: 'arduino_uno' },
-  nano: { ...ATMEGA328P_UNO, boardDefine: 'ARDUINO_AVR_NANO', sdk: 'arduino_nano' },
+  nano: { ...ATMEGA328P_UNO, defines: arduinoDefines('ARDUINO_AVR_NANO'), sdk: 'arduino_nano' },
+  rob3rta: {
+    mcu: 'atmega328pb',
+    defines: ['_ROB3RTA_'],
+    fCpu: 8_000_000,
+    sdk: 'rob3rta',
+    ramBytes: 2048,
+    flashBytes: ISP_ATMEGA328PB.flashBytes,
+    hexPrefix: [':02000002BE330B', ':020000020000FC'],
+  },
 };
 
 /** The robot's AVR target; undefined if the lab doesn't compile its programs. */

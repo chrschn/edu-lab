@@ -1,4 +1,4 @@
-/** Compiles C++ programs for the AVR boards (the mBot and the Arduinos) to Intel HEX. */
+/** Compiles C++ programs for the AVR boards (the mBot, the Arduinos, ROB3RTA) to Intel HEX. */
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { AvrSdk, AvrTarget } from '@edulab/platforms';
@@ -9,16 +9,27 @@ import { failure, inBuildDir, queuedBuild, runSteps } from './cpp_build.js';
 import { sdkDir, toolchainDir } from './toolchain.js';
 
 /** The library packs, in `resources/avr/`. */
-export const AVR_SDKS: readonly AvrSdk[] = ['mbot', 'arduino_uno', 'arduino_nano'];
+export const AVR_SDKS: readonly AvrSdk[] = ['mbot', 'arduino_uno', 'arduino_nano', 'rob3rta'];
 
-/** The include folders of a pack: the core, the variant and each library, see `pack_avr_sdk.sh`. */
+/**
+ * The include folders of a pack: the Arduino core and the variant, in packs that have them, and
+ * each library; see `pack_avr_sdk.sh`.
+ */
 async function includeDirs(sdk: string): Promise<string[]> {
   const libraries = await fs.readdir(path.join(sdk, 'libraries'));
+  const arduino = (await hasArduinoCore(sdk)) ? ['core', 'variant'] : [];
   return [
-    path.join(sdk, 'core'),
-    path.join(sdk, 'variant'),
+    ...arduino.map((dir) => path.join(sdk, dir)),
     ...libraries.sort().map((library) => path.join(sdk, 'libraries', library)),
   ];
+}
+
+/** Whether the pack has the Arduino core, which ROB3RTA's library replaces. */
+async function hasArduinoCore(sdk: string): Promise<boolean> {
+  return fs.access(path.join(sdk, 'lib', 'core.a')).then(
+    () => true,
+    () => false,
+  );
 }
 
 const COMPILE_FLAGS = [
@@ -51,6 +62,8 @@ async function build(target: AvrTarget, sourceCode: string): Promise<CompileResu
   const sdk = await avrSdkDir(target.sdk);
   const bin = await avrToolchainDir();
   const includes = await includeDirs(sdk);
+  // The core last, as the libraries need its functions.
+  const core = (await hasArduinoCore(sdk)) ? [path.join(sdk, 'lib', 'core.a')] : [];
   return inBuildDir('avr', bin, sdk, sourceCode, async (dir) => {
     const mcu = `-mmcu=${target.mcu}`;
     const failed = await runSteps(
@@ -63,9 +76,7 @@ async function build(target: AvrTarget, sourceCode: string): Promise<CompileResu
             ...COMPILE_FLAGS,
             mcu,
             `-DF_CPU=${target.fCpu}L`,
-            '-DARDUINO=10810',
-            `-D${target.boardDefine}`,
-            '-DARDUINO_ARCH_AVR',
+            ...target.defines.map((define) => `-D${define}`),
             '-c',
             'program.cpp',
             '-o',
@@ -82,8 +93,7 @@ async function build(target: AvrTarget, sourceCode: string): Promise<CompileResu
             `-L${path.join(sdk, 'lib')}`,
             '-lora',
             '-lm',
-            // The core last, as the libraries need its functions.
-            path.join(sdk, 'lib', 'core.a'),
+            ...core,
             '-o',
             'program.elf',
           ],
@@ -96,7 +106,9 @@ async function build(target: AvrTarget, sourceCode: string): Promise<CompileResu
 
     const tooLarge = await checkSize(dir, target);
     if (tooLarge) return tooLarge;
-    const hex = await fs.readFile(path.join(dir.dir, 'program.hex'), 'ascii');
+    const program = await fs.readFile(path.join(dir.dir, 'program.hex'), 'ascii');
+    // In objcopy's line endings.
+    const hex = target.hexPrefix ? [...target.hexPrefix, program].join('\r\n') : program;
     return {
       success: true,
       compiledBase64: Buffer.from(hex, 'ascii').toString('base64'),
@@ -107,7 +119,7 @@ async function build(target: AvrTarget, sourceCode: string): Promise<CompileResu
 }
 
 /**
- * The failure of a program that leaves too little of the flash for the bootloader or too little
+ * The failure of a program that needs more flash than the board leaves for programs or too little
  * RAM for its stack; undefined if it fits.
  */
 async function checkSize(dir: BuildDir, target: AvrTarget): Promise<CompileResult | undefined> {
@@ -117,10 +129,10 @@ async function checkSize(dir: BuildDir, target: AvrTarget): Promise<CompileResul
     Number(new RegExp(`^\\.${section}\\s+(\\d+)`, 'm').exec(output)?.[1] ?? 0);
   const flash = size('text') + size('data');
   const ram = size('data') + size('bss');
-  if (flash > target.bootloader.flashBytes) {
+  if (flash > target.flashBytes) {
     return failure(
       'TOO_LARGE',
-      `The program needs ${flash} bytes of flash, of ${target.bootloader.flashBytes} bytes.`,
+      `The program needs ${flash} bytes of flash, of ${target.flashBytes} bytes.`,
     );
   }
   if (ram > target.ramBytes) {
