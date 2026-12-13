@@ -8,6 +8,7 @@
     "ev3dev": "visible",
     "ev3pybricks": "visible",
     "spike": "visible",
-    "spikePybricks": "visible"
+    "spikePybricks": "visible",
+    "movePybricks": "visible"
   }
 }

@@ -361,7 +361,7 @@ describe('platform availability', () => {
     expect(getVisiblePlatforms()).toHaveLength(ALL_ROBOT_PLATFORMS.length);
   });
 
-  it('ships a repository configuration with eight visible platforms and none disabled', () => {
+  it('ships a repository configuration with nine visible platforms and none disabled', () => {
     const file = path.resolve(import.meta.dirname, '../../../../config/platforms.json');
     const config = PlatformAvailabilityConfigSchema.parse(
       JSON.parse(fs.readFileSync(file, 'utf-8')),
@@ -377,6 +377,7 @@ describe('platform availability', () => {
         'ev3dev',
         'ev3pybricks',
         'mbot',
+        'movePybricks',
         'nano',
         'spike',
         'spikePybricks',
@@ -573,6 +574,6 @@ describe('platform photos', () => {
   it('has a photo for every robot but those the legacy lab has no photo of', () => {
     const dir = path.resolve(import.meta.dirname, '../../assets/platform_photos');
     const missing = ROBOT_IDS.filter((id) => !fs.existsSync(path.join(dir, `${id}.jpg`)));
-    expect(missing).toEqual(['festobionicv2', 'movePybricks']);
+    expect(missing).toEqual(['festobionicv2']);
   });
 });
