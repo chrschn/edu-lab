@@ -18,11 +18,17 @@ import { TRANSPORTS, builtinComponent, standardPreset } from '../manifest_builde
  * BOB3 and ROB3RTA share the library and the ProgBob adapter. The ROB3RTA has touch pads on its
  * ears and wheels instead of arms, and two white LEDs on its belly.
  */
+/** The light of the ROB3RTA's white belly LEDs. */
+const WHITE_LED = '#fffbe6';
+
 const BOB3_VARIANTS: Record<
   'bob3' | 'rob3rta',
   {
     manifest: Partial<
-      Pick<RobotPluginManifest, 'hasSimulation' | 'chassis' | 'robotView' | 'portLabels'>
+      Pick<
+        RobotPluginManifest,
+        'hasSimulation' | 'boardSimulation' | 'chassis' | 'robotView' | 'portLabels'
+      >
     >;
     components: Record<string, ConfigComponentInstance>;
     /** The microcontroller that the ProgBob flashes; BOB3 has none yet, as it has no compiler. */
@@ -39,13 +45,25 @@ const BOB3_VARIANTS: Record<
   rob3rta: {
     manifest: {
       hasSimulation: true,
+      boardSimulation: true,
       chassis: { file: 'stationary_board.svg', ids: STATIONARY_BOARD_SVG_IDS },
+      // Port 1 is the robot's right, on the viewer's left.
       robotView: {
         file: 'rob3rta.svg',
         name: 'ROB3RTA',
         leds: [
           { port: 'EYE_1', elementId: 'eye1' },
           { port: 'EYE_2', elementId: 'eye2' },
+          { port: 'LED_3', elementId: 'led3', color: WHITE_LED },
+          { port: 'LED_4', elementId: 'led4', color: WHITE_LED },
+        ],
+        pins: [
+          { port: 'EAR_1', elementId: 'ear1' },
+          { port: 'EAR_2', elementId: 'ear2' },
+          { port: 'WHEEL_A', elementId: 'wheelA' },
+          { port: 'WHEEL_B', elementId: 'wheelB' },
+          { port: 'WHEEL_C', elementId: 'wheelC' },
+          { port: 'WHEEL_D', elementId: 'wheelD' },
         ],
       },
       // The RGB LEDs sit where the ears are, the white ones on the belly.

@@ -439,6 +439,8 @@ export const RobotViewLedSchema = z.object({
   elementId: z.string().min(1),
   /** One LED of a multi-LED component, which programs can address by this slot. */
   slot: z.string().min(1).optional(),
+  /** The light of an LED with one colour, which programs only turn on and off. */
+  color: z.string().min(1).optional(),
 });
 export type RobotViewLed = z.infer<typeof RobotViewLedSchema>;
 

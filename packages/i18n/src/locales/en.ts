@@ -630,6 +630,10 @@ export const EN_MESSAGES = {
     'Works on the real hardware. In the simulation, messages are not sent anywhere and none arrive, so receiving returns 0, false or an empty text, and the signal strength is 0.',
   VALIDATION_ROBOT_ONLY_IR:
     'Works on the real robot. In the simulation, no robot faces another one: texts are not sent anywhere and none arrive, so receiving returns an empty text.',
+  VALIDATION_ROBOT_ONLY_IR_CODE:
+    'Works on the real robot. In the simulation, no robot faces another one: codes are not sent anywhere and none arrive, so receiving returns -1.',
+  VALIDATION_ROBOT_ONLY_CODE_PAD:
+    'Works on the real robot. The simulated robot has no code card on its code pad, so this sensor returns 0.',
   VALIDATION_ROBOT_ONLY_BLUETOOTH:
     'Works on the real robot. In the simulation, there are no other robots: connecting and waiting for a connection end at once without a connection, messages are not sent anywhere, and receiving returns an empty text.',
   VALIDATION_ROBOT_ONLY_EXTENSION:

@@ -356,6 +356,8 @@ export class StackMachineInterpreter {
   private stopAfterWait: string[] = [];
   private awaitedSpeech: SimSpeech | null = null;
   private speechLanguage: string | null = null;
+  /** The number of the remember block, see `C.REMEMBER`. */
+  private rememberedNumber = 0;
   private activeBlockId: string | null = null;
   private lastFrameMs: number | undefined;
   readonly hardwareState: SimHardwareState;
@@ -416,6 +418,7 @@ export class StackMachineInterpreter {
     this.pc = 0;
     this.stack.length = 0;
     this.vars.clear();
+    this.rememberedNumber = 0;
     this.callStack.length = 0;
     for (const sensorsOnPort of Object.values(this.hardwareState.sensors)) {
       for (const sensor of Object.values(sensorsOnPort)) delete sensor.offsets;
@@ -795,6 +798,17 @@ export class StackMachineInterpreter {
 
       case C.GET_VOLUME:
         this.stack.push(this.hardwareState.actions.volume);
+        return false;
+
+      // Like a 16-bit integer in the EEPROM, which flashing erases: each run starts from 0.
+      case C.REMEMBER: {
+        const value = Number(this.stack.pop() ?? 0);
+        this.rememberedNumber = Number.isFinite(value) ? (Math.trunc(value) << 16) >> 16 : 0;
+        return false;
+      }
+
+      case C.RECALL:
+        this.stack.push(this.rememberedNumber);
         return false;
 
       case C.SET_VOLUME_ACTION:

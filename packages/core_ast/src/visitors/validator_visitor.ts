@@ -44,6 +44,8 @@ const ROBOT_ONLY_MESSAGES: Record<RobotOnlyReason, MessageKey> = {
   'display-switch': 'VALIDATION_ROBOT_ONLY_DISPLAY_SWITCH',
   'sound-file': 'VALIDATION_ROBOT_ONLY_SOUND_FILE',
   ir: 'VALIDATION_ROBOT_ONLY_IR',
+  'ir-code': 'VALIDATION_ROBOT_ONLY_IR_CODE',
+  'code-pad': 'VALIDATION_ROBOT_ONLY_CODE_PAD',
 };
 
 /** A type name as a message reference, which messages show translated. */

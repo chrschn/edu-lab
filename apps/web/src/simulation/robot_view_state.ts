@@ -36,12 +36,12 @@ export function robotViewState(
         )
       : undefined,
     // An LED set on its own shows that, else what all LEDs of its component were set to.
-    leds: (view.leds ?? []).map(({ port, slot }) => {
+    leds: (view.leds ?? []).map(({ port, slot, color }) => {
       const led = lit
         ? ((slot !== undefined ? actions?.leds[rgbLedKey(port, slot)] : undefined) ??
           actions?.leds[port])
         : undefined;
-      return led && ledLit(led.mode, nowMs) ? led.color : undefined;
+      return led && ledLit(led.mode, nowMs) ? (color ?? led.color) : undefined;
     }),
     lines: view.display && showsText ? (actions?.displayText ?? '').split('\n') : [],
     ...(view.display && display?.kind === 'picture'

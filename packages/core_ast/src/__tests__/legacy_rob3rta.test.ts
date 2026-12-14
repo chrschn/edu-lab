@@ -1,10 +1,12 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
+import { C } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import type { NepoProgram } from '../index.js';
 import {
   filterToolboxPlacements,
+  generateStackMachineBytecode,
   migrateLegacyXml,
   parseBlocklyWorkspaceToAst,
   validateProgramAgainstConfiguration,
@@ -82,6 +84,24 @@ describe('legacy ROB3RTA programs', () => {
     );
     expect(ir).toContainEqual({ kind: 'IrSendStmt', dataType: 'NUMBER' });
     expect(ir).toContainEqual({ kind: 'IrReceiveExpr', dataType: 'NUMBER' });
+  });
+
+  it('remember numbers in the simulation', () => {
+    const opcodes = generateStackMachineBytecode(program('action.xml'), preset).ops.map(
+      (op) => op.opc,
+    );
+    expect(opcodes).toContain(C.REMEMBER);
+    expect(opcodes).toContain(C.RECALL);
+  });
+
+  it('note what the simulation only stands in for', () => {
+    const notes = (file: string) =>
+      validateProgramAgainstConfiguration(program(file), preset, manifest)
+        .diagnostics.filter((d) => d.code === 'ROBOT_ONLY')
+        .map((d) => d.messageI18nKey);
+    expect(notes('colours_message_functions.xml')).toContain('VALIDATION_ROBOT_ONLY_IR_CODE');
+    expect(notes('sensor_reads.xml')).toContain('VALIDATION_ROBOT_ONLY_CODE_PAD');
+    expect(notes('action.xml')).toEqual([]);
   });
 });
 

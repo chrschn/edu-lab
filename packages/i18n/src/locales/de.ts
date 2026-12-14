@@ -653,6 +653,10 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Funktioniert auf der echten Hardware. In der Simulation werden Nachrichten nirgendwohin gesendet und keine empfangen, daher liefert das Empfangen 0, falsch oder einen leeren Text und die Empfangsstärke 0.',
   VALIDATION_ROBOT_ONLY_IR:
     'Funktioniert auf dem echten Roboter. In der Simulation ist kein Roboter einem anderen zugewandt: Texte werden nirgendwohin gesendet und keine empfangen, daher liefert das Empfangen einen leeren Text.',
+  VALIDATION_ROBOT_ONLY_IR_CODE:
+    'Funktioniert auf dem echten Roboter. In der Simulation ist kein Roboter einem anderen zugewandt: Codes werden nirgendwohin gesendet und keine empfangen, daher liefert das Empfangen -1.',
+  VALIDATION_ROBOT_ONLY_CODE_PAD:
+    'Funktioniert auf dem echten Roboter. Der simulierte Roboter hat keine Codekarte auf seinem Codefeld, daher liefert dieser Sensor 0.',
   VALIDATION_ROBOT_ONLY_BLUETOOTH:
     'Funktioniert auf dem echten Roboter. In der Simulation gibt es keine anderen Roboter: Verbinden und Warten auf eine Verbindung enden sofort ohne Verbindung, Nachrichten werden nirgendwohin gesendet, und Empfangen liefert einen leeren Text.',
   VALIDATION_ROBOT_ONLY_EXTENSION:

@@ -14,8 +14,6 @@ import { UNKNOWN_KINDS } from './codegens/unsupported.js';
 /** Node kinds the stack-machine generator (simulation) does not support. */
 export const STACK_MACHINE_UNSUPPORTED_KINDS = [
   ...UNKNOWN_KINDS,
-  'RememberStmt',
-  'RecallExpr',
 ] as const satisfies readonly NepoNodeKind[];
 
 /** Why the simulation runs a block only as a stand-in for the robot. */
@@ -29,7 +27,9 @@ export type RobotOnlyReason =
   | 'accelerometer'
   | 'display-switch'
   | 'sound-file'
-  | 'ir';
+  | 'ir'
+  | 'ir-code'
+  | 'code-pad';
 
 /** Why the simulation runs the node only as a stand-in, or `undefined` if it runs it fully. */
 export function stackMachineRobotOnly(node: NepoExpr | NepoStmt): RobotOnlyReason | undefined {
@@ -43,7 +43,7 @@ export function stackMachineRobotOnly(node: NepoExpr | NepoStmt): RobotOnlyReaso
     // No robot in the scene faces another one's infrared receiver.
     case 'IrSendStmt':
     case 'IrReceiveExpr':
-      return 'ir';
+      return node.dataType === 'NUMBER' ? 'ir-code' : 'ir';
     // The scene has no other robots to connect to.
     case 'BluetoothConnectExpr':
     case 'BluetoothWaitForConnectionExpr':
@@ -70,6 +70,8 @@ export function stackMachineRobotOnly(node: NepoExpr | NepoStmt): RobotOnlyReaso
     case 'SensorExpr':
       // The scene has no infrared ball for the EV3 HiTechnic IR seeker to sense.
       if (node.sensorType === 'IRSEEKER') return 'irseeker';
+      // The simulated robot has no code card on its code pad.
+      if (node.sensorType === 'CODE') return 'code-pad';
       if (ADDON_SENSOR_TYPES.includes(node.sensorType)) return 'addon';
       // The simulated board knows its position, but not its acceleration.
       return node.sensorType === 'ACCELEROMETER' ? 'accelerometer' : undefined;
@@ -454,8 +456,13 @@ export function generateStackMachineBytecode(
       case 'RadioRssiExpr':
         emitConst(C.NUM_CONST, 0, expr.meta.blockId);
         break;
+      // Codes are numbers from 0 to 255, and -1 says that none arrived.
       case 'IrReceiveExpr':
-        emitConst(C.STRING_CONST, '', expr.meta.blockId);
+        if (expr.dataType === 'NUMBER') emitConst(C.NUM_CONST, -1, expr.meta.blockId);
+        else emitConst(C.STRING_CONST, '', expr.meta.blockId);
+        break;
+      case 'RecallExpr':
+        emit({ opc: C.RECALL, [C.BLOCK_ID]: expr.meta.blockId });
         break;
       case 'BluetoothReceiveExpr':
         emitConst(C.STRING_CONST, '', expr.meta.blockId);
@@ -1018,6 +1025,10 @@ export function generateStackMachineBytecode(
         if (skipIdx !== undefined) ops[skipIdx][C.TARGET] = ops.length;
         break;
       }
+      case 'RememberStmt':
+        visitExpr(stmt.value);
+        emit({ opc: C.REMEMBER, [C.BLOCK_ID]: stmt.meta.blockId });
+        break;
       // Stand-ins for the robot that do nothing (see `stackMachineRobotOnly`).
       case 'RadioSendStmt':
       case 'RadioSetChannelStmt':

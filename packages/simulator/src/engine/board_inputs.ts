@@ -24,13 +24,22 @@ export interface SimBoardInputs {
   temperatureC: number;
   /** 0 to 100. */
   soundPercent: number;
+  /** IR light on the infrared sensor, reflected or from around, 0 to 1023 as the ADC reads it. */
+  infraredValue: number;
   /** By pin port, e.g. `0` or `LOGO`. */
   pins: Record<string, SimPinInput>;
 }
 
 /** Start values: 20 °C, everything else at 0. */
 export function defaultBoardInputs(): SimBoardInputs {
-  return { compassDeg: 0, lightPercent: 0, temperatureC: 20, soundPercent: 0, pins: {} };
+  return {
+    compassDeg: 0,
+    lightPercent: 0,
+    temperatureC: 20,
+    soundPercent: 0,
+    infraredValue: 0,
+    pins: {},
+  };
 }
 
 const UNTOUCHED_PIN: SimPinInput = { analog: 0, digital: 0, touched: false };
@@ -68,6 +77,12 @@ export function writeBoardSensors(
     value: inputs.soundPercent,
     sound: inputs.soundPercent,
     volume: inputs.soundPercent,
+  });
+  // The robot can't tell reflected light from light around it, so both modes read the same.
+  setSensorValues(state, 'NO_PORT', C.INFRARED, {
+    value: inputs.infraredValue,
+    reflexion: inputs.infraredValue,
+    ambientlight: inputs.infraredValue,
   });
   for (const port of pinPorts) {
     const pin = pinInput(inputs, port);

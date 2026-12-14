@@ -76,6 +76,15 @@ const SLIDERS: readonly SliderSpec[] = [
     step: 1,
     unit: '%',
   },
+  {
+    input: 'infraredValue',
+    type: 'INFRARED',
+    label: 'SENSOR_INFRARED',
+    min: 0,
+    max: 1023,
+    step: 1,
+    unit: '',
+  },
 ];
 
 /** The robot of the current scene. */

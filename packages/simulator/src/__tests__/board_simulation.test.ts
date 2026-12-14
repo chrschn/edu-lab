@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { SimRobotInstance } from '../index.js';
 import { readSensorValue, rgbLedKey, SimulationScene, simulatesBoard } from '../index.js';
 
-/** A Calliope board in `configuration`, by default its standard one, running `ops`. */
+/** A board (a Calliope unless `robotId` says otherwise) in `configuration`, running `ops`. */
 function calliope(
   ops: StackMachineInstruction[] = [],
   robotId = 'calliope2017NoBlue',
@@ -114,5 +114,38 @@ describe('Calliope board simulation', () => {
     const { leds } = robot.interpreter.hardwareState.actions;
     expect(leds._R.color).toBe('#ff0000');
     expect(leds[rgbLedKey('_R', '1')]?.color).toBe('#00ff00');
+  });
+});
+
+describe('ROB3RTA board simulation', () => {
+  it('senses its touch pads and the IR light, both modes alike', () => {
+    const { scene, robot } = calliope([], 'rob3rta');
+    expect(simulatesBoard(robot)).toBe(true);
+    scene.setPinInput(robot, 'EAR_1', { touched: true });
+    scene.setBoardInputs(robot, { infraredValue: 300 });
+    scene.updateRobotSensors(robot);
+    expect(reading(robot, 'EAR_1', C.TOUCH, 'pressed')).toBe(true);
+    expect(reading(robot, 'WHEEL_D', C.TOUCH, 'pressed')).toBe(false);
+    expect(reading(robot, 'NO_PORT', C.INFRARED, 'reflexion')).toBe(300);
+    expect(reading(robot, 'NO_PORT', C.INFRARED, 'ambientlight')).toBe(300);
+  });
+
+  it('remembers a number as a 16-bit integer, from 0 in each run', () => {
+    const recallInto = (name: string): StackMachineInstruction[] => [
+      { opc: C.RECALL },
+      { opc: C.ASSIGN_STMT, [C.NAME]: name },
+    ];
+    const { scene, robot } = calliope(
+      [
+        ...recallInto('before'),
+        { opc: C.EXPR, [C.EXPR]: C.NUM_CONST, [C.VALUE]: 32768.7 },
+        { opc: C.REMEMBER },
+        ...recallInto('after'),
+      ],
+      'rob3rta',
+    );
+    scene.step(1 / 60, 100);
+    expect(robot.interpreter.getVariable('before')).toBe(0);
+    expect(robot.interpreter.getVariable('after')).toBe(-32768);
   });
 });
