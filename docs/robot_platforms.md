@@ -45,6 +45,21 @@ of every robot. On hardware, it shows the output of these links:
 The others send no output to the lab: the token-daemon robots (ev3dev, TXT 4.0, Robotino and the
 daemon fallback of the boards above), and Bob3, Rob3rta, Festo, Nano 33 BLE, Edison and WeDo.
 
+## ROB3RTA
+
+- **Programs** compile against EDU Lab's own library (`apps/compiler_workers/libraries/rob3rta/`;
+  its ADC sampling is nicai-systems' BSD-licensed code) and flash through the ProgBob over WebSerial
+  (`webserial-progbob`). Flashing erases the EEPROM, so remembered numbers start from 0 after it,
+  but they survive switching the robot off.
+- **Sides**: port 1 is the robot's right, on the viewer's left: `EYE_1` (head LED), `EAR_1` and
+  `LED_3` (belly). The simulation's picture shows them so.
+- **Simulation**: a stationary board; the touch pads are touched with the pointer, and sliders set
+  the temperature and the IR light. IR codes reach no one (receiving returns -1), and the code pad
+  reads 0.
+- **IR messages** use the vendor firmware's on-air format, so robots with either firmware
+  understand each other.
+- BOB3 shares the blocks and the C++ generator, but has no compiler pack and no flash target yet.
+
 ## Neural networks (xNN)
 
 Robots marked "Yes" offer the "+ xNN" button; the `xNN` robot has it built in. The network runs in
