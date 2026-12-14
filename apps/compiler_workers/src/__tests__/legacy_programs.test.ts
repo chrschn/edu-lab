@@ -35,8 +35,8 @@ describe.skipIf(!TEST_COMPILER)('C++ code compiled with the Arm toolchain', () =
       async (file) => {
         const manifest = getRequiredPlatformManifest(robot);
         const xml = fs.readFileSync(path.join(FIXTURES, file), 'utf8');
-        const { programWorkspace, configuration } = migrateLegacyXml(xml, robot);
-        const program = parseBlocklyWorkspaceToAst(programWorkspace, robot);
+        const { programWorkspace, configuration, neuralNetwork } = migrateLegacyXml(xml, robot);
+        const program = parseBlocklyWorkspaceToAst(programWorkspace, robot, neuralNetwork);
         // The common programs have no configuration of their own.
         const config =
           Object.keys(configuration.components).length > 0

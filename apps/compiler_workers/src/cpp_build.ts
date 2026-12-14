@@ -36,7 +36,7 @@ export interface BuildDir {
   dir: string;
   /** Runs a tool of the toolchain in the folder, with nothing of the server's environment. */
   tool(name: string, args: string[]): Promise<ToolResult>;
-  /** The output without the paths of the folder and the libraries. */
+  /** The output without the paths of the folder, the libraries and the toolchain. */
   clean(output: string): string;
 }
 
@@ -68,11 +68,21 @@ export async function inBuildDir(
           },
           timeoutMs: TOOL_TIMEOUT_MS,
         }),
-      clean: (output) => output.replaceAll(`${dir}/`, '').replaceAll(`${sdk}/`, '').trim(),
+      clean: (output) => {
+        // The toolchain's own files, such as its linker, by their names only.
+        const toolchain = bin ? new RegExp(`${escapeRegExp(bin)}/(?:\\S*/)?`, 'g') : undefined;
+        const cleaned = output.replaceAll(`${dir}/`, '').replaceAll(`${sdk}/`, '');
+        return (toolchain ? cleaned.replace(toolchain, '') : cleaned).trim();
+      },
     });
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
+}
+
+/** The text as a pattern that matches it literally. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**

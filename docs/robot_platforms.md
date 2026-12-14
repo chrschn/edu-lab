@@ -13,7 +13,7 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`, th
 | **Arduino** | `nano33ble`                                                    | `nano33ble`    | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-bossa`, `token-daemon`         | Yes                     |
 | **Arduino** | `mbot`                                                         | `mbot`         | `cpp` / `hex`   | `avr`            | `port-blocks` | Yes (multisim)          | `webserial-stk500`, `token-daemon`        | Yes                     |
 | **Arduino** | `botnroll`                                                     | `botnroll`     | `cpp` / `hex`   | `avr`            | `port-blocks` | No                      | `webserial-stk500`, `token-daemon`        | Yes                     |
-| **Arduino** | `bob3`                                                         | `bob3`         | `cpp` / `hex`   | `avr`            | `fixed`       | No                      | `webserial-progbob`, `token-daemon`       | No                      |
+| **Arduino** | `bob3`                                                         | `bob3`         | `cpp` / `hex`   | `avr`            | `fixed`       | No                      | `webserial-progbob`, `token-daemon`       | Yes                     |
 | **Arduino** | `rob3rta`                                                      | `rob3rta`      | `cpp` / `hex`   | `avr`            | `fixed`       | Yes                     | `webserial-progbob`, `token-daemon`       | Yes                     |
 | **Festo**   | `festobionic`, `festobionicflower`                             | `festobionic*` | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       | Yes                     |
 | **Festo**   | `festobionicv2` _(NEW: Issue #1753)_                           | `festobionic`  | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       | Yes                     |
@@ -79,7 +79,10 @@ in software, but never on a BOB3.
   `libraries/bob3/`, with nicai-systems' BSD-licensed sampling and pin files for BOB3) for the
   ATmega88 (8 KB flash, 1 KB RAM). The legacy test programs fit in about 6.5 KB; larger ones may
   not. HEX files start with the vendor's BOB3 records.
-- **No simulation, no texts, lists, serial output or xNN** (networks don't fit into 8 KB).
+- **xNN** fits only small networks: a 2-3-1 network with a sensor read takes about 6.1 KB, a
+  3-4-2 one 6.7 KB, a 4-6-6-2 one no longer fits. A program that's too large fails to compile with
+  "too large".
+- **No simulation, no texts, lists or serial output.**
 
 **Unconfirmed until tested on a BOB3:**
 
@@ -110,8 +113,10 @@ the simulation and in the generated Python or C++ (see
 - **Edison**: the robot computes with whole numbers only, so it offers just the `linear`
   activation, and validation asks for whole-number weights and biases; "Random weights and biases"
   draws whole numbers there. Training gives decimals, which need rounding before a run on the robot.
-- **AVR boards** (Uno, Nano, mBot, Bot'n Roll, Rob3rta with 2 KB RAM): every neuron,
-  weight and bias is a 4-byte global, so only small networks fit next to the program.
+- **AVR boards** (Uno, Nano, mBot, Bot'n Roll, Rob3rta with 2 KB RAM, Bob3 with 1 KB RAM and
+  8 KB flash): every neuron, weight and bias is a 4-byte global, so only small networks fit next
+  to the program. A network too large fails to compile as too large, which also keeps 256 bytes of
+  RAM free for the stack.
 
 ## xNN
 

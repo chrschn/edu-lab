@@ -58,7 +58,6 @@ const BOB3_VARIANTS: Record<
         | 'chassis'
         | 'robotView'
         | 'portLabels'
-        | 'supportedExtensions'
       >
     >;
     components: Record<string, ConfigComponentInstance>;
@@ -70,8 +69,6 @@ const BOB3_VARIANTS: Record<
   bob3: {
     manifest: {
       announcement: 'beta',
-      // Neural networks don't fit into its 8 KB of flash.
-      supportedExtensions: [],
       // Port 1 (EYE_1, ARM_1, LED_3) is the robot's left, on the viewer's right.
       portLabels: {
         EYE_1: '%{BKY_NAO_LED_EYE} %{BKY_RIGHT}',

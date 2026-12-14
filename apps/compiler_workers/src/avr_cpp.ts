@@ -55,7 +55,10 @@ const COMPILE_FLAGS = [
 ];
 
 /** The linker's messages about programs that don't fit into the flash or the RAM. */
-const TOO_LARGE = /region `?\w+'? overflowed|will not fit in region/;
+const TOO_LARGE = /region `?\w+'? overflowed|will not fit in region|is not within region/;
+
+/** The RAM left free for the stack, beside the program's variables. */
+const STACK_BYTES = 256;
 
 /** Compiles the program for the robot's board to the HEX file that its flash is programmed with. */
 export async function compileAvrCpp(robot: string, sourceCode: string): Promise<CompileResult> {
@@ -141,10 +144,10 @@ async function checkSize(dir: BuildDir, target: AvrTarget): Promise<CompileResul
       `The program needs ${flash} bytes of flash, of ${target.flashBytes} bytes.`,
     );
   }
-  if (ram > target.ramBytes) {
+  if (ram + STACK_BYTES > target.ramBytes) {
     return failure(
       'TOO_LARGE',
-      `The program needs ${ram} bytes of RAM, of ${target.ramBytes} bytes.`,
+      `The program needs ${ram} bytes of RAM, and ${STACK_BYTES} bytes for its stack, of ${target.ramBytes} bytes.`,
     );
   }
   return undefined;

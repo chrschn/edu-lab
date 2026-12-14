@@ -2,7 +2,9 @@ import * as fs from 'node:fs';
 import * as fsp from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import type { NepoProgram, NepoStmt } from '@edulab/core-ast';
 import {
+  generateCppSource,
   generateTargetSourceCode,
   migrateLegacyXml,
   parseBlocklyWorkspaceToAst,
@@ -62,6 +64,18 @@ describe('compiling C++ for AVR boards', () => {
     expect(result.compilerOutput).toBe('program.cpp:2:3: error: x');
   });
 
+  it('reports programs too large for the RAM, without the paths of the toolchain', async () => {
+    const ld = '$(dirname "$0")/../lib/gcc/avr/7.3.0/../../../../avr/bin/ld';
+    await fakeToolchain(
+      `echo "${ld}: address 0x800933 of program.elf section \\\`.bss' is not within region \\\`data'" >&2; exit 1`,
+    );
+    const result = await compileAvrCpp('rob3rta', BLINK);
+    expect(result).toMatchObject({ success: false, error: 'TOO_LARGE' });
+    expect(result.compilerOutput).toBe(
+      "ld: address 0x800933 of program.elf section `.bss' is not within region `data'",
+    );
+  });
+
   it('leaves the AVR robots without a library pack to the stand-in', async () => {
     expect(avrTarget('mega')).toBeUndefined();
     expect(await new LocalProcessCompilerRunner().compile(job('mega'))).toMatchObject({
@@ -105,6 +119,56 @@ const FIXTURES = (['mbot', 'uno', 'nano', 'rob3rta', 'bob3'] as const).flatMap((
 });
 
 const TIMEOUT_MS = 60_000;
+
+/**
+ * C++ of a program that feeds the IR sensor into a network with the given layer sizes, steps it,
+ * and keeps the first output.
+ */
+function neuralNetworkSource(robot: 'rob3rta' | 'bob3', layers: number[]): string {
+  const meta = { blockId: 'b', blockType: 'test' };
+  const names = layers.map((size, l) => Array.from({ length: size }, (_, i) => `n${l}_${i}`));
+  const inputs = names[0] ?? [];
+  const outputs = names.at(-1) ?? [];
+  const values = (l: number) => (names[l + 1] ?? []).map((_, i) => (i + l) / 10);
+  const statements: NepoStmt[] = [
+    ...inputs.map(
+      (neuronName): NepoStmt => ({
+        kind: 'NnSetInputNeuronStmt',
+        meta,
+        neuronName,
+        value: { kind: 'SensorExpr', meta, sensorType: 'INFRARED', mode: 'REFLEXION', port: 'IR' },
+      }),
+    ),
+    { kind: 'NnStepStmt', meta },
+    {
+      kind: 'AssignStmt',
+      meta,
+      varName: 'out',
+      expr: { kind: 'NnGetOutputNeuronExpr', meta, neuronName: outputs[0] ?? '' },
+    },
+  ];
+  const program: NepoProgram = {
+    robot,
+    startMeta: meta,
+    globalVariables: [{ meta, name: 'out', varType: 'NUMBER' }],
+    methods: [],
+    mainStatements: statements,
+    neuralNetwork: {
+      inputs,
+      hiddenNeurons: names.slice(1, -1),
+      outputs,
+      weights: names.slice(0, -1).map((layer, l) => layer.map(() => values(l))),
+      biases: names.slice(0, -1).map((_, l) => values(l)),
+      activation: 'tanh',
+      learningRate: 0.03,
+    },
+  };
+  return generateCppSource(
+    program,
+    { robot, components: {} },
+    getRequiredPlatformManifest(robot).codegen,
+  );
+}
 
 describe.skipIf(!TEST_COMPILER)('with the AVR toolchain', () => {
   it.concurrent.each(FIXTURES)(
@@ -158,7 +222,15 @@ describe.skipIf(!TEST_COMPILER)('with the AVR toolchain', () => {
       const ram = program('volatile char big[2100];', 'big[0] = 1;');
       const ramResult = await compileAvrCpp('mbot', ram);
       expect(ramResult.error).toBe('TOO_LARGE');
-      expect(ramResult.compilerOutput).toMatch(/bytes of RAM, of 2048 bytes/);
+      expect(ramResult.compilerOutput).toMatch(
+        /bytes of RAM, and 256 bytes for its stack, of 2048/,
+      );
+      // Fits, but leaves the stack too little room.
+      const stackResult = await compileAvrCpp(
+        'mbot',
+        program('volatile char big[1900];', 'big[0] = 1;'),
+      );
+      expect(stackResult.error).toBe('TOO_LARGE');
       // Fits into the linker's 32 KB, but not below the bootloader.
       const flash = program(
         'extern const char big[] PROGMEM;\nconst char big[30300] PROGMEM = {1};\nvolatile int i;',
@@ -167,6 +239,21 @@ describe.skipIf(!TEST_COMPILER)('with the AVR toolchain', () => {
       const flashResult = await compileAvrCpp('mbot', flash);
       expect(flashResult.error).toBe('TOO_LARGE');
       expect(flashResult.compilerOutput).toMatch(/bytes of flash, of 32256 bytes/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it.each([
+    ['rob3rta', [9, 9, 9, 9, 9], [9, 9, 9, 9, 9, 9]],
+    ['bob3', [3, 4, 2], [4, 6, 6, 2]],
+  ] as const)(
+    'compiles neural networks up to the size the %s fits, and reports larger ones',
+    async (robot, fits, tooLarge) => {
+      const result = await compileAvrCpp(robot, neuralNetworkSource(robot, [...fits]));
+      expect(result.success, result.compilerOutput).toBe(true);
+      const larger = await compileAvrCpp(robot, neuralNetworkSource(robot, [...tooLarge]));
+      expect(larger.error, larger.compilerOutput).toBe('TOO_LARGE');
+      expect(larger.compilerOutput).not.toMatch(/\/(bin|lib)\//);
     },
     TIMEOUT_MS,
   );

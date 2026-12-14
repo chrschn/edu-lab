@@ -168,8 +168,11 @@ blocks (the tab's lists follow them too):
   weights and biases" draws whole numbers. The Edison, which has no decimals, sets it and offers
   `linear` only.
 
-Unlike the legacy lab, EDU Lab also offers xNN on the Calliope mini V3, Bot'n Roll, Rob3rta and
-the Festo boards. Bob3 has none: networks don't fit into its 8 KB of flash.
+Unlike the legacy lab, EDU Lab also offers xNN on the Calliope mini V3, Bot'n Roll, Rob3rta, Bob3
+and the Festo boards. Each weight and bias is a variable in RAM, so on the small AVR boards the
+network's size is limited by the compiler's size check, not by the tab: Bob3 (8 KB flash, 1 KB RAM)
+fits networks of about 3-4-2, Rob3rta (32 KB, 2 KB) about 9 inputs, three hidden layers of 9 and
+9 outputs. A larger network fails to compile with `TOO_LARGE`.
 
 ## The chat buddy
 

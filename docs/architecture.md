@@ -263,7 +263,8 @@ edu-lab/
   folder), whose `main()` takes the place of the core's. Their HEX files start with the records by
   which nicai-systems' upload tool recognizes the robot. A program
   that needs more flash than the target leaves for programs (`flashBytes`: below the bootloader,
-  or all of it for ISP) or more than the RAM is `TOO_LARGE`. The compiler is taken from `AVR_GCC_BIN_DIR`, `.cache/toolchain/` or the `PATH`.
+  or all of it for ISP), or whose variables leave less than 256 bytes of RAM for the stack, is
+  `TOO_LARGE`. Compiler output names files without the server's folders. The compiler is taken from `AVR_GCC_BIN_DIR`, `.cache/toolchain/` or the `PATH`.
   The other AVR robots get a stand-in HEX and download their source.
 
 The lab compiles programs of these `.hex` families on the server (`server_compiler.ts` in
