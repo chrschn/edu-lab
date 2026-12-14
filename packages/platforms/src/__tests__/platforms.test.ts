@@ -370,7 +370,7 @@ describe('platform availability', () => {
     expect(getVisiblePlatforms()).toHaveLength(ALL_ROBOT_PLATFORMS.length);
   });
 
-  it('ships a repository configuration with nine visible platforms and none disabled', () => {
+  it('ships a repository configuration with ten visible platforms and none disabled', () => {
     const file = path.resolve(import.meta.dirname, '../../../../config/platforms.json');
     const config = PlatformAvailabilityConfigSchema.parse(
       JSON.parse(fs.readFileSync(file, 'utf-8')),
@@ -388,6 +388,7 @@ describe('platform availability', () => {
         'mbot',
         'movePybricks',
         'nano',
+        'rob3rta',
         'spike',
         'spikePybricks',
         'uno',
