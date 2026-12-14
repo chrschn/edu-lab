@@ -217,6 +217,23 @@ export function cppSupports(
       return runtime === 'calliope-mbed' && (features?.includes('display-switch') ?? false);
     case 'RelayActionStmt':
       return features?.includes('wired-parts') ?? false;
+    // The NIBO robots have no serial link to the computer, no texts and no lists.
+    case 'SerialWriteActionStmt':
+    case 'StringConst':
+    case 'TextJoinExpr':
+    case 'TextAppendStmt':
+    case 'ListCreateExpr':
+    case 'ListRepeatExpr':
+    case 'ListLengthExpr':
+    case 'ListIsEmptyExpr':
+    case 'ListIndexOfExpr':
+    case 'ListGetIndexExpr':
+    case 'ListGetSublistExpr':
+    case 'ListSetIndexStmt':
+    case 'MathOnListExpr':
+      return runtime !== 'nibo';
+    case 'RepeatStmt':
+      return node.mode !== 'FOR_EACH' || runtime !== 'nibo';
     default:
       return true;
   }

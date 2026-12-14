@@ -9,6 +9,7 @@ import {
   COLOUR_PALETTES,
   DATA_TYPES,
   withColourPalette,
+  withoutTextAndListBlocks,
 } from '../common_blocks.js';
 import { ISP_ATMEGA328PB } from '../avr_targets.js';
 import { STATIONARY_BOARD_SVG_IDS } from '../svg_ids.js';
@@ -136,7 +137,10 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
     supportedExtensions: ['nn'],
     transports: [progbob, TRANSPORTS.tokenDaemon],
     customCategories: [],
-    programmingBlocks: withColourPalette(ALL_STANDARD_BLOCKS, COLOUR_PALETTES.bob3),
+    programmingBlocks: withColourPalette(
+      withoutTextAndListBlocks(ALL_STANDARD_BLOCKS),
+      COLOUR_PALETTES.bob3,
+    ),
     dataTypes: DATA_TYPES.bob3,
     presetConfigurations: [standardPreset(id, components)],
     ...variant.manifest,

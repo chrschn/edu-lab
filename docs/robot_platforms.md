@@ -56,6 +56,8 @@ daemon fallback of the boards above), and Bob3, Rob3rta, Festo, Nano 33 BLE, Edi
 - **Simulation**: a stationary board; the touch pads are touched with the pointer, and sliders set
   the temperature and the IR light. IR codes reach no one (receiving returns -1), and the code pad
   reads 0.
+- **No texts, lists or serial output**: as in the legacy lab, the toolbox has none of them; such
+  blocks from other robots are marked as unsupported.
 - **IR messages** use the vendor firmware's on-air format, so robots with either firmware
   understand each other.
 - BOB3 shares the blocks and the C++ generator, but has no compiler pack and no flash target yet.

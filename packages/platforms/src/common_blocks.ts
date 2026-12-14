@@ -303,6 +303,21 @@ export function withoutDecimalBlocks(blocks: BlockPlacement[]): BlockPlacement[]
   return blocks.filter((p) => !DECIMAL_BLOCKS.has(p.blockType));
 }
 
+/** Blocks outside the TEXT and LISTS categories that print or take lists. */
+const SERIAL_AND_LIST_BLOCKS: ReadonlySet<string> = new Set([
+  'robActions_serial_print',
+  'robControls_forEach',
+  'math_on_list',
+]);
+
+/** `blocks` without texts, lists and serial output, for robots with none of them (the NIBOs). */
+export function withoutTextAndListBlocks(blocks: BlockPlacement[]): BlockPlacement[] {
+  return blocks.filter(
+    (p) =>
+      p.category !== 'TEXT' && p.category !== 'LISTS' && !SERIAL_AND_LIST_BLOCKS.has(p.blockType),
+  );
+}
+
 /**
  * Replaces the colour picker placement with one picker per palette colour, and moves the default
  * colours of other blocks to the closest palette colour, so they are colours the robot knows.

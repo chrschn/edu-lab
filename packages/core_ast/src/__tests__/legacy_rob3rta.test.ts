@@ -3,12 +3,13 @@ import * as path from 'node:path';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { C } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
-import type { NepoProgram } from '../index.js';
+import type { NepoProgram, NepoStmt } from '../index.js';
 import {
   filterToolboxPlacements,
   generateStackMachineBytecode,
   migrateLegacyXml,
   parseBlocklyWorkspaceToAst,
+  supportsNode,
   validateProgramAgainstConfiguration,
 } from '../index.js';
 
@@ -160,5 +161,22 @@ describe('the ROB3RTA toolbox', () => {
       ]),
     );
     expect(blocks('beginner')).not.toContain('bob3Actions_remember');
+  });
+
+  it('has no texts, lists or serial output, which the robot lacks', () => {
+    const offered = filterToolboxPlacements(manifest, preset, 'expert');
+    expect(offered.filter((p) => p.category === 'TEXT' || p.category === 'LISTS')).toEqual([]);
+    expect(offered.map((p) => p.blockType)).not.toContain('robActions_serial_print');
+    expect(offered.map((p) => p.blockType)).not.toContain('robControls_forEach');
+  });
+
+  it('marks serial output as unsupported on the robot', () => {
+    const meta = { blockId: 'b', blockType: 'robActions_serial_print' };
+    const print: NepoStmt = {
+      kind: 'SerialWriteActionStmt',
+      meta,
+      value: { kind: 'StringConst', meta, value: 'Hallo' },
+    };
+    expect(supportsNode(manifest.targetLanguage, print, manifest.codegen)).toBe(false);
   });
 });
