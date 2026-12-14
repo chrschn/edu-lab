@@ -182,6 +182,9 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   HARDWARE_ERROR_COMMUNICATION:
     'Die Verbindung zu {{brick}} ist fehlgeschlagen. Bitte versuche es noch einmal.',
   HARDWARE_ERROR_STOP_FAILED: 'Das Programm auf {{brick}} konnte nicht gestoppt werden.',
+  HARDWARE_ERROR_TARGET_NOT_RESPONDING:
+    'Der Programmer erreicht {{brick}} nicht. Steckt er am Programmer, und ist er eingeschaltet?',
+  HARDWARE_ERROR_WRONG_TARGET: 'Der Roboter am Programmer ist kein {{brick}}.',
   ROBOT_NOT_CONNECTED:
     'Der Roboter ist nicht mehr verbunden. Klicke auf die Start-Taste, um ihn zu verbinden.',
   CONNECT_DIALOG_TITLE: '{{robot}} verbinden',

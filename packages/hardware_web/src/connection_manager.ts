@@ -10,6 +10,7 @@ import { DapLinkUsbDriver } from './drivers/daplink_usb.js';
 import { MicroPythonReplSerialDriver } from './drivers/micropython_repl_serial.js';
 import { PybricksBleDriver } from './drivers/pybricks_ble.js';
 import { PybricksSerialDriver } from './drivers/pybricks_serial.js';
+import { ProgbobSerialDriver } from './drivers/progbob_serial.js';
 import { Stk500SerialDriver } from './drivers/stk500_serial.js';
 import type { FlashPayload, HardwareTransportDriver } from './transport.js';
 import { payloadBytes } from './transport.js';
@@ -44,6 +45,11 @@ const DRIVERS: Partial<Record<TransportKind, DriverEntry>> = {
   'webserial-stk500': {
     create: () => new Stk500SerialDriver(),
     accepts: (transport) => transport.stk500 !== undefined,
+  },
+  // Only for robots whose chip the lab knows.
+  'webserial-progbob': {
+    create: () => new ProgbobSerialDriver(),
+    accepts: (transport) => transport.isp !== undefined,
   },
   // Only for devices with a raw REPL; the mBot 2 speaks another protocol on its serial port.
   'webserial-repl': {

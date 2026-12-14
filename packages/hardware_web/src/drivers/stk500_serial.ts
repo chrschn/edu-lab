@@ -5,8 +5,7 @@
  */
 import { ARDUINO_SERIAL_BAUD_RATE } from '@edulab/protocol';
 import type { Stk500Bootloader, TransportDescriptor } from '@edulab/protocol';
-import type { HexRecord } from '../intel_hex.js';
-import { parseHexRecords } from '../intel_hex.js';
+import { hexBytes, hexFlashImage } from '../flash_image.js';
 import { buildStk500v1FlashPackets } from '../stk500.js';
 import { DriverEvents, HardwareError } from '../transport.js';
 import type { DriverEventListener, FlashPayload, HardwareTransportDriver } from '../transport.js';
@@ -82,7 +81,7 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
     const { port, bootloaders } = this;
     if (!port || bootloaders.length === 0) throw new HardwareError('NOT_CONNECTED');
     if (this.flashing) throw new HardwareError('BUSY');
-    const image = flashImage(payload);
+    const image = hexFlashImage(payload);
     if (bootloaders.every((bootloader) => image.length > bootloader.flashBytes)) {
       throw new HardwareError('PROGRAM_TOO_LARGE');
     }
@@ -145,7 +144,10 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
       if (!(await this.sync(writer))) return false;
       const signature = await send(new Uint8Array([STK_READ_SIGN, CRC_EOP]), 3);
       if (!bootloader.signature.every((byte, i) => byte === signature[i])) {
-        throw new HardwareError('FLASH_FAILED', `The board is another one (${hex(signature)}).`);
+        throw new HardwareError(
+          'FLASH_FAILED',
+          `The board is another one (${hexBytes(signature)}).`,
+        );
       }
       if (image.length > bootloader.flashBytes) throw new HardwareError('PROGRAM_TOO_LARGE');
       await send(new Uint8Array([STK_ENTER_PROGMODE, CRC_EOP]));
@@ -259,7 +261,7 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
   private async answer(length: number, timeoutMs: number): Promise<Uint8Array> {
     const bytes = await this.read(length + 2, timeoutMs);
     if (bytes[0] !== STK_INSYNC || bytes[length + 1] !== STK_OK) {
-      throw new HardwareError('COMMUNICATION', `Unexpected answer: ${hex(bytes)}.`);
+      throw new HardwareError('COMMUNICATION', `Unexpected answer: ${hexBytes(bytes)}.`);
     }
     return bytes.subarray(1, length + 1);
   }
@@ -299,26 +301,4 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
     void this.disconnect();
     this.events.emit({ kind: 'disconnected' });
   };
-}
-
-/** The program's bytes from address 0, unused gaps erased. */
-function flashImage(payload: FlashPayload): Uint8Array {
-  if (!payload.compiledBase64) throw new HardwareError('FLASH_FAILED', 'The program is no HEX.');
-  const records = hexRecords(atob(payload.compiledBase64));
-  const end = Math.max(0, ...records.map((r) => r.address + r.data.length));
-  const image = new Uint8Array(end).fill(0xff);
-  for (const { address, data } of records) image.set(data, address);
-  return image;
-}
-
-function hexRecords(hexFile: string): HexRecord[] {
-  try {
-    return parseHexRecords(hexFile);
-  } catch (error) {
-    throw new HardwareError('FLASH_FAILED', String(error));
-  }
-}
-
-function hex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(' ');
 }

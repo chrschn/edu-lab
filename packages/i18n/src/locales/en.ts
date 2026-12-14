@@ -170,6 +170,9 @@ export const EN_MESSAGES = {
   HARDWARE_ERROR_PORT_OPEN_FAILED: 'The USB port of {{brick}} could not be opened.',
   HARDWARE_ERROR_COMMUNICATION: 'The connection to {{brick}} failed. Please try again.',
   HARDWARE_ERROR_STOP_FAILED: 'The program on {{brick}} could not be stopped.',
+  HARDWARE_ERROR_TARGET_NOT_RESPONDING:
+    "The programmer can't reach {{brick}}. Is it plugged into the programmer and switched on?",
+  HARDWARE_ERROR_WRONG_TARGET: 'The robot on the programmer is not a {{brick}}.',
   ROBOT_NOT_CONNECTED: 'The robot is not connected anymore. Click the play button to connect it.',
   CONNECT_DIALOG_TITLE: 'Connect {{robot}}',
   CONNECT_DIALOG_TEXT: 'Enter the code your robot shows.',

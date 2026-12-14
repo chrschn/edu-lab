@@ -24,7 +24,11 @@ export type HardwareErrorCode =
   | 'BUSY'
   | 'PORT_OPEN_FAILED'
   | 'COMMUNICATION'
-  | 'STOP_FAILED';
+  | 'STOP_FAILED'
+  /** An ISP programmer answers, but not the robot plugged into it. */
+  | 'TARGET_NOT_RESPONDING'
+  /** The robot plugged into an ISP programmer has another chip. */
+  | 'WRONG_TARGET';
 
 /** A failure of a driver, with the code the UI shows. */
 export class HardwareError extends Error {
