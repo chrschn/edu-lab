@@ -1,5 +1,5 @@
 /** Builds the toolbox of a robot from its manifest, configuration and extensions. */
-import { filterToolboxPlacements } from '@edulab/core-ast';
+import { filterToolboxPlacements, showsSubcategories } from '@edulab/core-ast';
 import type { LoadedPxtExtension } from '@edulab/extensions-pxt';
 import { isPxtExtensionAvailable } from '@edulab/extensions-pxt';
 import { t } from '@edulab/i18n';
@@ -114,7 +114,7 @@ export function buildDynamicBlocklyToolbox(
       contents.push(
         toolboxCategory({ name, colour, eduIcon, toolboxitemid, custom: FUNCTIONS_CATEGORY }),
       );
-    } else if (tier === 'expert' && inCat.some((p) => Boolean(p.subcategory))) {
+    } else if (tier === 'expert' && showsSubcategories(inCat)) {
       // The expert tier groups blocks by their `subcategory`.
       const bySub = new Map<string, BlockPlacement[]>();
       const topLevel: BlockPlacement[] = [];

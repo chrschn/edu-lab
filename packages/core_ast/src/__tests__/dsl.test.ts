@@ -468,6 +468,17 @@ describe('DSL signatures', () => {
     expect(text).not.toMatch(/^(math_arithmetic|variables_set|logic_compare)\b/m);
   });
 
+  it('keeps a category without subcategories when only one would remain', () => {
+    const rob3rta = getRequiredPlatformManifest('rob3rta');
+    const text = printDslSignatures(
+      rob3rta,
+      rob3rta.presetConfigurations[0].configuration,
+      dslContext(rob3rta),
+    );
+    expect(text).toContain('[[cat:ACTION]]');
+    expect(text).not.toContain('[[cat:ACTION/');
+  });
+
   it("lists the beginner tier's blocks under its categories and marks the expert-only ones", () => {
     const text = printDslSignatures(manifest, configuration, context, {
       locale: 'de',

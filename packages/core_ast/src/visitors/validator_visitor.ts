@@ -843,6 +843,11 @@ export function robotOffersPlacement(
   }
 }
 
+/** Whether the expert toolbox splits a category's placements into subcategories: two or more. */
+export function showsSubcategories(placements: readonly BlockPlacement[]): boolean {
+  return new Set(placements.flatMap((p) => (p.subcategory ? [p.subcategory] : []))).size > 1;
+}
+
 /** The block placements the toolbox offers for the tier, configuration, and extensions. */
 export function filterToolboxPlacements(
   manifest: RobotPluginManifest,

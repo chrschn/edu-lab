@@ -2,7 +2,7 @@
 import type { BlockFieldSpec, BlockInputSpec, BlockSpec } from '@edulab/blocks';
 import { t } from '@edulab/i18n';
 import type { ConfigurationModel, RobotPluginManifest, Tier } from '@edulab/protocol';
-import { filterToolboxPlacements } from '../visitors/validator_visitor.js';
+import { filterToolboxPlacements, showsSubcategories } from '../visitors/validator_visitor.js';
 import type { DslContext } from './dsl_context.js';
 import { resolveMessages } from './messages.js';
 
@@ -245,6 +245,13 @@ export function dslSignatures(
     const hex = p.blockType === 'robColour_picker' ? p.defaultFields?.COLOUR : undefined;
     return typeof hex === 'string' ? [hex.toLowerCase()] : [];
   });
+  // The categories that the expert tier splits into subcategories.
+  const expert = placements('expert');
+  const split = new Set(
+    expert
+      .map((p) => p.category)
+      .filter((category) => showsSubcategories(expert.filter((p) => p.category === category))),
+  );
   // Categories, then their subcategories, in toolbox order; '' holds the blocks without one.
   const byCategory = new Map<string, Map<string, string[]>>();
   const seen = new Set<string>();
@@ -273,7 +280,8 @@ export function dslSignatures(
       ...(tier === 'beginner' && !beginnerTypes.has(spec.type) ? [EXPERT_ONLY_MARK] : []),
     ].join(' ');
     // Only the expert tier groups a category's blocks by subcategory.
-    const subcategory = tier === 'expert' ? (placement.subcategory ?? '') : '';
+    const subcategory =
+      tier === 'expert' && split.has(placement.category) ? (placement.subcategory ?? '') : '';
     const groups = byCategory.get(placement.category) ?? new Map<string, string[]>();
     byCategory.set(placement.category, groups);
     const lines = groups.get(subcategory) ?? [];

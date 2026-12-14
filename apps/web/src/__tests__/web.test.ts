@@ -92,6 +92,23 @@ describe('@edulab/web dynamic toolbox builder & modular store/runner', () => {
     expect(moveBlocks).toContain('robActions_servo_on_for_ardu');
   });
 
+  it('keeps a category flat in the expert tier when only one subcategory remains', () => {
+    const rob3rta = getRequiredPlatformManifest('rob3rta');
+    const toolbox = buildDynamicBlocklyToolbox(
+      rob3rta,
+      rob3rta.presetConfigurations[0].configuration,
+      'expert',
+      [],
+      [],
+      'en',
+    );
+    const action = itemsOf(categoryNamed(toolbox, 'Action'));
+    expect(action.filter((item) => item.kind === 'category')).toEqual([]);
+    expect(action.map((item) => item.type)).toEqual(
+      expect.arrayContaining(['robActions_led_switch', 'bob3Actions_remember']),
+    );
+  });
+
   it('coordinates UI state (simRunning, showRobotModal, statusToast) and hardwareRunner across split modules', () => {
     const store = useLabStore.getState();
     expect(store.simRunning).toBe(false);
