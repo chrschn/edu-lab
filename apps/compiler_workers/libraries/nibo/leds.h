@@ -1,7 +1,7 @@
 // The eyes, multiplexed over shared PWM colour lines, and the belly LEDs.
 // Part of EDU Lab, Apache License 2.0.
-#ifndef EDU_ROB3RTA_LEDS_H
-#define EDU_ROB3RTA_LEDS_H
+#ifndef EDU_NIBO_LEDS_H
+#define EDU_NIBO_LEDS_H
 
 #include <stdint.h>
 

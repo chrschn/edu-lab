@@ -1,7 +1,7 @@
 // The milliseconds since the start, counted by the LED timer's overflows.
 // Part of EDU Lab, Apache License 2.0.
-#ifndef EDU_ROB3RTA_CLOCK_H
-#define EDU_ROB3RTA_CLOCK_H
+#ifndef EDU_NIBO_CLOCK_H
+#define EDU_NIBO_CLOCK_H
 
 #include <stdint.h>
 

@@ -3,7 +3,7 @@ import type { IspTarget, RobotId, Stk500Bootloader } from '@edulab/protocol';
 import { isRobotId } from '@edulab/protocol';
 
 /** A library pack of the compiler worker, `resources/avr/<sdk>.tar.zst`. */
-export type AvrSdk = 'mbot' | 'arduino_uno' | 'arduino_nano' | 'rob3rta';
+export type AvrSdk = 'mbot' | 'arduino_uno' | 'arduino_nano' | 'rob3rta' | 'bob3';
 
 export interface AvrTarget {
   /** The microcontroller, as `-mmcu` names it. */
@@ -41,9 +41,23 @@ export const ATMEGABOOT_ATMEGA328P: Stk500Bootloader = {
 
 /** The ATmega328PB of the ROB3RTA, which the ProgBob programs over ISP. */
 export const ISP_ATMEGA328PB: IspTarget = {
-  signature: [0x1e, 0x95, 0x16],
+  signatures: [[0x1e, 0x95, 0x16]],
   pageSize: 128,
   flashBytes: 32_768,
+};
+
+/**
+ * The ATmega88 of the BOB3, which the ProgBob programs over ISP. The legacy lab expected the
+ * ATmega88; its P, PA and PB variants have the same flash and pages and run the same code.
+ */
+export const ISP_ATMEGA88: IspTarget = {
+  signatures: [
+    [0x1e, 0x93, 0x0a],
+    [0x1e, 0x93, 0x0f],
+    [0x1e, 0x93, 0x16],
+  ],
+  pageSize: 64,
+  flashBytes: 8192,
 };
 
 /** The defines of the Arduino AVR core for a board. */
@@ -72,6 +86,15 @@ export const AVR_TARGETS: Partial<Record<RobotId, AvrTarget>> = {
     ramBytes: 2048,
     flashBytes: ISP_ATMEGA328PB.flashBytes,
     hexPrefix: [':02000002BE330B', ':020000020000FC'],
+  },
+  bob3: {
+    mcu: 'atmega88',
+    defines: ['_BOB3_'],
+    fCpu: 8_000_000,
+    sdk: 'bob3',
+    ramBytes: 1024,
+    flashBytes: ISP_ATMEGA88.flashBytes,
+    hexPrefix: [':02000002B0B399', ':020000020000FC'],
   },
 };
 

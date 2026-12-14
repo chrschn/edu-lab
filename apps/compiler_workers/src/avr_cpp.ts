@@ -1,4 +1,4 @@
-/** Compiles C++ programs for the AVR boards (the mBot, the Arduinos, ROB3RTA) to Intel HEX. */
+/** Compiles C++ programs for the AVR boards (the mBot, the Arduinos, ROB3RTA, BOB3) to Intel HEX. */
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { AvrSdk, AvrTarget } from '@edulab/platforms';
@@ -9,7 +9,13 @@ import { failure, inBuildDir, queuedBuild, runSteps } from './cpp_build.js';
 import { sdkDir, toolchainDir } from './toolchain.js';
 
 /** The library packs, in `resources/avr/`. */
-export const AVR_SDKS: readonly AvrSdk[] = ['mbot', 'arduino_uno', 'arduino_nano', 'rob3rta'];
+export const AVR_SDKS: readonly AvrSdk[] = [
+  'mbot',
+  'arduino_uno',
+  'arduino_nano',
+  'rob3rta',
+  'bob3',
+];
 
 /**
  * The include folders of a pack: the Arduino core and the variant, in packs that have them, and
@@ -24,7 +30,7 @@ async function includeDirs(sdk: string): Promise<string[]> {
   ];
 }
 
-/** Whether the pack has the Arduino core, which ROB3RTA's library replaces. */
+/** Whether the pack has the Arduino core, which the libraries of ROB3RTA and BOB3 replace. */
 async function hasArduinoCore(sdk: string): Promise<boolean> {
   return fs.access(path.join(sdk, 'lib', 'core.a')).then(
     () => true,

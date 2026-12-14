@@ -557,8 +557,8 @@ export type Stk500Bootloader = z.infer<typeof Stk500BootloaderSchema>;
 
 /** An AVR microcontroller that an STK500v2 ISP programmer (the ProgBob) flashes directly. */
 export const IspTargetSchema = z.object({
-  /** The three signature bytes of the microcontroller. */
-  signature: z.tuple([z.number().int(), z.number().int(), z.number().int()]),
+  /** The three signature bytes of each variant of the microcontroller that the robot may have. */
+  signatures: z.array(z.tuple([z.number().int(), z.number().int(), z.number().int()])).min(1),
   /** The flash page size in bytes. */
   pageSize: z.number().int().positive(),
   /** The whole flash, as there is no bootloader. */

@@ -97,6 +97,7 @@ export const MIGRATED_ROBOTS: ReadonlySet<RobotId> = new Set<RobotId>([
   'mbot',
   'mbot2',
   'rob3rta',
+  'bob3',
   'ev3dev',
   'ev3pybricks',
   'xNN',

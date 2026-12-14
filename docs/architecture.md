@@ -221,8 +221,9 @@ edu-lab/
   back every page, and leaves the bootloader, which starts the program. The port is only open
   while flashing.
 - **ProgBob** (`webserial-progbob`, `drivers/progbob_serial.ts`, messages in `stk500v2.ts`):
-  flashes the ROB3RTA through nicai-systems' ProgBob, an ISP programmer that speaks STK500v2 over
-  USB serial, if the transport names the chip (`isp`: signature, page size, flash). It enters ISP
+  flashes the ROB3RTA and the BOB3 through nicai-systems' ProgBob, an ISP programmer that speaks
+  STK500v2 over USB serial, if the transport names the chip (`isp`: the signatures of its variants,
+  page size, flash). It enters ISP
   mode, checks the signature, erases the chip (which clears the EEPROM too), writes and reads back
   the program, and leaves ISP mode, which starts it; a failure leaves it too. The erase polls the
   chip until it is ready: with a fixed wait, the ProgBob lost the first word of the next write. A
@@ -251,15 +252,16 @@ edu-lab/
   bootloader. `pnpm --filter @edulab/compiler-workers run test:compiler` compiles the generated
   code of the legacy lab's test programs for each board; run it after changing the C++ generator.
 - **AVR C++** (`avr`: robots with an entry in `AVR_TARGETS` of `@edulab/platforms`, so far the
-  mBot, the Arduino Uno, the Arduino Nano and the ROB3RTA): the server compiles only the program
+  mBot, the Arduino Uno, the Arduino Nano, the ROB3RTA and the BOB3): the server compiles only the program
   with `avr-g++` 7.3.0 and the target's defines (`apps/compiler_workers/src/avr_cpp.ts`), and links
   it against the libraries prebuilt in `resources/avr/<sdk>.tar.zst`, whose folders under
   `libraries/` are the include paths, and the Arduino core if the pack has one.
   `scripts/pack_avr_sdk.sh <sdk>` builds a pack: `mbot` with Makeblock's libraries, `arduino_uno`
   and `arduino_nano` with those of the parts wired to an Arduino's pins (the Nano's with its eight
-  analog inputs), and `rob3rta` with only EDU Lab's ROB3RTA library
-  (`apps/compiler_workers/libraries/rob3rta/`), whose `main()` takes the place of the core's. ROB3RTA
-  HEX files start with the records by which nicai-systems' upload tool recognizes them. A program
+  analog inputs), and `rob3rta` and `bob3` with only EDU Lab's library for the robot
+  (`apps/compiler_workers/libraries/nibo/`, which both share, joined with `libraries/<sdk>/` in one
+  folder), whose `main()` takes the place of the core's. Their HEX files start with the records by
+  which nicai-systems' upload tool recognizes the robot. A program
   that needs more flash than the target leaves for programs (`flashBytes`: below the bootloader,
   or all of it for ISP) or more than the RAM is `TOO_LARGE`. The compiler is taken from `AVR_GCC_BIN_DIR`, `.cache/toolchain/` or the `PATH`.
   The other AVR robots get a stand-in HEX and download their source.

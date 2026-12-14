@@ -4,7 +4,7 @@
 // On air, in ticks of 250 µs: a bit is 8 ticks dark and then 8 ticks lit for 1 or dark for 0. A
 // nibble is a 1, its 4 bits from the highest, and a 0. A message is the nibbles 0xF, the code's
 // high and low nibble, and the inverted XOR of both. This is the vendor firmware's format, so
-// ROB3RTAs with either firmware understand each other.
+// BOB3s and ROB3RTAs with either firmware understand each other.
 #include "ircom.h"
 
 #include <avr/io.h>

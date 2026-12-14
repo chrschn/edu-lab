@@ -13,7 +13,7 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`, th
 | **Arduino** | `nano33ble`                                                    | `nano33ble`    | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-bossa`, `token-daemon`         | Yes                     |
 | **Arduino** | `mbot`                                                         | `mbot`         | `cpp` / `hex`   | `avr`            | `port-blocks` | Yes (multisim)          | `webserial-stk500`, `token-daemon`        | Yes                     |
 | **Arduino** | `botnroll`                                                     | `botnroll`     | `cpp` / `hex`   | `avr`            | `port-blocks` | No                      | `webserial-stk500`, `token-daemon`        | Yes                     |
-| **Arduino** | `bob3`                                                         | `bob3`         | `cpp` / `hex`   | `avr`            | `fixed`       | No                      | `webserial-progbob`, `token-daemon`       | Yes                     |
+| **Arduino** | `bob3`                                                         | `bob3`         | `cpp` / `hex`   | `avr`            | `fixed`       | No                      | `webserial-progbob`, `token-daemon`       | No                      |
 | **Arduino** | `rob3rta`                                                      | `rob3rta`      | `cpp` / `hex`   | `avr`            | `fixed`       | Yes                     | `webserial-progbob`, `token-daemon`       | Yes                     |
 | **Festo**   | `festobionic`, `festobionicflower`                             | `festobionic*` | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       | Yes                     |
 | **Festo**   | `festobionicv2` _(NEW: Issue #1753)_                           | `festobionic`  | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       | Yes                     |
@@ -47,8 +47,8 @@ daemon fallback of the boards above), and Bob3, Rob3rta, Festo, Nano 33 BLE, Edi
 
 ## ROB3RTA
 
-- **Programs** compile against EDU Lab's own library (`apps/compiler_workers/libraries/rob3rta/`;
-  its ADC sampling is nicai-systems' BSD-licensed code) and flash through the ProgBob over WebSerial
+- **Programs** compile against EDU Lab's own library (`apps/compiler_workers/libraries/nibo/`,
+  shared with BOB3, and `libraries/rob3rta/`; its ADC sampling is nicai-systems' BSD-licensed code) and flash through the ProgBob over WebSerial
   (`webserial-progbob`). Flashing erases the EEPROM, so remembered numbers start from 0 after it,
   but they survive switching the robot off.
 - **Sides**: as seen from the front, port 1 sits on the viewer's right: `EYE_1` (head LED), the
@@ -63,7 +63,43 @@ daemon fallback of the boards above), and Bob3, Rob3rta, Festo, Nano 33 BLE, Edi
   blocks from other robots are marked as unsupported.
 - **IR messages** use the vendor firmware's on-air format, so robots with either firmware
   understand each other.
-- BOB3 shares the blocks and the C++ generator, but has no compiler pack and no flash target yet.
+
+## BOB3 (beta)
+
+BOB3 is the ROB3RTA's predecessor from nicai-systems, flashed through the same ProgBob. It is
+shown as beta: everything was built from the legacy lab's code and the vendor's library and checked
+in software, but never on a BOB3.
+
+- **What it has**: two RGB eyes (`EYE_1`, `EYE_2`), two white belly LEDs (`LED_3`, `LED_4`, on or
+  off), two arms with three touch zones each, the IR sensor (reflected and ambient light), the
+  temperature, the code pad, IR messages, and the remembered number. The arms are touch sensors:
+  `ARM_1` is touched anywhere, `ARM_1_TOP`, `ARM_1_MIDDLE` and `ARM_1_BOTTOM` in one zone. Legacy
+  programs migrate their pin touch blocks (arm and slot) to these ports.
+- **Programs** compile against EDU Lab's library (`apps/compiler_workers/libraries/nibo/` and
+  `libraries/bob3/`, with nicai-systems' BSD-licensed sampling and pin files for BOB3) for the
+  ATmega88 (8 KB flash, 1 KB RAM). The legacy test programs fit in about 6.5 KB; larger ones may
+  not. HEX files start with the vendor's BOB3 records.
+- **No simulation, no texts, lists, serial output or xNN** (networks don't fit into 8 KB).
+
+**Unconfirmed until tested on a BOB3:**
+
+- **Sides**: the BOB3 uses the same pins as the ROB3RTA (eyes on PB1/PB2, belly LEDs on PB6/PB7,
+  arms on the ADC's L and R channels). On the ROB3RTA, the vendor's port 1 turned out to sit on the
+  viewer's left, so EDU Lab swapped it there; the BOB3 gets the same swap, which puts port 1
+  (`EYE_1`, `ARM_1`, `LED_3`) on the viewer's right, as on the ROB3RTA. If the BOB3 is wired the
+  other way round, eyes, belly LEDs and arms are all swapped.
+- **Arm zones**: the vendor's library reports the first of an arm's four channels as zone 1, the
+  middle two as zone 2 and the last as zone 3; EDU Lab calls them top, middle and bottom, as the
+  legacy lab's block did. Which end of the arm is "top" is unchecked.
+- **Chip**: the legacy lab flashed with `avrdude -patmega88` (signature `1E 93 0A`); the ProgBob
+  driver also accepts the ATmega88P/PA (`1E 93 0F`) and 88PB (`1E 93 16`), which have the same flash
+  and 64-byte pages. The erase and page timing follow the ATmega328PB's, which worked on the
+  ROB3RTA.
+- **Edition**: the library is built for the SMD BOB3, as the legacy lab's was. The older THT
+  edition computes the IR reflection differently and may read it wrongly.
+- **Temperature**: converted with the ATmega88's typical 314 mV at 25 °C from its datasheet; the
+  ROB3RTA needed a calibration of its own (312 mV).
+- **Touch sensitivity, IR messages and the code pad's bit order** are untested, as on the ROB3RTA.
 
 ## Neural networks (xNN)
 
@@ -74,7 +110,7 @@ the simulation and in the generated Python or C++ (see
 - **Edison**: the robot computes with whole numbers only, so it offers just the `linear`
   activation, and validation asks for whole-number weights and biases; "Random weights and biases"
   draws whole numbers there. Training gives decimals, which need rounding before a run on the robot.
-- **AVR boards** (Uno, Nano, mBot, Bot'n Roll, Rob3rta with 2 KB RAM; Bob3 with 1 KB): every neuron,
+- **AVR boards** (Uno, Nano, mBot, Bot'n Roll, Rob3rta with 2 KB RAM): every neuron,
   weight and bias is a 4-byte global, so only small networks fit next to the program.
 
 ## xNN

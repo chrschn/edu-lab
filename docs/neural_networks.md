@@ -168,8 +168,8 @@ blocks (the tab's lists follow them too):
   weights and biases" draws whole numbers. The Edison, which has no decimals, sets it and offers
   `linear` only.
 
-Unlike the legacy lab, EDU Lab also offers xNN on the Calliope mini V3, Bot'n Roll, Bob3, Rob3rta
-and the Festo boards.
+Unlike the legacy lab, EDU Lab also offers xNN on the Calliope mini V3, Bot'n Roll, Rob3rta and
+the Festo boards. Bob3 has none: networks don't fit into its 8 KB of flash.
 
 ## The chat buddy
 

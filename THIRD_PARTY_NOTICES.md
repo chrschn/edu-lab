@@ -39,9 +39,9 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
   - `packages/core_ast/src/__tests__/fixtures/legacy_configurations/`: the default robot
     configurations, from the Open Roberta Lab's `configuration.default.xml` files
   - `packages/core_ast/src/__tests__/fixtures/legacy_programs/`: SPIKE, Calliope, mBot, Arduino,
-    ROB3RTA and xNN programs, from the Open Roberta Lab's cross-compiler tests
+    ROB3RTA, BOB3 and xNN programs, from the Open Roberta Lab's cross-compiler tests
     (`crossCompilerTests/robotSpecific/` and, filled into its Calliope and xNN templates,
-    `common/`), and the code it generates for the xNN, Arduino Uno and ROB3RTA programs
+    `common/`), and the code it generates for the xNN, Arduino Uno, ROB3RTA and BOB3 programs
     (`crossCompilerTests/_expected/`)
   - `packages/platforms/src/ev3_pictures.ts`: the predefined pictures of the EV3 display, from
     the Open Roberta Lab's `Ev3PythonVisitor.java`
@@ -181,22 +181,25 @@ relinked. The versions are those of the Open Roberta Lab.
 The I2C LCD library, `apps/compiler_workers/libraries/lcd_i2c/`, is EDU Lab's own: the Open Roberta
 Lab's has no license.
 
-## ROB3RTA C++ library
+## ROB3RTA and BOB3 C++ libraries
 
-The ROB3RTA library, `apps/compiler_workers/libraries/rob3rta/`, packed and compiled for the
-ATmega328PB into `apps/compiler_workers/resources/avr/rob3rta.tar.zst` by
-`apps/compiler_workers/scripts/pack_avr_sdk.sh`, is EDU Lab's own, except for its sampling of the
-touch pads and sensors:
+The libraries of the ROB3RTA and the BOB3, `apps/compiler_workers/libraries/nibo/` (shared) with
+`libraries/rob3rta/` and `libraries/bob3/`, packed and compiled for the ATmega328PB and the ATmega88
+into `apps/compiler_workers/resources/avr/rob3rta.tar.zst` and `bob3.tar.zst` by
+`apps/compiler_workers/scripts/pack_avr_sdk.sh`, are EDU Lab's own, except for their sampling of
+the touch pads, arms and sensors:
 
-- **`analog.c`, `analog.h`, `iodefs.h`, `iodefs_rob3rta.h`** (unchanged, from `rob3rta/` at commit
+- **`rob3rta/analog.c`, `analog.h`, `iodefs.h`, `iodefs_rob3rta.h`** and **`bob3/analog.c`,
+  `analog.h`, `iodefs.h`, `iodefs_bob3.h`** (unchanged, from `rob3rta/` and `bob3/` at commit
   `41916ef` of https://github.com/OpenRoberta/arduino-resources): Copyright (c) 2015, 2016 by Nils
   Springob, nicai-systems, Germany; BSD 3-Clause License, whose text is in each file's header and in
-  the archive under `licenses/`
+  the archives under `licenses/`
 
 The vendor's other library files have no license and aren't used. Its IR messages are sent in the
 same format, so that robots with either firmware understand each other; the code is EDU Lab's own.
 BobDude 1.5.1 of nicai-systems (GNU General Public License 3.0) served as a reference for the
-ProgBob's protocol and the HEX records that mark ROB3RTA programs; no code of it is used.
+ProgBob's protocol and the HEX records that mark ROB3RTA and BOB3 programs (which the Open Roberta
+Lab's `NIBOHexPrefix.java` also lists); no code of it is used.
 
 ## Melodies and sound expressions
 

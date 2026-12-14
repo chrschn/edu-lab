@@ -1,6 +1,7 @@
 /**
- * Flashes programs onto robots that the ProgBob programs over ISP (the ROB3RTA), with STK500v2 over
- * USB serial. The robot runs its program once the programmer leaves ISP mode; it prints nothing.
+ * Flashes programs onto robots that the ProgBob programs over ISP (ROB3RTA, BOB3), with STK500v2
+ * over USB serial. The robot runs its program once the programmer leaves ISP mode; it prints
+ * nothing.
  */
 import type { IspTarget, TransportDescriptor } from '@edulab/protocol';
 import { hexBytes, hexFlashImage } from '../flash_image.js';
@@ -204,7 +205,10 @@ async function flash(
   try {
     const signature = new Uint8Array(3);
     for (let i = 0; i < 3; i++) signature[i] = (await okAnswer(send, readSignatureIsp(i)))[2];
-    if (!target.signature.every((byte, i) => byte === signature[i])) {
+    const known = target.signatures.some((variant) =>
+      variant.every((byte, i) => byte === signature[i]),
+    );
+    if (!known) {
       // A chip without power or not plugged in reads all bits alike.
       const blank = signature.every((byte) => byte === 0) || signature.every((b) => b === 0xff);
       throw blank

@@ -647,26 +647,43 @@ const LEGACY_PROGRAM_PORTS: Partial<Record<RobotId, LegacyFieldValues>> = {
 };
 
 /**
- * The ROB3RTA's touch pad blocks as touch sensor blocks of its configuration, which names the pads
- * by their legacy port and slot, e.g. `EAR_2` and `WHEEL_A`.
+ * A robot's touch pad blocks as touch sensor blocks of its configuration, which names each pad by
+ * `port`, from the legacy port and slot.
  */
-function rob3rtaTouchPad(block: BlocklyBlockState): BlocklyBlockState {
-  const { SENSORTYPE: sensorType, SENSORPORT: port, SLOT: slot, ...fields } = block.fields ?? {};
-  const pinTouch =
-    block.type === 'robSensors_pintouch_getSample' ||
-    (block.type === 'robSensors_getSample' && sensorType === 'PINTOUCH_PRESSED');
-  if (!pinTouch || typeof port !== 'string' || typeof slot !== 'string') return block;
-  return {
-    ...block,
-    type: 'robSensors_touch_getSample',
-    fields: { ...fields, MODE: 'PRESSED', SENSORPORT: `${port}_${slot}` },
+function touchPadBlocks(
+  port: (legacyPort: string, slot: string) => string,
+): (block: BlocklyBlockState) => BlocklyBlockState {
+  return (block) => {
+    const {
+      SENSORTYPE: sensorType,
+      SENSORPORT: legacyPort,
+      SLOT: slot,
+      ...fields
+    } = block.fields ?? {};
+    const pinTouch =
+      block.type === 'robSensors_pintouch_getSample' ||
+      (block.type === 'robSensors_getSample' && sensorType === 'PINTOUCH_PRESSED');
+    if (!pinTouch || typeof legacyPort !== 'string' || typeof slot !== 'string') return block;
+    return {
+      ...block,
+      type: 'robSensors_touch_getSample',
+      fields: { ...fields, MODE: 'PRESSED', SENSORPORT: port(legacyPort, slot) },
+    };
   };
 }
+
+/** The zones of a BOB3 arm by their legacy slot; slot 0 is anywhere on the arm. */
+const BOB3_ARM_ZONES: Record<string, string> = { '1': '_TOP', '2': '_MIDDLE', '3': '_BOTTOM' };
 
 /** Legacy blocks that become other blocks only in the programs of one robot. */
 const LEGACY_ROBOT_BLOCKS: Partial<
   Record<RobotId, (block: BlocklyBlockState) => BlocklyBlockState>
-> = { rob3rta: rob3rtaTouchPad };
+> = {
+  // The ROB3RTA's pads by their part and number, e.g. `EAR_2` and `WHEEL_A`.
+  rob3rta: touchPadBlocks((part, slot) => `${part}_${slot}`),
+  // The BOB3's arms 1 and 2, e.g. `ARM_1` and `ARM_2_TOP`.
+  bob3: touchPadBlocks((arm, slot) => `ARM_${arm}${BOB3_ARM_ZONES[slot] ?? ''}`),
+};
 
 /** `block` and the blocks it holds, each changed by `fn`. */
 function mapBlockTree(

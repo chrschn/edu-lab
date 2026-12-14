@@ -13,7 +13,7 @@ const TRANSPORT: TransportDescriptor = {
   kind: 'webserial-progbob',
   labelI18nKey: 'TRANSPORT_WEBSERIAL_PROGBOB',
   usbFilters: [{ vendorId: 0x16c0, productId: 0x0933 }],
-  isp: { signature: [0x1e, 0x95, 0x16], pageSize: 128, flashBytes: 32_768 },
+  isp: { signatures: [[0x1e, 0x95, 0x16]], pageSize: 128, flashBytes: 32_768 },
 };
 
 /** A ProgBob with an ATmega328PB plugged in, which answers in STK500v2. */
@@ -203,6 +203,26 @@ describe('ProgbobSerialDriver', () => {
     expect(await errorCode(driver.flashAndRun(payload()))).toBe('WRONG_TARGET');
     expect(robot.commands).toEqual(['enter', 'leave']);
     expect(robot.flash[0]).toBe(0x55);
+  });
+
+  it('flashes any variant of the chip, in its page size', async () => {
+    const robot = new FakeProgbob();
+    robot.signature = [0x1e, 0x93, 0x0f];
+    const driver = new ProgbobSerialDriver(() => robot);
+    await driver.connect({
+      ...TRANSPORT,
+      isp: {
+        signatures: [
+          [0x1e, 0x93, 0x0a],
+          [0x1e, 0x93, 0x0f],
+        ],
+        pageSize: 64,
+        flashBytes: 8192,
+      },
+    });
+    await driver.flashAndRun(payload());
+    expect(Array.from(robot.flash.subarray(0, PROGRAM.length))).toEqual(PROGRAM);
+    expect(robot.commands.filter((command) => command.startsWith('write'))).toHaveLength(5);
   });
 
   it('reports a flash that differs from the program', async () => {

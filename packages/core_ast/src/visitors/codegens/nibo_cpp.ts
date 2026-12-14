@@ -1,4 +1,4 @@
-/** The C++ code of the NIBO robots BOB3 and ROB3RTA, whose library offers a `Robot` object. */
+/** The C++ code of the NIBO robots BOB3 and ROB3RTA, whose libraries offer a `rob` object. */
 import type { CodegenProfile, ConfigurationModel } from '@edulab/protocol';
 import { isOfType } from '@edulab/protocol';
 import type { NepoExpr } from '../../ast/nodes.js';
@@ -8,8 +8,17 @@ type NiboRobot = NonNullable<CodegenProfile['nibo']>;
 
 /** The includes and the robot object at the start of the program. */
 export function niboPrefix(robot: NiboRobot | undefined): string[] {
-  if (robot === 'bob3') return ['#include "bob3.h"', 'Bob3 rob;'];
-  return ['#include "robot.h"', '#include <stdlib.h>', '#include <math.h>', 'Robot rob;'];
+  const [header, type] = robot === 'bob3' ? ['bob3.h', 'Bob3'] : ['robot.h', 'Robot'];
+  return [`#include "${header}"`, '#include <stdlib.h>', '#include <math.h>', `${type} rob;`];
+}
+
+/**
+ * Whether the BOB3 arm of the touch port is touched: the whole arm (`ARM_1`) anywhere, or one of
+ * its zones (`ARM_1_TOP`), which `getArm` reports as `ARM_TOP`.
+ */
+function bob3Arm(port: string): string {
+  const [, arm, zone] = /^(ARM_\d)(?:_(\w+))?$/.exec(port) ?? [undefined, port];
+  return zone ? `(rob.getArm(${arm}) == ARM_${zone})` : `(rob.getArm(${arm}) > 0)`;
 }
 
 /** The reading of a built-in sensor of the robot, or `undefined` for other sensors. */
@@ -20,7 +29,7 @@ export function niboSensor(
   switch (expr.sensorType) {
     // The library names the touch pads (`EAR_1`) and the arms (`ARM_1`) as the configuration does.
     case 'TOUCH':
-      return robot === 'bob3' ? `(rob.getArm(${expr.port}) > 0)` : `rob.getTouch(${expr.port})`;
+      return robot === 'bob3' ? bob3Arm(expr.port) : `rob.getTouch(${expr.port})`;
     // The light of its own IR LED that obstacles reflect, or the ambient infrared light.
     case 'INFRARED':
       return expr.mode === 'REFLEXION' ? 'rob.getIRSensor()' : 'rob.getIRLight()';

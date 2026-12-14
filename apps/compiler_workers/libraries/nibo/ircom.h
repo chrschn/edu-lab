@@ -1,7 +1,7 @@
 // IR messages between robots: one code from 0 to 255 per message.
 // Part of EDU Lab, Apache License 2.0.
-#ifndef EDU_ROB3RTA_IRCOM_H
-#define EDU_ROB3RTA_IRCOM_H
+#ifndef EDU_NIBO_IRCOM_H
+#define EDU_NIBO_IRCOM_H
 
 #include <stdint.h>
 

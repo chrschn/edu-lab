@@ -3,10 +3,10 @@
 # the libraries, prebuilt for the board's MCU, with their headers, sources and license texts.
 #
 # Usage: pack_avr_sdk.sh <pack> <arduino-resources checkout> <toolchain bin folder>
-#        pack_avr_sdk.sh rob3rta <toolchain bin folder>
+#        pack_avr_sdk.sh rob3rta|bob3 <toolchain bin folder>
 #
 # - pack: mbot (the mBot's mCore), arduino_uno or arduino_nano (parts wired to the pins), rob3rta
-#   (EDU Lab's library in libraries/rob3rta, without the Arduino core)
+#   or bob3 (EDU Lab's library in libraries/nibo and libraries/<pack>, without the Arduino core)
 # - arduino-resources: https://github.com/OpenRoberta/arduino-resources, commit e2bb640, for
 #   NEPODefs.h
 # - toolchain: avr-gcc 7.3.0-atmel3.6.1-arduino7, see docker/Dockerfile
@@ -18,14 +18,15 @@ pack="$1"
 here="$(realpath "$(dirname "$0")/..")"
 out="$here/resources/avr"
 
-# The board's variant and define.
+# The board's variant and define, or the NIBO robot's MCU, define and name.
 case "$pack" in
   mbot | arduino_uno) variant=standard board=ARDUINO_AVR_UNO ;;
   arduino_nano) variant=eightanaloginputs board=ARDUINO_AVR_NANO ;;
-  rob3rta) ;;
+  rob3rta) mcu=atmega328pb define=_ROB3RTA_ name=ROB3RTA ;;
+  bob3) mcu=atmega88 define=_BOB3_ name=BOB3 ;;
   *) echo "Unknown pack: $pack" >&2 && exit 1 ;;
 esac
-if [ "$pack" = rob3rta ]; then
+if [ -n "${mcu:-}" ]; then
   gcc="$(realpath "$2")"
 else
   rsc="$(realpath "$2")/RobotArdu/libraries"
@@ -96,20 +97,23 @@ finish() {
   ls -l "$out"
 }
 
-# ROB3RTA: only EDU Lab's library, whose main() takes the place of the Arduino core's.
-if [ "$pack" = rob3rta ]; then
+# ROB3RTA and BOB3: only EDU Lab's library, whose main() takes the place of the Arduino core's. The
+# robot's own files join the ones both robots share in one folder.
+if [ -n "${mcu:-}" ]; then
   mkdir -p "$sdk/lib" "$sdk/libraries" "$sdk/licenses"
-  cp -r "$here/libraries/rob3rta" "$sdk/libraries/rob3rta"
-  sed -n '/^Copyright/,/SUCH DAMAGE\./p' "$sdk/libraries/rob3rta/analog.c" >"$sdk/licenses/BSD-nicai.txt"
+  lib="$sdk/libraries/$pack"
+  cp -r "$here/libraries/nibo" "$lib"
+  cp "$here/libraries/$pack"/* "$lib/"
+  sed -n '/^Copyright/,/SUCH DAMAGE\./p' "$lib/analog.c" >"$sdk/licenses/BSD-nicai.txt"
   cat >"$sdk/licenses/README.txt" <<EOF
-ROB3RTA library (libraries/rob3rta): EDU Lab, Apache-2.0; analog.c, analog.h, iodefs.h and
-  iodefs_rob3rta.h: nicai-systems, BSD-3-Clause, see BSD-nicai.txt
-  https://github.com/OpenRoberta/arduino-resources/tree/41916ef/rob3rta
+$name library (libraries/$pack): EDU Lab, Apache-2.0; analog.c, analog.h, iodefs.h and
+  iodefs_$pack.h: nicai-systems, BSD-3-Clause, see BSD-nicai.txt
+  https://github.com/OpenRoberta/arduino-resources/tree/41916ef/$pack
 lib/libora.a is built from these sources by pack_avr_sdk.sh of EDU Lab.
 EOF
-  flags=(-c -Os -w -ffunction-sections -fdata-sections -mmcu=atmega328pb -DF_CPU=8000000L
-    -D_ROB3RTA_ -I"$sdk/libraries/rob3rta")
-  build libora "$sdk/libraries/rob3rta"
+  flags=(-c -Os -w -ffunction-sections -fdata-sections "-mmcu=$mcu" -DF_CPU=8000000L "-D$define"
+    -I"$lib")
+  build libora "$lib"
   finish
   exit 0
 fi

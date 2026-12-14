@@ -6,12 +6,7 @@
 #include "analog.h"
 #include "clock.h"
 #include "leds.h"
-#include "robot.h"
-
-// The touch pads are sampled one by one (single touch).
-extern "C" {
-uint8_t _arm_mode = 1;
-}
+#include "nibo.h"
 
 int main() {
     // Pull-ups for the code pad, ID_0 to ID_4.

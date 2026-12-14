@@ -18,7 +18,7 @@
 // Compare values per eye (red, green, blue); 255 keeps a line off.
 static volatile uint8_t compare[2][3] = {{255, 255, 255}, {255, 255, 255}};
 // Whether each eye is lit; an unlit eye isn't selected, which keeps its line quiet next to the
-// ear pads.
+// touch pads.
 static volatile uint8_t lit[2];
 // The eye whose compare values the timers latched at the last overflow.
 static uint8_t latched;

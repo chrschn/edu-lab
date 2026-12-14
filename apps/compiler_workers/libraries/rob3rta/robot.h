@@ -3,12 +3,7 @@
 #ifndef EDU_ROB3RTA_ROBOT_H
 #define EDU_ROB3RTA_ROBOT_H
 
-#include <stdint.h>
-#include <stdlib.h>
-#include <math.h>
-
-// avr-libc's abs() is a macro for integers only; the overloads below also take doubles.
-#undef abs
+#include "nibo.h"
 
 #ifndef _ROB3RTA_
 #define _ROB3RTA_
@@ -31,18 +26,6 @@ enum {
     WHEEL_C = 5,
     WHEEL_D = 6,
 };
-
-// A colour as 0xRRGGBB.
-#define RGB(r, g, b) \
-    ((((uint32_t)(uint8_t)(r)) << 16) | (((uint32_t)(uint8_t)(g)) << 8) | (uint32_t)(uint8_t)(b))
-
-#define OFF 0x000000UL
-#define ON 0xFFFFFFUL
-#define WHITE 0xFFFFFFUL
-#define RED 0xFF0000UL
-#define GREEN 0x00FF00UL
-#define BLUE 0x0000FFUL
-#define YELLOW 0xFFFF00UL
 
 class Robot {
 public:
@@ -67,26 +50,5 @@ public:
     // The next code another robot sends, within the timeout in ms; -1 if none arrives.
     int receiveIRCode(unsigned int timeout);
 };
-
-unsigned long millis();
-void delay(unsigned long ms);
-
-// Remembers a number in the EEPROM, which keeps it without power.
-void remember(int value);
-// The remembered number; 0 if none was remembered.
-int recall();
-
-// A random integer from `from` to `to`, both included.
-int randomNumber(int from, int to);
-
-inline double _CLAMP(double value, double low, double high) {
-    return value < low ? low : (value > high ? high : value);
-}
-
-inline long abs(long x) { return labs(x); }
-inline double abs(double x) { return fabs(x); }
-
-void setup();
-void loop();
 
 #endif
