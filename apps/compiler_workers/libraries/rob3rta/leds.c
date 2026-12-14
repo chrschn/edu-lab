@@ -8,10 +8,10 @@
 #include "clock.h"
 
 // Eye selects (active high) and belly LEDs (active high) on port B.
-#define EYE_RIGHT _BV(PB1)
-#define EYE_LEFT _BV(PB2)
-#define BELLY_RIGHT _BV(PB7)
-#define BELLY_LEFT _BV(PB6)
+#define EYE_1_SELECT _BV(PB2)
+#define EYE_2_SELECT _BV(PB1)
+#define BELLY_3 _BV(PB6)
+#define BELLY_4 _BV(PB7)
 // The colour lines (active low): red OC0A, green OC0B, blue OC2B.
 #define COLOUR_LINES (_BV(PD6) | _BV(PD5) | _BV(PD3))
 
@@ -26,8 +26,8 @@ static uint8_t latched;
 void leds_init(void) {
     PORTD |= COLOUR_LINES;
     DDRD |= COLOUR_LINES;
-    PORTB &= ~(EYE_RIGHT | EYE_LEFT | BELLY_RIGHT | BELLY_LEFT);
-    DDRB |= EYE_RIGHT | EYE_LEFT | BELLY_RIGHT | BELLY_LEFT;
+    PORTB &= ~(EYE_1_SELECT | EYE_2_SELECT | BELLY_3 | BELLY_4);
+    DDRB |= EYE_1_SELECT | EYE_2_SELECT | BELLY_3 | BELLY_4;
 
     // Both timers in fast PWM at 8 MHz / 8 / 256, started together so their periods line up. Each
     // line is set (off) at the start of a period and cleared (on) at its compare match.
@@ -59,7 +59,7 @@ void leds_set_eye(uint8_t eye, uint8_t r, uint8_t g, uint8_t b) {
 }
 
 void leds_set_belly(uint8_t led, uint8_t on) {
-    uint8_t bit = led ? BELLY_LEFT : BELLY_RIGHT;
+    uint8_t bit = led ? BELLY_4 : BELLY_3;
     uint8_t sreg = SREG;
     cli();
     if (on) {
@@ -73,8 +73,8 @@ void leds_set_belly(uint8_t led, uint8_t on) {
 ISR(TIMER0_OVF_vect) {
     // A new period started with the latched eye's values, and the lines are still off: select
     // that eye, then queue the other eye's values for the next period.
-    uint8_t select = !lit[latched] ? 0 : (latched ? EYE_LEFT : EYE_RIGHT);
-    PORTB = (PORTB & ~(EYE_RIGHT | EYE_LEFT)) | select;
+    uint8_t select = !lit[latched] ? 0 : (latched ? EYE_2_SELECT : EYE_1_SELECT);
+    PORTB = (PORTB & ~(EYE_1_SELECT | EYE_2_SELECT)) | select;
     latched ^= 1;
     OCR0A = compare[latched][0];
     OCR0B = compare[latched][1];

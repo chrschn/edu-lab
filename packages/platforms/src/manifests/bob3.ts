@@ -47,7 +47,7 @@ const BOB3_VARIANTS: Record<
       hasSimulation: true,
       boardSimulation: true,
       chassis: { file: 'stationary_board.svg', ids: STATIONARY_BOARD_SVG_IDS },
-      // Port 1 is the robot's right, on the viewer's left.
+      // Port 1 (EYE_1, EAR_1, LED_3) is the robot's left, on the viewer's right.
       robotView: {
         file: 'rob3rta.svg',
         name: 'ROB3RTA',

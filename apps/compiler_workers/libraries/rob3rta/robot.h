@@ -16,15 +16,15 @@
 
 // The eyes (head LEDs, RGB) and the belly LEDs.
 enum {
-    EYE_1 = 1,  // right
-    EYE_2 = 2,  // left
-    LED_3 = 3,  // belly, right
-    LED_4 = 4,  // belly, left
+    EYE_1 = 1,  // the robot's left, the viewer's right
+    EYE_2 = 2,
+    LED_3 = 3,  // belly, the robot's left
+    LED_4 = 4,
 };
 
 // The touch pads.
 enum {
-    EAR_1 = 1,
+    EAR_1 = 1,  // the robot's left, the viewer's right, as EYE_1
     EAR_2 = 2,
     WHEEL_A = 3,
     WHEEL_B = 4,

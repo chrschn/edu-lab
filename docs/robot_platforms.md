@@ -51,8 +51,8 @@ daemon fallback of the boards above), and Bob3, Rob3rta, Festo, Nano 33 BLE, Edi
   its ADC sampling is nicai-systems' BSD-licensed code) and flash through the ProgBob over WebSerial
   (`webserial-progbob`). Flashing erases the EEPROM, so remembered numbers start from 0 after it,
   but they survive switching the robot off.
-- **Sides**: port 1 is the robot's right, on the viewer's left: `EYE_1` (head LED), `EAR_1` and
-  `LED_3` (belly). The simulation's picture shows them so.
+- **Sides**: as seen from the front, port 1 sits on the viewer's right: `EYE_1` (head LED), the
+  touch pad `EAR_1` and `LED_3` (belly). The simulation's picture shows them so.
 - **Simulation**: a stationary board; the touch pads are touched with the pointer, and sliders set
   the temperature and the IR light. IR codes reach no one (receiving returns -1), and the code pad
   reads 0.

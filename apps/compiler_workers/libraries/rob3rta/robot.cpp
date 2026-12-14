@@ -39,7 +39,7 @@ uint32_t Robot::getLed(uint8_t led) {
 
 bool Robot::getTouch(uint8_t pad) {
     // The ADC channel of each pad, from EAR_1 on.
-    static const uint8_t channels[] = {ANALOG_L0, ANALOG_R0, ANALOG_L1,
+    static const uint8_t channels[] = {ANALOG_R0, ANALOG_L0, ANALOG_L1,
                                        ANALOG_L3, ANALOG_R3, ANALOG_R1};
     if (pad < EAR_1 || pad > WHEEL_D) return false;
     // The sampling keeps each pad's debounced state in bit 7.
