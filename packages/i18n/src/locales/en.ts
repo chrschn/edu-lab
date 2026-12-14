@@ -932,6 +932,8 @@ export const EN_MESSAGES = {
   OFF: 'off',
   ON: 'on',
   SET_RELAY: 'turn relay',
+  SET_LED: 'turn LED',
+  LED_SWITCH_TOOLTIP: 'Turns the LED on or off.',
   PIN_WRITE: 'write',
   PLAY: 'play',
   PLAY_DURATION: 'duration ms',

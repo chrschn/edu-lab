@@ -394,6 +394,26 @@ export const ACTION_BLOCKS: NepoBlockJson[] = [
     nextStatement: null,
     colour: STANDARD_CATEGORY_COLORS.ACTION,
   },
+  // A one-colour LED, which only turns on and off.
+  {
+    type: 'robActions_led_switch',
+    message0: '%{BKY_SET_LED} %1 %2',
+    args0: [
+      componentPortArg('ACTORPORT', ['LED']),
+      {
+        type: 'field_dropdown',
+        name: 'MODE',
+        options: [
+          ['%{BKY_ON}', 'ON'],
+          ['%{BKY_OFF}', 'OFF'],
+        ],
+      },
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: STANDARD_CATEGORY_COLORS.ACTION,
+    tooltip: '%{BKY_LED_SWITCH_TOOLTIP}',
+  },
   {
     type: 'robActions_brickLight_on',
     message0: '%{BKY_TURN_BRICKLIGHT} %{BKY_BRICKLIGHT_COLOR} %1 %2',

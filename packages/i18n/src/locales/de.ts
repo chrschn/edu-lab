@@ -958,6 +958,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   OFF: 'aus',
   ON: 'an',
   SET_RELAY: 'schalte Relais',
+  SET_LED: 'schalte LED',
+  LED_SWITCH_TOOLTIP: 'Schaltet die LED an oder aus.',
   PIN_WRITE: 'Schreibe',
   PLAY: 'Spiele',
   PLAY_DURATION: 'Dauer ms',

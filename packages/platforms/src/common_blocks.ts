@@ -1153,6 +1153,14 @@ const STANDARD_HARDWARE_BLOCKS: BlockPlacement[] = [
     },
   },
   {
+    blockType: 'robActions_led_switch',
+    tier: 'beginner',
+    category: 'ACTION',
+    subcategory: 'LIGHTS',
+    availabilityRule: { kind: 'requiresComponent', componentTypes: ['LED'], minCount: 1 },
+    codegenFeature: 'white-leds',
+  },
+  {
     blockType: 'robActions_brickLight_on',
     tier: 'beginner',
     category: 'ACTION',

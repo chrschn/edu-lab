@@ -78,6 +78,30 @@ describe('legacy ROB3RTA programs', () => {
     );
   });
 
+  it('switch the belly LEDs on and off without a colour', () => {
+    const xml = fs.readFileSync(path.join(LEGACY_PROGRAMS, 'action.xml'), 'utf8');
+    const workspace = JSON.stringify(migrateLegacyXml(xml, manifest.id).programWorkspace);
+    expect(workspace).not.toContain('actions_led_nibo');
+    expect(workspace).toContain('"type":"robActions_led_switch"');
+    // Whether each belly LED statement has a colour.
+    const coloured = (value: unknown): boolean[] => {
+      if (Array.isArray(value)) return value.flatMap(coloured);
+      if (typeof value !== 'object' || value === null) return [];
+      const own =
+        'kind' in value &&
+        value.kind === 'LedOnActionStmt' &&
+        'port' in value &&
+        typeof value.port === 'string' &&
+        value.port.startsWith('LED_')
+          ? ['color' in value && value.color !== undefined]
+          : [];
+      return [...own, ...Object.values(value).flatMap(coloured)];
+    };
+    const belly = coloured(program('action.xml'));
+    expect(belly.length).toBeGreaterThan(0);
+    expect(belly.every((hasColour) => !hasColour)).toBe(true);
+  });
+
   it('send and receive infrared codes as numbers', () => {
     const ir = nodes(program('colours_message_functions.xml')).filter((n) =>
       n.kind.startsWith('Ir'),
@@ -114,6 +138,7 @@ describe('the ROB3RTA toolbox', () => {
       expect.arrayContaining([
         'robActions_led_on',
         'robActions_led_off',
+        'robActions_led_switch',
         'robSensors_touch_getSample',
         'robSensors_infrared_getSample',
         'robSensors_code_getSample',

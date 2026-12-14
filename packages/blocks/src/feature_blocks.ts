@@ -164,6 +164,26 @@ export const FEATURE_VARIANTS: FeatureVariant[] = [
     },
   },
   {
+    feature: 'white-leds',
+    block: {
+      type: 'robActions_led_on',
+      message0: '%{BKY_LED_ON} %1 %{BKY_BRICKLIGHT_COLOR} %2',
+      args0: [componentPortArg('ACTORPORT', ['RGBLED']), { type: 'input_value', name: 'COLOR' }],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
+  {
+    feature: 'white-leds',
+    block: {
+      type: 'robActions_led_off',
+      message0: '%{BKY_LED_OFF} %1',
+      args0: [componentPortArg('ACTORPORT', ['RGBLED'])],
+      ...statement,
+      colour: STANDARD_CATEGORY_COLORS.ACTION,
+    },
+  },
+  {
     feature: 'led-slots',
     block: {
       type: 'robActions_led_on',

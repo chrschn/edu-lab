@@ -118,7 +118,13 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
     codegen: {
       runtime: 'nibo',
       nibo: id,
-      features: ['infrared-reflection', 'infrared-codes', 'number-memory', 'code-pad'],
+      features: [
+        'infrared-reflection',
+        'infrared-codes',
+        'number-memory',
+        'code-pad',
+        'white-leds',
+      ],
     },
     sourceExtension: 'cpp',
     binaryExtension: 'hex',

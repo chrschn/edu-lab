@@ -310,6 +310,8 @@ export const CodegenFeatureSchema = z.enum([
   'number-memory',
   /** Reads the number of the robot's code pad. */
   'code-pad',
+  /** Turns its one-colour LEDs on and off with their own block. */
+  'white-leds',
 ]);
 export type CodegenFeature = z.infer<typeof CodegenFeatureSchema>;
 

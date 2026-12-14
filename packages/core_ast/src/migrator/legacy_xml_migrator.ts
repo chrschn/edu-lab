@@ -262,7 +262,8 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
     return { ...blockState, type: 'robActions_display_picture' };
   }
   if (type === 'robSensors_getSample') return specificSensorBlock(blockState);
-  if (type === 'actions_led' || type === 'actions_led_nibo') return ledOnOrOffBlock(blockState);
+  if (type === 'actions_led') return ledOnOrOffBlock(blockState);
+  if (type === 'actions_led_nibo') return { ...blockState, type: 'robActions_led_switch' };
   const renamed = LEGACY_BLOCKS[type];
   if (renamed) return withPixelFieldNames(renameLegacyBlock(blockState, renamed));
   const variableFieldType = VARIABLE_INPUT_BLOCKS[type];

@@ -442,6 +442,15 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
       };
     },
   },
+  {
+    types: ['robActions_led_switch'],
+    parse: (block, meta) => {
+      const port = getFieldString(block, 'ACTORPORT', 'LED_3');
+      return getFieldString(block, 'MODE', 'ON') === 'OFF'
+        ? { kind: 'LedOffActionStmt', meta, port }
+        : { kind: 'LedOnActionStmt', meta, port };
+    },
+  },
   // The EV3 brick light
   {
     types: ['robActions_brickLight_on'],
