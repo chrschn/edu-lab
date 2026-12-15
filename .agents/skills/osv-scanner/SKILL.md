@@ -104,6 +104,7 @@ Treat the three reports as one set of findings:
    An empty response means no open advisories. Prefer the lowest such version within the
    installed major version. Only propose a new major version when no fixed version exists in the
    current one, and flag it as a breaking change.
+
 4. **Choose how to fix it**, in this order of preference:
    - **Direct dependency:** raise the version range in that workspace's `package.json` with
      `pnpm --filter <workspace> add <pkg>@^<version>`, or `pnpm add -D -w …` for the root

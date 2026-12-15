@@ -66,7 +66,7 @@ Directories and source/asset files (`.ts`, `.tsx`, `.css`, `.svg`) are named in 
 
 ## Getting Started
 
-Building and running a dev instance requires **pnpm 12** and a current release of **Node.js 22, 24, or 26** (at least 22.23.5, 24.22.3, or 26.13.1). Install the system packages for your distribution:
+Building and running a dev instance requires **pnpm 12** and a current release of **Node.js 22, 24, or 26** (at least 22.24.0, 24.24.0, or 26.15.0). Install the system packages for your distribution:
 
 ```bash
 # Arch Linux / Manjaro / CachyOS

@@ -6,9 +6,9 @@ allowBuilds:
   unrs-resolver: true
 # Only resolve versions published at least 14 days ago (in minutes).
 minimumReleaseAge: 20160
-minimumReleaseAgeExclude:
-  # PostgreSQL 18.7 security fixes; remove once 14 days old (2026-12-03)
-  - '@electric-sql/pglite@0.5.17'
 overrides:
-  # GHSA-g3hv-75wg-m249: typescript-estree 8.x only allows minimatch ^10
-  '@typescript-eslint/typescript-estree>minimatch': ^11.0.1
+  # GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75,
+  # GHSA-3924-r96c-gp9w: typescript-estree 8.x only allows minimatch ^10
+  '@typescript-eslint/typescript-estree>minimatch': ^11.0.10
+  # GHSA-67mh-4wv8-2f99: drizzle-kit 0.31 pulls @esbuild-kit/core-utils, which pins esbuild ~0.18
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0

@@ -35,6 +35,9 @@ RUN curl -fsSL -o /tmp/avr-gcc.tar.bz2 \
 
 FROM docker.io/library/node:24-trixie-slim
 ENV NODE_ENV=production PORT=8080 ARM_GCC_BIN_DIR=/opt/gcc/bin AVR_GCC_BIN_DIR=/opt/avr-gcc/bin
+# Debian security fixes newer than the base image; the worker never runs npm, so its bundled packages go.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=toolchain /opt/gcc /opt/gcc
 COPY --from=toolchain /opt/avr-gcc /opt/avr-gcc
