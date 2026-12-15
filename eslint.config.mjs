@@ -145,6 +145,11 @@ export default tseslint.config(
     },
   },
   {
+    // Modules that only the config files import, likewise outside the package tsconfigs.
+    files: ['apps/web/licenses_text.ts'],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
+  {
     files: ['**/__tests__/**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/ban-ts-comment': [

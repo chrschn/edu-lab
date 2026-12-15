@@ -5,7 +5,7 @@ EDU Lab is licensed under the Apache License 2.0 (see [LICENSE](LICENSE)).
 This file lists third-party material that is copied into the repository rather than installed as
 an npm package. The npm packages bundled into the web app are listed with their license texts in
 `licenses.txt`, which the web build generates next to `index.html` (see
-`apps/web/vite.config.ts`). That file also includes this one, [NOTICE](NOTICE), and the font
+`apps/web/licenses_text.ts`). That file also includes this one, [NOTICE](NOTICE), and the font
 licenses.
 
 All of this material is served from the lab's own origin: the web app loads no fonts, icons,
@@ -254,7 +254,7 @@ mini V3 programs that import them. `sht31.py` next to them is EDU Lab's own.
   License (full text in the file); changed to import `calliopemini`, and `number`, `numbers`
   and `temperature` convert their arguments to integers, so floats no longer raise an error
 - `tcs3472.py`: Copyright 2018 Pimoroni Ltd., https://github.com/pimoroni/micropython-envirobit,
-  MIT License (full text in `LICENSE_tcs3472.txt` there); changed to import `calliopemini` and
+  MIT License (full text in the file and in `LICENSE_tcs3472.txt` there); changed to import `calliopemini` and
   without the demo loop
 
 ## Pybricks serial framing
