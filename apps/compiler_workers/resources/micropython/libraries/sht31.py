@@ -1,32 +1,39 @@
-'''
-Humidity sensor (sht31) library  in microPython for the microcontrollers like micro:bit
-Author: leomir
-GitHub: @vittascience
-https://github.com/vittascience/microbit-libraries
-'''
+"""Driver for the Sensirion SHT31 temperature and humidity sensor on I2C (EDU Lab, Apache-2.0)."""
 
-from calliopemini import i2c,sleep
-R_HIGH=1
-R_MEDIUM=2
-R_LOW=3
+from calliopemini import i2c, sleep
+
+_MEASURE = b'\x24\x00'  # Single shot, high repeatability, no clock stretching.
+_MEASURE_MS = 16  # The measurement takes up to 15 ms.
+_ATTEMPTS = 3
+
+
+def _crc8(data):
+    crc = 0xFF
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x31 if crc & 0x80 else crc << 1) & 0xFF
+    return crc
+
+
 class SHT31:
-  _map_cs_r={True:{R_HIGH :b'\x2c\x06',R_MEDIUM :b'\x2c\x0d',R_LOW:b'\x2c\x10'},False:{R_HIGH :b'\x24\x00',R_MEDIUM :b'\x24\x0b',R_LOW:b'\x24\x16'}}
-  def __init__(self,addr=0x44):
-    i2c.init(freq=20000)
-    self._addr=addr
-  def _send(self,buf):i2c.write(self._addr,buf)
-  def _recv(self,count):return i2c.read(self._addr,count)
-  def _raw_temp_humi(self,r=R_HIGH,cs=True):
-    if r not in (R_HIGH,R_MEDIUM,R_LOW):raise ValueError('Wrong repeatabillity value given!')
-    self._send(self._map_cs_r[cs][r])
-    sleep(50)
-    raw=self._recv(6)
-    return (raw[0]<<8)+raw[1],(raw[3]<<8)+raw[4]
-  def get_temp_humi(self,data='t',resolution=R_HIGH,clk_stretch=True,celsius=True):
-    t,h=self._raw_temp_humi(resolution,clk_stretch)
-    sleep(50)
-    if celsius:temp=-45+(175*(t/65535))
-    else:temp=-49+(315*(t/65535))
-    if data=='t':return temp
-    elif data=='h':return 100*(h/65535)
-    else:return None
+    def __init__(self, address=0x44):
+        self._address = address
+
+    def _measure(self):
+        """Returns the raw temperature and humidity, measuring again if a checksum is wrong."""
+        for _ in range(_ATTEMPTS):
+            i2c.write(self._address, _MEASURE)
+            sleep(_MEASURE_MS)
+            data = i2c.read(self._address, 6)
+            if _crc8(data[0:2]) == data[2] and _crc8(data[3:5]) == data[5]:
+                return (data[0] << 8) | data[1], (data[3] << 8) | data[4]
+        raise OSError('SHT31: checksum error')
+
+    def temperature(self):
+        """Returns the temperature in degrees Celsius."""
+        return -45 + 175 * self._measure()[0] / 65535
+
+    def humidity(self):
+        """Returns the relative humidity in percent."""
+        return 100 * self._measure()[1] / 65535

@@ -15,6 +15,7 @@ import { apiErrorKey, apiRequest } from '../api/api_client.js';
 import { refreshSession } from '../api/cloud_programs.js';
 import { Icon } from '../icons/icon.js';
 import { useLabStore } from '../store/use_lab_store.js';
+import { PictureCredit } from './picture_credit.js';
 import { PICTURE_URLS } from './pictures.js';
 import { forgetGroup, recentGroups, rememberGroup } from './recent_groups.js';
 import './account.css';
@@ -572,6 +573,7 @@ function GroupTab(props: { initialCode: string; onDone: () => void }): ReactElem
           </button>
         ))}
       </div>
+      <PictureCredit />
       {error && (
         <p className="edu-account-error" role="alert">
           {error}

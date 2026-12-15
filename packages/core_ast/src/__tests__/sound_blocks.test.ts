@@ -113,7 +113,8 @@ describe('sound files and the speaker', () => {
     expect(supports('ev3dev', play('4'))).toBe(true);
     expect(supports('ev3dev', play('5'))).toBe(false);
     expect(supports('txt4', play('01_Airplane'))).toBe(true);
-    expect(supports('microbit', play('NYAN'))).toBe(true);
+    expect(supports('microbit', play('ODE'))).toBe(true);
+    expect(supports('microbit', play('NYAN'))).toBe(false);
     expect(supports('microbit', play('GIGGLE'))).toBe(false);
     expect(supports('calliopev3', play('GIGGLE'))).toBe(true);
     expect(supports('mbot2', play('0'))).toBe(false);
@@ -137,7 +138,7 @@ describe('sound files and the speaker', () => {
 
   it('are only played by the robot if the simulation has no recording', () => {
     expect(stackMachineRobotOnly(play('01_Airplane'))).toBe('sound-file');
-    expect(stackMachineRobotOnly(play('NYAN'))).toBeUndefined();
+    expect(stackMachineRobotOnly(play('ODE'))).toBeUndefined();
     expect(stackMachineRobotOnly(play('0'))).toBeUndefined();
   });
 });
@@ -156,7 +157,7 @@ describe('legacy sound blocks', () => {
     `<block type="${type}" id="b"><field name="ACTORPORT">_B</field><field name="FILE">${name}</field></block>`;
 
   it.each([
-    ['microbitv2', 'actions_play_file', 'NYAN'],
+    ['microbitv2', 'actions_play_file', 'BLUES'],
     ['microbit', 'actions_play_file_port', 'ODE'],
     ['calliopev3', 'actions_play_expression', 'HELLO'],
     ['txt4', 'actions_play_file_txt4', '03_Bell'],

@@ -986,7 +986,6 @@ export const EN_MESSAGES = {
   SOUND_MOTOR: 'motor',
   SOUND_MOTOR_STARTING: 'motor starting',
   SOUND_MYSTERIOUS: 'mysterious',
-  SOUND_NYAN: 'nyan',
   SOUND_ODE: 'ode',
   SOUND_POWER_DOWN: 'power down',
   SOUND_POWER_UP: 'power up',
@@ -1406,7 +1405,9 @@ export const EN_MESSAGES = {
   CARDS_TITLE: 'Login cards: {{count}}',
   CARDS_MISSING: 'No pictures stored for {{names}}. Give them a new card to print one.',
   CARDS_PRINT: 'Print',
-  CARDS_CREDIT: 'Pictures: OpenMoji, CC BY-SA 4.0',
+  CARDS_CREDIT:
+    'Pictures: OpenMoji (openmoji.org), CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)',
+  PICTURES_CREDIT: 'Pictures:',
 } satisfies Record<string, string>;
 
 /** The key of a translated message. */

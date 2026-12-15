@@ -198,3 +198,5 @@ To format a single file, run `pnpm exec prettier --write path/to/file.ts`. Edito
 ## License
 
 EDU Lab is licensed under the [Apache License 2.0](LICENSE). [NOTICE](NOTICE) has the copyright notices, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists the origin and licenses of material from the Open Roberta Lab and other sources.
+
+EDU Lab is not affiliated with, endorsed or sponsored by the makers of the robots and software it supports. LEGO, MINDSTORMS, SPIKE and BOOST are trademarks of the LEGO Group. Calliope mini, micro:bit, Arduino, mBot, Makeblock, Edison, ROB3RTA, BOB3, Pybricks, Open Roberta and all other product names are trademarks of their respective owners; EDU Lab uses them only to name the hardware and software that it works with.

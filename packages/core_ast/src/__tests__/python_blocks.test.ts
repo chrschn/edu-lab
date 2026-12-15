@@ -104,7 +104,7 @@ describe('Python generator', () => {
     );
     expect(python('ev3dev', [timerReset('ENCODER', 'B')])).toContain("hal.resetMotorTacho('B')");
     expect(python('microbitv2', [playFile('HAPPY')])).toContain('audio.play(Sound.HAPPY)');
-    expect(python('joycar', [playFile('NYAN')])).toContain('music.play(music.NYAN, pin16)');
+    expect(python('joycar', [playFile('ODE')])).toContain('music.play(music.ODE, pin16)');
     expect(python('edisonv2', [playFile('1')])).toContain(
       '___soundfile2 = Ed.TuneString(7, "g8e8c8z")',
     );

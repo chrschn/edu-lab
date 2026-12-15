@@ -589,7 +589,7 @@ export function generatePythonSource(
                 : axis((expr.slot ?? 'X').toLowerCase());
             }
             if (expr.sensorType === 'HUMIDITY') {
-              return `_sht31.get_temp_humi("${expr.mode === 'TEMPERATURE' ? 't' : 'h'}")`;
+              return expr.mode === 'TEMPERATURE' ? '_sht31.temperature()' : '_sht31.humidity()';
             }
             // The sensor reads at most about 950 in water.
             if (expr.sensorType === 'MOISTURE') {

@@ -1012,7 +1012,6 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   SOUND_MOTOR: 'Motor',
   SOUND_MOTOR_STARTING: 'Motorstart',
   SOUND_MYSTERIOUS: 'geheimnisvoll',
-  SOUND_NYAN: 'nyan',
   SOUND_ODE: 'Ode',
   SOUND_POWER_DOWN: 'ausschalten',
   SOUND_POWER_UP: 'einschalten',
@@ -1445,5 +1444,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CARDS_MISSING:
     'Für {{names}} sind keine Bilder gespeichert. Gib ihnen eine neue Karte, um eine zu drucken.',
   CARDS_PRINT: 'Drucken',
-  CARDS_CREDIT: 'Bilder: OpenMoji, CC BY-SA 4.0',
+  CARDS_CREDIT:
+    'Bilder: OpenMoji (openmoji.org), CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)',
+  PICTURES_CREDIT: 'Bilder:',
 };

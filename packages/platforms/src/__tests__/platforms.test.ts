@@ -581,9 +581,24 @@ describe('timed motors', () => {
 });
 
 describe('platform photos', () => {
-  it('has a photo for every robot but those the legacy lab has no photo of', () => {
+  afterEach(() => {
+    resetPlatformAvailability();
+  });
+
+  it('exist only for the platforms that the repository configuration shows', () => {
+    const file = path.resolve(import.meta.dirname, '../../../../config/platforms.json');
+    setPlatformAvailability(
+      PlatformAvailabilityConfigSchema.parse(JSON.parse(fs.readFileSync(file, 'utf-8'))),
+    );
     const dir = path.resolve(import.meta.dirname, '../../assets/platform_photos');
-    const missing = ROBOT_IDS.filter((id) => !fs.existsSync(path.join(dir, `${id}.jpg`)));
-    expect(missing).toEqual(['festobionicv2']);
+    const photos = fs
+      .readdirSync(dir)
+      .filter((name) => name.endsWith('.jpg'))
+      .map((name) => name.slice(0, -'.jpg'.length));
+    expect(photos.sort()).toEqual(
+      getVisiblePlatforms()
+        .map((p) => p.id)
+        .sort(),
+    );
   });
 });

@@ -29,7 +29,8 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
     images; `calliope.svg` and `calliope_v3.svg` come from `simBackgrounds/calliopeBackground.svg`
     and `calliopeV3Background.svg`, with touch areas for the pins and an ID for the logo added
   - `packages/platforms/assets/platform_photos/`: photos of the robot platforms on the landing
-    page, unchanged, from the Open Roberta Lab's `css/img/system_preview/`
+    page, unchanged, from the Open Roberta Lab's `css/img/system_preview/`, except for those
+    listed under [EDU Lab's own platform photos](#edu-labs-own-platform-photos)
   - `packages/i18n/src/locales/`: block texts and their translations, from the Blockly fork's
     `msg/js/<locale>.js` (extracted by `packages/i18n/scripts/extract_legacy_locales.ts`)
   - `packages/platforms/src/manifests/`: the hardware catalogues (connectors, their pins and
@@ -89,7 +90,8 @@ Playground.
 - **Used in:** `packages/core_ast/src/neural_network/` (the activation functions, the forward pass
   and training by backpropagation) and `apps/web/src/extensions/neural_network/` (the network
   view's layout and the training controls)
-- **Changes:** rewritten in TypeScript, without D3
+- **Changes:** rewritten in TypeScript, without D3. The files keep Google's copyright notice in
+  their header.
 
 ## MicroPython runtime images
 
@@ -99,7 +101,7 @@ Playground.
   https://github.com/bbcmicrobit/micropython (V1: v1.0.1),
   https://github.com/microbit-foundation/micropython-microbit-v2 (V2: v2.1.2) and its Calliope
   fork (V3: v2.1.2b)
-- **License:** MIT
+- **License:** MIT, see [MIT License](#mit-license)
 - **Used in:** `apps/compiler_workers/resources/micropython/*_runtime.hex.gz`, the images that
   the `mbed-hex-merge` compiler embeds programs into
 - **Changes:** gzip-compressed; the uncompressed Intel HEX is unchanged.
@@ -110,7 +112,9 @@ Headers and compiled libraries in `apps/compiler_workers/resources/calliope/sdk2
 `ora-cc-rsc`'s `RobotMbed/libs2016/`, commit `fb55a6e`) and `sdk2017.tar.zst` (from release v2.2.4 of
 https://github.com/OpenRoberta/microbit, plus `RobotMbed/ext-libs/`), packed by
 `apps/compiler_workers/scripts/pack_calliope_sdk.sh`. They are linked into the programs that the
-server compiles for the Calliope mini 1.x and 2.x. The license texts are in the archives.
+server compiles for the Calliope mini 1.x and 2.x. The license texts are in the archives, in the
+libraries' folders and under `licenses/` (the Apache License 2.0 and the LGPL 2.1, which those
+folders refer to).
 
 - **microbit, microbit-dal** (the Calliope's forks): Copyright 2016 British Broadcasting
   Corporation, provided by Lancaster University; MIT License
@@ -212,12 +216,18 @@ synthesizer plays the expressions.
   George and Nicholas H. Tollervey, MIT License. According to that file, the music is "either in
   the public domain, composed by Nicholas H. Tollervey or the composer is untraceable and covered
   by fair (educational) use". The MicroPython runtime images above contain the same melodies.
+  EDU Lab leaves out the `NYAN` melody, whose tune is not in the public domain.
 - **Sound expressions:** `SoundExpressions.cpp`, `SoundEmojiSynthesizer.cpp` and
   `SoundSynthesizerEffects.cpp` of https://github.com/lancaster-university/codal-microbit-v2,
   Copyright (c) 2016 British Broadcasting Corporation and Copyright (c) 2017 Lancaster University,
   MIT License
 
-The MIT License of both:
+Both are under the MIT License, see [MIT License](#mit-license).
+
+## MIT License
+
+The text of the MIT License, under which the entries above that say so are licensed, each with
+the copyright notice given there:
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
 > associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -238,7 +248,7 @@ The MIT License of both:
 
 Copied from `ora-cc-rsc`'s `RobotMbed/runtimeHex/pythonLibraries/` into
 `apps/compiler_workers/resources/micropython/libraries/`; the compiler inlines them into Calliope
-mini V3 programs that import them.
+mini V3 programs that import them. `sht31.py` next to them is EDU Lab's own.
 
 - `tm1637.py`: Copyright 2017 Mike Causer, https://github.com/mcauser/microbit-tm1637, MIT
   License (full text in the file); changed to import `calliopemini`, and `number`, `numbers`
@@ -246,17 +256,13 @@ mini V3 programs that import them.
 - `tcs3472.py`: Copyright 2018 Pimoroni Ltd., https://github.com/pimoroni/micropython-envirobit,
   MIT License (full text in `LICENSE_tcs3472.txt` there); changed to import `calliopemini` and
   without the demo loop
-- `sht31.py`: Léo Meillier (leomlr, Vittascience),
-  https://github.com/vittascience/microbit-libraries; changed to import `calliopemini`. Neither
-  the file nor the repository states a license for it. The README calls the content open source,
-  and the author's own files there (`game.py`, `morpion.py`) are MIT licensed.
 
 ## Pybricks serial framing
 
-- **Copyright:** The Pybricks Authors
+- **Copyright:** Copyright (c) 2018-2026 The Pybricks Authors
 - **Source:** https://github.com/pybricks/pybricks-micropython (v4.1.3), `lib/pbio/src/cobs.c`
   and the serial message types of `lib/pbio/src/protocol/`
-- **License:** MIT
+- **License:** MIT, see [MIT License](#mit-license)
 - **Used in:** `packages/hardware_web/src/pybricks_cobs.ts`, ported to TypeScript, and the
   message types and RFCOMM service class of `packages/hardware_web/src/drivers/pybricks_serial.ts`
 
@@ -296,5 +302,16 @@ mini V3 programs that import them.
 - **License:** Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0),
   https://creativecommons.org/licenses/by-sa/4.0/
 - **Used in:** `apps/web/src/assets/pictures/`, the pictures of the group members' picture
-  passwords; the login cards credit OpenMoji
+  passwords. The login dialog credits OpenMoji with links to https://openmoji.org and the license,
+  and the printed login cards with both addresses.
 - **Changes:** none, apart from the file names.
+
+## EDU Lab's own platform photos
+
+These photos in `packages/platforms/assets/platform_photos/` are EDU Lab's own, Copyright 2026
+Christian Schneider, under the Apache License 2.0 like the rest of the lab:
+
+- `movePybricks.jpg`: from the author's own photos of a LEGO model
+- `ev3pybricks_screen.png`: a screen of an EV3 running Pybricks, from the author's own photos
+- `ev3pybricks.jpg`: `ev3dev.jpg` (from the Open Roberta Lab, see above) combined with
+  `ev3pybricks_screen.png`

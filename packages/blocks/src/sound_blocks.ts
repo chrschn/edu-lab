@@ -12,7 +12,6 @@ const MELODY_LABELS: Readonly<Record<Melody | SoundExpression, string>> = {
   ENTERTAINER: label('SOUND_ENTERTAINER'),
   PRELUDE: label('SOUND_PRELUDE'),
   ODE: label('SOUND_ODE'),
-  NYAN: label('SOUND_NYAN'),
   RINGTONE: label('SOUND_RINGTONE'),
   FUNK: label('SOUND_FUNK'),
   BLUES: label('SOUND_BLUES'),

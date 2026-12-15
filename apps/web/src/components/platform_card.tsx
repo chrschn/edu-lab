@@ -49,7 +49,7 @@ export function PlatformCard({
         <img className="edu-platform-photo" src={photo} alt="" />
       ) : (
         <span className="edu-platform-photo">
-          <Icon name="robot" />
+          <Icon name="image" />
         </span>
       )}
       <div className="edu-platform-card-name">{platform.displayName}</div>

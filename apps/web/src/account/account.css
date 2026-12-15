@@ -330,6 +330,16 @@
   height: 100%;
 }
 
+.edu-picture-credit {
+  margin: 0;
+  font-size: 11px;
+  color: var(--edu-muted);
+}
+
+.edu-picture-credit a {
+  color: inherit;
+}
+
 /* The top bar's account button and its menu. */
 .edu-account-menu {
   position: relative;
@@ -830,6 +840,7 @@
 .edu-login-card-credit {
   font-size: 9px;
   color: var(--edu-muted);
+  overflow-wrap: anywhere;
 }
 
 .edu-cards-print {

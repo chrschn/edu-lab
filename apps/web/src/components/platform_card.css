@@ -66,10 +66,14 @@
   object-fit: contain;
 }
 
+/* Without a photo: a grey box with a picture symbol, as shops show for items without one. */
 span.edu-platform-photo {
   display: grid;
   place-items: center;
-  font-size: 96px;
+  box-sizing: border-box;
+  border-radius: var(--edu-radius-md);
+  background: var(--edu-surface-alt);
+  font-size: 64px;
   color: var(--edu-disabled);
 }
 

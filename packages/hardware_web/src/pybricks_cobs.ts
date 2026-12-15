@@ -1,3 +1,8 @@
+/*
+ * Ported from the Pybricks firmware (https://github.com/pybricks/pybricks-micropython),
+ * Copyright (c) 2018-2026 The Pybricks Authors. SPDX-License-Identifier: MIT; the license text is
+ * in THIRD_PARTY_NOTICES.md. Changed by EDU Lab: rewritten in TypeScript.
+ */
 /**
  * The framing of Pybricks messages on serial ports (USB and Bluetooth RFCOMM): the SPIKE Prime
  * variant of Consistent Overhead Byte Stuffing, ported from the Pybricks firmware (`pbio/cobs.c`).

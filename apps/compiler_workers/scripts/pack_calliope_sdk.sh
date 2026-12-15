@@ -11,7 +11,8 @@ set -euo pipefail
 rsc="$(realpath "$1")/RobotMbed"
 zip="$(realpath "$2")"
 gcc="$(realpath "$3")"
-out="$(realpath "$(dirname "$0")/../resources")/calliope"
+scripts="$(realpath "$(dirname "$0")")"
+out="$(realpath "$scripts/../resources")/calliope"
 
 echo "06fd57f91700dbc6214f3d6ccf4b2dd8b4727434427369dc9225deb717a68873  $zip" | sha256sum --check --quiet
 
@@ -55,6 +56,12 @@ for year in 2016 2017; do
   # The linker script and the images that the program is merged with.
   cp NRF51822_16K.ld BLE_BOOTLOADER_RESERVED.hex s110_nrf51822_8.0.0_softdevice.hex "$sdk/"
   find "$sdk" -name '.yotta*' -delete
+
+  # The license texts that the libraries' own LICENSE files refer to but don't contain.
+  mkdir "$sdk/licenses"
+  cp "$scripts/../../../LICENSE" "$sdk/licenses/Apache-2.0.txt"
+  cp "$scripts/licenses/LGPL-2.1.txt" "$sdk/licenses/"
+  cp "$scripts/licenses/calliope_README.txt" "$sdk/licenses/README.txt"
 
   cd "$sdk"
   find . -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +

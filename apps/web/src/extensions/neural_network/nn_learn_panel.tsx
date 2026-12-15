@@ -1,3 +1,8 @@
+/*
+ * Based on the TensorFlow Playground (https://github.com/tensorflow/playground),
+ * Copyright 2016 Google Inc. All Rights Reserved. Licensed under the Apache License, Version 2.0.
+ * Changed by EDU Lab: rewritten in TypeScript, from the Open Roberta Lab's port.
+ */
 import { parseNnNumber } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
 import type { NeuralNetwork } from '@edulab/protocol';

@@ -11,7 +11,6 @@ export const MelodySchema = z.enum([
   'ENTERTAINER',
   'PRELUDE',
   'ODE',
-  'NYAN',
   'RINGTONE',
   'FUNK',
   'BLUES',
