@@ -184,10 +184,11 @@ and relinked. The versions are those of the Open Roberta Lab.
   Industries; MIT License
 - **DHT sensor library 1.4.7** (https://github.com/adafruit/DHT-sensor-library, `DHT.h` and
   `DHT.cpp`): Copyright 2020 Adafruit Industries; MIT License
-- **IRremote 3.9.0** (https://github.com/Arduino-IRremote/Arduino-IRremote, without the unused
-  `TinyIRReceiver` headers): Copyright 2009 Ken Shirriff and others; MIT License (`LongUnion.h`
-  included by its protocol decoders is Copyright 2020 Armin Joachimsmeyer, GNU General Public
-  License 3.0 or later)
+- **IRremote 4.7.1** (https://github.com/Arduino-IRremote/Arduino-IRremote, without the unused
+  TinyIR receiver and sender and `IRCommandDispatcher`): Copyright 2009 Ken Shirriff and others;
+  MIT License (`LongUnion.h`, `TinyIR.h`, `LocalDebugLevelStart.h` and `LocalDebugLevelEnd.h`,
+  included by its protocol decoders, are Copyright Armin Joachimsmeyer, GNU General Public License
+  3.0 or later)
 - **MFRC522 1.4.12** (https://github.com/miguelbalboa/rfid): The Unlicense
 - **NEPODefs.h**: from the Open Roberta Lab, see [Open Roberta Lab](#open-roberta-lab)
 

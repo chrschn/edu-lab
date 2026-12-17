@@ -93,9 +93,9 @@ busio_sha=59efa3acd5466e381c1b0313d5f0e824832db1bb24e4e328667e12b7d235d56d
 dht_v=1.4.7
 dht_url="https://github.com/adafruit/DHT-sensor-library/archive/refs/tags/$dht_v.tar.gz"
 dht_sha=264b6b8a8ba6494e70b28e729972ab090a3b8247b92305be972c82088b096e45
-irremote_v=3.9.0
+irremote_v=4.7.1
 irremote_url="https://github.com/Arduino-IRremote/Arduino-IRremote/archive/refs/tags/v$irremote_v.tar.gz"
-irremote_sha=33ef4de62e49d4a195eb2ee8a1ce878ceacfde66636bd187851ed94300d9b8f3
+irremote_sha=c872118d4afab7948b5a14004a1874ff410b2dfce1376b64eb5b1fe628354938
 rfid_v=1.4.12 # MFRC522
 rfid_url="https://github.com/miguelbalboa/rfid/archive/refs/tags/$rfid_v.tar.gz"
 rfid_sha=3a4c043ef54869632d2a1f70a5de7a3e4df85fe4cf2587588af411d0f9860bac
@@ -229,8 +229,10 @@ if [ "$pack" != mbot ]; then
   mkdir "$sdk/libraries/DHT"
   cp "in/DHT-sensor-library-$dht_v"/DHT.{h,cpp} "$sdk/libraries/DHT/"
   cp -r "in/Arduino-IRremote-$irremote_v/src" "$sdk/libraries/IRremote"
-  # Drop unused GPL-3.0+ TinyIRReceiver headers; LongUnion.h is included by IRremote.hpp decoders.
-  rm -f "$sdk/libraries/IRremote"/TinyIRReceiver.{h,hpp}
+  # Drop the unused TinyIR receiver and sender and the GPL-3.0+ command dispatcher; IRremote.hpp's
+  # decoders include the GPL-3.0+ LongUnion.h, TinyIR.h and LocalDebugLevel*.h.
+  rm "$sdk/libraries/IRremote"/{TinyIRReceiver,TinyIRSender,IRCommandDispatcher}.hpp \
+    "$sdk/libraries/IRremote/IRCommandDispatcher.h"
   cp -r "in/rfid-$rfid_v/src" "$sdk/libraries/MFRC522"
   cp "in/Arduino-IRremote-$irremote_v/LICENSE" "$sdk/licenses/MIT-IRremote.txt"
   cp "in/Adafruit_BusIO-$busio_v/LICENSE" "$sdk/licenses/MIT-Adafruit_BusIO.txt"
@@ -269,7 +271,8 @@ Adafruit GFX Library $gfx_v, Adafruit SSD1306 $ssd1306_v: BSD, see BSD-*.txt
   $gfx_url
   $ssd1306_url
 Adafruit BusIO $busio_v, DHT sensor library $dht_v (DHT.h, DHT.cpp), IRremote $irremote_v (without
-  TinyIRReceiver): MIT (LongUnion.h in IRremote: GPL-3.0+), see MIT-*.txt
+  TinyIR and IRCommandDispatcher): MIT (LongUnion.h, TinyIR.h and LocalDebugLevel*.h in
+  IRremote: GPL-3.0+), see MIT-*.txt
   $busio_url
   $dht_url
   $irremote_url
