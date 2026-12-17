@@ -6,7 +6,7 @@ import {
   RobotPluginManifestSchema,
 } from './manifest.js';
 import { NeuralNetworkSchema } from './neural_network.js';
-import { UNTITLED_PROGRAM_NAME } from './program_name.js';
+import { ProgramNameSchema, UNTITLED_PROGRAM_NAME } from './program_name.js';
 import { ROBOT_IDS } from './robots.js';
 
 /** What a validation problem is about, independent of its wording. */
@@ -89,8 +89,8 @@ export type WorkflowKind = z.infer<typeof WorkflowKindSchema>;
 
 export const ProjectWorkflowRequestSchema = z.object({
   workflow: WorkflowKindSchema,
-  robot: z.string().min(1),
-  programName: z.string().min(1).default(UNTITLED_PROGRAM_NAME),
+  robot: z.string().min(1).max(64),
+  programName: ProgramNameSchema.default(UNTITLED_PROGRAM_NAME),
   language: z.string().default('en'),
   programJson: z.record(z.string(), z.unknown()).optional(),
   configuration: ConfigurationModelSchema,
@@ -118,7 +118,7 @@ export type CompileError = z.infer<typeof CompileErrorSchema>;
 /** A compile job, also as sent to the compiler worker (`POST /compile`). */
 export const CompileRequestSchema = z.object({
   robot: z.enum(ROBOT_IDS),
-  programName: z.string().min(1),
+  programName: ProgramNameSchema,
   sourceCode: z.string(),
   extensionFiles: z.record(z.string(), z.string()).optional(),
 });

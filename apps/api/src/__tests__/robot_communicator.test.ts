@@ -216,6 +216,20 @@ describe('robot routes', () => {
       expect(approved.json<RobotStatus>().state).toBe('connected');
       expect((await registered).json()).toEqual({ cmd: 'repeat' });
 
+      const badName = await app.inject({
+        method: 'POST',
+        url: '/api/projectWorkflow',
+        payload: {
+          workflow: 'runnative',
+          robot: 'ev3dev',
+          configuration: { robot: 'ev3dev', components: {} },
+          sourceCode: 'print(1)\n',
+          programName: '../../evil',
+          token: TOKEN,
+        },
+      });
+      expect(badName.statusCode).toBe(400);
+
       const run = await app.inject({
         method: 'POST',
         url: '/api/projectWorkflow',
