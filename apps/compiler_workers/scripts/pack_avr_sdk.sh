@@ -1,22 +1,53 @@
 #!/bin/bash
-# Packs the C++ libraries of an AVR board into resources/avr/<pack>.tar.zst: the Arduino core and
+# Packs the C++ libraries of AVR boards into resources/avr/<pack>.tar.zst: the Arduino core and
 # the libraries, prebuilt for the board's MCU, with their headers, sources and license texts.
 #
-# Usage: pack_avr_sdk.sh <pack> <arduino-resources checkout> <toolchain bin folder>
-#        pack_avr_sdk.sh rob3rta|bob3 <toolchain bin folder>
+# Usage: pack_avr_sdk.sh <pack|all> [toolchain bin folder]
 #
 # - pack: mbot (the mBot's mCore), arduino_uno or arduino_nano (parts wired to the pins), rob3rta
-#   or bob3 (EDU Lab's library in libraries/nibo and libraries/<pack>, without the Arduino core)
-# - arduino-resources: https://github.com/OpenRoberta/arduino-resources, commit e2bb640, for
-#   NEPODefs.h
-# - toolchain: avr-gcc 7.3.0-atmel3.6.1-arduino7, see docker/Dockerfile
+#   or bob3 (EDU Lab's library in libraries/nibo and libraries/<pack>, without the Arduino core),
+#   or all (builds every pack)
+# - toolchain: avr-gcc 7.3.0-atmel3.6.1-arduino7, see docker/Dockerfile. When omitted,
+#   AVR_GCC_BIN_DIR, .cache/toolchain/*/bin and PATH are searched.
 #
-# The other sources are downloaded and checked against their SHA-256.
+# Upstream sources are downloaded and checked against their SHA-256.
 set -euo pipefail
 
-pack="$1"
+pack="${1:-all}"
 here="$(realpath "$(dirname "$0")/..")"
 out="$here/resources/avr"
+
+find_gcc() {
+  if [ -n "${1:-}" ]; then
+    realpath "$1"
+    return
+  fi
+  if [ -n "${AVR_GCC_BIN_DIR:-}" ]; then
+    realpath "$AVR_GCC_BIN_DIR"
+    return
+  fi
+  for candidate in "$here"/.cache/toolchain/*/bin; do
+    if [ -x "$candidate/avr-g++" ]; then
+      realpath "$candidate"
+      return
+    fi
+  done
+  if command -v avr-g++ >/dev/null 2>&1; then
+    dirname "$(command -v avr-g++)"
+    return
+  fi
+  echo "avr-g++ not found; install the AVR toolchain (see README.md) or pass its bin folder." >&2
+  exit 1
+}
+
+gcc="$(find_gcc "${2:-}")"
+
+if [ "$pack" = all ]; then
+  for target in mbot arduino_uno arduino_nano rob3rta bob3; do
+    "$0" "$target" "$gcc"
+  done
+  exit 0
+fi
 
 # The board's variant and define, or the NIBO robot's MCU, define and name.
 case "$pack" in
@@ -26,15 +57,12 @@ case "$pack" in
   bob3) mcu=atmega88 define=_BOB3_ name=BOB3 ;;
   *) echo "Unknown pack: $pack" >&2 && exit 1 ;;
 esac
-if [ -n "${mcu:-}" ]; then
-  gcc="$(realpath "$2")"
-else
-  rsc="$(realpath "$2")/RobotArdu/libraries"
-  gcc="$(realpath "$3")"
-fi
 
 core_url=https://downloads.arduino.cc/cores/staging/avr-1.8.6.tar.bz2
 core_sha=ff1d17274b5a952f172074bd36c3924336baefded0232e10982f8999c2f7c3b6
+nepo_commit=e2bb64036e8137afa269faa1bdc7cbca0fe91be1 # OpenRoberta/arduino-resources, for NEPODefs.h
+nepo_url="https://raw.githubusercontent.com/OpenRoberta/arduino-resources/$nepo_commit/RobotArdu/libraries/RobertaFunctions/NEPODefs.h"
+nepo_sha=b69064e546841241d54090c4d5e886afa1c6ad25a86b047cb60b949a4f776fae
 stl_commit=a9c82de598ba3dec75cd6092c8927c7201b4146c # the OpenRoberta fork of ArduinoSTL 1.1.0
 stl_sha=666c2bf6728411fb73a1be3706d4ab516be2ab4eab882fbc6d00a05d8e3f3cca
 makeblock_commit=3a0e66bac4596d90749c2d35d8b60ec79f12e5e0 # v3.27
@@ -94,7 +122,7 @@ finish() {
   cd "$sdk"
   tar --sort=name --mtime='2000-01-01 00:00Z' --owner=0 --group=0 --numeric-owner -cf - . |
     zstd -19 --quiet --force -o "$out/$pack.tar.zst"
-  ls -l "$out"
+  ls -l "$out/$pack.tar.zst"
 }
 
 # ROB3RTA and BOB3: only EDU Lab's library, whose main() takes the place of the Arduino core's. The
@@ -124,6 +152,7 @@ download() {
 }
 mkdir in
 download "$core_url" core.tar.bz2 "$core_sha"
+download "$nepo_url" NEPODefs.h "$nepo_sha"
 download "https://github.com/OpenRoberta/ArduinoSTL/archive/$stl_commit.tar.gz" stl.tar.gz "$stl_sha"
 tar -xjf core.tar.bz2 -C in
 tar -xzf stl.tar.gz -C in
@@ -158,9 +187,17 @@ done
 mkdir "$sdk/licenses"
 if [ "$pack" = mbot ]; then
   cp -r "in/Makeblock-Libraries-$makeblock_commit/src" "$sdk/libraries/Makeblock"
+  # Drop unused files whose licenses conflict with GPL-2.0 (MeHumitureSensor is GPL-3.0,
+  # MePressureSensor has no license header).
+  rm -f "$sdk/libraries/Makeblock"/MeHumitureSensor.{h,cpp} \
+    "$sdk/libraries/Makeblock"/MePressureSensor.{h,cpp}
+  sed -i '/MeHumitureSensor\.h/d' "$sdk/libraries/Makeblock"/*.h
 fi
-cp -r "$rsc/RobertaFunctions" "$sdk/libraries/RobertaFunctions"
+mkdir "$sdk/libraries/RobertaFunctions"
+cp NEPODefs.h "$sdk/libraries/RobertaFunctions/"
 cp -r "in/ArduinoSTL-$stl_commit/src" "$sdk/libraries/ArduinoSTL"
+# abi.cpp is GPL-2.0+ without a linking exception and compiles to nothing under ARDUINO.
+rm -f "$sdk/libraries/ArduinoSTL/abi/abi.cpp"
 if [ "$pack" != mbot ]; then
   # Servo's sources for the AVR only, which its header includes as avr/.
   mkdir "$sdk/libraries/Servo"
@@ -178,6 +215,8 @@ if [ "$pack" != mbot ]; then
   mkdir "$sdk/libraries/DHT"
   cp in/DHT-sensor-library-1.3.10/DHT.{h,cpp} "$sdk/libraries/DHT/"
   cp -r in/Arduino-IRremote-3.9.0/src "$sdk/libraries/IRremote"
+  # Drop unused GPL-3.0+ TinyIRReceiver headers; LongUnion.h is included by IRremote.hpp decoders.
+  rm -f "$sdk/libraries/IRremote"/TinyIRReceiver.{h,hpp}
   cp -r in/rfid-1.4.7/src "$sdk/libraries/MFRC522"
   cp in/Arduino-IRremote-3.9.0/LICENSE "$sdk/licenses/MIT-IRremote.txt"
   cp in/Adafruit_BusIO-1.9.3/LICENSE "$sdk/licenses/MIT-Adafruit_BusIO.txt"
@@ -193,18 +232,19 @@ if [ "$pack" = mbot ]; then
   cat >"$sdk/licenses/README.txt" <<EOF
 Arduino AVR core 1.8.6 (core/, variant/, libraries/{Wire,SPI,SoftwareSerial,EEPROM}): LGPL-2.1
   $core_url
-Makeblock libraries v3.27 (libraries/Makeblock): GPL-2.0
+Makeblock libraries v3.27 (libraries/Makeblock, without MeHumitureSensor/MePressureSensor): GPL-2.0
   https://github.com/Makeblock-official/Makeblock-Libraries/tree/$makeblock_commit
-ArduinoSTL, OpenRoberta fork (libraries/ArduinoSTL): LGPL-2.1
+ArduinoSTL, OpenRoberta fork (libraries/ArduinoSTL, without abi/abi.cpp): LGPL-2.1
   https://github.com/OpenRoberta/ArduinoSTL/tree/$stl_commit
-NEPODefs.h (libraries/RobertaFunctions): OpenRoberta, https://github.com/OpenRoberta/arduino-resources
+NEPODefs.h (libraries/RobertaFunctions): OpenRoberta, Apache-2.0
+  https://github.com/OpenRoberta/arduino-resources/tree/$nepo_commit
 lib/core.a and lib/libora.a are built from these sources by pack_avr_sdk.sh of EDU Lab.
 EOF
 else
   cat >"$sdk/licenses/README.txt" <<EOF
 Arduino AVR core 1.8.6 (core/, variant/, standard/, libraries/{Wire,SPI,SoftwareSerial,EEPROM}):
   LGPL-2.1, $core_url
-ArduinoSTL, OpenRoberta fork (libraries/ArduinoSTL): LGPL-2.1
+ArduinoSTL, OpenRoberta fork (libraries/ArduinoSTL, without abi/abi.cpp): LGPL-2.1
   https://github.com/OpenRoberta/ArduinoSTL/tree/$stl_commit
 Servo 1.1.6 (libraries/Servo), Stepper 1.1.3 (libraries/Stepper): LGPL-2.1
   $servo_url
@@ -214,14 +254,16 @@ LiquidCrystal 1.0.7, n-gineer fork (libraries/LiquidCrystal): LGPL-2.1
 Adafruit GFX Library 1.10.10, Adafruit SSD1306 2.4.3: BSD, see BSD-*.txt
   $gfx_url
   $ssd1306_url
-Adafruit BusIO 1.9.3, DHT sensor library 1.3.10 (DHT.h, DHT.cpp), IRremote 3.9.0: MIT, see MIT-*.txt
+Adafruit BusIO 1.9.3, DHT sensor library 1.3.10 (DHT.h, DHT.cpp), IRremote 3.9.0 (without
+  TinyIRReceiver): MIT (LongUnion.h in IRremote: GPL-3.0+), see MIT-*.txt
   $busio_url
   $dht_url
   $irremote_url
 MFRC522 1.4.7 (libraries/MFRC522): Unlicense, see Unlicense-MFRC522.txt
   $rfid_url
 lcd_i2c (libraries/lcd_i2c): EDU Lab, Apache-2.0
-NEPODefs.h (libraries/RobertaFunctions): OpenRoberta, https://github.com/OpenRoberta/arduino-resources
+NEPODefs.h (libraries/RobertaFunctions): OpenRoberta, Apache-2.0
+  https://github.com/OpenRoberta/arduino-resources/tree/$nepo_commit
 lib/core.a and lib/libora.a are built from these sources by pack_avr_sdk.sh of EDU Lab.
 EOF
 fi

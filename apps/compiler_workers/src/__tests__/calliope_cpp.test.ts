@@ -28,12 +28,14 @@ const job = (robot: RobotId, sourceCode = BLINK) => ({
 
 const toolDirs: string[] = [];
 
-/** A folder with a stand-in for `arm-none-eabi-g++`: a shell script with the given body. */
+/** A folder with a stand-in for `arm-none-eabi-g++` and a minimal unpacked library folder. */
 async function fakeToolchain(body: string): Promise<void> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'edu-fake-gcc-'));
   toolDirs.push(dir);
   await fs.writeFile(path.join(dir, 'arm-none-eabi-g++'), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  await fs.mkdir(path.join(dir, 'sdk', 'calliope', 'sdk2017'), { recursive: true });
   vi.stubEnv('ARM_GCC_BIN_DIR', dir);
+  vi.stubEnv('EDU_LAB_SDK_DIR', path.join(dir, 'sdk'));
 }
 
 afterEach(async () => {
@@ -44,10 +46,21 @@ afterEach(async () => {
 
 describe('compiling C++ for the Calliope', () => {
   it('reports a missing compiler instead of pretending to compile', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'edu-fake-calliope-sdk-'));
+    toolDirs.push(dir);
+    await fs.mkdir(path.join(dir, 'calliope', 'sdk2017'), { recursive: true });
+    vi.stubEnv('EDU_LAB_SDK_DIR', dir);
     vi.stubEnv('ARM_GCC_BIN_DIR', '/nonexistent');
     const result = await new LocalProcessCompilerRunner().compile(job('calliope2017NoBlue'));
     expect(result).toMatchObject({ success: false, error: 'UNAVAILABLE' });
     expect(result.compiledBase64).toBeUndefined();
+  });
+
+  it('reports missing libraries instead of crashing', async () => {
+    vi.stubEnv('EDU_LAB_SDK_DIR', '/nonexistent');
+    const result = await compileCalliopeCpp('calliope2017NoBlue', BLINK);
+    expect(result).toMatchObject({ success: false, error: 'UNAVAILABLE' });
+    expect(result.compilerOutput).toContain('pack_calliope_sdk.sh');
   });
 
   it("gives the compiler none of the server's environment and no path from the program", async () => {

@@ -36,12 +36,15 @@ const job = (robot: RobotId, sourceCode = BLINK) => ({
 
 const toolDirs: string[] = [];
 
-/** A folder with a stand-in for `avr-g++`: a shell script with the given body. */
+/** A folder with a stand-in for `avr-g++` and minimal unpacked library folders. */
 async function fakeToolchain(body: string): Promise<void> {
   const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'edu-fake-avr-gcc-'));
   toolDirs.push(dir);
   await fsp.writeFile(path.join(dir, 'avr-g++'), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  await fsp.mkdir(path.join(dir, 'sdk', 'avr', 'mbot', 'libraries'), { recursive: true });
+  await fsp.mkdir(path.join(dir, 'sdk', 'avr', 'rob3rta', 'libraries'), { recursive: true });
   vi.stubEnv('AVR_GCC_BIN_DIR', dir);
+  vi.stubEnv('EDU_LAB_SDK_DIR', path.join(dir, 'sdk'));
 }
 
 afterEach(async () => {
@@ -51,10 +54,21 @@ afterEach(async () => {
 
 describe('compiling C++ for AVR boards', () => {
   it('reports a missing compiler instead of pretending to compile', async () => {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'edu-fake-avr-sdk-'));
+    toolDirs.push(dir);
+    await fsp.mkdir(path.join(dir, 'avr', 'mbot', 'libraries'), { recursive: true });
+    vi.stubEnv('EDU_LAB_SDK_DIR', dir);
     vi.stubEnv('AVR_GCC_BIN_DIR', '/nonexistent');
     const result = await new LocalProcessCompilerRunner().compile(job('mbot'));
     expect(result).toMatchObject({ success: false, error: 'UNAVAILABLE' });
     expect(result.compiledBase64).toBeUndefined();
+  });
+
+  it('reports missing libraries instead of crashing', async () => {
+    vi.stubEnv('EDU_LAB_SDK_DIR', '/nonexistent');
+    const result = await compileAvrCpp('mbot', BLINK);
+    expect(result).toMatchObject({ success: false, error: 'UNAVAILABLE' });
+    expect(result.compilerOutput).toContain('pack_avr_sdk.sh');
   });
 
   it('reports errors without the paths of the server', async () => {

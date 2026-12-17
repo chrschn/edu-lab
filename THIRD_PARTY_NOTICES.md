@@ -55,13 +55,14 @@ material below is derived from it; the Open Roberta Lab's NOTICE is carried over
   - `apps/compiler_workers/src/micropython_hex.ts`: embedding a program into a MicroPython
     runtime image, ported from the lab's `RobotMbed/compile.py` (repository `ora-cc-rsc`)
   - `apps/compiler_workers/src/calliope_cpp.ts`: the compiler and linker options of the Calliope's
-    C++ programs, from `ora-cc-rsc`'s `RobotMbed/compile.sh`; `NEPODefs.h` in
-    `apps/compiler_workers/resources/calliope/`, from `RobotMbed/ext-libs/` and `libs2016/` there
+    C++ programs, from `ora-cc-rsc`'s `RobotMbed/compile.sh`; `NEPODefs.h` fetched by
+    `apps/compiler_workers/scripts/pack_calliope_sdk.sh`, from `RobotMbed/ext-libs/` and `libs2016/`
+    there
   - `apps/compiler_workers/src/avr_cpp.ts`: the compiler and linker options of the mBot's C++
     programs, from the `arduino-resources` repository's `build_project_mbot.sh`
-  - `NEPODefs.h` in
-    `apps/compiler_workers/resources/avr/mbot.tar.zst`, from `arduino-resources`'s
-    `RobotArdu/libraries/` (commit `e2bb640`); see [mBot C++ libraries](#mbot-c-libraries)
+  - `NEPODefs.h` fetched by `apps/compiler_workers/scripts/pack_avr_sdk.sh`, from
+    `arduino-resources`'s `RobotArdu/libraries/` (commit `e2bb640`); see
+    [mBot C++ libraries](#mbot-c-libraries-fetched-on-build)
   - `apps/compiler_workers/resources/micropython/libraries/callibot2.py`: the Calli:bot driver
     of the Calliope mini V3, from `ora-cc-rsc`'s `RobotMbed/runtimeHex/pythonLibraries/`. Fixed
     there: reverse speeds are sent as their magnitude, the unused `time.sleep` import (which
@@ -106,15 +107,16 @@ Playground.
   the `mbed-hex-merge` compiler embeds programs into
 - **Changes:** gzip-compressed; the uncompressed Intel HEX is unchanged.
 
-## Calliope mini C++ libraries
+## Calliope mini C++ libraries (fetched on build)
 
-Headers and compiled libraries in `apps/compiler_workers/resources/calliope/sdk2016.tar.zst` (from
-`ora-cc-rsc`'s `RobotMbed/libs2016/`, commit `fb55a6e`) and `sdk2017.tar.zst` (from release v2.2.4 of
-https://github.com/OpenRoberta/microbit, plus `RobotMbed/ext-libs/`), packed by
-`apps/compiler_workers/scripts/pack_calliope_sdk.sh`. They are linked into the programs that the
-server compiles for the Calliope mini 1.x and 2.x. The license texts are in the archives, in the
-libraries' folders and under `licenses/` (the Apache License 2.0 and the LGPL 2.1, which those
-folders refer to).
+This repository does not ship the Calliope C++ SDK binaries. Instead,
+`apps/compiler_workers/scripts/pack_calliope_sdk.sh` fetches them from upstream (`ora-cc-rsc`'s
+`RobotMbed/libs2016/` and `ext-libs/` at commit `fb55a6e`, and release v2.2.4 of
+https://github.com/OpenRoberta/microbit) and packs them locally into
+`apps/compiler_workers/resources/calliope/sdk2016.tar.zst` and `sdk2017.tar.zst` (also run by
+`apps/compiler_workers/docker/Dockerfile`). They are linked into the programs that the server
+compiles for the Calliope mini 1.x and 2.x. The packed archives include the license texts in the
+libraries' folders and under `licenses/` (Apache License 2.0 and LGPL 2.1).
 
 - **microbit, microbit-dal** (the Calliope's forks): Copyright 2016 British Broadcasting
   Corporation, provided by Lancaster University; MIT License
@@ -125,44 +127,49 @@ folders refer to).
   License 2.0 and Nordic's BSD-like license, stated in each file
 - **S110 softdevice 8.0.0** (`s110_nrf51822_8.0.0_softdevice.hex`) and the bootloader settings
   (`BLE_BOOTLOADER_RESERVED.hex`): Copyright 2015 Nordic Semiconductor ASA; S110/S120/S130 License
-  Agreement (binary redistribution, in `ble-nrf51822/softdevice_nrf51822_licence_agreement.txt`)
+  Agreement (proprietary binary redistribution, in
+  `ble-nrf51822/softdevice_nrf51822_licence_agreement.txt`)
 - **FourDigitDisplay**: Frankie Chu, changed by Patrick Werner; GNU Lesser General Public License
-  2.1 or later. Its source is in the archives, so that it can be changed and relinked.
+  2.1 or later. Its source is included in the generated archives so that it can be changed and
+  relinked.
 - **Grove_LED_Bar**: Copyright 2013 Seeed Technology Inc., changed by Patrick Werner; MIT License
 - **Sht31**: written by Limor Fried/Ladyada for Adafruit Industries; BSD license
 - **Changes:** debug information and the files of other boards are removed.
 
-## mBot C++ libraries
+## mBot C++ libraries (fetched on build)
 
-Headers, sources and libraries compiled from them for the ATmega328P in
-`apps/compiler_workers/resources/avr/mbot.tar.zst`, packed by
-`apps/compiler_workers/scripts/pack_avr_sdk.sh`. They are linked into the programs that the server
-compiles for the mBot. The license texts are in the archive, under `licenses/`; the sources are
-there too, so that the libraries can be changed and relinked.
+This repository does not ship the mBot C++ SDK archive. Instead,
+`apps/compiler_workers/scripts/pack_avr_sdk.sh mbot` fetches the upstream sources and builds
+`apps/compiler_workers/resources/avr/mbot.tar.zst` locally (also run by
+`apps/compiler_workers/docker/Dockerfile`). They are linked into the programs that the server
+compiles for the mBot. The generated archive includes the license texts under `licenses/` and the
+sources, so that the libraries can be changed and relinked.
 
 - **Arduino AVR core 1.8.6** (core, the `standard` variant, and the Wire, SPI, SoftwareSerial and
   EEPROM libraries, https://downloads.arduino.cc/cores/staging/avr-1.8.6.tar.bz2): Copyright
   Arduino LLC, David A. Mellis, Nicholas Zambetti and others; GNU Lesser General Public License 2.1
   or later
 - **Makeblock libraries v3.27** (commit `3a0e66b` of
-  https://github.com/Makeblock-official/Makeblock-Libraries): Copyright 2012–2016 MakeBlock; GNU
+  https://github.com/Makeblock-official/Makeblock-Libraries, without the unused GPL-3.0
+  `MeHumitureSensor` and unlicensed `MePressureSensor` files): Copyright 2012–2016 MakeBlock; GNU
   General Public License 2.0
 - **ArduinoSTL** (the Open Roberta fork, commit `a9c82de` of
-  https://github.com/OpenRoberta/ArduinoSTL, a port of uClibc++ by Mike Matera): GNU Lesser General
-  Public License 2.1
+  https://github.com/OpenRoberta/ArduinoSTL, a port of uClibc++ by Mike Matera, without the unused
+  `abi/abi.cpp`): GNU Lesser General Public License 2.1
 - **NEPODefs.h**: from the Open Roberta Lab, see [Open Roberta Lab](#open-roberta-lab)
 
-## Arduino C++ libraries
+## Arduino C++ libraries (fetched on build)
 
-Headers, sources and libraries compiled from them for the ATmega328P in
-`apps/compiler_workers/resources/avr/arduino_uno.tar.zst` and `arduino_nano.tar.zst`, packed by
-`apps/compiler_workers/scripts/pack_avr_sdk.sh`. They are linked into the programs that the server
-compiles for the Arduino boards, for the parts wired to their pins. The license texts are in the
-archive, under `licenses/`; the sources are there too, so that the libraries can be changed and
-relinked. The versions are those of the Open Roberta Lab.
+This repository does not ship the Arduino C++ SDK archives. Instead,
+`apps/compiler_workers/scripts/pack_avr_sdk.sh` fetches the upstream sources and builds
+`apps/compiler_workers/resources/avr/arduino_uno.tar.zst` and `arduino_nano.tar.zst` locally (also
+run by `apps/compiler_workers/docker/Dockerfile`). They are linked into the programs that the
+server compiles for the Arduino boards, for the parts wired to their pins. The generated archives
+include the license texts under `licenses/` and the sources, so that the libraries can be changed
+and relinked. The versions are those of the Open Roberta Lab.
 
 - **Arduino AVR core 1.8.6** and **ArduinoSTL**, as for the mBot (see
-  [mBot C++ libraries](#mbot-c-libraries))
+  [mBot C++ libraries](#mbot-c-libraries-fetched-on-build))
 - **Servo 1.1.6** (https://github.com/arduino-libraries/Servo, its AVR sources only): Copyright
   2009 Michael Margolis, Arduino; GNU Lesser General Public License 2.1 or later
 - **Stepper 1.1.3** (https://github.com/arduino-libraries/Stepper): Tom Igoe, David Mellis and
@@ -177,8 +184,10 @@ relinked. The versions are those of the Open Roberta Lab.
   Industries; MIT License
 - **DHT sensor library 1.3.10** (https://github.com/adafruit/DHT-sensor-library, `DHT.h` and
   `DHT.cpp`): Copyright 2020 Adafruit Industries; MIT License
-- **IRremote 3.9.0** (https://github.com/Arduino-IRremote/Arduino-IRremote): Copyright 2009 Ken
-  Shirriff and others; MIT License
+- **IRremote 3.9.0** (https://github.com/Arduino-IRremote/Arduino-IRremote, without the unused
+  `TinyIRReceiver` headers): Copyright 2009 Ken Shirriff and others; MIT License (`LongUnion.h`
+  included by its protocol decoders is Copyright 2020 Armin Joachimsmeyer, GNU General Public
+  License 3.0 or later)
 - **MFRC522 1.4.7** (https://github.com/miguelbalboa/rfid): The Unlicense
 - **NEPODefs.h**: from the Open Roberta Lab, see [Open Roberta Lab](#open-roberta-lab)
 
@@ -189,7 +198,7 @@ Lab's has no license.
 
 The libraries of the ROB3RTA and the BOB3, `apps/compiler_workers/libraries/nibo/` (shared) with
 `libraries/rob3rta/` and `libraries/bob3/`, packed and compiled for the ATmega328PB and the ATmega88
-into `apps/compiler_workers/resources/avr/rob3rta.tar.zst` and `bob3.tar.zst` by
+into `apps/compiler_workers/resources/avr/rob3rta.tar.zst` and `bob3.tar.zst` on build by
 `apps/compiler_workers/scripts/pack_avr_sdk.sh`, are EDU Lab's own, except for their sampling of
 the touch pads, arms and sensors:
 

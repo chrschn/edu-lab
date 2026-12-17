@@ -37,8 +37,8 @@ edu-lab/
 │   │   ├── src/cpp_build.ts      # What both C++ builds share: queue, build folder, tool runs (toolchain.ts)
 │   │   ├── src/worker_server.ts  # The compiler worker's HTTP server (entry point: worker.ts)
 │   │   ├── resources/micropython/ # Runtime images (micro:bit V1/V2, Calliope V3) and the V3 Python libraries
-│   │   ├── resources/calliope/   # The Calliope's C++ libraries, packed by scripts/pack_calliope_sdk.sh
-│   │   ├── resources/avr/        # Prebuilt Arduino cores and libraries per board, by scripts/pack_avr_sdk.sh
+│   │   ├── resources/calliope/   # Built on demand (gitignored) by scripts/pack_calliope_sdk.sh
+│   │   ├── resources/avr/        # Built on demand (gitignored) by scripts/pack_avr_sdk.sh
 │   │   ├── libraries/            # EDU Lab's own Arduino libraries, packed with the others (lcd_i2c)
 │   │   └── docker/Dockerfile     # The compiler worker's image
 │   └── web/                      # React 19 + Official Blockly v11+ + Zustand frontend (Vite)
@@ -246,7 +246,9 @@ edu-lab/
   `arm-none-eabi-g++` 9.2.1 (`apps/compiler_workers/src/calliope_cpp.ts`) and merges it with the
   Bluetooth softdevice and the bootloader settings. The `calliope2016` has its own library set,
   `calliope2017` links the variants with the Bluetooth services. The libraries are unpacked from
-  `resources/calliope/` into `apps/compiler_workers/.cache/` on first use. The compiler is taken
+  `resources/calliope/` (built locally by `scripts/pack_calliope_sdk.sh` or during the compiler
+  worker's Docker build, not committed to Git) into `apps/compiler_workers/.cache/` on first use.
+  The compiler is taken
   from `ARM_GCC_BIN_DIR`, `.cache/toolchain/` or the `PATH`. A failed compile tells why
   (`CompileError`), e.g. `TOO_LARGE` for programs that overflow the RAM or reach into the
   bootloader. `pnpm --filter @edulab/compiler-workers run test:compiler` compiles the generated
@@ -254,9 +256,10 @@ edu-lab/
 - **AVR C++** (`avr`: robots with an entry in `AVR_TARGETS` of `@edulab/platforms`, so far the
   mBot, the Arduino Uno, the Arduino Nano, the ROB3RTA and the BOB3): the server compiles only the program
   with `avr-g++` 7.3.0 and the target's defines (`apps/compiler_workers/src/avr_cpp.ts`), and links
-  it against the libraries prebuilt in `resources/avr/<sdk>.tar.zst`, whose folders under
-  `libraries/` are the include paths, and the Arduino core if the pack has one.
-  `scripts/pack_avr_sdk.sh <sdk>` builds a pack: `mbot` with Makeblock's libraries, `arduino_uno`
+  it against the libraries prebuilt in `resources/avr/<sdk>.tar.zst` (built locally by
+  `scripts/pack_avr_sdk.sh` or in the worker's `Dockerfile`, not committed to Git), whose folders
+  under `libraries/` are the include paths, and the Arduino core if the pack has one.
+  `scripts/pack_avr_sdk.sh <sdk|all>` builds the packs: `mbot` with Makeblock's libraries, `arduino_uno`
   and `arduino_nano` with those of the parts wired to an Arduino's pins (the Nano's with its eight
   analog inputs), and `rob3rta` and `bob3` with only EDU Lab's library for the robot
   (`apps/compiler_workers/libraries/nibo/`, which both share, joined with `libraries/<sdk>/` in one

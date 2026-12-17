@@ -1,26 +1,64 @@
 #!/bin/bash
 # Packs the Calliope C++ libraries into resources/calliope/sdk2016.tar.zst and sdk2017.tar.zst.
 #
-# Usage: pack_calliope_sdk.sh <ora-cc-rsc checkout> <microbit.zip> <toolchain bin folder>
+# Usage: pack_calliope_sdk.sh [toolchain bin folder]
 #
-# - ora-cc-rsc: https://github.com/OpenRoberta/ora-cc-rsc, commit fb55a6e
-# - microbit.zip: https://github.com/OpenRoberta/microbit/releases/download/v2.2.4/microbit.zip
-# - toolchain: Arm GNU Toolchain 9-2019-q4-major, see docker/Dockerfile
+# Fetches the Calliope libraries from upstream (pinned by commit/release and SHA-256) and compiles
+# the Grove add-on libraries for the 2017 SDK with Arm GNU Toolchain 9-2019-q4-major. When no
+# toolchain folder is passed, ARM_GCC_BIN_DIR, .cache/toolchain/*/bin and PATH are searched.
 set -euo pipefail
 
-rsc="$(realpath "$1")/RobotMbed"
-zip="$(realpath "$2")"
-gcc="$(realpath "$3")"
 scripts="$(realpath "$(dirname "$0")")"
-out="$(realpath "$scripts/../resources")/calliope"
+here="$(realpath "$scripts/..")"
+out="$here/resources/calliope"
 
-echo "06fd57f91700dbc6214f3d6ccf4b2dd8b4727434427369dc9225deb717a68873  $zip" | sha256sum --check --quiet
+find_gcc() {
+  if [ -n "${1:-}" ]; then
+    realpath "$1"
+    return
+  fi
+  if [ -n "${ARM_GCC_BIN_DIR:-}" ]; then
+    realpath "$ARM_GCC_BIN_DIR"
+    return
+  fi
+  for candidate in "$here"/.cache/toolchain/*/bin; do
+    if [ -x "$candidate/arm-none-eabi-g++" ]; then
+      realpath "$candidate"
+      return
+    fi
+  done
+  if command -v arm-none-eabi-g++ >/dev/null 2>&1; then
+    dirname "$(command -v arm-none-eabi-g++)"
+    return
+  fi
+  echo "arm-none-eabi-g++ not found; install the Arm GNU Toolchain (see README.md) or pass its bin folder." >&2
+  exit 1
+}
+
+gcc="$(find_gcc "${1:-}")"
+
+rsc_commit=fb55a6ef779bb8781fc3282e88f89b0d9f3e5d7f
+rsc_url="https://github.com/OpenRoberta/ora-cc-rsc/archive/$rsc_commit.tar.gz"
+rsc_sha=dd5bd884b80db1e672ed001aa22237652dcb640eddad5972a5d499b6b264798c
+zip_url=https://github.com/OpenRoberta/microbit/releases/download/v2.2.4/microbit.zip
+zip_sha=06fd57f91700dbc6214f3d6ccf4b2dd8b4727434427369dc9225deb717a68873
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+
+download() {
+  curl -fsSL -o "$2" "$1"
+  echo "$3  $2" | sha256sum --check --quiet
+}
+
+download "$rsc_url" "$work/ora-cc-rsc.tar.gz" "$rsc_sha"
+download "$zip_url" "$work/microbit.zip" "$zip_sha"
+
 mkdir -p "$out" "$work/in2017"
+tar -xzf "$work/ora-cc-rsc.tar.gz" -C "$work" "ora-cc-rsc-$rsc_commit/RobotMbed"
+rsc="$work/ora-cc-rsc-$rsc_commit/RobotMbed"
 cp -r --no-preserve=mode "$rsc/libs2016" "$work/in2016"
-unzip -q "$zip" -d "$work/in2017"
+unzip -q "$work/microbit.zip" -d "$work/in2017"
 
 # The release of the 2017 libraries lacks the libraries for the Grove modules.
 cp "$rsc/ext-libs/NEPODefs.h" "$work/in2017/microbit/inc/"

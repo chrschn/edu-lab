@@ -38,6 +38,8 @@ packages/i18n/src/locales/generated/
 
 # Cross-Compiler & Firmware Binary Artifacts (@edulab/compiler-workers)
 apps/compiler_workers/.cache/
+apps/compiler_workers/resources/avr/*.tar.zst
+apps/compiler_workers/resources/calliope/*.tar.zst
 edu-compile-*/
 __pycache__/
 *.py[cod]

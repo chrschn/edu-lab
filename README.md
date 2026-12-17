@@ -116,25 +116,29 @@ EOF
 sudo udevadm control --reload
 ```
 
-To compile C++ programs for the Calliope mini 1.x and 2.x, the server needs the Arm GNU Toolchain 9-2019-q4 (x86-64 Linux). Newer versions, such as those of most distributions, may produce programs that need too much of the board's small RAM. Unpack it where the server looks for it, or set `ARM_GCC_BIN_DIR` to its `bin` folder:
+To compile C++ programs for the Calliope mini 1.x and 2.x, the server needs the Arm GNU Toolchain 9-2019-q4 (x86-64 Linux) and the Calliope library packs. Newer GCC versions, such as those of most distributions, may produce programs that need too much of the board's small RAM. Unpack the toolchain where the server looks for it (or set `ARM_GCC_BIN_DIR` to its `bin` folder), then fetch and pack the Calliope libraries:
 
 ```bash
 mkdir -p apps/compiler_workers/.cache/toolchain && cd apps/compiler_workers/.cache/toolchain
 curl -fLO https://developer.arm.com/-/media/Files/downloads/gnu-rm/9-2019q4/gcc-arm-none-eabi-9-2019-q4-major-x86_64-linux.tar.bz2
 echo "bcd840f839d5bf49279638e9f67890b2ef3a7c9c7a9b25271e83ec4ff41d177a  gcc-arm-none-eabi-9-2019-q4-major-x86_64-linux.tar.bz2" | sha256sum --check
 tar xjf gcc-arm-none-eabi-9-2019-q4-major-x86_64-linux.tar.bz2
+cd -
+./apps/compiler_workers/scripts/pack_calliope_sdk.sh
 ```
 
-For the mBot, the server needs the AVR toolchain of the Arduino AVR core, avr-gcc 7.3.0-atmel3.6.1-arduino7, in the same folder or in `AVR_GCC_BIN_DIR`:
+For the AVR boards (mBot, Arduino Uno/Nano, ROB3RTA and BOB3), the server needs the AVR toolchain of the Arduino AVR core, avr-gcc 7.3.0-atmel3.6.1-arduino7, in the same folder or in `AVR_GCC_BIN_DIR`, plus the AVR library packs:
 
 ```bash
 cd apps/compiler_workers/.cache/toolchain
 curl -fLO https://downloads.arduino.cc/tools/avr-gcc-7.3.0-atmel3.6.1-arduino7-x86_64-pc-linux-gnu.tar.bz2
 echo "bd8c37f6952a2130ac9ee32c53f6a660feb79bee8353c8e289eb60fdcefed91e  avr-gcc-7.3.0-atmel3.6.1-arduino7-x86_64-pc-linux-gnu.tar.bz2" | sha256sum --check
 mkdir avr-gcc && tar xjf avr-gcc-7.3.0-atmel3.6.1-arduino7-x86_64-pc-linux-gnu.tar.bz2 --strip-components=1 -C avr-gcc
+cd -
+./apps/compiler_workers/scripts/pack_avr_sdk.sh all
 ```
 
-Without them, these programs can't be compiled. `pnpm --filter @edulab/compiler-workers run test:compiler` runs the tests that use the compilers. Public servers compile C++ in a [compiler worker](docs/architecture.md#compiler-worker).
+Without the toolchains and library packs, C++ programs can't be compiled (the compiler worker's `Dockerfile` installs both during the image build). `pnpm --filter @edulab/compiler-workers run test:compiler` runs the tests that use the compilers. Public servers compile C++ in a [compiler worker](docs/architecture.md#compiler-worker).
 
 ## Quick Start Commands
 

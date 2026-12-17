@@ -3,7 +3,14 @@ import { AVR_SDKS, avrSdkDir } from './avr_cpp.js';
 import { CALLIOPE_SDKS, calliopeSdkDir } from './calliope_sdk.js';
 import { createWorkerServer } from './worker_server.js';
 
-await Promise.all([...CALLIOPE_SDKS.map(calliopeSdkDir), ...AVR_SDKS.map(avrSdkDir)]);
+const unpacked = await Promise.all([
+  ...CALLIOPE_SDKS.map(async (sdk) => ({ sdk, dir: await calliopeSdkDir(sdk) })),
+  ...AVR_SDKS.map(async (sdk) => ({ sdk, dir: await avrSdkDir(sdk) })),
+]);
+const missing = unpacked.filter((entry) => !entry.dir).map((entry) => entry.sdk);
+if (missing.length > 0) {
+  throw new Error(`Missing compiler library packs: ${missing.join(', ')}`);
+}
 if (!process.argv.includes('--unpack')) {
   const port = Number(process.env.PORT ?? 8080);
   const server = createWorkerServer();

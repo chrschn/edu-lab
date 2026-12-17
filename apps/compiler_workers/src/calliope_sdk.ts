@@ -6,8 +6,8 @@ export type CalliopeSdk = 'sdk2016' | 'sdk2017';
 
 export const CALLIOPE_SDKS: readonly CalliopeSdk[] = ['sdk2016', 'sdk2017'];
 
-/** The folder of the unpacked libraries. */
-export function calliopeSdkDir(sdk: CalliopeSdk): Promise<string> {
+/** The folder of the unpacked libraries, or undefined when the pack isn't installed. */
+export function calliopeSdkDir(sdk: CalliopeSdk): Promise<string | undefined> {
   return sdkDir('calliope', sdk);
 }
 

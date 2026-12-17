@@ -69,6 +69,12 @@ export async function compileAvrCpp(robot: string, sourceCode: string): Promise<
 
 async function build(target: AvrTarget, sourceCode: string): Promise<CompileResult> {
   const sdk = await avrSdkDir(target.sdk);
+  if (!sdk) {
+    return failure(
+      'UNAVAILABLE',
+      `The ${target.sdk} libraries are not installed. Run pack_avr_sdk.sh to build them.`,
+    );
+  }
   const bin = await avrToolchainDir();
   const includes = await includeDirs(sdk);
   // The core last, as the libraries need its functions.
@@ -153,8 +159,8 @@ async function checkSize(dir: BuildDir, target: AvrTarget): Promise<CompileResul
   return undefined;
 }
 
-/** The folder of the unpacked libraries. */
-export function avrSdkDir(sdk: AvrSdk): Promise<string> {
+/** The folder of the unpacked libraries, or undefined when the pack isn't installed. */
+export function avrSdkDir(sdk: AvrSdk): Promise<string | undefined> {
   return sdkDir('avr', sdk);
 }
 

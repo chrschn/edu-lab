@@ -177,6 +177,12 @@ export async function compileCalliopeCpp(
 
 async function build(target: CalliopeTarget, sourceCode: string): Promise<CompileResult> {
   const sdk = await calliopeSdkDir(target.sdk);
+  if (!sdk) {
+    return failure(
+      'UNAVAILABLE',
+      `The ${target.sdk} libraries are not installed. Run pack_calliope_sdk.sh to build them.`,
+    );
+  }
   const bin = await armToolchainDir();
   return inBuildDir('calliope', bin, sdk, sourceCode, async (dir) => {
     const libraries = LIBRARIES.map((name) => {
