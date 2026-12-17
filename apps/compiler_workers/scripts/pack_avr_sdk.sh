@@ -58,33 +58,46 @@ case "$pack" in
   *) echo "Unknown pack: $pack" >&2 && exit 1 ;;
 esac
 
-core_url=https://downloads.arduino.cc/cores/staging/avr-1.8.6.tar.bz2
+# Each component's version and the SHA-256 of its archive.
+core_v=1.8.6 # Arduino AVR core
+core_url="https://downloads.arduino.cc/cores/staging/avr-$core_v.tar.bz2"
 core_sha=ff1d17274b5a952f172074bd36c3924336baefded0232e10982f8999c2f7c3b6
 nepo_commit=e2bb64036e8137afa269faa1bdc7cbca0fe91be1 # OpenRoberta/arduino-resources, for NEPODefs.h
 nepo_url="https://raw.githubusercontent.com/OpenRoberta/arduino-resources/$nepo_commit/RobotArdu/libraries/RobertaFunctions/NEPODefs.h"
 nepo_sha=b69064e546841241d54090c4d5e886afa1c6ad25a86b047cb60b949a4f776fae
 stl_commit=a9c82de598ba3dec75cd6092c8927c7201b4146c # the OpenRoberta fork of ArduinoSTL 1.1.0
+stl_url="https://github.com/OpenRoberta/ArduinoSTL/archive/$stl_commit.tar.gz"
 stl_sha=666c2bf6728411fb73a1be3706d4ab516be2ab4eab882fbc6d00a05d8e3f3cca
 makeblock_commit=3a0e66bac4596d90749c2d35d8b60ec79f12e5e0 # v3.27
+makeblock_url="https://github.com/Makeblock-official/Makeblock-Libraries/archive/$makeblock_commit.tar.gz"
 makeblock_sha=a39fb8b2402ac44bdc96264be170c31a696f00049a8e548450f61d7ee866550a
-# The libraries of the parts wired to an Arduino, in the legacy lab's versions.
-servo_url=https://github.com/arduino-libraries/Servo/archive/refs/tags/1.1.6.tar.gz
+# The libraries of the parts wired to an Arduino.
+servo_v=1.1.6
+servo_url="https://github.com/arduino-libraries/Servo/archive/refs/tags/$servo_v.tar.gz"
 servo_sha=d31b51ba6fbabc79a97f9732ae6aa3b87540e4e201425ee801e08e3f483c6002
-stepper_url=https://github.com/arduino-libraries/Stepper/archive/refs/tags/1.1.3.tar.gz
+stepper_v=1.1.3
+stepper_url="https://github.com/arduino-libraries/Stepper/archive/refs/tags/$stepper_v.tar.gz"
 stepper_sha=ec85ed77d68b026502276a1f2b60bbf5bad427f3a718cb5eb2de107b8f665afe
 lcd_commit=439ae314b3d8b3c8c2f22d11dac357754539e161 # LiquidCrystal 1.0.7 with a fix for newer cores
+lcd_url="https://github.com/n-gineer/LiquidCrystal/archive/$lcd_commit.tar.gz"
 lcd_sha=560f27c299cd56073226ef5475031f5cef904ed2cacd2e33a6a8e55479db646a
-gfx_url=https://github.com/adafruit/Adafruit-GFX-Library/archive/refs/tags/1.10.10.tar.gz
+gfx_v=1.10.10
+gfx_url="https://github.com/adafruit/Adafruit-GFX-Library/archive/refs/tags/$gfx_v.tar.gz"
 gfx_sha=917b9fb48d7a7b301beac0e7df05548ae4e0b0d74bc25d86a2578a076c735ffe
-ssd1306_url=https://github.com/adafruit/Adafruit_SSD1306/archive/refs/tags/2.4.3.tar.gz
+ssd1306_v=2.4.3
+ssd1306_url="https://github.com/adafruit/Adafruit_SSD1306/archive/refs/tags/$ssd1306_v.tar.gz"
 ssd1306_sha=3db5d76823a3fa073df1bdafbb539ca730820cd872003915829540c95bd21f31
-busio_url=https://github.com/adafruit/Adafruit_BusIO/archive/refs/tags/1.9.3.tar.gz
+busio_v=1.9.3
+busio_url="https://github.com/adafruit/Adafruit_BusIO/archive/refs/tags/$busio_v.tar.gz"
 busio_sha=6c183778e067e2ee24fa86b26fe06ed6fb1bcd85e5803505ca4b6383ab91d677
-dht_url=https://github.com/adafruit/DHT-sensor-library/archive/refs/tags/1.3.10.tar.gz
+dht_v=1.3.10
+dht_url="https://github.com/adafruit/DHT-sensor-library/archive/refs/tags/$dht_v.tar.gz"
 dht_sha=9f333166ba6d8cb8a17f984252182f60c318afe06e660c62ac6ca92495ee854a
-irremote_url=https://github.com/Arduino-IRremote/Arduino-IRremote/archive/refs/tags/v3.9.0.tar.gz
+irremote_v=3.9.0
+irremote_url="https://github.com/Arduino-IRremote/Arduino-IRremote/archive/refs/tags/v$irremote_v.tar.gz"
 irremote_sha=33ef4de62e49d4a195eb2ee8a1ce878ceacfde66636bd187851ed94300d9b8f3
-rfid_url=https://github.com/miguelbalboa/rfid/archive/refs/tags/1.4.7.tar.gz
+rfid_v=1.4.7 # MFRC522
+rfid_url="https://github.com/miguelbalboa/rfid/archive/refs/tags/$rfid_v.tar.gz"
 rfid_sha=c8dbcc220c581f4817b68df4fab24b38c3a726c5c016dad0fb5fcf2fe6e74e50
 
 work="$(mktemp -d)"
@@ -153,17 +166,16 @@ download() {
 mkdir in
 download "$core_url" core.tar.bz2 "$core_sha"
 download "$nepo_url" NEPODefs.h "$nepo_sha"
-download "https://github.com/OpenRoberta/ArduinoSTL/archive/$stl_commit.tar.gz" stl.tar.gz "$stl_sha"
+download "$stl_url" stl.tar.gz "$stl_sha"
 tar -xjf core.tar.bz2 -C in
 tar -xzf stl.tar.gz -C in
 if [ "$pack" = mbot ]; then
-  download "https://github.com/Makeblock-official/Makeblock-Libraries/archive/$makeblock_commit.tar.gz" \
-    makeblock.tar.gz "$makeblock_sha"
+  download "$makeblock_url" makeblock.tar.gz "$makeblock_sha"
   tar -xzf makeblock.tar.gz -C in
 else
   download "$servo_url" servo.tar.gz "$servo_sha"
   download "$stepper_url" stepper.tar.gz "$stepper_sha"
-  download "https://github.com/n-gineer/LiquidCrystal/archive/$lcd_commit.tar.gz" lcd.tar.gz "$lcd_sha"
+  download "$lcd_url" lcd.tar.gz "$lcd_sha"
   download "$gfx_url" gfx.tar.gz "$gfx_sha"
   download "$ssd1306_url" ssd1306.tar.gz "$ssd1306_sha"
   download "$busio_url" busio.tar.gz "$busio_sha"
@@ -176,13 +188,14 @@ else
 fi
 
 # The pack: core/, variant/, libraries/<name>/ (headers and sources) and lib/*.a.
+core="in/avr-$core_v"
 mkdir -p "$sdk/lib" "$sdk/libraries"
-cp -r in/avr-1.8.6/cores/arduino "$sdk/core"
-cp -r "in/avr-1.8.6/variants/$variant" "$sdk/variant"
+cp -r "$core/cores/arduino" "$sdk/core"
+cp -r "$core/variants/$variant" "$sdk/variant"
 # The Nano's variant includes the standard one's pins.
-if [ "$variant" != standard ]; then cp -r in/avr-1.8.6/variants/standard "$sdk/standard"; fi
+if [ "$variant" != standard ]; then cp -r "$core/variants/standard" "$sdk/standard"; fi
 for library in Wire SPI SoftwareSerial EEPROM; do
-  cp -r "in/avr-1.8.6/libraries/$library/src" "$sdk/libraries/$library"
+  cp -r "$core/libraries/$library/src" "$sdk/libraries/$library"
 done
 mkdir "$sdk/licenses"
 if [ "$pack" = mbot ]; then
@@ -201,36 +214,36 @@ rm -f "$sdk/libraries/ArduinoSTL/abi/abi.cpp"
 if [ "$pack" != mbot ]; then
   # Servo's sources for the AVR only, which its header includes as avr/.
   mkdir "$sdk/libraries/Servo"
-  cp in/Servo-1.1.6/src/Servo.h "$sdk/libraries/Servo/"
-  cp -r in/Servo-1.1.6/src/avr "$sdk/libraries/Servo/avr"
-  cp -r in/Stepper-1.1.3/src "$sdk/libraries/Stepper"
+  cp "in/Servo-$servo_v/src/Servo.h" "$sdk/libraries/Servo/"
+  cp -r "in/Servo-$servo_v/src/avr" "$sdk/libraries/Servo/avr"
+  cp -r "in/Stepper-$stepper_v/src" "$sdk/libraries/Stepper"
   cp -r "in/LiquidCrystal-$lcd_commit/src" "$sdk/libraries/LiquidCrystal"
   cp -r "$here/libraries/lcd_i2c" "$sdk/libraries/lcd_i2c"
   # Without the GFX library's fonts and font converter, which the programs don't use.
   mkdir "$sdk/libraries/Adafruit_GFX" "$sdk/libraries/Adafruit_SSD1306" "$sdk/libraries/Adafruit_BusIO"
-  cp in/Adafruit-GFX-Library-1.10.10/*.{h,c,cpp} "$sdk/libraries/Adafruit_GFX/"
-  cp in/Adafruit_SSD1306-2.4.3/*.{h,cpp} "$sdk/libraries/Adafruit_SSD1306/"
-  cp in/Adafruit_BusIO-1.9.3/*.{h,cpp} "$sdk/libraries/Adafruit_BusIO/"
+  cp "in/Adafruit-GFX-Library-$gfx_v"/*.{h,c,cpp} "$sdk/libraries/Adafruit_GFX/"
+  cp "in/Adafruit_SSD1306-$ssd1306_v"/*.{h,cpp} "$sdk/libraries/Adafruit_SSD1306/"
+  cp "in/Adafruit_BusIO-$busio_v"/*.{h,cpp} "$sdk/libraries/Adafruit_BusIO/"
   # The DHT sensor without its unified sensor interface, which needs another library.
   mkdir "$sdk/libraries/DHT"
-  cp in/DHT-sensor-library-1.3.10/DHT.{h,cpp} "$sdk/libraries/DHT/"
-  cp -r in/Arduino-IRremote-3.9.0/src "$sdk/libraries/IRremote"
+  cp "in/DHT-sensor-library-$dht_v"/DHT.{h,cpp} "$sdk/libraries/DHT/"
+  cp -r "in/Arduino-IRremote-$irremote_v/src" "$sdk/libraries/IRremote"
   # Drop unused GPL-3.0+ TinyIRReceiver headers; LongUnion.h is included by IRremote.hpp decoders.
   rm -f "$sdk/libraries/IRremote"/TinyIRReceiver.{h,hpp}
-  cp -r in/rfid-1.4.7/src "$sdk/libraries/MFRC522"
-  cp in/Arduino-IRremote-3.9.0/LICENSE "$sdk/licenses/MIT-IRremote.txt"
-  cp in/Adafruit_BusIO-1.9.3/LICENSE "$sdk/licenses/MIT-Adafruit_BusIO.txt"
-  cp in/DHT-sensor-library-1.3.10/license.txt "$sdk/licenses/MIT-DHT.txt"
-  cp in/Adafruit-GFX-Library-1.10.10/license.txt "$sdk/licenses/BSD-Adafruit_GFX.txt"
-  cp in/Adafruit_SSD1306-2.4.3/license.txt "$sdk/licenses/BSD-Adafruit_SSD1306.txt"
-  cp in/rfid-1.4.7/UNLICENSE "$sdk/licenses/Unlicense-MFRC522.txt"
+  cp -r "in/rfid-$rfid_v/src" "$sdk/libraries/MFRC522"
+  cp "in/Arduino-IRremote-$irremote_v/LICENSE" "$sdk/licenses/MIT-IRremote.txt"
+  cp "in/Adafruit_BusIO-$busio_v/LICENSE" "$sdk/licenses/MIT-Adafruit_BusIO.txt"
+  cp "in/DHT-sensor-library-$dht_v/license.txt" "$sdk/licenses/MIT-DHT.txt"
+  cp "in/Adafruit-GFX-Library-$gfx_v/license.txt" "$sdk/licenses/BSD-Adafruit_GFX.txt"
+  cp "in/Adafruit_SSD1306-$ssd1306_v/license.txt" "$sdk/licenses/BSD-Adafruit_SSD1306.txt"
+  cp "in/rfid-$rfid_v/UNLICENSE" "$sdk/licenses/Unlicense-MFRC522.txt"
 fi
 # The Arduino core and ArduinoSTL are under the LGPL 2.1, Makeblock's libraries under the GPL 2.
 cp "in/ArduinoSTL-$stl_commit/LICENSE" "$sdk/licenses/LGPL-2.1.txt"
 if [ "$pack" = mbot ]; then
-  cp in/avr-1.8.6/bootloaders/stk500v2/License.txt "$sdk/licenses/GPL-2.0.txt"
+  cp "$core/bootloaders/stk500v2/License.txt" "$sdk/licenses/GPL-2.0.txt"
   cat >"$sdk/licenses/README.txt" <<EOF
-Arduino AVR core 1.8.6 (core/, variant/, libraries/{Wire,SPI,SoftwareSerial,EEPROM}): LGPL-2.1
+Arduino AVR core $core_v (core/, variant/, libraries/{Wire,SPI,SoftwareSerial,EEPROM}): LGPL-2.1
   $core_url
 Makeblock libraries v3.27 (libraries/Makeblock, without MeHumitureSensor/MePressureSensor): GPL-2.0
   https://github.com/Makeblock-official/Makeblock-Libraries/tree/$makeblock_commit
@@ -242,24 +255,24 @@ lib/core.a and lib/libora.a are built from these sources by pack_avr_sdk.sh of E
 EOF
 else
   cat >"$sdk/licenses/README.txt" <<EOF
-Arduino AVR core 1.8.6 (core/, variant/, standard/, libraries/{Wire,SPI,SoftwareSerial,EEPROM}):
+Arduino AVR core $core_v (core/, variant/, standard/, libraries/{Wire,SPI,SoftwareSerial,EEPROM}):
   LGPL-2.1, $core_url
 ArduinoSTL, OpenRoberta fork (libraries/ArduinoSTL, without abi/abi.cpp): LGPL-2.1
   https://github.com/OpenRoberta/ArduinoSTL/tree/$stl_commit
-Servo 1.1.6 (libraries/Servo), Stepper 1.1.3 (libraries/Stepper): LGPL-2.1
+Servo $servo_v (libraries/Servo), Stepper $stepper_v (libraries/Stepper): LGPL-2.1
   $servo_url
   $stepper_url
 LiquidCrystal 1.0.7, n-gineer fork (libraries/LiquidCrystal): LGPL-2.1
   https://github.com/n-gineer/LiquidCrystal/tree/$lcd_commit
-Adafruit GFX Library 1.10.10, Adafruit SSD1306 2.4.3: BSD, see BSD-*.txt
+Adafruit GFX Library $gfx_v, Adafruit SSD1306 $ssd1306_v: BSD, see BSD-*.txt
   $gfx_url
   $ssd1306_url
-Adafruit BusIO 1.9.3, DHT sensor library 1.3.10 (DHT.h, DHT.cpp), IRremote 3.9.0 (without
+Adafruit BusIO $busio_v, DHT sensor library $dht_v (DHT.h, DHT.cpp), IRremote $irremote_v (without
   TinyIRReceiver): MIT (LongUnion.h in IRremote: GPL-3.0+), see MIT-*.txt
   $busio_url
   $dht_url
   $irremote_url
-MFRC522 1.4.7 (libraries/MFRC522): Unlicense, see Unlicense-MFRC522.txt
+MFRC522 $rfid_v (libraries/MFRC522): Unlicense, see Unlicense-MFRC522.txt
   $rfid_url
 lcd_i2c (libraries/lcd_i2c): EDU Lab, Apache-2.0
 NEPODefs.h (libraries/RobertaFunctions): OpenRoberta, Apache-2.0
