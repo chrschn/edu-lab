@@ -111,14 +111,31 @@ function isScalar(value: unknown): value is string | number | boolean {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
 
+/** Upper bound on dynamic items in list/text-join blocks. */
+export const MAX_BLOCK_ITEMS = 256;
+
+/** Upper bound on dynamic branches in if/wait blocks. */
+export const MAX_CONDITION_BRANCHES = 64;
+
+/** Clamps an untrusted numeric count into `[0, max]`. */
+export function clampCount(value: unknown, max: number): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(Math.max(0, Math.trunc(n)), max) : 0;
+}
+
 /** The blocks of the `ADD<i>` item inputs of a list or text join block, `undefined` if empty. */
 export function listItemBlocks(block: BlocklyBlockState): Array<BlocklyBlockState | undefined> {
   const connected = Object.keys(block.inputs ?? {}).flatMap((name) => {
     const match = /^ADD(\d+)$/.exec(name);
-    return match ? [Number(match[1]) + 1] : [];
+    if (!match) return [];
+    const index = Number(match[1]);
+    return index < MAX_BLOCK_ITEMS ? [index + 1] : [];
   });
   // Without an item count, e.g. in hand-written programs, the connected items count.
-  const count = Number(block.extraState?.itemCount ?? Math.max(0, ...connected));
+  const count = clampCount(
+    block.extraState?.itemCount ?? Math.max(0, ...connected),
+    MAX_BLOCK_ITEMS,
+  );
   return Array.from({ length: count }, (_, i) => getInputBlock(block, `ADD${i}`));
 }
 
@@ -129,7 +146,9 @@ function highestConditionIndex(block: BlocklyBlockState, prefix: string): number
     0,
     ...Object.keys(block.inputs ?? {}).flatMap((name) => {
       const match = pattern.exec(name);
-      return match ? [Number(match[1])] : [];
+      if (!match) return [];
+      const index = Number(match[1]);
+      return index < MAX_CONDITION_BRANCHES ? [index] : [];
     }),
   );
 }
@@ -140,8 +159,11 @@ export function conditionBranchBlocks(
   prefix: 'IF' | 'WAIT',
   countKey: 'elseIfCount' | 'waitCount',
 ): Array<{ condition?: BlocklyBlockState; statements?: BlocklyBlockState }> {
-  const extra = Number(block.extraState?.[countKey] ?? 0);
-  const count = Math.max(Number.isFinite(extra) ? extra : 0, highestConditionIndex(block, prefix));
+  const extra = clampCount(block.extraState?.[countKey] ?? 0, MAX_CONDITION_BRANCHES - 1);
+  const count = Math.min(
+    Math.max(extra, highestConditionIndex(block, prefix)),
+    MAX_CONDITION_BRANCHES - 1,
+  );
   return Array.from({ length: count + 1 }, (_, i) => ({
     condition: getInputBlock(block, `${prefix}${i}`),
     statements: getInputBlock(block, `DO${i}`),

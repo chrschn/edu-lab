@@ -2,7 +2,12 @@
 import type { BlockFieldSpec, BlockSpec } from '@edulab/blocks';
 import { parsePixelFieldName, pixelFieldName } from '@edulab/platforms';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../parser/block_state.js';
-import { getInputBlock, isBlockDisabled } from '../parser/block_state.js';
+import {
+  clampCount,
+  getInputBlock,
+  isBlockDisabled,
+  MAX_BLOCK_ITEMS,
+} from '../parser/block_state.js';
 import type { DslContext } from './dsl_context.js';
 import {
   ATOM_PRECEDENCE,
@@ -285,7 +290,7 @@ class DslPrinter {
   ): Array<{ name: string; text: string }> {
     if (spec?.mutator === 'list_items') {
       const inputs = indexedInputs(block, 'ADD');
-      const count = Number(block.extraState?.itemCount ?? inputs.length);
+      const count = clampCount(block.extraState?.itemCount ?? inputs.length, MAX_BLOCK_ITEMS);
       const items = Array.from({ length: count }, (_, i) =>
         this.expr(getInputBlock(block, `ADD${i}`), 0),
       );

@@ -14,8 +14,11 @@ import {
   DEFAULT_ROBOT_ID,
   defaultProperties,
   isRobotId,
+  NN_MAX_HIDDEN_LAYERS,
+  NN_MAX_LAYER_SIZE,
   NnActivationSchema,
 } from '@edulab/protocol';
+import { clampCount } from '../parser/block_state.js';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../parser/blockly_json_to_ast.js';
 import { parseNnNumber } from '../neural_network/nn_number.js';
 import { mapBlocks } from '../program/block_ids.js';
@@ -587,10 +590,14 @@ function parseNeuralNetworkData(rawJson: string | undefined): NeuralNetwork | un
   }
   if (typeof parsed !== 'object' || parsed === null) return undefined;
   const nn = parsed as Record<string, unknown>;
-  const inputs = asArray(nn['inputs']).map(String);
-  const outputs = asArray(nn['outputs']).map(String);
-  const shape = asArray(nn['networkShape']).map(Number);
-  const storedHidden = asArray(nn['hiddenNeurons']).map((layer) => asArray(layer).map(String));
+  const inputs = asArray(nn['inputs']).slice(0, NN_MAX_LAYER_SIZE).map(String);
+  const outputs = asArray(nn['outputs']).slice(0, NN_MAX_LAYER_SIZE).map(String);
+  const shape = asArray(nn['networkShape'])
+    .slice(0, NN_MAX_HIDDEN_LAYERS)
+    .map((n) => clampCount(n, NN_MAX_LAYER_SIZE));
+  const storedHidden = asArray(nn['hiddenNeurons'])
+    .slice(0, NN_MAX_HIDDEN_LAYERS)
+    .map((layer) => asArray(layer).slice(0, NN_MAX_LAYER_SIZE).map(String));
   // Networks saved before hidden neurons had names use the editor's default names.
   const hiddenNeurons =
     storedHidden.length === shape.length
@@ -607,10 +614,14 @@ function parseNeuralNetworkData(rawJson: string | undefined): NeuralNetwork | un
     // for the inputs.
     weights: asArray(nn['weights'])
       .slice(0, connections)
-      .map((layer) => asArray(layer).map((node) => asArray(node).map(legacyNnNumber))),
+      .map((layer) =>
+        asArray(layer)
+          .slice(0, NN_MAX_LAYER_SIZE)
+          .map((node) => asArray(node).slice(0, NN_MAX_LAYER_SIZE).map(legacyNnNumber)),
+      ),
     biases: asArray(nn['biases'])
       .slice(1, connections + 1)
-      .map((layer) => asArray(layer).map(legacyNnNumber)),
+      .map((layer) => asArray(layer).slice(0, NN_MAX_LAYER_SIZE).map(legacyNnNumber)),
     activation: activation.success ? activation.data : 'linear',
     learningRate: Number(nn['learningRate'] ?? 0.03) || 0.03,
     ...(Number.isInteger(precision) && precision >= 0 && precision <= 6 ? { precision } : {}),
