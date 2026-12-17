@@ -81,15 +81,15 @@ stepper_sha=ec85ed77d68b026502276a1f2b60bbf5bad427f3a718cb5eb2de107b8f665afe
 lcd_commit=439ae314b3d8b3c8c2f22d11dac357754539e161 # LiquidCrystal 1.0.7 with a fix for newer cores
 lcd_url="https://github.com/n-gineer/LiquidCrystal/archive/$lcd_commit.tar.gz"
 lcd_sha=560f27c299cd56073226ef5475031f5cef904ed2cacd2e33a6a8e55479db646a
-gfx_v=1.10.10
+gfx_v=2.0.1
 gfx_url="https://github.com/adafruit/Adafruit-GFX-Library/archive/refs/tags/$gfx_v.tar.gz"
-gfx_sha=917b9fb48d7a7b301beac0e7df05548ae4e0b0d74bc25d86a2578a076c735ffe
-ssd1306_v=2.4.3
+gfx_sha=6c58e50cf0a89936047d3179e4f89167ae4c7666873b9652ce8a9e9c969e49ca
+ssd1306_v=2.5.18
 ssd1306_url="https://github.com/adafruit/Adafruit_SSD1306/archive/refs/tags/$ssd1306_v.tar.gz"
-ssd1306_sha=3db5d76823a3fa073df1bdafbb539ca730820cd872003915829540c95bd21f31
-busio_v=1.9.3
+ssd1306_sha=21026846b2c10fb30227e8e7e328f580e0f30e8d9bf34b2a2008888886c6bedc
+busio_v=1.17.4
 busio_url="https://github.com/adafruit/Adafruit_BusIO/archive/refs/tags/$busio_v.tar.gz"
-busio_sha=6c183778e067e2ee24fa86b26fe06ed6fb1bcd85e5803505ca4b6383ab91d677
+busio_sha=59efa3acd5466e381c1b0313d5f0e824832db1bb24e4e328667e12b7d235d56d
 dht_v=1.4.7
 dht_url="https://github.com/adafruit/DHT-sensor-library/archive/refs/tags/$dht_v.tar.gz"
 dht_sha=264b6b8a8ba6494e70b28e729972ab090a3b8247b92305be972c82088b096e45
@@ -219,9 +219,10 @@ if [ "$pack" != mbot ]; then
   cp -r "in/Stepper-$stepper_v/src" "$sdk/libraries/Stepper"
   cp -r "in/LiquidCrystal-$lcd_commit/src" "$sdk/libraries/LiquidCrystal"
   cp -r "$here/libraries/lcd_i2c" "$sdk/libraries/lcd_i2c"
-  # Without the GFX library's fonts and font converter, which the programs don't use.
-  mkdir "$sdk/libraries/Adafruit_GFX" "$sdk/libraries/Adafruit_SSD1306" "$sdk/libraries/Adafruit_BusIO"
-  cp "in/Adafruit-GFX-Library-$gfx_v"/*.{h,c,cpp} "$sdk/libraries/Adafruit_GFX/"
+  # Without the GFX library's fonts, which the programs don't use.
+  cp -r "in/Adafruit-GFX-Library-$gfx_v/src" "$sdk/libraries/Adafruit_GFX"
+  rm -r "$sdk/libraries/Adafruit_GFX/Fonts"
+  mkdir "$sdk/libraries/Adafruit_SSD1306" "$sdk/libraries/Adafruit_BusIO"
   cp "in/Adafruit_SSD1306-$ssd1306_v"/*.{h,cpp} "$sdk/libraries/Adafruit_SSD1306/"
   cp "in/Adafruit_BusIO-$busio_v"/*.{h,cpp} "$sdk/libraries/Adafruit_BusIO/"
   # The DHT sensor without its unified sensor interface, which needs another library.

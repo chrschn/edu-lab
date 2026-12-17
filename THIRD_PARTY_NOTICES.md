@@ -177,10 +177,10 @@ and relinked. The versions are those of the Open Roberta Lab.
 - **LiquidCrystal 1.0.7** (the n-gineer fork, commit `439ae31` of
   https://github.com/n-gineer/LiquidCrystal): Arduino, Adafruit; GNU Lesser General Public
   License 2.1 or later
-- **Adafruit GFX Library 1.10.10** (https://github.com/adafruit/Adafruit-GFX-Library, without its
-  fonts) and **Adafruit SSD1306 2.4.3** (https://github.com/adafruit/Adafruit_SSD1306): Copyright
+- **Adafruit GFX Library 2.0.1** (https://github.com/adafruit/Adafruit-GFX-Library, without its
+  fonts) and **Adafruit SSD1306 2.5.18** (https://github.com/adafruit/Adafruit_SSD1306): Copyright
   2012 Adafruit Industries; BSD License
-- **Adafruit BusIO 1.9.3** (https://github.com/adafruit/Adafruit_BusIO): Copyright 2017 Adafruit
+- **Adafruit BusIO 1.17.4** (https://github.com/adafruit/Adafruit_BusIO): Copyright 2017 Adafruit
   Industries; MIT License
 - **DHT sensor library 1.4.7** (https://github.com/adafruit/DHT-sensor-library, `DHT.h` and
   `DHT.cpp`): Copyright 2020 Adafruit Industries; MIT License
