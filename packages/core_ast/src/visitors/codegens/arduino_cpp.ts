@@ -1,6 +1,7 @@
 import type { ComponentType, ConfigComponentInstance, ConfigurationModel } from '@edulab/protocol';
 import { isOfType } from '@edulab/protocol';
 import type { NepoExpr } from '../../ast/nodes.js';
+import { safeI2cAddress, safeIdentifier, safePinToken } from './safe_codegen.js';
 
 type SensorExpr = Extract<NepoExpr, { kind: 'SensorExpr' }>;
 type PinReadExpr = Extract<NepoExpr, { kind: 'PinReadExpr' }>;
@@ -16,13 +17,13 @@ function hasPart(config: ConfigurationModel, types: readonly ComponentType[]): b
 
 /** The pin of the part's connection `key`; slots of one pin are `PORT`. */
 function pinOf(part: ConfigComponentInstance, key = 'PORT'): string {
-  return Object.entries(part.connections).find(([k]) => k === key)?.[1] ?? '';
+  const raw = Object.entries(part.connections).find(([k]) => k === key)?.[1] ?? '';
+  return safePinToken(raw, '0');
 }
 
 /** The I2C address of a display, or the usual address of its type. */
 function displayAddress(part: ConfigComponentInstance, fallback: string): string {
-  const address = part.properties.ADDRESS;
-  return typeof address === 'string' && address ? address : fallback;
+  return safeI2cAddress(part.properties.ADDRESS, fallback);
 }
 
 /** The OLED's height: 64 rows at its usual address 0x3D, 32 at 0x3C. */
@@ -51,7 +52,7 @@ function includes(config: ConfigurationModel): string[] {
 
 /** The global variables and library objects of each configured part. */
 function partDeclarations(part: ConfigComponentInstance): string[] {
-  const n = part.name;
+  const n = safeIdentifier(part.name);
   const pin = pinOf(part);
   switch (part.componentType) {
     case 'LED':
@@ -130,7 +131,7 @@ export function arduinoPrefix(config: ConfigurationModel): string[] {
 export function arduinoSetup(config: ConfigurationModel): string[] {
   const lines: string[] = [];
   for (const part of parts(config)) {
-    const n = part.name;
+    const n = safeIdentifier(part.name);
     switch (part.componentType) {
       case 'LED':
         lines.push(`pinMode(_led_${n}, OUTPUT);`);
@@ -255,7 +256,7 @@ export function arduinoSensor(
   expr: SensorExpr,
   declare: (helper: string) => void,
 ): string | undefined {
-  const n = expr.port;
+  const n = safeIdentifier(expr.port);
   switch (expr.sensorType) {
     case 'ULTRASONIC':
       declare(ULTRASONIC_HELPER);
@@ -298,7 +299,7 @@ export function arduinoSensor(
 
 /** The C++ code that reads the pin that the program configured as an input. */
 export function arduinoPinRead(expr: PinReadExpr): string {
-  const pin = `_input_${expr.pin}`;
+  const pin = `_input_${safeIdentifier(expr.pin)}`;
   switch (expr.mode) {
     case 'ANALOG':
       return `analogRead(${pin})`;

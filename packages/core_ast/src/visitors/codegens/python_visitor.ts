@@ -19,6 +19,13 @@ import {
 } from './ev3dev_python.js';
 import { fillTemplate } from './extension_templates.js';
 import {
+  pyString,
+  safeExtensionSymbol,
+  safeIdentifier,
+  safePinToken,
+  safeTimerPort,
+} from './safe_codegen.js';
+import {
   PYBRICKS_MAIN,
   PybricksHardware,
   pybricksColour,
@@ -133,7 +140,7 @@ function listIndex(position: string, index: string): string {
  * the runtimes and of Python, e.g. `hal` or `print`, as in the legacy lab.
  */
 function pyVar(name: string): string {
-  return `___${name}`;
+  return `___${safeIdentifier(name)}`;
 }
 
 /** A `#rrggbb` colour as a tuple of its red, green and blue, as MicroPython LEDs take it. */
@@ -144,7 +151,7 @@ function rgbTuple(hex: string): string {
 
 /** A user function in Python, prefixed like {@link pyVar} but apart from variables. */
 function pyMethod(name: string): string {
-  return `____${name}`;
+  return `____${safeIdentifier(name)}`;
 }
 
 /** Generates Python source code (MicroPython, Pybricks, EdPy, and others) for the robot. */
@@ -278,8 +285,11 @@ export function generatePythonSource(
   const componentPort = (name: string): string | undefined => componentConnection(name, 'PORT');
 
   /** The pin object of pin `pin`: named by its number, as in `pin1`, unless the robot names it. */
-  const mbedPin = (pin: string): string =>
-    codegen.pinNames?.[pin] ?? `pin${pin.replace(/\D+/g, '')}`;
+  const mbedPin = (pin: string): string => {
+    const mapped =
+      codegen.pinNames && Object.hasOwn(codegen.pinNames, pin) ? codegen.pinNames[pin] : undefined;
+    return mapped ?? `pin${pin.replace(/\D+/g, '') || '0'}`;
+  };
 
   /** The board motor port, `A` or `B`, of the configured motor `name`. */
   const boardMotorPort = (name: string): string => componentPort(name) ?? name;
@@ -567,7 +577,7 @@ export function generatePythonSource(
             }
             if (expr.sensorType === 'GESTURE') {
               // MicroPython names the gestures in lowercase words, e.g. `face up`.
-              return `("${expr.mode.toLowerCase().replace('_', ' ')}" == accelerometer.current_gesture())`;
+              return `(${pyString(expr.mode.toLowerCase().replace('_', ' '), '"')} == accelerometer.current_gesture())`;
             }
             // An ultrasonic sensor that is no Calli:bot's is on a Grove socket, A1 by default.
             if (expr.sensorType === 'ULTRASONIC' && calliope) {
@@ -601,7 +611,7 @@ export function generatePythonSource(
             }
             break;
         }
-        return `get_sample("${expr.sensorType}", "${expr.mode}", "${expr.port}")`;
+        return `get_sample(${pyString(expr.sensorType, '"')}, ${pyString(expr.mode, '"')}, ${pyString(expr.port, '"')})`;
       }
       case 'PinReadExpr': {
         // Programs read a pin by the name of its sensor.
@@ -640,7 +650,7 @@ export function generatePythonSource(
       case 'CustomExtensionExpr':
         return expr.codeTemplate?.python
           ? fillTemplate(expr.codeTemplate.python, expr.args, emitExpr)
-          : `${expr.symbol}()`;
+          : `${safeExtensionSymbol(expr.symbol)}()`;
     }
   }
 
@@ -789,7 +799,7 @@ export function generatePythonSource(
         break;
       case 'MotorOnActionStmt':
         if (calliope) calliopeMotorOn(stmt.port, emitExpr(stmt.speed), indent, stmt.isServo);
-        else lines.push(`${indent}motor_on("${stmt.port}", ${emitExpr(stmt.speed)})`);
+        else lines.push(`${indent}motor_on(${pyString(stmt.port, '"')}, ${emitExpr(stmt.speed)})`);
         break;
       case 'MotorStopActionStmt': {
         const motor = calliope ? callibotPart(config, stmt.port, 'motor') : undefined;
@@ -802,7 +812,7 @@ export function generatePythonSource(
             `${indent}${useHelper('_setMotor')}("${boardMotorPort(stmt.port)}", ${speed})`,
           );
         } else {
-          lines.push(`${indent}motor_stop("${stmt.port}")`);
+          lines.push(`${indent}motor_stop(${pyString(stmt.port, '"')})`);
         }
         break;
       }
@@ -841,7 +851,7 @@ export function generatePythonSource(
         } else if (led) {
           lines.push(`${indent}callibot.set_red_led_on(${CALLIBOT_IDS[led]})`);
         } else {
-          lines.push(`${indent}led_on("${stmt.port}", ${color})`);
+          lines.push(`${indent}led_on(${pyString(stmt.port, '"')}, ${color})`);
         }
         break;
       }
@@ -853,7 +863,7 @@ export function generatePythonSource(
         } else if (led) {
           lines.push(`${indent}callibot.set_red_led_off(${CALLIBOT_IDS[led]})`);
         } else {
-          lines.push(`${indent}led_off("${stmt.port}")`);
+          lines.push(`${indent}led_off(${pyString(stmt.port, '"')})`);
         }
         break;
       }
@@ -917,7 +927,7 @@ export function generatePythonSource(
       }
       case 'CustomExtensionStmt':
         lines.push(
-          `${indent}${stmt.codeTemplate?.python ? fillTemplate(stmt.codeTemplate.python, stmt.args, emitExpr) : `${stmt.symbol}()`}`,
+          `${indent}${stmt.codeTemplate?.python ? fillTemplate(stmt.codeTemplate.python, stmt.args, emitExpr) : `${safeExtensionSymbol(stmt.symbol)}()`}`,
         );
         break;
       // Reported by validation, see `PYTHON_UNSUPPORTED_KINDS`.
@@ -941,40 +951,41 @@ export function generatePythonSource(
       case 'SensorResetStmt': {
         const port = stmt.port;
         if (stmt.sensorType === 'TIMER') {
+          const timerPort = safeTimerPort(port);
           switch (runtime) {
             case 'micropython-mbed':
               add('timer1 = running_time()');
               break;
             case 'mbot2':
-              add(`_timer${port} = cyberpi.timer.get()`);
+              add(`_timer${timerPort} = cyberpi.timer.get()`);
               break;
             case 'ev3dev':
-              add(`hal.resetTimer(${port})`);
+              add(`hal.resetTimer(${timerPort})`);
               break;
             default:
-              add(`_timer${port} = time.time()`);
+              add(`_timer${timerPort} = time.time()`);
               break;
           }
         } else if (stmt.sensorType === 'ENCODER') {
           const motorPort = componentConnection(port, 'PORT') ?? port;
           switch (runtime) {
             case 'mbot2':
-              add(`mbot2.EM_reset_angle("${componentConnection(port, 'PORT') ?? port}")`);
+              add(`mbot2.EM_reset_angle(${pyString(motorPort, '"')})`);
               break;
             case 'ev3dev':
-              add(`hal.resetMotorTacho('${port}')`);
+              add(`hal.resetMotorTacho(${pyString(port)})`);
               break;
             default:
-              add(`TXT_M_${motorPort}_motor_step_counter.reset()`);
+              add(`TXT_M_${safePinToken(motorPort, 'M1')}_motor_step_counter.reset()`);
               break;
           }
         } else if (stmt.sensorType === 'GYRO') {
           switch (runtime) {
             case 'mbot2':
-              add(`cyberpi.reset_rotation("${(stmt.slot ?? 'all').toLowerCase()}")`);
+              add(`cyberpi.reset_rotation(${pyString((stmt.slot ?? 'all').toLowerCase(), '"')})`);
               break;
             default:
-              add(`hal.resetGyroSensor('${port}')`);
+              add(`hal.resetGyroSensor(${pyString(port)})`);
               break;
           }
         } else {
@@ -1070,7 +1081,7 @@ export function generatePythonSource(
         const write = `write_${stmt.mode === 'DIGITAL' ? 'digital' : 'analog'}(${value})`;
         if (runtime === 'robotino') {
           const input = componentConnection(stmt.pin, 'PORT') ?? `DI${stmt.pin}`;
-          add(`${useHelper('setDigitalPin')}(${input.substring(2)}, ${value})`);
+          add(`${useHelper('setDigitalPin')}(${safePinToken(input.substring(2))}, ${value})`);
         } else {
           add(`${mbedPin(pin)}.${write}`);
         }

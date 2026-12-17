@@ -6,6 +6,7 @@ import type { Ev3Picture } from '@edulab/platforms';
 import { EV3_PICTURE_DATA } from '@edulab/platforms';
 import type { ComponentType, ConfigComponentInstance, ConfigurationModel } from '@edulab/protocol';
 import { isOfType } from '@edulab/protocol';
+import { pyString, safePinToken, safeTimerPort } from './safe_codegen.js';
 import { forEachNode } from '../../ast/children.js';
 import type { NepoExpr, NepoProgram, NepoStmt } from '../../ast/nodes.js';
 import { EV3_COLOURS } from './colour_names.js';
@@ -139,7 +140,7 @@ export class Ev3devHardware {
       const reverse =
         String(comp.properties.MOTOR_REVERSE ?? 'OFF') === 'ON' && !this.isOther(comp);
       lines.push(
-        `        '${port}': Hal.make${motorFactory(comp)}(ev3dev.OUTPUT_${port}, ` +
+        `        ${pyString(port)}: Hal.make${motorFactory(comp)}(ev3dev.OUTPUT_${safePinToken(port, 'A')}, ` +
           `'${this.isRegulated(name) ? 'on' : 'off'}', '${reverse ? 'backward' : 'foreward'}'),`,
       );
     }
@@ -149,7 +150,9 @@ export class Ev3devHardware {
       const factory = comp && SENSOR_FACTORIES.find(([type]) => isOfType(comp, [type]))?.[1];
       if (!factory) continue;
       const port = this.port(name);
-      lines.push(`        '${port}': Hal.make${factory}(ev3dev.INPUT_${port}),`);
+      lines.push(
+        `        ${pyString(port)}: Hal.make${factory}(ev3dev.INPUT_${safePinToken(port, '1')}),`,
+      );
     }
     lines.push('    },', '}', 'hal = Hal(_brickConfiguration)');
     if (this.voice) lines.push(`hal.setLanguage("${this.voice}")`);
@@ -243,47 +246,47 @@ export function ev3devSensor(
   expr: Extract<NepoExpr, { kind: 'SensorExpr' }>,
   hardware: Ev3devHardware,
 ): string | undefined {
-  const port = hardware.port(expr.port);
+  const port = pyString(hardware.port(expr.port));
   const mode = expr.mode.toLowerCase();
   switch (expr.sensorType) {
     case 'TOUCH':
-      return `hal.isPressed('${port}')`;
+      return `hal.isPressed(${port})`;
     case 'ULTRASONIC':
       return expr.mode === 'PRESENCE'
-        ? `hal.getUltraSonicSensorPresence('${port}')`
-        : `hal.getUltraSonicSensorDistance('${port}')`;
+        ? `hal.getUltraSonicSensorPresence(${port})`
+        : `hal.getUltraSonicSensorDistance(${port})`;
     case 'COLOR': {
       const reads: Record<string, string> = {
         LIGHT: 'Red',
         AMBIENTLIGHT: 'Ambient',
         RGB: 'Rgb',
       };
-      return `hal.getColorSensor${reads[expr.mode] ?? 'Colour'}('${port}')`;
+      return `hal.getColorSensor${reads[expr.mode] ?? 'Colour'}(${port})`;
     }
     case 'INFRARED':
       return expr.mode === 'PRESENCE'
         ? // The sensor's headings are steps of 3°, turned into degrees as Pybricks does.
-          `[v * 3 if i % 2 == 0 else v for i, v in enumerate(hal.getInfraredSensorSeek('${port}'))]`
-        : `hal.getInfraredSensorDistance('${port}')`;
+          `[v * 3 if i % 2 == 0 else v for i, v in enumerate(hal.getInfraredSensorSeek(${port}))]`
+        : `hal.getInfraredSensorDistance(${port})`;
     case 'IRREMOTE':
-      return `ir_remote('${port}', ${Number(expr.slot ?? 1)}, ${IR_REMOTE_CODES[expr.mode] ?? '()'})`;
+      return `ir_remote(${port}, ${Number(expr.slot ?? 1)}, ${IR_REMOTE_CODES[expr.mode] ?? '()'})`;
     case 'GYRO':
-      return `hal.getGyroSensorValue('${port}', '${mode === 'rate' ? 'rate' : 'angle'}')`;
+      return `hal.getGyroSensorValue(${port}, '${mode === 'rate' ? 'rate' : 'angle'}')`;
     case 'COMPASS':
-      return `hal.getHiTecCompassSensorValue('${port}', '${mode === 'compass' ? 'compass' : 'angle'}')`;
+      return `hal.getHiTecCompassSensorValue(${port}, '${mode === 'compass' ? 'compass' : 'angle'}')`;
     case 'SOUND':
-      return `hal.getSoundLevel('${port}')`;
+      return `hal.getSoundLevel(${port})`;
     case 'HT_COLOR': {
       const reads: Record<string, string> = {
         LIGHT: 'Light',
         AMBIENTLIGHT: 'Ambient',
         RGB: 'Rgb',
       };
-      return `hal.getHiTecColorSensorV2${reads[expr.mode] ?? 'Colour'}('${port}')`;
+      return `hal.getHiTecColorSensorV2${reads[expr.mode] ?? 'Colour'}(${port})`;
     }
     case 'IRSEEKER':
       // Modulated is the 1200 Hz light of IR beacons (`AC`), unmodulated any light (`DC`).
-      return `hal.getHiTecIRSeekerSensorValue('${port}', '${expr.mode === 'UNMODULATED' ? 'DC' : 'AC'}')`;
+      return `hal.getHiTecIRSeekerSensorValue(${port}, '${expr.mode === 'UNMODULATED' ? 'DC' : 'AC'}')`;
     case 'ENCODER': {
       // The legacy runtime calls a rotation `rotation`, the blocks `ROTATIONS`.
       const tacho = mode.startsWith('rotation')
@@ -291,10 +294,10 @@ export function ev3devSensor(
         : mode === 'distance'
           ? 'distance'
           : 'degree';
-      return `hal.getMotorTachoValue('${port}', '${tacho}')`;
+      return `hal.getMotorTachoValue(${port}, '${tacho}')`;
     }
     case 'TIMER':
-      return `hal.getTimerValue(${expr.port})`;
+      return `hal.getTimerValue(${safeTimerPort(expr.port)})`;
     default:
       return undefined;
   }
@@ -306,7 +309,7 @@ export function ev3devMotorPower(
   hardware: Ev3devHardware,
 ): string {
   const regulation = hardware.isRegulated(expr.port) ? 'Regulated' : 'Unregulated';
-  return `hal.get${regulation}MotorSpeed('${hardware.port(expr.port)}')`;
+  return `hal.get${regulation}MotorSpeed(${pyString(hardware.port(expr.port))})`;
 }
 
 /**

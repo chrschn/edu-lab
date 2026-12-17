@@ -60,11 +60,25 @@ const TIERS: ReadonlyArray<{
 /** Class of the top block of a stack outside the program. */
 const DETACHED_CLASS = 'edu-block-detached';
 
+/** Replaces the blocks by `state`, resetting to an empty workspace if Blockly rejects them. */
+function safeLoadWorkspace(ws: Blockly.WorkspaceSvg, state: BlocklyWorkspaceState): boolean {
+  try {
+    loadWorkspaceState(state, ws);
+    return true;
+  } catch {
+    ws.clear();
+    const { locale, showToast, updateWorkspaceState } = useLabStore.getState();
+    updateWorkspaceState(saveWorkspaceState(ws));
+    showToast('error', t('SHARE_LINK_INVALID', undefined, locale));
+    return false;
+  }
+}
+
 /** Replaces the blocks by `state`, without writing it back to the store, which already holds it. */
 function reloadWorkspace(ws: Blockly.WorkspaceSvg, state: BlocklyWorkspaceState): void {
   Blockly.Events.disable();
   try {
-    loadWorkspaceState(state, ws);
+    safeLoadWorkspace(ws, state);
   } finally {
     Blockly.Events.enable();
   }
@@ -208,7 +222,7 @@ export function BlocklyWorkspacePane(): ReactElement {
     }
 
     // Not subscribed: the Blockly workspace is the source of truth while mounted
-    loadWorkspaceState(useLabStore.getState().workspaceState, ws);
+    safeLoadWorkspace(ws, useLabStore.getState().workspaceState);
     markDetachedStacks(ws);
     scrollToProgram(ws);
 

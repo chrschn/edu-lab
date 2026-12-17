@@ -30,6 +30,12 @@ import {
 } from './arduino_cpp.js';
 import { ADDON_SENSOR_TYPES, tcs3472Settings, usedCalliopeAddons } from './calliope_addons.js';
 import { fillTemplate } from './extension_templates.js';
+import {
+  safeExtensionSymbol,
+  safeIdentifier,
+  safePinToken,
+  safeTimerPort,
+} from './safe_codegen.js';
 import type { CodegenOptions } from './codegen_options.js';
 import { isImageShiftCount, NO_MATRIX, sizedMatrixCode } from './images.js';
 import {
@@ -128,7 +134,7 @@ const CPP_BUTTONS: Partial<Record<CodegenRuntime, CppButtons>> = {
     any: 'bnr.buttonIsPressed(123)',
   },
   mbot: { read: () => '(analogRead(A7) < 512)' },
-  arduino: { read: (name) => `digitalRead(_taster_${name})` },
+  arduino: { read: (name) => `digitalRead(_taster_${safeIdentifier(name)})` },
 };
 
 /** Code that is true while the button `port` (or any for `ANY`) is pressed. */
@@ -616,7 +622,8 @@ export function generateCppSource(
 
   /** The variable with the time the timer was reset. */
   const calliopeTimer = (port: string): string => {
-    const name = port === '1' || port === '' ? '_initTime' : `_initTime${port}`;
+    const safePort = port === '' ? '' : safeTimerPort(port);
+    const name = safePort === '1' || safePort === '' ? '_initTime' : `_initTime${safePort}`;
     declarations.add(`int ${name} = 0;`);
     return name;
   };
@@ -683,7 +690,10 @@ export function generateCppSource(
   /** The Calliope pin of a configured component, e.g. `P1`. */
   const calliopePin = (name: string): string => {
     const pin = componentPort(name) ?? name;
-    return CALLIOPE_PINS[pin] ?? pin;
+    return (
+      (Object.hasOwn(CALLIOPE_PINS, pin) ? CALLIOPE_PINS[pin] : undefined) ??
+      safePinToken(pin, 'P0')
+    );
   };
 
   /** The ports of the configured motors that are connected to the Calliope itself. */
@@ -828,7 +838,7 @@ export function generateCppSource(
         return map[expr.constant] ?? 'M_PI';
       }
       case 'VarRef':
-        return `___${expr.name}`;
+        return `___${safeIdentifier(expr.name)}`;
       case 'BinaryExpr': {
         if (expr.op === 'POWER') {
           return `pow(${emitExpr(expr.left)}, ${emitExpr(expr.right)})`;
@@ -930,8 +940,9 @@ export function generateCppSource(
           if (code) return code;
         }
         if (expr.sensorType === 'TIMER') {
-          declarations.add(`unsigned long __time_${expr.port} = millis();`);
-          return `(int) (millis() - __time_${expr.port})`;
+          const timerPort = safeTimerPort(expr.port);
+          declarations.add(`unsigned long __time_${timerPort} = millis();`);
+          return `(int) (millis() - __time_${timerPort})`;
         }
         return '0';
       }
@@ -945,7 +956,7 @@ export function generateCppSource(
         return expr.mode === 'ANALOG' ? `analogRead(${expr.pin})` : `digitalRead(${expr.pin})`;
       }
       case 'MethodCallExpr':
-        return `____${expr.name}(${emitArgs(expr.args)})`;
+        return `____${safeIdentifier(expr.name)}(${emitArgs(expr.args)})`;
       case 'MathPropExpr': {
         const a = emitExpr(expr.arg1);
         switch (expr.prop) {
@@ -1039,7 +1050,7 @@ export function generateCppSource(
       case 'CustomExtensionExpr':
         return expr.codeTemplate?.cpp
           ? fillTemplate(expr.codeTemplate.cpp, expr.args, emitExpr)
-          : `${expr.symbol}()`;
+          : `${safeExtensionSymbol(expr.symbol)}()`;
       // Only the Calliope and the mBot have a matrix display (see `cppSupports`).
       case 'DisplayGetBrightnessExpr':
         if (isMbot) {
@@ -1075,10 +1086,12 @@ export function generateCppSource(
   function emitStmt(stmt: NepoStmt, indent: string): void {
     switch (stmt.kind) {
       case 'AssignStmt':
-        lines.push(`${indent}___${stmt.varName} = ${emitExpr(stmt.expr)};`);
+        lines.push(`${indent}___${safeIdentifier(stmt.varName)} = ${emitExpr(stmt.expr)};`);
         break;
       case 'VarDeclarationStmt':
-        lines.push(`${indent}${cppType(stmt.varType)} ___${stmt.name} = ${emitExpr(stmt.value)};`);
+        lines.push(
+          `${indent}${cppType(stmt.varType)} ___${safeIdentifier(stmt.name)} = ${emitExpr(stmt.value)};`,
+        );
         variables.set(stmt.name, stmt.varType);
         break;
       case 'IfStmt': {
@@ -1114,7 +1127,7 @@ export function generateCppSource(
           lines.push(`${indent}    ${loopSleep}`);
           lines.push(`${indent}}`);
         } else if (stmt.mode === 'FOR') {
-          const v = `___${stmt.varName || 'i'}`;
+          const v = `___${safeIdentifier(stmt.varName || 'i')}`;
           const from = stmt.from ? emitExpr(stmt.from) : '0';
           const to = stmt.to ? emitExpr(stmt.to) : '10';
           const step = stmt.step ? emitExpr(stmt.step) : '1';
@@ -1127,7 +1140,9 @@ export function generateCppSource(
           const varType = stmt.varType ?? 'NUMBER';
           const list = stmt.listExpr ? emitExpr(stmt.listExpr) : '{}';
           variables.set(varName, varType);
-          lines.push(`${indent}for (${cppType(varType)} ___${varName} : ${list}) {`);
+          lines.push(
+            `${indent}for (${cppType(varType)} ___${safeIdentifier(varName)} : ${list}) {`,
+          );
           stmt.statements.forEach((s) => emitStmt(s, `${indent}    `));
           lines.push(`${indent}    ${loopSleep}`);
           lines.push(`${indent}}`);
@@ -1381,16 +1396,20 @@ export function generateCppSource(
         } else if (isArduino && isArduinoRgbLed(config, stmt.port)) {
           const channels = colourChannels(stmt.color, indent);
           ['red', 'green', 'blue'].forEach((colour, i) => {
-            lines.push(`${indent}analogWrite(_led_${colour}_${stmt.port}, ${channels[i]});`);
+            lines.push(
+              `${indent}analogWrite(_led_${colour}_${safeIdentifier(stmt.port)}, ${channels[i]});`,
+            );
           });
         } else {
-          lines.push(`${indent}digitalWrite(_led_${stmt.port}, HIGH);`);
+          lines.push(`${indent}digitalWrite(_led_${safeIdentifier(stmt.port)}, HIGH);`);
         }
         break;
       }
       case 'RelayActionStmt':
         // Relay modules switch on at LOW.
-        lines.push(`${indent}digitalWrite(_relay_${stmt.port}, ${stmt.on ? 'LOW' : 'HIGH'});`);
+        lines.push(
+          `${indent}digitalWrite(_relay_${safeIdentifier(stmt.port)}, ${stmt.on ? 'LOW' : 'HIGH'});`,
+        );
         break;
       case 'LedOffActionStmt': {
         const rgbLed = isCalliope ? callibotPart(config, stmt.port, 'rgbled') : undefined;
@@ -1409,13 +1428,13 @@ export function generateCppSource(
           lines.push(`${indent}_rgbled_R.setPixelColor(${idx}, _rgbled_R.Color(0, 0, 0));`);
           lines.push(`${indent}_rgbled_R.show();`);
         } else if (isNibo) {
-          lines.push(`${indent}rob.setLed(${stmt.port}, OFF);`);
+          lines.push(`${indent}rob.setLed(${safePinToken(stmt.port)}, OFF);`);
         } else if (isArduino && isArduinoRgbLed(config, stmt.port)) {
           for (const colour of ['red', 'green', 'blue']) {
-            lines.push(`${indent}analogWrite(_led_${colour}_${stmt.port}, 0);`);
+            lines.push(`${indent}analogWrite(_led_${colour}_${safeIdentifier(stmt.port)}, 0);`);
           }
         } else {
-          lines.push(`${indent}digitalWrite(_led_${stmt.port}, LOW);`);
+          lines.push(`${indent}digitalWrite(_led_${safeIdentifier(stmt.port)}, LOW);`);
         }
         break;
       }
@@ -1434,11 +1453,13 @@ export function generateCppSource(
         }
         if (isArduino) {
           const write = stmt.mode === 'ANALOG' ? 'analogWrite' : 'digitalWrite';
-          lines.push(`${indent}${write}(_output_${stmt.pin}, (int)${emitExpr(stmt.value)});`);
+          lines.push(
+            `${indent}${write}(_output_${safeIdentifier(stmt.pin)}, (int)${emitExpr(stmt.value)});`,
+          );
           break;
         }
         lines.push(
-          `${indent}${stmt.mode === 'ANALOG' ? 'analogWrite' : 'digitalWrite'}(${stmt.pin}, ${emitExpr(stmt.value)});`,
+          `${indent}${stmt.mode === 'ANALOG' ? 'analogWrite' : 'digitalWrite'}(${safePinToken(stmt.pin)}, ${emitExpr(stmt.value)});`,
         );
         break;
       case 'SerialWriteActionStmt':
@@ -1451,7 +1472,7 @@ export function generateCppSource(
         lines.push(`${indent}Serial.println(${emitExpr(stmt.value)});`);
         break;
       case 'MethodCallVoidStmt':
-        lines.push(`${indent}____${stmt.name}(${emitArgs(stmt.args)});`);
+        lines.push(`${indent}____${safeIdentifier(stmt.name)}(${emitArgs(stmt.args)});`);
         break;
       case 'MethodReturnStmt': {
         const ret = `return${stmt.returnValue ? ` ${emitExpr(stmt.returnValue)}` : ''};`;
@@ -1477,15 +1498,17 @@ export function generateCppSource(
         lines.push(`${indent}${stmt.mode === 'BREAK' ? 'break' : 'continue'};`);
         break;
       case 'MathChangeStmt':
-        lines.push(`${indent}___${stmt.varName} += ${emitExpr(stmt.delta)};`);
+        lines.push(`${indent}___${safeIdentifier(stmt.varName)} += ${emitExpr(stmt.delta)};`);
         break;
-      case 'TextAppendStmt':
+      case 'TextAppendStmt': {
+        const varId = `___${safeIdentifier(stmt.varName)}`;
         lines.push(
           isCalliope
-            ? `${indent}___${stmt.varName} = ___${stmt.varName} + ${emitString(stmt.text)};`
-            : `${indent}___${stmt.varName} += String(${emitExpr(stmt.text)});`,
+            ? `${indent}${varId} = ${varId} + ${emitString(stmt.text)};`
+            : `${indent}${varId} += String(${emitExpr(stmt.text)});`,
         );
         break;
+      }
       case 'ListSetIndexStmt': {
         const list = emitList(stmt.list);
         const value = stmt.value ? emitExpr(stmt.value) : '0';
@@ -1568,8 +1591,9 @@ export function generateCppSource(
         if (isCalliope) {
           lines.push(`${indent}${calliopeTimer(stmt.port)} = _uBit.systemTime();`);
         } else {
-          declarations.add(`unsigned long __time_${stmt.port} = millis();`);
-          lines.push(`${indent}__time_${stmt.port} = millis();`);
+          const timerPort = safeTimerPort(stmt.port);
+          declarations.add(`unsigned long __time_${timerPort} = millis();`);
+          lines.push(`${indent}__time_${timerPort} = millis();`);
         }
         break;
       case 'NnStepStmt':
@@ -1609,7 +1633,7 @@ export function generateCppSource(
         break;
       case 'CustomExtensionStmt':
         lines.push(
-          `${indent}${stmt.codeTemplate?.cpp ? fillTemplate(stmt.codeTemplate.cpp, stmt.args, emitExpr) : `${stmt.symbol}()`};`,
+          `${indent}${stmt.codeTemplate?.cpp ? fillTemplate(stmt.codeTemplate.cpp, stmt.args, emitExpr) : `${safeExtensionSymbol(stmt.symbol)}()`};`,
         );
         break;
       default:
@@ -1622,9 +1646,9 @@ export function generateCppSource(
   const signature = (m: NepoMethodDecl) => {
     const parameters = m.parameters.map((p) => {
       const reference = isCalliope && isListType(p.paramType) ? ' &' : ' ';
-      return `${cppType(p.paramType)}${reference}___${p.name}`;
+      return `${cppType(p.paramType)}${reference}___${safeIdentifier(p.name)}`;
     });
-    return `${cppType(m.returnType)} ____${m.name}(${parameters.join(', ')})`;
+    return `${cppType(m.returnType)} ____${safeIdentifier(m.name)}(${parameters.join(', ')})`;
   };
 
   // Neural network: neuron, weight, and bias variables and the step function
@@ -1655,7 +1679,7 @@ export function generateCppSource(
 
   const declarationsAt = lines.length;
   for (const gv of program.globalVariables) {
-    lines.push(`${cppType(gv.varType)} ___${gv.name};`);
+    lines.push(`${cppType(gv.varType)} ___${safeIdentifier(gv.name)};`);
   }
   // Prototypes, so that functions can be called before their definition.
   for (const m of program.methods) {
@@ -1697,7 +1721,7 @@ export function generateCppSource(
     }
     for (const gv of program.globalVariables) {
       if (gv.value) {
-        lines.push(`    ___${gv.name} = ${emitExpr(gv.value)};`);
+        lines.push(`    ___${safeIdentifier(gv.name)} = ${emitExpr(gv.value)};`);
       }
     }
     program.mainStatements.forEach((s) => emitStmt(s, '    '));
@@ -1736,7 +1760,7 @@ export function generateCppSource(
     }
     for (const gv of program.globalVariables) {
       if (gv.value) {
-        lines.push(`    ___${gv.name} = ${emitExpr(gv.value)};`);
+        lines.push(`    ___${safeIdentifier(gv.name)} = ${emitExpr(gv.value)};`);
       }
     }
     program.mainStatements.forEach((s) => emitStmt(s, '    '));

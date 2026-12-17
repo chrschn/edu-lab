@@ -531,6 +531,23 @@ export function validateProgramAgainstConfiguration(
         usedHardware.usesNeuralNetwork = true;
         checkNeuron('bias', expr.neuronName, expr.meta.blockId);
         break;
+      case 'CustomExtensionExpr':
+        if (
+          (manifest?.supportedExtensions && !manifest.supportedExtensions.includes('pxt')) ||
+          !expr.codeTemplate
+        ) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'UNSUPPORTED_ON_ROBOT',
+            messageI18nKey: 'VALIDATION_UNSUPPORTED_ON_ROBOT',
+            messageParams: {
+              blockType: expr.meta.blockType,
+              robot: manifest?.displayName ?? program.robot,
+            },
+            blockId: expr.meta.blockId,
+          });
+        }
+        break;
       default:
         break;
     }
@@ -745,6 +762,23 @@ export function validateProgramAgainstConfiguration(
       case 'NnSetBiasStmt':
         usedHardware.usesNeuralNetwork = true;
         checkNeuron('bias', stmt.neuronName, stmt.meta.blockId);
+        break;
+      case 'CustomExtensionStmt':
+        if (
+          (manifest?.supportedExtensions && !manifest.supportedExtensions.includes('pxt')) ||
+          !stmt.codeTemplate
+        ) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'UNSUPPORTED_ON_ROBOT',
+            messageI18nKey: 'VALIDATION_UNSUPPORTED_ON_ROBOT',
+            messageParams: {
+              blockType: stmt.meta.blockType,
+              robot: manifest?.displayName ?? program.robot,
+            },
+            blockId: stmt.meta.blockId,
+          });
+        }
         break;
       default:
         break;

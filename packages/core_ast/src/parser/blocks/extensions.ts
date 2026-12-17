@@ -1,4 +1,5 @@
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
+import { safeExtensionSymbol } from '../../visitors/codegens/safe_codegen.js';
 import type { BlockParser, BlocklyBlockState } from '../block_state.js';
 import { getExtraStateString } from '../block_state.js';
 
@@ -8,9 +9,9 @@ const isExtensionBlock = (type: string) => type.startsWith('pxt_');
 function extensionCall(block: BlocklyBlockState) {
   return {
     extensionId: getExtraStateString(block, 'extensionId', 'pxt'),
-    symbol: getExtraStateString(block, 'symbol', block.type),
+    symbol: safeExtensionSymbol(getExtraStateString(block, 'symbol', block.type)),
     args: { ...(block.fields as Record<string, string | number | boolean> | undefined) },
-    codeTemplate: block.extraState?.codeTemplate as { cpp?: string; python?: string } | undefined,
+    // Executable code templates must never come from untrusted serialized block JSON.
   };
 }
 
