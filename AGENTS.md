@@ -86,6 +86,9 @@ Use Jujutsu (`jj`) for version control (the `jj` skill); fall back to `git` only
     program menu, drawers, toolbox, run buttons) or to the account page's sections updates what the
     chat tells the model about it. The scope and the files are in docs/architecture.md, "AI Chat
     Buddy".
+13. **Security**: read [docs/security_guidelines.md](docs/security_guidelines.md) before adding or
+    changing Zod schemas, parsers, AST/codegen visitors, API routes, auth/sessions, database
+    queries, in-memory state/throttles, subprocesses/compilers, or file imports/exports.
 
 ## More documentation
 
@@ -103,6 +106,9 @@ Use Jujutsu (`jj`) for version control (the `jj` skill); fall back to `git` only
   limits, routes and deployment settings
 - [docs/neural_networks.md](docs/neural_networks.md): the xNN extension: network model and storage,
   legacy import, engine, simulation and codegen, blocks and validation, the xNN tab, platforms
+- [docs/security_guidelines.md](docs/security_guidelines.md): defensive rules against unbounded
+  inputs, AST/codegen/header/CSV injection, fail-open defaults, unbounded server state, ReDoS and
+  stack overflows, prototype keys, TOCTOU races, auth/proxy pitfalls, and compiler isolation
 
 ## Turborepo
 
