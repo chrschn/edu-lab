@@ -170,7 +170,7 @@ and relinked. The versions are those of the Open Roberta Lab.
 
 - **Arduino AVR core 1.8.8** and **ArduinoSTL**, as for the mBot (see
   [mBot C++ libraries](#mbot-c-libraries-fetched-on-build))
-- **Servo 1.1.6** (https://github.com/arduino-libraries/Servo, its AVR sources only): Copyright
+- **Servo 1.3.0** (https://github.com/arduino-libraries/Servo, its AVR sources only): Copyright
   2009 Michael Margolis, Arduino; GNU Lesser General Public License 2.1 or later
 - **Stepper 1.1.3** (https://github.com/arduino-libraries/Stepper): Tom Igoe, David Mellis and
   others; GNU Lesser General Public License 2.1 or later
@@ -182,13 +182,13 @@ and relinked. The versions are those of the Open Roberta Lab.
   2012 Adafruit Industries; BSD License
 - **Adafruit BusIO 1.9.3** (https://github.com/adafruit/Adafruit_BusIO): Copyright 2017 Adafruit
   Industries; MIT License
-- **DHT sensor library 1.3.10** (https://github.com/adafruit/DHT-sensor-library, `DHT.h` and
+- **DHT sensor library 1.4.7** (https://github.com/adafruit/DHT-sensor-library, `DHT.h` and
   `DHT.cpp`): Copyright 2020 Adafruit Industries; MIT License
 - **IRremote 3.9.0** (https://github.com/Arduino-IRremote/Arduino-IRremote, without the unused
   `TinyIRReceiver` headers): Copyright 2009 Ken Shirriff and others; MIT License (`LongUnion.h`
   included by its protocol decoders is Copyright 2020 Armin Joachimsmeyer, GNU General Public
   License 3.0 or later)
-- **MFRC522 1.4.7** (https://github.com/miguelbalboa/rfid): The Unlicense
+- **MFRC522 1.4.12** (https://github.com/miguelbalboa/rfid): The Unlicense
 - **NEPODefs.h**: from the Open Roberta Lab, see [Open Roberta Lab](#open-roberta-lab)
 
 The I2C LCD library, `apps/compiler_workers/libraries/lcd_i2c/`, is EDU Lab's own: the Open Roberta

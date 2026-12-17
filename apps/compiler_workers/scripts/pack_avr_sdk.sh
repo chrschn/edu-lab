@@ -72,9 +72,9 @@ makeblock_commit=3a0e66bac4596d90749c2d35d8b60ec79f12e5e0 # v3.27
 makeblock_url="https://github.com/Makeblock-official/Makeblock-Libraries/archive/$makeblock_commit.tar.gz"
 makeblock_sha=a39fb8b2402ac44bdc96264be170c31a696f00049a8e548450f61d7ee866550a
 # The libraries of the parts wired to an Arduino.
-servo_v=1.1.6
+servo_v=1.3.0
 servo_url="https://github.com/arduino-libraries/Servo/archive/refs/tags/$servo_v.tar.gz"
-servo_sha=d31b51ba6fbabc79a97f9732ae6aa3b87540e4e201425ee801e08e3f483c6002
+servo_sha=7b829d24f9165e9d2689d157568f066f290cbe41734a9384b9a06250a69e7993
 stepper_v=1.1.3
 stepper_url="https://github.com/arduino-libraries/Stepper/archive/refs/tags/$stepper_v.tar.gz"
 stepper_sha=ec85ed77d68b026502276a1f2b60bbf5bad427f3a718cb5eb2de107b8f665afe
@@ -90,15 +90,15 @@ ssd1306_sha=3db5d76823a3fa073df1bdafbb539ca730820cd872003915829540c95bd21f31
 busio_v=1.9.3
 busio_url="https://github.com/adafruit/Adafruit_BusIO/archive/refs/tags/$busio_v.tar.gz"
 busio_sha=6c183778e067e2ee24fa86b26fe06ed6fb1bcd85e5803505ca4b6383ab91d677
-dht_v=1.3.10
+dht_v=1.4.7
 dht_url="https://github.com/adafruit/DHT-sensor-library/archive/refs/tags/$dht_v.tar.gz"
-dht_sha=9f333166ba6d8cb8a17f984252182f60c318afe06e660c62ac6ca92495ee854a
+dht_sha=264b6b8a8ba6494e70b28e729972ab090a3b8247b92305be972c82088b096e45
 irremote_v=3.9.0
 irremote_url="https://github.com/Arduino-IRremote/Arduino-IRremote/archive/refs/tags/v$irremote_v.tar.gz"
 irremote_sha=33ef4de62e49d4a195eb2ee8a1ce878ceacfde66636bd187851ed94300d9b8f3
-rfid_v=1.4.7 # MFRC522
+rfid_v=1.4.12 # MFRC522
 rfid_url="https://github.com/miguelbalboa/rfid/archive/refs/tags/$rfid_v.tar.gz"
-rfid_sha=c8dbcc220c581f4817b68df4fab24b38c3a726c5c016dad0fb5fcf2fe6e74e50
+rfid_sha=3a4c043ef54869632d2a1f70a5de7a3e4df85fe4cf2587588af411d0f9860bac
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
