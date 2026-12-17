@@ -2,6 +2,7 @@
 import { ALL_ROBOT_PLATFORMS, getPresetConfiguration } from '@edulab/platforms';
 import type { ConfigurationModel, ProgramDocument, SharedProgram } from '@edulab/protocol';
 import type { BlocklyWorkspaceState } from '../parser/block_state.js';
+import { MAX_TREE_DEPTH } from '../parser/block_state.js';
 import { isRecord, mapBlocks, restoreBlockIds } from './block_ids.js';
 
 /** Where the start stack of a loaded version goes, as in a new program. */
@@ -23,14 +24,15 @@ function textOf(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-function sortKeys(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortKeys);
+function sortKeys(value: unknown, depth = 0): unknown {
+  if (depth > MAX_TREE_DEPTH) return value;
+  if (Array.isArray(value)) return value.map((item) => sortKeys(item, depth + 1));
   if (!isRecord(value)) return value;
   return Object.fromEntries(
     Object.keys(value)
       .sort()
       .filter((key) => value[key] !== undefined)
-      .map((key) => [key, sortKeys(value[key])]),
+      .map((key) => [key, sortKeys(value[key], depth + 1)]),
   );
 }
 

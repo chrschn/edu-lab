@@ -3,10 +3,12 @@ import { NN_MAX_HIDDEN_LAYERS, NN_MAX_LAYER_SIZE } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
 import type { BlocklyWorkspaceState } from '../index.js';
 import {
+  canonicalJson,
   dslContext,
   migrateLegacyXml,
   parseBlocklyWorkspaceToAst,
   printDslProgram,
+  stripBlockIds,
 } from '../index.js';
 import {
   conditionBranchBlocks,
@@ -118,5 +120,55 @@ describe('CRIT-01: bounded dynamic counts in AST, DSL and legacy XML parsers', (
     expect(migrated.neuralNetwork?.hiddenNeurons[0]).toHaveLength(NN_MAX_LAYER_SIZE);
     expect(migrated.neuralNetwork?.inputs).toHaveLength(NN_MAX_LAYER_SIZE);
     expect(migrated.neuralNetwork?.outputs).toHaveLength(NN_MAX_LAYER_SIZE);
+  });
+});
+
+describe('HIGH-04: linear XML parsing and bounded recursion depth', () => {
+  it('parses malformed unclosed XML tags and attributes in linear time', () => {
+    const start = Date.now();
+    migrateLegacyXml(`<${'a'.repeat(100_000)}`, 'ev3dev');
+    migrateLegacyXml(`<block ${'a'.repeat(100_000)}="unclosed`, 'ev3dev');
+    migrateLegacyXml(`${'<!--'.repeat(5_000)}<block/>`, 'ev3dev');
+    expect(Date.now() - start).toBeLessThan(1000);
+  });
+
+  it('handles deeply nested XML, JSON, and long .next chains without stack overflow', () => {
+    const deepXml = `${'<block type="logic_negate" id="b">'.repeat(400)}${'</block>'.repeat(400)}`;
+    expect(() => migrateLegacyXml(deepXml, 'ev3dev')).not.toThrow();
+
+    let nested: Record<string, unknown> = { type: 'logic_boolean', id: 'leaf' };
+    for (let i = 0; i < 400; i++) {
+      nested = { type: 'logic_negate', id: `n${i}`, inputs: { BOOL: { block: nested } } };
+    }
+    const deepWs = {
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 'start',
+            next: {
+              block: { type: 'robControls_if', id: 'if0', inputs: { IF0: { block: nested } } },
+            },
+          },
+        ],
+      },
+    } as unknown as BlocklyWorkspaceState;
+    expect(() => parseBlocklyWorkspaceToAst(deepWs, 'ev3dev')).not.toThrow();
+    expect(() => stripBlockIds(deepWs)).not.toThrow();
+    expect(() => canonicalJson(deepWs)).not.toThrow();
+
+    // Long linear `.next` chain (3,000 blocks) should iterate cleanly without recursing.
+    let tail: Record<string, unknown> = { type: 'robActions_display_clear', id: 's0' };
+    for (let i = 1; i < 3000; i++) {
+      tail = { type: 'robActions_display_clear', id: `s${i}`, next: { block: tail } };
+    }
+    const longWs = {
+      blocks: {
+        languageVersion: 0,
+        blocks: [{ type: 'robControls_start', id: 'start', next: { block: tail } }],
+      },
+    } as unknown as BlocklyWorkspaceState;
+    expect(() => stripBlockIds(longWs)).not.toThrow();
   });
 });

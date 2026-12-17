@@ -22,6 +22,7 @@ import {
   getFieldString,
   getInputBlock,
   isBlockDisabled,
+  MAX_TREE_DEPTH,
   normalizeDataType,
 } from './block_state.js';
 import { ACTIONS_EXPRESSIONS, ACTIONS_STATEMENTS } from './blocks/actions.js';
@@ -100,13 +101,18 @@ export function isParsedBlockType(type: string): boolean {
   );
 }
 
-const PARSE_CONTEXT: ParseContext = {
-  expr: (block) => parseExprBlock(block),
-  statements: (first) => parseStatementChain(first),
-};
+function parseContextAt(depth: number): ParseContext {
+  return {
+    expr: (block) => parseExprBlock(block, depth + 1),
+    statements: (first) => parseStatementChain(first, depth + 1),
+  };
+}
 
-export function parseExprBlock(block: BlocklyBlockState | NepoExpr | undefined): NepoExpr {
-  if (!block) {
+export function parseExprBlock(
+  block: BlocklyBlockState | NepoExpr | undefined,
+  depth = 0,
+): NepoExpr {
+  if (!block || depth > MAX_TREE_DEPTH) {
     return defaultNumConst(0);
   }
   if ('kind' in block) {
@@ -114,24 +120,28 @@ export function parseExprBlock(block: BlocklyBlockState | NepoExpr | undefined):
   }
   const parser = findParser(EXPRESSION_PARSERS, block.type);
   const meta = extractMeta(block);
-  return parser ? parser.parse(block, meta, PARSE_CONTEXT) : { kind: 'UnknownExpr', meta };
+  return parser ? parser.parse(block, meta, parseContextAt(depth)) : { kind: 'UnknownExpr', meta };
 }
 
-export function parseStatementChain(firstBlock: BlocklyBlockState | undefined): NepoStmt[] {
+export function parseStatementChain(
+  firstBlock: BlocklyBlockState | undefined,
+  depth = 0,
+): NepoStmt[] {
+  if (depth > MAX_TREE_DEPTH) return [];
   const stmts: NepoStmt[] = [];
   let current = firstBlock;
   while (current) {
-    const parsed = isBlockDisabled(current) ? null : parseSingleStatement(current);
+    const parsed = isBlockDisabled(current) ? null : parseSingleStatement(current, depth);
     if (parsed) stmts.push(parsed);
     current = current.next?.block;
   }
   return stmts;
 }
 
-function parseSingleStatement(block: BlocklyBlockState): NepoStmt | null {
+function parseSingleStatement(block: BlocklyBlockState, depth: number): NepoStmt | null {
   const parser = findParser(STATEMENT_PARSERS, block.type);
   const meta = extractMeta(block);
-  return parser ? parser.parse(block, meta, PARSE_CONTEXT) : { kind: 'UnknownStmt', meta };
+  return parser ? parser.parse(block, meta, parseContextAt(depth)) : { kind: 'UnknownStmt', meta };
 }
 
 function parseGlobalDeclarations(firstBlock: BlocklyBlockState | undefined): NepoVarDecl[] {

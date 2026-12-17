@@ -218,9 +218,9 @@ export type RobotApproveErrorResponse = z.infer<typeof RobotApproveErrorResponse
 
 /** Requests of the legacy import and download endpoints. */
 export const LegacyImportRequestSchema = z.object({
-  xml: z.string().min(1),
+  xml: z.string().min(1).max(512_000),
   /** The robot of XML that names none; any string, since legacy XML names retired robots. */
-  robot: z.string().optional(),
+  robot: z.string().max(64).optional(),
 });
 export type LegacyImportRequest = z.infer<typeof LegacyImportRequestSchema>;
 

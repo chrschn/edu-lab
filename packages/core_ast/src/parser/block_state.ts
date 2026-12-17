@@ -117,6 +117,9 @@ export const MAX_BLOCK_ITEMS = 256;
 /** Upper bound on dynamic branches in if/wait blocks. */
 export const MAX_CONDITION_BRANCHES = 64;
 
+/** Upper bound on nested XML, Blockly JSON, and canonical tree depth. */
+export const MAX_TREE_DEPTH = 128;
+
 /** Clamps an untrusted numeric count into `[0, max]`. */
 export function clampCount(value: unknown, max: number): number {
   const n = Number(value);

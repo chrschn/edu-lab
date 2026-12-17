@@ -18,7 +18,7 @@ import {
   NN_MAX_LAYER_SIZE,
   NnActivationSchema,
 } from '@edulab/protocol';
-import { clampCount } from '../parser/block_state.js';
+import { clampCount, MAX_TREE_DEPTH } from '../parser/block_state.js';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../parser/blockly_json_to_ast.js';
 import { parseNnNumber } from '../neural_network/nn_number.js';
 import { mapBlocks } from '../program/block_ids.js';
@@ -45,55 +45,91 @@ function decodeXmlEntities(text: string): string {
   );
 }
 
+/** Removes all `open ... close` spans linearly without regex backtracking. */
+function stripDelimited(source: string, open: string, close: string): string {
+  let out = '';
+  let pos = 0;
+  for (;;) {
+    const start = source.indexOf(open, pos);
+    if (start < 0) return out + source.slice(pos);
+    out += source.slice(pos, start);
+    const end = source.indexOf(close, start + open.length);
+    if (end < 0) return out;
+    pos = end + close.length;
+  }
+}
+
 function parseAttributes(attrString: string): Record<string, string> {
   const attrs: Record<string, string> = {};
-  const attrRegex = /([a-zA-Z0-9_:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-  let match: RegExpExecArray | null;
-  while ((match = attrRegex.exec(attrString)) !== null) {
+  const attrRegex = /\s*([a-zA-Z0-9_:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/y;
+  let pos = 0;
+  const len = attrString.length;
+  while (pos < len) {
+    attrRegex.lastIndex = pos;
+    const match = attrRegex.exec(attrString);
+    if (!match) {
+      // Advance past malformed text without quadratic backtracking.
+      const nextSpace = attrString.indexOf(' ', pos + 1);
+      if (nextSpace < 0) break;
+      pos = nextSpace + 1;
+      continue;
+    }
     const val = match[2] !== undefined ? match[2] : match[3];
-    attrs[match[1]] = decodeXmlEntities(val);
+    const key = match[1];
+    if (key !== '__proto__' && key !== 'constructor' && key !== 'prototype') {
+      attrs[key] = decodeXmlEntities(val);
+    }
+    pos = attrRegex.lastIndex;
   }
   return attrs;
 }
 
-/** Parses an XML string into a tree of {@link SimpleXmlElement}s. */
+const TAG_NAME_RE = /^([a-zA-Z0-9_:-]+)/;
+
+/** Parses an XML string linearly into a tree of {@link SimpleXmlElement}s. */
 function parseSimpleXml(xmlSource: string): SimpleXmlElement {
-  // Strip preprocessor directives like `#ifdef nn ... #end` and XML comments
-  const cleaned = xmlSource
-    .replace(/^\s*#(ifdef|end).*$/gm, '')
-    .replace(/<\?xml[\s\S]*?\?>/g, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .trim();
+  // Strip preprocessor directives like `#ifdef nn ... #end`, XML declarations and comments.
+  const withoutPreproc = xmlSource.replace(/^\s*#(ifdef|end).*$/gm, '');
+  const withoutPi = stripDelimited(withoutPreproc, '<?xml', '?>');
+  const cleaned = stripDelimited(withoutPi, '<!--', '-->').trim();
 
   const root: SimpleXmlElement = { tag: 'root', attrs: {}, children: [], text: '' };
   const stack: SimpleXmlElement[] = [root];
 
-  const tokenRegex = /<\/?([a-zA-Z0-9_:-]+)([^>]*?)(\/?)>|([^<]+)/g;
-  let match: RegExpExecArray | null;
-
-  while ((match = tokenRegex.exec(cleaned)) !== null) {
-    const full = match[0];
-    const textContent = match[4];
+  let pos = 0;
+  const len = cleaned.length;
+  while (pos < len) {
+    const lt = cleaned.indexOf('<', pos);
     const current = stack[stack.length - 1];
-
-    if (textContent !== undefined) {
+    if (lt < 0 || lt > pos) {
+      const textContent = lt < 0 ? cleaned.slice(pos) : cleaned.slice(pos, lt);
       const trimmed = decodeXmlEntities(textContent);
       if (trimmed.trim().length > 0 || current.tag === 'field' || current.tag === 'comment') {
         current.text += trimmed;
       }
-      continue;
+      if (lt < 0) break;
+      pos = lt;
     }
 
-    const isClosing = full.startsWith('</');
-    const tag = match[1];
-    const attrStr = match[2] || '';
-    const isSelfClosing = match[3] === '/';
+    const gt = cleaned.indexOf('>', pos + 1);
+    if (gt < 0) break;
+    const inner = cleaned.slice(pos + 1, gt);
+    pos = gt + 1;
+
+    const isClosing = inner.startsWith('/');
+    const body = isClosing ? inner.slice(1) : inner;
+    const tagMatch = TAG_NAME_RE.exec(body);
+    if (!tagMatch) continue;
+    const tag = tagMatch[1];
+    const rest = body.slice(tag.length);
+    const isSelfClosing = !isClosing && rest.trimEnd().endsWith('/');
+    const attrStr = isSelfClosing ? rest.trimEnd().slice(0, -1) : rest;
 
     if (isClosing) {
       if (stack.length > 1 && stack[stack.length - 1].tag === tag) {
         stack.pop();
       }
-    } else {
+    } else if (stack.length <= MAX_TREE_DEPTH) {
       const el: SimpleXmlElement = {
         tag,
         attrs: parseAttributes(attrStr),

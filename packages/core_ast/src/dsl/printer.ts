@@ -7,6 +7,7 @@ import {
   getInputBlock,
   isBlockDisabled,
   MAX_BLOCK_ITEMS,
+  MAX_TREE_DEPTH,
 } from '../parser/block_state.js';
 import type { DslContext } from './dsl_context.js';
 import {
@@ -85,10 +86,17 @@ function fieldText(value: unknown, field: BlockFieldSpec | undefined): string {
 }
 
 /** The number of blocks in a block's tree, with its inputs and following blocks. */
-function countBlocks(block: BlocklyBlockState | undefined): number {
-  if (!block) return 0;
-  let count = 1 + countBlocks(block.next?.block);
-  for (const input of Object.values(block.inputs ?? {})) count += countBlocks(input.block);
+function countBlocks(block: BlocklyBlockState | undefined, depth = 0): number {
+  if (!block || depth > MAX_TREE_DEPTH) return 0;
+  let count = 0;
+  let current: BlocklyBlockState | undefined = block;
+  while (current) {
+    count++;
+    for (const input of Object.values(current.inputs ?? {})) {
+      count += countBlocks(input.block, depth + 1);
+    }
+    current = current.next?.block;
+  }
   return count;
 }
 
