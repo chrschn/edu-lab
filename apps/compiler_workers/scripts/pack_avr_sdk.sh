@@ -59,9 +59,9 @@ case "$pack" in
 esac
 
 # Each component's version and the SHA-256 of its archive.
-core_v=1.8.6 # Arduino AVR core
+core_v=1.8.8 # Arduino AVR core
 core_url="https://downloads.arduino.cc/cores/staging/avr-$core_v.tar.bz2"
-core_sha=ff1d17274b5a952f172074bd36c3924336baefded0232e10982f8999c2f7c3b6
+core_sha=a234c2a43dcd01ce54be665806f183b8e6ec4e966d2e3e0c3358b63023d6390c
 nepo_commit=e2bb64036e8137afa269faa1bdc7cbca0fe91be1 # OpenRoberta/arduino-resources, for NEPODefs.h
 nepo_url="https://raw.githubusercontent.com/OpenRoberta/arduino-resources/$nepo_commit/RobotArdu/libraries/RobertaFunctions/NEPODefs.h"
 nepo_sha=b69064e546841241d54090c4d5e886afa1c6ad25a86b047cb60b949a4f776fae
@@ -188,7 +188,7 @@ else
 fi
 
 # The pack: core/, variant/, libraries/<name>/ (headers and sources) and lib/*.a.
-core="in/avr-$core_v"
+core="in/ArduinoCore-avr-$core_v"
 mkdir -p "$sdk/lib" "$sdk/libraries"
 cp -r "$core/cores/arduino" "$sdk/core"
 cp -r "$core/variants/$variant" "$sdk/variant"

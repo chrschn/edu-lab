@@ -196,7 +196,7 @@ explanation.
   are only stand-ins: nothing is sent and receiving returns an empty text.
 - **Robot**: the generated C++ uses the Makeblock libraries (`MeMCore.h`) and the legacy
   `NEPODefs.h`. It maps motor speeds of 1–100 % onto the power range in which the motors turn. The server compiles it with avr-gcc 7.3.0 against the Makeblock libraries
-  v3.27 and the Arduino AVR core 1.8.6, prebuilt for the ATmega328P. Chromium-based browsers flash
+  v3.27 and the Arduino AVR core 1.8.8, prebuilt for the ATmega328P. Chromium-based browsers flash
   the HEX over Web Serial through the board's bootloader (STK500v1, 115200 baud); the board then
   runs the program. On Linux the user needs access to the serial port of its CH340 chip. As in
   the legacy lab, the drive blocks' distance and the motor blocks' duration are milliseconds on the
@@ -211,7 +211,7 @@ explanation.
   drop, pulse, moisture, humidity, motion, RFID), plus pins read and written by number. The Nano's
   A6 and A7 take analog parts only. There is no simulation.
 - **Robot**: the generated C++ uses the legacy `NEPODefs.h` and declares each part under its legacy
-  name. The server compiles it with avr-gcc 7.3.0 against the Arduino AVR core 1.8.6 and the
+  name. The server compiles it with avr-gcc 7.3.0 against the Arduino AVR core 1.8.8 and the
   libraries of the parts (see THIRD_PARTY_NOTICES.md), prebuilt per board. The I2C LCD uses EDU
   Lab's own small driver (`apps/compiler_workers/libraries/lcd_i2c`). Buzzer, servo and infrared
   can't be used together, since they share timers. Chromium-based browsers flash the HEX over Web

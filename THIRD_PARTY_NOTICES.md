@@ -145,8 +145,8 @@ This repository does not ship the mBot C++ SDK archive. Instead,
 compiles for the mBot. The generated archive includes the license texts under `licenses/` and the
 sources, so that the libraries can be changed and relinked.
 
-- **Arduino AVR core 1.8.6** (core, the `standard` variant, and the Wire, SPI, SoftwareSerial and
-  EEPROM libraries, https://downloads.arduino.cc/cores/staging/avr-1.8.6.tar.bz2): Copyright
+- **Arduino AVR core 1.8.8** (core, the `standard` variant, and the Wire, SPI, SoftwareSerial and
+  EEPROM libraries, https://downloads.arduino.cc/cores/staging/avr-1.8.8.tar.bz2): Copyright
   Arduino LLC, David A. Mellis, Nicholas Zambetti and others; GNU Lesser General Public License 2.1
   or later
 - **Makeblock libraries v3.27** (commit `3a0e66b` of
@@ -168,7 +168,7 @@ server compiles for the Arduino boards, for the parts wired to their pins. The g
 include the license texts under `licenses/` and the sources, so that the libraries can be changed
 and relinked. The versions are those of the Open Roberta Lab.
 
-- **Arduino AVR core 1.8.6** and **ArduinoSTL**, as for the mBot (see
+- **Arduino AVR core 1.8.8** and **ArduinoSTL**, as for the mBot (see
   [mBot C++ libraries](#mbot-c-libraries-fetched-on-build))
 - **Servo 1.1.6** (https://github.com/arduino-libraries/Servo, its AVR sources only): Copyright
   2009 Michael Margolis, Arduino; GNU Lesser General Public License 2.1 or later
