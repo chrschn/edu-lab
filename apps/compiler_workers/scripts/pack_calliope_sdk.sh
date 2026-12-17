@@ -60,13 +60,16 @@ rsc="$work/ora-cc-rsc-$rsc_commit/RobotMbed"
 cp -r --no-preserve=mode "$rsc/libs2016" "$work/in2016"
 unzip -q "$work/microbit.zip" -d "$work/in2017"
 
-# The release of the 2017 libraries lacks the libraries for the Grove modules.
+# The release of the 2017 libraries lacks the libraries for the Grove modules. compileLibrary.sh
+# archives with a plain `ar`: the toolchain's, which the compiler image has without binutils.
+mkdir "$work/bin"
+ln -s "$gcc/arm-none-eabi-ar" "$work/bin/ar"
 cp "$rsc/ext-libs/NEPODefs.h" "$work/in2017/microbit/inc/"
 for library in FourDigitDisplay Grove_LED_Bar Sht31; do
   cp -r --no-preserve=mode "$rsc/ext-libs/$library" "$work/in2017/"
   mkdir -p "$work/in2017/$library/target"
-  (cd "$work" && bash "$rsc/compileLibrary.sh" "$gcc/" "$library" "in2017/$library" in2017 \
-    >"$work/$library.log" 2>&1) || { cat "$work/$library.log"; exit 1; }
+  (cd "$work" && PATH="$work/bin:$PATH" bash "$rsc/compileLibrary.sh" "$gcc/" "$library" \
+    "in2017/$library" in2017 >"$work/$library.log" 2>&1) || { cat "$work/$library.log"; exit 1; }
 done
 
 for year in 2016 2017; do
