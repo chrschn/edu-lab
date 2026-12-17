@@ -11,8 +11,12 @@ export function compilesCpp(robot: RobotId): boolean {
 }
 
 /** Compiles the C++ program for the robot, which `compilesCpp`. */
-export function compileCpp(robot: RobotId, sourceCode: string): Promise<CompileResult> {
+export function compileCpp(
+  robot: RobotId,
+  sourceCode: string,
+  signal?: AbortSignal,
+): Promise<CompileResult> {
   return getRequiredPlatformManifest(robot).compilerFamily === 'avr'
-    ? compileAvrCpp(robot, sourceCode)
-    : compileCalliopeCpp(robot, sourceCode);
+    ? compileAvrCpp(robot, sourceCode, signal)
+    : compileCalliopeCpp(robot, sourceCode, signal);
 }

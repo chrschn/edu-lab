@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { LocalProcessCompilerRunner } from '../index.js';
 import { bytesToIntelHex } from '../intel_hex.js';
 import { buildMicroPythonHex } from '../micropython_hex.js';
+import { queuedBuild } from '../cpp_build.js';
 
 describe('@edulab/compiler-workers', () => {
   it('packages C++ for festobionicv2', async () => {
@@ -136,12 +137,38 @@ describe('MicroPython HEX images', () => {
     const tooBig = await runner.compile({
       robot: 'microbit',
       programName: 'NEPOprog',
-      sourceCode: 'x'.repeat(9000),
+      sourceCode: 'x'.repeat(70_000),
     });
     expect(tooBig).toMatchObject({
       success: false,
       error: 'TOO_LARGE',
       compilerOutput: 'The program must be smaller than 8188 bytes.',
     });
+  });
+
+  it('evicts aborted jobs waiting in the C++ compile queue', async () => {
+    const release: Array<() => void> = [];
+    const hold = () =>
+      queuedBuild(
+        () =>
+          new Promise((resolve) => {
+            release.push(() =>
+              resolve({ success: true, binaryExtension: 'hex', compilerOutput: 'ok' }),
+            );
+          }),
+      );
+    const j1 = hold();
+    const j2 = hold();
+    const controller = new AbortController();
+    let ran = false;
+    const j3 = queuedBuild(async () => {
+      ran = true;
+      return { success: true, binaryExtension: 'hex', compilerOutput: 'ok' };
+    }, controller.signal);
+    controller.abort();
+    expect(await j3).toMatchObject({ success: false, error: 'TIMEOUT' });
+    for (const done of release) done();
+    await Promise.all([j1, j2]);
+    expect(ran).toBe(false);
   });
 });

@@ -7,18 +7,27 @@ import { compileCpp, compilesCpp } from './cpp_compilers.js';
 /** Far above the size of any program. */
 const MAX_BODY_BYTES = 1_000_000;
 
-type Compile = (robot: RobotId, sourceCode: string) => Promise<CompileResult>;
+type Compile = (robot: RobotId, sourceCode: string, signal?: AbortSignal) => Promise<CompileResult>;
 
 /** The worker's server: `GET /health` and `POST /compile` (a `CompileRequest`). */
 export function createWorkerServer(compile: Compile = compileCpp): http.Server {
   return http.createServer((request, response) => {
-    handle(request, compile).then(
-      ({ status, body }) => reply(response, status, body),
-      (error: unknown) => {
-        console.error(error);
-        reply(response, 500, { message: 'Internal error' });
-      },
-    );
+    const controller = new AbortController();
+    const onClose = () => {
+      if (!response.writableEnded) controller.abort();
+    };
+    request.on('close', onClose);
+    handle(request, compile, controller.signal)
+      .then(
+        ({ status, body }) => {
+          if (!response.writableEnded) reply(response, status, body);
+        },
+        (error: unknown) => {
+          console.error(error);
+          if (!response.writableEnded) reply(response, 500, { message: 'Internal error' });
+        },
+      )
+      .finally(() => request.off('close', onClose));
   });
 }
 
@@ -27,7 +36,11 @@ interface Answer {
   body: object;
 }
 
-async function handle(request: http.IncomingMessage, compile: Compile): Promise<Answer> {
+async function handle(
+  request: http.IncomingMessage,
+  compile: Compile,
+  signal: AbortSignal,
+): Promise<Answer> {
   if (request.method === 'GET' && request.url === '/health') {
     return { status: 200, body: { status: 'ok' } };
   }
@@ -41,7 +54,7 @@ async function handle(request: http.IncomingMessage, compile: Compile): Promise<
   if (!compilesCpp(job.data.robot)) {
     return { status: 400, body: { message: 'No C++ compiler for this robot' } };
   }
-  return { status: 200, body: await compile(job.data.robot, job.data.sourceCode) };
+  return { status: 200, body: await compile(job.data.robot, job.data.sourceCode, signal) };
 }
 
 /** The request's body; undefined if it is too large. */

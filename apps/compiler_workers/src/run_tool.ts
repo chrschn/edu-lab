@@ -5,6 +5,7 @@ export interface ToolOptions {
   /** The complete environment; nothing of the server's own is passed on. */
   env: Record<string, string>;
   timeoutMs: number;
+  signal?: AbortSignal;
 }
 
 export interface ToolResult {
@@ -17,6 +18,9 @@ const MAX_OUTPUT = 20_000;
 
 /** Runs a tool without a shell. */
 export function runTool(file: string, args: string[], options: ToolOptions): Promise<ToolResult> {
+  if (options.signal?.aborted) {
+    return Promise.resolve({ outcome: 'timeout', output: 'Compilation cancelled.' });
+  }
   return new Promise((resolve) => {
     // Its own process group, so that the compiler's child processes end with it.
     const child = spawn(file, args, {
@@ -33,23 +37,39 @@ export function runTool(file: string, args: string[], options: ToolOptions): Pro
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
 
-    const timer = setTimeout(() => {
-      timedOut = true;
+    const killGroup = () => {
       if (child.pid === undefined) return;
       try {
         process.kill(-child.pid, 'SIGKILL');
       } catch {
         // The processes have just ended.
       }
+    };
+
+    const onAbort = () => {
+      timedOut = true;
+      killGroup();
+    };
+    options.signal?.addEventListener('abort', onAbort, { once: true });
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killGroup();
     }, options.timeoutMs);
 
-    child.on('error', (error) => {
+    const cleanup = () => {
       clearTimeout(timer);
+      options.signal?.removeEventListener('abort', onAbort);
+    };
+
+    child.on('error', (error) => {
+      cleanup();
       const missing = 'code' in error && error.code === 'ENOENT';
       resolve({ outcome: missing ? 'not-installed' : 'failed', output: error.message });
     });
     child.on('close', (code) => {
-      clearTimeout(timer);
+      cleanup();
+      killGroup();
       if (timedOut) resolve({ outcome: 'timeout', output });
       else resolve({ outcome: code === 0 ? 'ok' : 'failed', output });
     });

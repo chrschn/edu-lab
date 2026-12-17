@@ -13,11 +13,28 @@ const MAX_WAITING = 32;
 let running = 0;
 const waiting: Array<() => void> = [];
 
-/** Runs the build once fewer than `MAX_PARALLEL` others run; fails if too many wait. */
-export async function queuedBuild(build: () => Promise<CompileResult>): Promise<CompileResult> {
+/** Runs the build once fewer than `MAX_PARALLEL` others run; fails if too many wait or aborted. */
+export async function queuedBuild(
+  build: () => Promise<CompileResult>,
+  signal?: AbortSignal,
+): Promise<CompileResult> {
+  if (signal?.aborted) return failure('TIMEOUT', 'Compilation cancelled.');
   if (running >= MAX_PARALLEL) {
     if (waiting.length >= MAX_WAITING) return failure('BUSY', 'Too many programs are compiled.');
-    await new Promise<void>((resolve) => waiting.push(resolve));
+    const granted = await new Promise<boolean>((resolve) => {
+      const start = () => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve(true);
+      };
+      const onAbort = () => {
+        const idx = waiting.indexOf(start);
+        if (idx >= 0) waiting.splice(idx, 1);
+        resolve(false);
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
+      waiting.push(start);
+    });
+    if (!granted) return failure('TIMEOUT', 'Compilation cancelled.');
   } else {
     running++;
   }
@@ -51,6 +68,7 @@ export async function inBuildDir(
   sdk: string,
   sourceCode: string,
   build: (dir: BuildDir) => Promise<CompileResult>,
+  signal?: AbortSignal,
 ): Promise<CompileResult> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), `edu-compile-${name}-`));
   try {
@@ -67,6 +85,7 @@ export async function inBuildDir(
             TMPDIR: dir,
           },
           timeoutMs: TOOL_TIMEOUT_MS,
+          signal,
         }),
       clean: (output) => {
         // The toolchain's own files, such as its linker, by their names only.

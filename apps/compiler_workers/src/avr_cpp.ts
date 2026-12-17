@@ -61,13 +61,21 @@ const TOO_LARGE = /region `?\w+'? overflowed|will not fit in region|is not withi
 const STACK_BYTES = 256;
 
 /** Compiles the program for the robot's board to the HEX file that its flash is programmed with. */
-export async function compileAvrCpp(robot: string, sourceCode: string): Promise<CompileResult> {
+export async function compileAvrCpp(
+  robot: string,
+  sourceCode: string,
+  signal?: AbortSignal,
+): Promise<CompileResult> {
   const target = avrTarget(robot);
   if (!target) return failure('UNAVAILABLE', `There is no compiler for ${robot} yet.`);
-  return queuedBuild(() => build(target, sourceCode));
+  return queuedBuild(() => build(target, sourceCode, signal), signal);
 }
 
-async function build(target: AvrTarget, sourceCode: string): Promise<CompileResult> {
+async function build(
+  target: AvrTarget,
+  sourceCode: string,
+  signal?: AbortSignal,
+): Promise<CompileResult> {
   const sdk = await avrSdkDir(target.sdk);
   if (!sdk) {
     return failure(
@@ -79,58 +87,65 @@ async function build(target: AvrTarget, sourceCode: string): Promise<CompileResu
   const includes = await includeDirs(sdk);
   // The core last, as the libraries need its functions.
   const core = (await hasArduinoCore(sdk)) ? [path.join(sdk, 'lib', 'core.a')] : [];
-  return inBuildDir('avr', bin, sdk, sourceCode, async (dir) => {
-    const mcu = `-mmcu=${target.mcu}`;
-    const failed = await runSteps(
-      dir,
-      [
+  return inBuildDir(
+    'avr',
+    bin,
+    sdk,
+    sourceCode,
+    async (dir) => {
+      const mcu = `-mmcu=${target.mcu}`;
+      const failed = await runSteps(
+        dir,
         [
-          'avr-g++',
           [
-            ...includes.map((include) => `-I${include}`),
-            ...COMPILE_FLAGS,
-            mcu,
-            `-DF_CPU=${target.fCpu}L`,
-            ...target.defines.map((define) => `-D${define}`),
-            '-c',
-            'program.cpp',
-            '-o',
-            'program.o',
+            'avr-g++',
+            [
+              ...includes.map((include) => `-I${include}`),
+              ...COMPILE_FLAGS,
+              mcu,
+              `-DF_CPU=${target.fCpu}L`,
+              ...target.defines.map((define) => `-D${define}`),
+              '-c',
+              'program.cpp',
+              '-o',
+              'program.o',
+            ],
           ],
-        ],
-        [
-          'avr-gcc',
           [
-            '-Os',
-            '-Wl,--gc-sections,--relax',
-            mcu,
-            'program.o',
-            `-L${path.join(sdk, 'lib')}`,
-            '-lora',
-            '-lm',
-            ...core,
-            '-o',
-            'program.elf',
+            'avr-gcc',
+            [
+              '-Os',
+              '-Wl,--gc-sections,--relax',
+              mcu,
+              'program.o',
+              `-L${path.join(sdk, 'lib')}`,
+              '-lora',
+              '-lm',
+              ...core,
+              '-o',
+              'program.elf',
+            ],
           ],
+          ['avr-objcopy', ['-O', 'ihex', '-R', '.eeprom', 'program.elf', 'program.hex']],
         ],
-        ['avr-objcopy', ['-O', 'ihex', '-R', '.eeprom', 'program.elf', 'program.hex']],
-      ],
-      TOO_LARGE,
-    );
-    if (failed) return failed;
+        TOO_LARGE,
+      );
+      if (failed) return failed;
 
-    const tooLarge = await checkSize(dir, target);
-    if (tooLarge) return tooLarge;
-    const program = await fs.readFile(path.join(dir.dir, 'program.hex'), 'ascii');
-    // In objcopy's line endings.
-    const hex = target.hexPrefix ? [...target.hexPrefix, program].join('\r\n') : program;
-    return {
-      success: true,
-      compiledBase64: Buffer.from(hex, 'ascii').toString('base64'),
-      binaryExtension: 'hex',
-      compilerOutput: 'Compiled the program.',
-    };
-  });
+      const tooLarge = await checkSize(dir, target);
+      if (tooLarge) return tooLarge;
+      const program = await fs.readFile(path.join(dir.dir, 'program.hex'), 'ascii');
+      // In objcopy's line endings.
+      const hex = target.hexPrefix ? [...target.hexPrefix, program].join('\r\n') : program;
+      return {
+        success: true,
+        compiledBase64: Buffer.from(hex, 'ascii').toString('base64'),
+        binaryExtension: 'hex',
+        compilerOutput: 'Compiled the program.',
+      };
+    },
+    signal,
+  );
 }
 
 /**

@@ -39,6 +39,11 @@ const UICR_RECORD = ':020000041000EA';
 
 const gunzip = util.promisify(zlib.gunzip);
 const runtimeCache = new Map<MicroPythonRuntime, Promise<string>>();
+const v1RecordsCache = new Map<string, { prefix: string; suffix: string }>();
+
+/** Upper bound on raw script bytes before inlining libraries (V1: 8 KB, V2/V3: ~20 KB). */
+const MAX_FS_SCRIPT_SIZE =
+  ((FS_END_ADDRESS - FS_START_ADDRESS) / FS_CHUNK_SIZE) * FS_CHUNK_DATA_SIZE - 9;
 
 /** The Intel HEX of the runtime image. */
 function loadRuntimeHex(runtime: MicroPythonRuntime): Promise<string> {
@@ -58,6 +63,10 @@ export async function buildMicroPythonHex(
   runtime: MicroPythonRuntime,
   script: string,
 ): Promise<string> {
+  const maxRaw = runtime === 'microbit-v1' ? V1_MAX_BLOCK_SIZE : MAX_FS_SCRIPT_SIZE;
+  if (Buffer.byteLength(script, 'utf8') > maxRaw) {
+    throw new ProgramTooLargeError(maxRaw);
+  }
   const runtimeHex = await loadRuntimeHex(runtime);
   const source = runtime === 'calliope-v3' ? await inlineLibraries(script) : script;
   const bytes = Buffer.from(source.replace(/\r\n?/g, '\n'), 'utf8');
@@ -87,25 +96,32 @@ export async function inlineLibraries(script: string): Promise<string> {
 
 /** Inserts the script block of a micro:bit V1 runtime before the runtime's last five records. */
 function embedV1Script(runtimeHex: string, script: Buffer): string {
+  const paddedLength = script.length + 4 + (16 - ((script.length + 4) % 16));
+  if (paddedLength > V1_MAX_BLOCK_SIZE) {
+    throw new ProgramTooLargeError(V1_MAX_BLOCK_SIZE);
+  }
   const header = Buffer.alloc(4);
   header.write('MP', 0, 'ascii');
   header.writeUInt16LE(script.length, 2);
   let block = Buffer.concat([header, script]);
   block = Buffer.concat([block, Buffer.alloc(16 - (block.length % 16))]);
-  if (block.length > V1_MAX_BLOCK_SIZE) {
-    throw new ProgramTooLargeError(V1_MAX_BLOCK_SIZE);
+  let cached = v1RecordsCache.get(runtimeHex);
+  if (!cached) {
+    const records = runtimeHex.split(/\s+/).filter((record) => record !== '');
+    cached = {
+      prefix: records.slice(0, -5).join('\n'),
+      suffix: records.slice(-5).join('\n'),
+    };
+    v1RecordsCache.set(runtimeHex, cached);
   }
-  const records = runtimeHex.split(/\s+/).filter((record) => record !== '');
-  const scriptRecords = bytesToIntelHex(V1_SCRIPT_ADDRESS, block, 0x00).split('\n');
-  return [...records.slice(0, -5), ...scriptRecords, ...records.slice(-5)].join('\n') + '\n';
+  const scriptRecords = bytesToIntelHex(V1_SCRIPT_ADDRESS, block, 0x00);
+  return `${cached.prefix}\n${scriptRecords}\n${cached.suffix}\n`;
 }
 
 /** Inserts `main.py` into the filesystem region of a nRF52833 runtime, right before the UICR. */
 function embedFilesystem(runtimeHex: string, script: Buffer): string {
-  const fsSize = FS_END_ADDRESS - FS_START_ADDRESS;
-  const maxSize = (fsSize / FS_CHUNK_SIZE) * FS_CHUNK_DATA_SIZE - 9;
-  if (script.length >= maxSize) {
-    throw new ProgramTooLargeError(maxSize);
+  if (script.length >= MAX_FS_SCRIPT_SIZE) {
+    throw new ProgramTooLargeError(MAX_FS_SCRIPT_SIZE);
   }
   const uicrIndex = runtimeHex.lastIndexOf(UICR_RECORD);
   if (uicrIndex < 0) throw new Error('The MicroPython runtime has no UICR record.');

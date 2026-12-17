@@ -9,8 +9,14 @@ import { getDefaultPlatformId, getPlatformManifest, getVisiblePlatforms } from '
 import { ProjectWorkflowRequestSchema } from '@edulab/protocol';
 import type { ProjectWorkflowRequest, RobotPluginManifest } from '@edulab/protocol';
 import type { FastifyInstance } from 'fastify';
+import { sendError } from '../auth/session.js';
+import type { WindowLimit } from '../auth/throttle.js';
 import type { RouteContext } from './route_context.js';
 import { unknownRobotReply } from './route_context.js';
+
+const WORKFLOW_BODY_LIMIT = 512 * 1024;
+const WORKFLOW_AST_LIMIT: WindowLimit = { perMinute: 120, perHour: 2400 };
+const WORKFLOW_COMPILE_LIMIT: WindowLimit = { perMinute: 20, perHour: 240 };
 
 /** Compiles the source code and queues the binary for the robot with the request's token. */
 async function compileAndQueue(
@@ -18,13 +24,17 @@ async function compileAndQueue(
   manifest: RobotPluginManifest,
   req: ProjectWorkflowRequest,
   sourceCode: string,
+  signal: AbortSignal,
 ) {
-  const result = await ctx.compiler.compile({
-    robot: manifest.id,
-    programName: req.programName,
-    sourceCode,
-    extensionFiles: req.extensionFiles,
-  });
+  const result = await ctx.compiler.compile(
+    {
+      robot: manifest.id,
+      programName: req.programName,
+      sourceCode,
+      extensionFiles: req.extensionFiles,
+    },
+    signal,
+  );
   if (req.token && result.compiledBase64) {
     const queued = ctx.communicator.queueProgramForToken(req.token, {
       programName: req.programName,
@@ -64,7 +74,7 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
   });
 
   // `showsource`, `getsimulationcode`, `compile`, `compilenative`, `run`, `runnative`
-  app.post('/api/projectWorkflow', async (request, reply) => {
+  app.post('/api/projectWorkflow', { bodyLimit: WORKFLOW_BODY_LIMIT }, async (request, reply) => {
     const parsed = ProjectWorkflowRequestSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({
@@ -75,60 +85,83 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
     }
 
     const req = parsed.data;
+    const isCompile =
+      req.workflow === 'compile' ||
+      req.workflow === 'compilenative' ||
+      req.workflow === 'run' ||
+      req.workflow === 'runnative';
+    const ipKey = ctx.throttle.ipKey(request.ip);
+    const wait = ctx.throttle.check([
+      [
+        `${isCompile ? 'compile' : 'workflow'}:${ipKey}`,
+        isCompile ? WORKFLOW_COMPILE_LIMIT : WORKFLOW_AST_LIMIT,
+      ],
+    ]);
+    if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
+
     const manifest = getPlatformManifest(req.robot);
     if (!manifest) {
       return reply.status(404).send(unknownRobotReply(req.robot));
     }
 
-    if (req.workflow === 'compilenative' || req.workflow === 'runnative') {
-      return {
-        ...(await compileAndQueue(ctx, manifest, req, req.sourceCode ?? '')),
-        diagnostics: [],
-      };
-    }
-
-    // The request schema only guarantees a JSON object; the AST parser tolerates incomplete
-    // block states, so the Blockly workspace shape is not validated further here.
-    const workspaceState = (req.programJson ?? {
-      blocks: { languageVersion: 0, blocks: [] },
-    }) as unknown as BlocklyWorkspaceState;
-    const ast = parseBlocklyWorkspaceToAst(workspaceState, manifest.id, req.neuralNetwork);
-    const validation = validateProgramAgainstConfiguration(ast, req.configuration, manifest);
-
-    const sourceCode = generateTargetSourceCode(ast, req.configuration, manifest, {
-      locale: req.language,
-    });
-
-    if (req.workflow === 'showsource') {
-      return {
-        rc: validation.valid ? 'ok' : 'error',
-        sourceCode,
-        diagnostics: validation.diagnostics,
-      };
-    }
-
-    if (req.workflow === 'getsimulationcode') {
-      const simProgram = generateStackMachineBytecode(ast, req.configuration);
-      return {
-        rc: validation.valid ? 'ok' : 'error',
-        sourceCode,
-        simProgram,
-        diagnostics: validation.diagnostics,
-      };
-    }
-
-    // `compile` or `run`: abort on validation errors
-    if (!validation.valid) {
-      return {
-        rc: 'error',
-        message: 'Program contains hardware configuration mismatches.',
-        sourceCode,
-        diagnostics: validation.diagnostics,
-      };
-    }
-    return {
-      ...(await compileAndQueue(ctx, manifest, req, sourceCode)),
-      diagnostics: validation.diagnostics,
+    const controller = new AbortController();
+    const onClose = () => {
+      if (!reply.raw.writableEnded) controller.abort();
     };
+    request.raw.on('close', onClose);
+    try {
+      if (req.workflow === 'compilenative' || req.workflow === 'runnative') {
+        return {
+          ...(await compileAndQueue(ctx, manifest, req, req.sourceCode ?? '', controller.signal)),
+          diagnostics: [],
+        };
+      }
+
+      // The request schema only guarantees a JSON object; the AST parser tolerates incomplete
+      // block states, so the Blockly workspace shape is not validated further here.
+      const workspaceState = (req.programJson ?? {
+        blocks: { languageVersion: 0, blocks: [] },
+      }) as unknown as BlocklyWorkspaceState;
+      const ast = parseBlocklyWorkspaceToAst(workspaceState, manifest.id, req.neuralNetwork);
+      const validation = validateProgramAgainstConfiguration(ast, req.configuration, manifest);
+
+      const sourceCode = generateTargetSourceCode(ast, req.configuration, manifest, {
+        locale: req.language,
+      });
+
+      if (req.workflow === 'showsource') {
+        return {
+          rc: validation.valid ? 'ok' : 'error',
+          sourceCode,
+          diagnostics: validation.diagnostics,
+        };
+      }
+
+      if (req.workflow === 'getsimulationcode') {
+        const simProgram = generateStackMachineBytecode(ast, req.configuration);
+        return {
+          rc: validation.valid ? 'ok' : 'error',
+          sourceCode,
+          simProgram,
+          diagnostics: validation.diagnostics,
+        };
+      }
+
+      // `compile` or `run`: abort on validation errors
+      if (!validation.valid) {
+        return {
+          rc: 'error',
+          message: 'Program contains hardware configuration mismatches.',
+          sourceCode,
+          diagnostics: validation.diagnostics,
+        };
+      }
+      return {
+        ...(await compileAndQueue(ctx, manifest, req, sourceCode, controller.signal)),
+        diagnostics: validation.diagnostics,
+      };
+    } finally {
+      request.raw.off('close', onClose);
+    }
   });
 }

@@ -13,7 +13,7 @@ import { ProgramTooLargeError, buildMicroPythonHex } from './micropython_hex.js'
 const execFileAsync = promisify(execFile);
 
 export interface CompilerSandboxRunner {
-  compile(job: CompileRequest): Promise<CompileResult>;
+  compile(job: CompileRequest, signal?: AbortSignal): Promise<CompileResult>;
 }
 
 export interface LocalCompilerOptions {
@@ -37,11 +37,25 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
   }
 
   /** Compiles a Pybricks program to `.mpy` bytecode, which the hub runs as its main module. */
-  private async compileMpy(srcFile: string, tmpDir: string): Promise<CompileResult> {
+  private async compileMpy(
+    srcFile: string,
+    tmpDir: string,
+    signal?: AbortSignal,
+  ): Promise<CompileResult> {
+    if (signal?.aborted) {
+      return {
+        success: false,
+        binaryExtension: 'mpy',
+        error: 'TIMEOUT',
+        compilerOutput: 'Compilation cancelled.',
+      };
+    }
     const outFile = path.join(tmpDir, 'program.mpy');
     try {
       await execFileAsync(this.mpyCross, ['-s', '__main__.py', '-o', outFile, srcFile], {
         timeout: 15000,
+        signal,
+        env: { PATH: process.env.PATH ?? '', LC_ALL: 'C', TMPDIR: tmpDir },
       });
     } catch (error) {
       return compileFailure('mpy', error);
@@ -55,7 +69,7 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
     };
   }
 
-  async compile(job: CompileRequest): Promise<CompileResult> {
+  async compile(job: CompileRequest, signal?: AbortSignal): Promise<CompileResult> {
     const manifest = getRequiredPlatformManifest(job.robot);
     const family = manifest.compilerFamily;
     const binExt = manifest.binaryExtension;
@@ -72,7 +86,7 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
     if (family === 'mbed-hex-merge') return compileMicroPythonHex(job);
 
     if (compilesCpp(job.robot)) {
-      if (this.compileCpp) return compileCpp(job.robot, job.sourceCode);
+      if (this.compileCpp) return compileCpp(job.robot, job.sourceCode, signal);
       return {
         success: false,
         binaryExtension: binExt,
@@ -87,7 +101,9 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
       const srcFile = path.join(tmpDir, `program.${manifest.sourceExtension}`);
       await fs.writeFile(srcFile, job.sourceCode, 'utf8');
 
-      if (family === 'python-mpy') return await this.compileMpy(srcFile, tmpDir);
+      if (family === 'python-mpy') {
+        return await queuedMpy(() => this.compileMpy(srcFile, tmpDir, signal), signal);
+      }
 
       // Without a local cross-compiler, package the source (or a HEX stub), so the UI can be tested.
       const payload = binExt === 'hex' ? `:040000000C943400B8\n:00000001FF\n` : job.sourceCode;
@@ -166,6 +182,65 @@ function compilerErrorText(error: unknown): string {
     : 'The compiler failed.';
 }
 
+const MAX_PARALLEL_MPY = 2;
+const MAX_WAITING_MPY = 16;
+let mpyRunning = 0;
+const mpyWaiting: Array<() => void> = [];
+
+async function queuedMpy(
+  run: () => Promise<CompileResult>,
+  signal?: AbortSignal,
+): Promise<CompileResult> {
+  if (signal?.aborted) {
+    return {
+      success: false,
+      binaryExtension: 'mpy',
+      error: 'TIMEOUT',
+      compilerOutput: 'Compilation cancelled.',
+    };
+  }
+  if (mpyRunning >= MAX_PARALLEL_MPY) {
+    if (mpyWaiting.length >= MAX_WAITING_MPY) {
+      return {
+        success: false,
+        binaryExtension: 'mpy',
+        error: 'BUSY',
+        compilerOutput: 'Too many programs are compiled.',
+      };
+    }
+    const granted = await new Promise<boolean>((resolve) => {
+      const start = () => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve(true);
+      };
+      const onAbort = () => {
+        const idx = mpyWaiting.indexOf(start);
+        if (idx >= 0) mpyWaiting.splice(idx, 1);
+        resolve(false);
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
+      mpyWaiting.push(start);
+    });
+    if (!granted) {
+      return {
+        success: false,
+        binaryExtension: 'mpy',
+        error: 'TIMEOUT',
+        compilerOutput: 'Compilation cancelled.',
+      };
+    }
+  } else {
+    mpyRunning++;
+  }
+  try {
+    return await run();
+  } finally {
+    const next = mpyWaiting.shift();
+    if (next) next();
+    else mpyRunning--;
+  }
+}
+
 /** Longer than the worker takes for a program, including its wait for others. */
 const WORKER_TIMEOUT_MS = 120_000;
 
@@ -176,15 +251,17 @@ export class CloudHttpCompilerRunner implements CompilerSandboxRunner {
   /** @param workerUrl The worker's base URL, e.g. `http://compiler:8080`. */
   constructor(private readonly workerUrl: string) {}
 
-  async compile(job: CompileRequest): Promise<CompileResult> {
-    if (!compilesCpp(job.robot)) return this.local.compile(job);
+  async compile(job: CompileRequest, signal?: AbortSignal): Promise<CompileResult> {
+    if (!compilesCpp(job.robot)) return this.local.compile(job, signal);
     const manifest = getRequiredPlatformManifest(job.robot);
+    const timeout = AbortSignal.timeout(WORKER_TIMEOUT_MS);
+    const combined = signal ? AbortSignal.any([timeout, signal]) : timeout;
     try {
       const response = await fetch(`${this.workerUrl.replace(/\/$/, '')}/compile`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(job),
-        signal: AbortSignal.timeout(WORKER_TIMEOUT_MS),
+        signal: combined,
       });
       if (!response.ok) throw new Error(`The compiler worker answered HTTP ${response.status}.`);
       return CompileResultSchema.parse(await response.json());

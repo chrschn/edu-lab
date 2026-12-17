@@ -169,13 +169,18 @@ const TOO_LARGE = /region `?\w+'? overflowed|will not fit in region/;
 export async function compileCalliopeCpp(
   robot: RobotId,
   sourceCode: string,
+  signal?: AbortSignal,
 ): Promise<CompileResult> {
   const target = TARGETS[robot];
   if (!target) return failure('FAILED', `${robot} runs no C++ programs.`);
-  return queuedBuild(() => build(target, sourceCode));
+  return queuedBuild(() => build(target, sourceCode, signal), signal);
 }
 
-async function build(target: CalliopeTarget, sourceCode: string): Promise<CompileResult> {
+async function build(
+  target: CalliopeTarget,
+  sourceCode: string,
+  signal?: AbortSignal,
+): Promise<CompileResult> {
   const sdk = await calliopeSdkDir(target.sdk);
   if (!sdk) {
     return failure(
@@ -184,67 +189,76 @@ async function build(target: CalliopeTarget, sourceCode: string): Promise<Compil
     );
   }
   const bin = await armToolchainDir();
-  return inBuildDir('calliope', bin, sdk, sourceCode, async (dir) => {
-    const libraries = LIBRARIES.map((name) => {
-      const variant = target.bluetooth && BLUETOOTH_VARIANTS.has(name) ? '-b' : '';
-      return path.join(sdk, `${name}${variant}.a`);
-    });
-    const failed = await runSteps(
-      dir,
-      [
+  return inBuildDir(
+    'calliope',
+    bin,
+    sdk,
+    sourceCode,
+    async (dir) => {
+      const libraries = LIBRARIES.map((name) => {
+        const variant = target.bluetooth && BLUETOOTH_VARIANTS.has(name) ? '-b' : '';
+        return path.join(sdk, `${name}${variant}.a`);
+      });
+      const failed = await runSteps(
+        dir,
         [
-          'arm-none-eabi-g++',
           [
-            ...INCLUDE_DIRS.map((include) => `-I${path.join(sdk, include)}`),
-            ...COMPILE_FLAGS,
-            ...DEFINES.map((define) => `-D${define}`),
-            '-c',
-            'program.cpp',
-            '-o',
-            'program.o',
+            'arm-none-eabi-g++',
+            [
+              ...INCLUDE_DIRS.map((include) => `-I${path.join(sdk, include)}`),
+              ...COMPILE_FLAGS,
+              ...DEFINES.map((define) => `-D${define}`),
+              '-c',
+              'program.cpp',
+              '-o',
+              'program.o',
+            ],
           ],
-        ],
-        [
-          'arm-none-eabi-g++',
           [
-            ...LINK_FLAGS,
-            '-T',
-            path.join(sdk, 'NRF51822_16K.ld'),
-            '-Wl,--start-group',
-            'program.o',
-            ...libraries,
-            '-lnosys',
-            ...SYSTEM_LIBRARIES,
-            // Twice, as g++ moves one `-lc` behind the group, where `-lnosys` can't complete it.
-            ...SYSTEM_LIBRARIES,
-            '-Wl,--end-group',
-            '-o',
-            'program.elf',
+            'arm-none-eabi-g++',
+            [
+              ...LINK_FLAGS,
+              '-T',
+              path.join(sdk, 'NRF51822_16K.ld'),
+              '-Wl,--start-group',
+              'program.o',
+              ...libraries,
+              '-lnosys',
+              ...SYSTEM_LIBRARIES,
+              // Twice, as g++ moves one `-lc` behind the group, where `-lnosys` can't complete it.
+              ...SYSTEM_LIBRARIES,
+              '-Wl,--end-group',
+              '-o',
+              'program.elf',
+            ],
           ],
+          ['arm-none-eabi-objcopy', ['-O', 'ihex', 'program.elf', 'program.hex']],
         ],
-        ['arm-none-eabi-objcopy', ['-O', 'ihex', 'program.elf', 'program.hex']],
-      ],
-      TOO_LARGE,
-    );
-    if (failed) return failed;
+        TOO_LARGE,
+      );
+      if (failed) return failed;
 
-    const files = [
-      path.join(sdk, 'BLE_BOOTLOADER_RESERVED.hex'),
-      path.join(sdk, 's110_nrf51822_8.0.0_softdevice.hex'),
-      path.join(dir.dir, 'program.hex'),
-    ];
-    try {
-      const hex = mergeHexFiles(await Promise.all(files.map((file) => fs.readFile(file, 'ascii'))));
-      return {
-        success: true,
-        compiledBase64: Buffer.from(hex, 'ascii').toString('base64'),
-        binaryExtension: 'hex',
-        compilerOutput: 'Compiled the program for the Calliope mini.',
-      };
-    } catch (error) {
-      // The linker allows more flash than the bootloader at its end leaves.
-      if (error instanceof HexOverlapError) return failure('TOO_LARGE', error.message);
-      throw error;
-    }
-  });
+      const files = [
+        path.join(sdk, 'BLE_BOOTLOADER_RESERVED.hex'),
+        path.join(sdk, 's110_nrf51822_8.0.0_softdevice.hex'),
+        path.join(dir.dir, 'program.hex'),
+      ];
+      try {
+        const hex = mergeHexFiles(
+          await Promise.all(files.map((file) => fs.readFile(file, 'ascii'))),
+        );
+        return {
+          success: true,
+          compiledBase64: Buffer.from(hex, 'ascii').toString('base64'),
+          binaryExtension: 'hex',
+          compilerOutput: 'Compiled the program for the Calliope mini.',
+        };
+      } catch (error) {
+        // The linker allows more flash than the bootloader at its end leaves.
+        if (error instanceof HexOverlapError) return failure('TOO_LARGE', error.message);
+        throw error;
+      }
+    },
+    signal,
+  );
 }
