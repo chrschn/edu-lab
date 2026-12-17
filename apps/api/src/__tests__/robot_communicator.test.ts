@@ -275,4 +275,60 @@ describe('robot routes', () => {
       await conn.close();
     }
   });
+
+  it('prunes expired busy sessions and artifacts, blocks active hijack, caps sessions and aborts on disconnect', async () => {
+    const comm = new RobotCommunicator({
+      approvalTimeoutMs: 500,
+      pushHoldMs: 50,
+      disconnectAfterMs: 200,
+      sessionExpiryMs: 100,
+      busyExpiryMs: 40,
+      artifactExpiryMs: 20,
+      maxSessions: 1,
+    });
+    try {
+      // Aborted register cleans up immediately.
+      const abortCtrl = new AbortController();
+      const aborted = comm.handlePushCmd(
+        request('register', { token: 'ABORT001' }),
+        abortCtrl.signal,
+      );
+      abortCtrl.abort();
+      expect(await aborted).toEqual({ cmd: 'abort' });
+      expect(comm.getStatus('ABORT001').state).toBe('disconnected');
+
+      // Pair a robot, enforce maxSessions = 1, and block re-register hijack.
+      const reg = comm.handlePushCmd(request('register', { token: 'PAIR0001' }));
+      expect(comm.approveToken('PAIR0001', 'ev3dev').ok).toBe(true);
+      expect(await reg).toEqual({ cmd: 'repeat' });
+      expect(await comm.handlePushCmd(request('register', { token: 'PAIR0001' }))).toEqual({
+        cmd: 'abort',
+      });
+      expect(await comm.handlePushCmd(request('register', { token: 'OVERFLOW' }))).toEqual({
+        cmd: 'abort',
+      });
+
+      // Queue an artifact, transition to busy, and verify expiry prunes both artifact and session.
+      expect(
+        comm.queueProgramForToken('PAIR0001', {
+          programName: 'Test',
+          binaryExtension: 'py',
+          binaryBuffer: Buffer.from('print(1)'),
+          queuedAt: Date.now(),
+        }),
+      ).toBe(true);
+      expect(await comm.handlePushCmd(request('push', { token: 'PAIR0001' }))).toEqual({
+        cmd: 'download',
+      });
+      expect(comm.getStatus('PAIR0001').state).toBe('busy');
+
+      await new Promise((r) => setTimeout(r, 60));
+      // Trigger lazy prune via another request.
+      await comm.handlePushCmd(request('push', { token: 'UNKNOWN1' }));
+      expect(comm.consumeQueuedArtifact('PAIR0001')).toBeNull();
+      expect(comm.getStatus('PAIR0001').state).toBe('disconnected');
+    } finally {
+      comm.dispose();
+    }
+  });
 });

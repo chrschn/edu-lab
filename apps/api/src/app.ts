@@ -100,5 +100,8 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
   registerDaemonRoutes(app, ctx);
   registerRobotRoutes(app, ctx);
   registerChatRoutes(app, options.chat);
+  app.addHook('onClose', async () => {
+    ctx.communicator.dispose();
+  });
   return app;
 }

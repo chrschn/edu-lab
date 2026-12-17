@@ -5,7 +5,12 @@ import {
   UNTITLED_PROGRAM_NAME,
 } from '@edulab/protocol';
 import type { FastifyInstance } from 'fastify';
+import { sendError } from '../auth/session.js';
+import type { WindowLimit } from '../auth/throttle.js';
 import type { RouteContext } from './route_context.js';
+
+const DAEMON_PUSH_LIMIT: WindowLimit = { perMinute: 120, perHour: 3600 };
+const DAEMON_DOWNLOAD_LIMIT: WindowLimit = { perMinute: 60, perHour: 1200 };
 
 /** Keeps only safe single-segment ASCII header characters for the daemon's `Filename` header. */
 function safeDownloadBaseName(name: string): string {
@@ -16,12 +21,29 @@ function safeDownloadBaseName(name: string): string {
 
 /** The polling protocol of robot daemons (`/rest/pushcmd`, `/rest/download`). */
 export function registerDaemonRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  app.post('/rest/pushcmd', async (request) => {
+  app.post('/rest/pushcmd', async (request, reply) => {
+    const wait = ctx.throttle.check([
+      [`daemon:${ctx.throttle.ipKey(request.ip)}`, DAEMON_PUSH_LIMIT],
+    ]);
+    if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     const req = PushCmdRequestSchema.parse(request.body);
-    return ctx.communicator.handlePushCmd(req);
+    const controller = new AbortController();
+    const onClose = () => {
+      if (!reply.raw.writableEnded) controller.abort();
+    };
+    request.raw.on('close', onClose);
+    try {
+      return await ctx.communicator.handlePushCmd(req, controller.signal);
+    } finally {
+      request.raw.off('close', onClose);
+    }
   });
 
   app.post('/rest/download', async (request, reply) => {
+    const wait = ctx.throttle.check([
+      [`daemon_dl:${ctx.throttle.ipKey(request.ip)}`, DAEMON_DOWNLOAD_LIMIT],
+    ]);
+    if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     const { token } = DownloadRequestSchema.parse(request.body);
     const artifact = ctx.communicator.consumeQueuedArtifact(token);
     if (!artifact) {

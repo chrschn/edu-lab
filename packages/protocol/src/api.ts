@@ -96,7 +96,7 @@ export const ProjectWorkflowRequestSchema = z.object({
   configuration: ConfigurationModelSchema,
   neuralNetwork: NeuralNetworkSchema.optional(),
   sourceCode: z.string().optional(),
-  token: z.string().optional(),
+  token: z.string().max(64).optional(),
   extensionFiles: z.record(z.string(), z.string()).optional(),
 });
 export type ProjectWorkflowRequest = z.infer<typeof ProjectWorkflowRequestSchema>;
@@ -160,19 +160,19 @@ export type InitResponse = z.infer<typeof InitResponseSchema>;
 /** Polling protocol of robot daemons and the connector app (`/rest/pushcmd`, `/rest/download`). */
 export const PushCmdRequestSchema = z.object({
   cmd: z.enum(['register', 'push']),
-  token: z.string().min(1),
-  brickname: z.string().optional(),
-  battery: z.string().optional(),
+  token: z.string().min(1).max(64),
+  brickname: z.string().max(128).optional(),
+  battery: z.string().max(128).optional(),
   // An open string: daemons may send other values, which the server ignores.
-  batterytype: z.string().optional(),
-  menuversion: z.string().optional(),
-  firmwarename: z.string().optional(),
-  firmwareversion: z.string().optional(),
-  macaddr: z.string().optional(),
+  batterytype: z.string().max(128).optional(),
+  menuversion: z.string().max(128).optional(),
+  firmwarename: z.string().max(128).optional(),
+  firmwareversion: z.string().max(128).optional(),
+  macaddr: z.string().max(128).optional(),
   nepoexitvalue: z.number().int().optional(),
   // Daemon-defined names, so open strings; older daemons send `pluginname` for `firmwarename`.
-  robot: z.string().optional(),
-  pluginname: z.string().optional(),
+  robot: z.string().max(128).optional(),
+  pluginname: z.string().max(128).optional(),
 });
 export type PushCmdRequest = z.infer<typeof PushCmdRequestSchema>;
 
@@ -196,13 +196,13 @@ export const RobotStatusSchema = z.object({
 });
 export type RobotStatus = z.infer<typeof RobotStatusSchema>;
 
-export const RobotTokenRequestSchema = z.object({ token: z.string().min(1) });
+export const RobotTokenRequestSchema = z.object({ token: z.string().min(1).max(64) });
 export type RobotTokenRequest = z.infer<typeof RobotTokenRequestSchema>;
 
 export const RobotApproveRequestSchema = z.object({
-  token: z.string().min(1),
+  token: z.string().min(1).max(64),
   // A platform ID from the client, checked against the loadable robots by the server.
-  robot: z.string().min(1),
+  robot: z.string().min(1).max(64),
 });
 export type RobotApproveRequest = z.infer<typeof RobotApproveRequestSchema>;
 
@@ -224,5 +224,5 @@ export const LegacyImportRequestSchema = z.object({
 });
 export type LegacyImportRequest = z.infer<typeof LegacyImportRequestSchema>;
 
-export const DownloadRequestSchema = z.object({ token: z.string().min(1) });
+export const DownloadRequestSchema = z.object({ token: z.string().min(1).max(64) });
 export type DownloadRequest = z.infer<typeof DownloadRequestSchema>;

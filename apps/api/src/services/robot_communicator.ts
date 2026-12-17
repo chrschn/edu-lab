@@ -22,6 +22,12 @@ export interface RobotCommunicatorTimings {
   pushHoldMs: number;
   disconnectAfterMs: number;
   sessionExpiryMs: number;
+  /** Maximum lifetime of a `'busy'` session that never polls again. */
+  busyExpiryMs: number;
+  /** How long an unconsumed binary artifact stays queued in memory. */
+  artifactExpiryMs: number;
+  /** Maximum concurrent robot sessions kept in memory. */
+  maxSessions: number;
 }
 
 const DEFAULT_TIMINGS: RobotCommunicatorTimings = {
@@ -29,7 +35,12 @@ const DEFAULT_TIMINGS: RobotCommunicatorTimings = {
   pushHoldMs: 10_000,
   disconnectAfterMs: 11_000,
   sessionExpiryMs: 600_000,
+  busyExpiryMs: 3_600_000,
+  artifactExpiryMs: 30_000,
+  maxSessions: 5_000,
 };
+
+const PRUNE_INTERVAL_MS = 60_000;
 
 type DaemonCommand = PushCmdResponse['cmd'];
 
@@ -57,6 +68,7 @@ interface RobotSession extends DaemonIdentity {
   /** When the robot last sent a request or got a reply. */
   lastSeenAt: number;
   queuedArtifact: QueuedRobotArtifact | null;
+  artifactQueuedAt: number;
   pending: PendingReply | null;
 }
 
@@ -84,15 +96,24 @@ export function robotMatchesPlatform(robot: string, daemon: DaemonIdentity): boo
 export class RobotCommunicator {
   private readonly sessions = new Map<string, RobotSession>();
   private readonly timings: RobotCommunicatorTimings;
+  private readonly pruneTimer: ReturnType<typeof setInterval>;
 
   constructor(timings: Partial<RobotCommunicatorTimings> = {}) {
     this.timings = { ...DEFAULT_TIMINGS, ...timings };
+    this.pruneTimer = setInterval(() => this.pruneExpiredSessions(), PRUNE_INTERVAL_MS);
+    this.pruneTimer.unref();
+  }
+
+  /** Stops the background prune timer. */
+  dispose(): void {
+    clearInterval(this.pruneTimer);
   }
 
   /** Answers a `register` or `push` of a daemon, possibly after holding the request. */
-  async handlePushCmd(req: PushCmdRequest): Promise<PushCmdResponse> {
+  async handlePushCmd(req: PushCmdRequest, signal?: AbortSignal): Promise<PushCmdResponse> {
     this.pruneExpiredSessions();
-    const cmd = req.cmd === 'register' ? await this.register(req) : await this.push(req);
+    const cmd =
+      req.cmd === 'register' ? await this.register(req, signal) : await this.push(req, signal);
     return { cmd };
   }
 
@@ -118,6 +139,7 @@ export class RobotCommunicator {
     const session = this.sessions.get(token);
     if (session?.state !== 'connected' || this.isSilent(session)) return false;
     session.queuedArtifact = artifact;
+    session.artifactQueuedAt = Date.now();
     this.settle(session, 'download');
     return true;
   }
@@ -157,9 +179,21 @@ export class RobotCommunicator {
   }
 
   /** Holds the registration until the user approves the token or the approval times out. */
-  private async register(req: PushCmdRequest): Promise<DaemonCommand> {
+  private async register(req: PushCmdRequest, signal?: AbortSignal): Promise<DaemonCommand> {
     const previous = this.sessions.get(req.token);
-    if (previous) this.settle(previous, 'abort');
+    if (previous) {
+      // Never let an unauthenticated re-register hijack an active paired session.
+      if (
+        (previous.state === 'connected' || previous.state === 'busy') &&
+        !this.isSilent(previous)
+      ) {
+        return 'abort';
+      }
+      this.settle(previous, 'abort');
+    } else if (this.sessions.size >= this.timings.maxSessions) {
+      this.pruneExpiredSessions();
+      if (this.sessions.size >= this.timings.maxSessions) return 'abort';
+    }
     const session: RobotSession = {
       token: req.token,
       state: 'waiting',
@@ -167,19 +201,20 @@ export class RobotCommunicator {
       firmwareName: req.firmwarename ?? req.pluginname ?? '',
       lastSeenAt: Date.now(),
       queuedArtifact: null,
+      artifactQueuedAt: 0,
       pending: null,
     };
     this.updateMetadata(session, req);
     this.sessions.set(req.token, session);
 
-    const cmd = await this.hold(session, this.timings.approvalTimeoutMs, 'abort');
-    // Timed out, replaced by a new registration, or disconnected.
+    const cmd = await this.hold(session, this.timings.approvalTimeoutMs, 'abort', signal);
+    // Timed out, replaced by a new registration, aborted by client close, or disconnected.
     if (cmd === 'abort') this.dropSession(session);
     return cmd;
   }
 
   /** Holds the poll until a program is queued, the link ends, or the hold times out. */
-  private async push(req: PushCmdRequest): Promise<DaemonCommand> {
+  private async push(req: PushCmdRequest, signal?: AbortSignal): Promise<DaemonCommand> {
     const session = this.sessions.get(req.token);
     // Unknown tokens, e.g. after a server restart, make the daemon disconnect.
     if (!session || session.state === 'waiting' || session.state === 'aborted') {
@@ -196,7 +231,7 @@ export class RobotCommunicator {
 
     const cmd = session.queuedArtifact
       ? 'download'
-      : await this.hold(session, this.timings.pushHoldMs, 'repeat');
+      : await this.hold(session, this.timings.pushHoldMs, 'repeat', signal);
     if (cmd === 'download') session.state = 'busy';
     if (cmd === 'abort') this.dropSession(session);
     return cmd;
@@ -211,17 +246,22 @@ export class RobotCommunicator {
     if (req.firmwareversion) session.firmwareVersion = req.firmwareversion;
   }
 
-  /** Waits for a command for the robot, answering `onTimeout` after `ms`. */
+  /** Waits for a command for the robot, answering `onTimeout` after `ms` or on `signal` abort. */
   private hold(
     session: RobotSession,
     ms: number,
     onTimeout: DaemonCommand,
+    signal?: AbortSignal,
   ): Promise<DaemonCommand> {
+    if (signal?.aborted) return Promise.resolve(onTimeout);
     return new Promise((resolve) => {
+      const onAbort = () => this.settle(session, onTimeout);
+      signal?.addEventListener('abort', onAbort, { once: true });
       const timer = setTimeout(() => this.settle(session, onTimeout), ms);
       session.pending = {
         timer,
         resolve: (cmd) => {
+          signal?.removeEventListener('abort', onAbort);
           session.lastSeenAt = Date.now();
           resolve(cmd);
         },
@@ -251,8 +291,16 @@ export class RobotCommunicator {
   private pruneExpiredSessions(): void {
     const now = Date.now();
     for (const session of this.sessions.values()) {
-      if (session.pending || session.state === 'busy') continue;
-      if (now - session.lastSeenAt > this.timings.sessionExpiryMs) this.dropSession(session);
+      if (
+        session.queuedArtifact &&
+        now - session.artifactQueuedAt > this.timings.artifactExpiryMs
+      ) {
+        session.queuedArtifact = null;
+      }
+      if (session.pending) continue;
+      const ttl =
+        session.state === 'busy' ? this.timings.busyExpiryMs : this.timings.sessionExpiryMs;
+      if (now - session.lastSeenAt > ttl) this.dropSession(session);
     }
   }
 }
