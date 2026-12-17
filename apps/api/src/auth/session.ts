@@ -180,10 +180,15 @@ export async function registerSessions(
   app.decorateRequest('user', null);
 
   app.addHook('onRequest', async (request, reply) => {
-    // Browsers send `Origin` with every cross-site POST, so a foreign one is refused (CSRF).
-    const origin = request.headers.origin;
-    if (!SAFE_METHODS.has(request.method) && origin && !sameHost(origin, request.host)) {
-      return reply.status(403).send({ rc: 'error', code: 'forbidden' });
+    // Reject cross-site mutating requests via `Sec-Fetch-Site`, `Origin`, or `Referer` (CSRF).
+    if (!SAFE_METHODS.has(request.method)) {
+      if (request.headers['sec-fetch-site'] === 'cross-site') {
+        return reply.status(403).send({ rc: 'error', code: 'forbidden' });
+      }
+      const source = request.headers.origin ?? request.headers.referer;
+      if (source && !sameOrigin(source, request.host, options.secureCookies)) {
+        return reply.status(403).send({ rc: 'error', code: 'forbidden' });
+      }
     }
 
     const token = request.cookies[SESSION_COOKIE];
@@ -234,9 +239,18 @@ export async function registerSessions(
   });
 }
 
-function sameHost(origin: string, host: string): boolean {
+function isLoopbackHost(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+}
+
+function sameOrigin(source: string, host: string, requireHttps: boolean): boolean {
   try {
-    return new URL(origin).host === host;
+    const parsed = new URL(source);
+    if (parsed.host !== host) return false;
+    if (requireHttps && parsed.protocol !== 'https:' && !isLoopbackHost(parsed.hostname)) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }

@@ -280,9 +280,13 @@ Errors are `{rc: 'error', code}` with an `AccountErrorCode` from the protocol.
 
 ## Deployment
 
-- **Reverse proxy**: it must pass the browser's `Host` through, or every POST fails the `Origin`
-  check (Vite's dev proxy uses `changeOrigin: false`). Set `TRUST_PROXY` so the rate limits see
-  the client's address.
+- **Reverse proxy**: see `config/nginx.example.conf` for a reference production configuration. The
+  proxy must pass the browser's `Host` through, or every POST fails the `Origin` check (Vite's dev
+  proxy uses `changeOrigin: false`), set `TRUST_PROXY` to the proxy's IP/CIDR so rate limits see the
+  client's address, proxy `/rest/*` with `proxy_read_timeout` above 300 s, allow 3 MiB bodies on
+  `/api/*`, and send `Content-Security-Policy` (including `'wasm-unsafe-eval'` for Pybricks WASM and
+  `frame-ancestors 'none'`), `Strict-Transport-Security`, `X-Frame-Options: DENY`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `Permissions-Policy`.
 - **SPA paths**: `/privacy`, `/verify`, `/reset` and `/join/<class code>` are pages of the web app,
   read once at startup in `start_app.tsx`; the web server must answer them with `index.html`.
   `/privacy`, `/verify` and `/reset` are small standalone pages that don't load the lab.

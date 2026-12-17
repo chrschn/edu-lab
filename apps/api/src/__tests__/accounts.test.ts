@@ -170,14 +170,46 @@ describe('accounts, programs and groups', () => {
     expect(await count()).toEqual({ sessions: 0, tokens: 0 });
   });
 
-  it('refuses mutating requests from a foreign origin', async () => {
-    const res = await app.inject({
+  it('refuses mutating requests from a foreign, cross-scheme, or cross-site origin', async () => {
+    const foreign = await app.inject({
       method: 'POST',
       url: '/api/account/login',
       headers: { origin: 'https://evil.example', host: 'lab.example' },
       payload: { account: 'x', password: 'y' },
     });
-    expect(res.statusCode).toBe(403);
+    expect(foreign.statusCode).toBe(403);
+
+    const crossScheme = await app.inject({
+      method: 'POST',
+      url: '/api/account/login',
+      headers: { origin: 'http://lab.example', host: 'lab.example' },
+      payload: { account: 'x', password: 'y' },
+    });
+    expect(crossScheme.statusCode).toBe(403);
+
+    const crossSite = await app.inject({
+      method: 'POST',
+      url: '/api/account/login',
+      headers: { 'sec-fetch-site': 'cross-site', host: 'lab.example' },
+      payload: { account: 'x', password: 'y' },
+    });
+    expect(crossSite.statusCode).toBe(403);
+
+    const foreignReferer = await app.inject({
+      method: 'POST',
+      url: '/api/account/login',
+      headers: { referer: 'https://evil.example/page', host: 'lab.example' },
+      payload: { account: 'x', password: 'y' },
+    });
+    expect(foreignReferer.statusCode).toBe(403);
+
+    const localhostDev = await app.inject({
+      method: 'POST',
+      url: '/api/account/login',
+      headers: { origin: 'http://localhost:1999', host: 'localhost:1999' },
+      payload: { account: 'x', password: 'y' },
+    });
+    expect(localhostDev.statusCode).toBe(401);
   });
 
   it('locks an account out after failed logins, with Retry-After', async () => {
