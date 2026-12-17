@@ -17,7 +17,7 @@ RUN pnpm --filter @edulab/compiler-workers run build:worker
 
 FROM docker.io/library/node:24-trixie-slim AS toolchain
 RUN apt-get update && apt-get install -y --no-install-recommends bzip2 ca-certificates curl unzip zstd
-# GCC 9.2.1 also built the Calliope's libraries; newer C libraries need more of its small RAM.
+# GCC 9.2.1 also built the Calliope's libraries; newer linkers reject their context switch.
 RUN curl -fsSL -o /tmp/gcc.tar.bz2 \
       https://developer.arm.com/-/media/Files/downloads/gnu-rm/9-2019q4/gcc-arm-none-eabi-9-2019-q4-major-x86_64-linux.tar.bz2 && \
     echo "bcd840f839d5bf49279638e9f67890b2ef3a7c9c7a9b25271e83ec4ff41d177a  /tmp/gcc.tar.bz2" | sha256sum --check && \

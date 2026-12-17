@@ -116,7 +116,7 @@ EOF
 sudo udevadm control --reload
 ```
 
-To compile C++ programs for the Calliope mini 1.x and 2.x, the server needs the Arm GNU Toolchain 9-2019-q4 (x86-64 Linux) and the Calliope library packs. Newer GCC versions, such as those of most distributions, may produce programs that need too much of the board's small RAM. Unpack the toolchain where the server looks for it (or set `ARM_GCC_BIN_DIR` to its `bin` folder), then fetch and pack the Calliope libraries:
+To compile C++ programs for the Calliope mini 1.x and 2.x, the server needs the Arm GNU Toolchain 9-2019-q4 (x86-64 Linux) and the Calliope library packs. It is the compiler the prebuilt Calliope libraries were built with; newer ones, such as those of most distributions, fail to link them. Unpack the toolchain where the server looks for it (or set `ARM_GCC_BIN_DIR` to its `bin` folder), then fetch and pack the Calliope libraries:
 
 ```bash
 mkdir -p apps/compiler_workers/.cache/toolchain && cd apps/compiler_workers/.cache/toolchain

@@ -166,7 +166,7 @@ This repository does not ship the Arduino C++ SDK archives. Instead,
 run by `apps/compiler_workers/docker/Dockerfile`). They are linked into the programs that the
 server compiles for the Arduino boards, for the parts wired to their pins. The generated archives
 include the license texts under `licenses/` and the sources, so that the libraries can be changed
-and relinked. The versions are those of the Open Roberta Lab.
+and relinked.
 
 - **Arduino AVR core 1.8.8** and **ArduinoSTL**, as for the mBot (see
   [mBot C++ libraries](#mbot-c-libraries-fetched-on-build))

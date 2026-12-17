@@ -297,6 +297,14 @@ podman run -d --name edu-lab-compiler --network edu-lab-compiler --read-only \
 The internal network reaches no other host; the API's container joins it and gets
 `COMPILER_WORKER_URL=http://edu-lab-compiler:8080`. Docker takes the same options.
 
+The toolchain versions are pinned in the `Dockerfile` and README.md, the library versions with
+their SHA-256 in `scripts/pack_avr_sdk.sh` and `scripts/pack_calliope_sdk.sh`. avr-gcc follows the
+version that Arduino's package index pairs with the latest AVR core, against which Arduino
+libraries are tested. The Arm GCC is the one the prebuilt Calliope libraries were built with: GCC
+16 no longer links their context switch, whose assembly doesn't mark its functions as Thumb code.
+After an update, rebuild the packs, compare the program sizes in `test:compiler` with those
+before, and flash a program per board.
+
 ### Robot link and the play button
 
 There is no Connect button. The play button takes the first of the robot's transports that the
