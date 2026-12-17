@@ -51,7 +51,9 @@ describe('compiling C++ for the Calliope', () => {
     await fs.mkdir(path.join(dir, 'calliope', 'sdk2017'), { recursive: true });
     vi.stubEnv('EDU_LAB_SDK_DIR', dir);
     vi.stubEnv('ARM_GCC_BIN_DIR', '/nonexistent');
-    const result = await new LocalProcessCompilerRunner().compile(job('calliope2017NoBlue'));
+    const result = await new LocalProcessCompilerRunner({ compileCpp: true }).compile(
+      job('calliope2017NoBlue'),
+    );
     expect(result).toMatchObject({ success: false, error: 'UNAVAILABLE' });
     expect(result.compiledBase64).toBeUndefined();
   });
@@ -66,7 +68,7 @@ describe('compiling C++ for the Calliope', () => {
   it("gives the compiler none of the server's environment and no path from the program", async () => {
     vi.stubEnv('DATABASE_URL', 'secret');
     await fakeToolchain('env | cut -d= -f1 | sort >&2; ls >&2; exit 1');
-    const result = await new LocalProcessCompilerRunner().compile({
+    const result = await new LocalProcessCompilerRunner({ compileCpp: true }).compile({
       ...job('calliope2017NoBlue'),
       programName: '../../evil',
     });
@@ -88,8 +90,8 @@ describe('compiling C++ for the Calliope', () => {
     });
   });
 
-  it('refuses C++ programs where only a worker may compile them', async () => {
-    const runner = new LocalProcessCompilerRunner({ compileCpp: false });
+  it('refuses C++ programs by default unless explicitly opted in', async () => {
+    const runner = new LocalProcessCompilerRunner();
     expect(await runner.compile(job('calliope2016'))).toMatchObject({
       success: false,
       error: 'UNAVAILABLE',

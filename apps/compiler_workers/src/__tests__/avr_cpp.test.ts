@@ -59,7 +59,7 @@ describe('compiling C++ for AVR boards', () => {
     await fsp.mkdir(path.join(dir, 'avr', 'mbot', 'libraries'), { recursive: true });
     vi.stubEnv('EDU_LAB_SDK_DIR', dir);
     vi.stubEnv('AVR_GCC_BIN_DIR', '/nonexistent');
-    const result = await new LocalProcessCompilerRunner().compile(job('mbot'));
+    const result = await new LocalProcessCompilerRunner({ compileCpp: true }).compile(job('mbot'));
     expect(result).toMatchObject({ success: false, error: 'UNAVAILABLE' });
     expect(result.compiledBase64).toBeUndefined();
   });
@@ -98,8 +98,8 @@ describe('compiling C++ for AVR boards', () => {
     expect(await compileAvrCpp('mega', BLINK)).toMatchObject({ error: 'UNAVAILABLE' });
   });
 
-  it('refuses C++ programs where only a worker may compile them', async () => {
-    const runner = new LocalProcessCompilerRunner({ compileCpp: false });
+  it('refuses C++ programs by default unless explicitly opted in', async () => {
+    const runner = new LocalProcessCompilerRunner();
     expect(await runner.compile(job('mbot'))).toMatchObject({ error: 'UNAVAILABLE' });
   });
 

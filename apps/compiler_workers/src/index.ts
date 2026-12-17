@@ -20,8 +20,8 @@ export interface LocalCompilerOptions {
   /** The MicroPython cross-compiler of ABI v6, for Pybricks programs. */
   mpyCross?: string;
   /**
-   * Whether C++ programs are compiled. They can include any file that the process can read, so a
-   * public server leaves them to a compiler worker.
+   * Whether C++ programs are compiled locally (default `false`). C++ can include any file that the
+   * process can read, so only opt in for local development; public servers use a compiler worker.
    */
   compileCpp?: boolean;
 }
@@ -33,7 +33,7 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
 
   constructor(options: LocalCompilerOptions = {}) {
     this.mpyCross = options.mpyCross ?? (process.env.MPY_CROSS_PATH || 'mpy-cross-v6');
-    this.compileCpp = options.compileCpp ?? true;
+    this.compileCpp = options.compileCpp ?? false;
   }
 
   /** Compiles a Pybricks program to `.mpy` bytecode, which the hub runs as its main module. */

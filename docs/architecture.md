@@ -278,9 +278,9 @@ so that edited code is compiled too. Compiler errors are shown in a dialog.
 
 C++ programs can include any file their compiler can read, so a public server must not compile
 them itself. With `COMPILER_WORKER_URL` the API sends them to a compiler worker
-(`CloudHttpCompilerRunner`); with `NODE_ENV=production` and no worker it refuses them. Programs that
-only get embedded into a runtime image stay in the API. Without either variable, as in development,
-the API compiles in its own process.
+(`CloudHttpCompilerRunner`); without it, the API refuses C++ programs by default and compiles
+in-process only when started with `--dev` or `EDU_LAB_ALLOW_LOCAL_CPP=true`. Programs that
+only get embedded into a runtime image stay in the API.
 
 The worker (`worker_server.ts`: `POST /compile`, `GET /health`) runs in a container with the
 toolchain and the libraries, but without secrets. It compiles two programs at a time, each for at

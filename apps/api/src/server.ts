@@ -14,10 +14,18 @@ const port = Number(process.env.PORT ?? 3000);
 const host = process.env.HOST ?? '0.0.0.0';
 const fqdn = os.hostname();
 
+const dev = process.argv.includes('--dev');
+const allowLocalCpp = dev || process.env.EDU_LAB_ALLOW_LOCAL_CPP === 'true';
+
 /** C++ programs of a public server are only compiled in a worker's container. */
 const compilerRunner = process.env.COMPILER_WORKER_URL
   ? new CloudHttpCompilerRunner(process.env.COMPILER_WORKER_URL)
-  : new LocalProcessCompilerRunner({ compileCpp: process.env.NODE_ENV !== 'production' });
+  : new LocalProcessCompilerRunner({ compileCpp: allowLocalCpp });
+if (!process.env.COMPILER_WORKER_URL && allowLocalCpp) {
+  console.warn(
+    '⚠️ In-process C++ compilation is enabled; do not expose this server to untrusted users.',
+  );
+}
 
 const conn = await createDatabaseClient(process.env.DATABASE_URL || './.local-data/pgdata');
 
@@ -38,7 +46,7 @@ function chatService(): ChatService | undefined {
     return undefined;
   }
   console.log(`The chat uses the LLM ${mdlConfig.provider}/${mdlConfig.name}.`);
-  const debug = process.argv.includes('--dev');
+  const debug = dev;
   if (debug) console.log('🐞 Chat debug tools are on: answers carry the prompt and token counts.');
   return new ChatService({
     config: chatConfig,
@@ -55,10 +63,7 @@ const app = await buildFastifyApp({
   chat: chatService(),
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   // In development, the mails are also kept in a file next to the database.
-  mailer: createMailer(
-    loadMailConfig(),
-    process.argv.includes('--dev') ? './.local-data/dev_mail.log' : undefined,
-  ),
+  mailer: createMailer(loadMailConfig(), dev ? './.local-data/dev_mail.log' : undefined),
   // Only for a test deployment over plain HTTP that isn't localhost.
   secureCookies: process.env.COOKIE_SECURE !== 'false',
   pictureKey: loadPictureKey('./.local-data/picture.key'),
