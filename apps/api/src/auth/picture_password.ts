@@ -15,13 +15,16 @@ export function randomPicturePassword(): PictureId[] {
 }
 
 /** Hashes a picture password like a typed one. */
-export function hashPicturePassword(pictures: readonly PictureId[]): string {
+export function hashPicturePassword(pictures: readonly PictureId[]): Promise<string> {
   return hashPassword(pictures.join(' '));
 }
 
 /** Whether `pictures` match the stored hash. */
-export function verifyPicturePassword(pictures: readonly PictureId[], hash: string): boolean {
-  return verifyPassword(pictures.join(' '), hash).valid;
+export async function verifyPicturePassword(
+  pictures: readonly PictureId[],
+  hash: string,
+): Promise<boolean> {
+  return (await verifyPassword(pictures.join(' '), hash)).valid;
 }
 
 /** Length of the AES-256-GCM key that encrypts picture passwords for reprinting cards. */

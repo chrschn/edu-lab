@@ -42,6 +42,7 @@ import type { RouteContext } from './route_context.js';
 const MEMBER_LOGIN_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
 const CLASS_LOGIN_LIMIT: WindowLimit = { perMinute: 60, perHour: 600 };
 const LOOKUP_IP_LIMIT: WindowLimit = { perMinute: 30, perHour: 300 };
+const GROUP_WRITE_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
 
 const GroupParamsSchema = z.object({ id: z.uuid() });
 const MemberParamsSchema = z.object({ id: z.uuid(), memberId: z.uuid() });
@@ -65,26 +66,49 @@ function summary(group: GroupRow, members: number): GroupSummary {
   };
 }
 
-/** Creates members with new picture passwords and returns their cards. */
-async function addMembers(
-  db: Queryable,
+interface PreparedMember {
+  nickname: string;
+  pictures: ReturnType<typeof randomPicturePassword>;
+  passwordHash: string;
+  pictureSecret: string;
+}
+
+/** Generates and hashes member picture passwords outside the database transaction. */
+async function prepareMembers(
   pictureKey: Buffer,
-  groupId: string,
   nicknames: readonly string[],
+): Promise<PreparedMember[]> {
+  return Promise.all(
+    nicknames.map(async (nickname) => {
+      const pictures = randomPicturePassword();
+      return {
+        nickname,
+        pictures,
+        passwordHash: await hashPicturePassword(pictures),
+        pictureSecret: sealPicturePassword(pictures, pictureKey),
+      };
+    }),
+  );
+}
+
+/** Inserts prepared members and returns their cards. */
+async function insertMembers(
+  db: Queryable,
+  groupId: string,
+  prepared: readonly PreparedMember[],
 ): Promise<MemberCard[]> {
   const cards: MemberCard[] = [];
-  for (const nickname of nicknames) {
-    const pictures = randomPicturePassword();
+  for (const item of prepared) {
     const [member] = await db
       .insert(users)
       .values({
-        account: nickname,
-        passwordHash: hashPicturePassword(pictures),
-        pictureSecret: sealPicturePassword(pictures, pictureKey),
+        account: item.nickname,
+        passwordHash: item.passwordHash,
+        pictureSecret: item.pictureSecret,
         userGroupId: groupId,
       })
       .returning({ id: users.id });
-    cards.push({ memberId: member.id, nickname, pictures });
+    cards.push({ memberId: member.id, nickname: item.nickname, pictures: item.pictures });
   }
   return cards;
 }
@@ -151,14 +175,17 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const body = CreateGroupRequestSchema.parse(request.body);
+    const wait = ctx.throttle.check([[`groupwrite:${user.id}`, GROUP_WRITE_LIMIT]]);
+    if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     if (hasDuplicates(body.members)) return sendError(reply, 400, 'name_taken');
+    const prepared = await prepareMembers(ctx.pictureKey, body.members);
     const result = await ctx.db.transaction(async (tx) => {
       const classCode = await reserveClassCode(tx);
       const [group] = await tx
         .insert(userGroups)
         .values({ name: body.name, ownerId: user.id, classCode, robot: body.robot ?? null })
         .returning();
-      const cards = await addMembers(tx, ctx.pictureKey, group.id, body.members);
+      const cards = await insertMembers(tx, group.id, prepared);
       return { group: summary(group, cards.length), cards };
     });
     return { rc: 'ok', ...result };
@@ -244,15 +271,16 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     if (!user) return reply;
     const { id } = GroupParamsSchema.parse(request.params);
     const body = AddMembersRequestSchema.parse(request.body);
+    const wait = ctx.throttle.check([[`groupwrite:${user.id}`, GROUP_WRITE_LIMIT]]);
+    if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     const group = await ownGroup(user, id, reply);
     if (!group) return reply;
     const taken = await nicknamesOf(id);
     if (hasDuplicates(body.members) || body.members.some((n) => taken.has(n.toLowerCase()))) {
       return sendError(reply, 409, 'name_taken');
     }
-    const cards = await ctx.db.transaction((tx) =>
-      addMembers(tx, ctx.pictureKey, id, body.members),
-    );
+    const prepared = await prepareMembers(ctx.pictureKey, body.members);
+    const cards = await ctx.db.transaction((tx) => insertMembers(tx, id, prepared));
     return { rc: 'ok', group: summary(group, taken.size + cards.length), cards };
   });
 
@@ -292,7 +320,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     await ctx.db
       .update(users)
       .set({
-        passwordHash: hashPicturePassword(pictures),
+        passwordHash: await hashPicturePassword(pictures),
         pictureSecret: sealPicturePassword(pictures, ctx.pictureKey),
       })
       .where(eq(users.id, memberId));
@@ -489,7 +517,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
           sql`lower(${users.account}) = lower(${body.nickname})`,
         ),
       );
-    if (!member || !verifyPicturePassword(body.pictures, member.passwordHash)) {
+    if (!member || !(await verifyPicturePassword(body.pictures, member.passwordHash))) {
       ctx.throttle.record(keys.map(([key]) => key));
       return sendError(reply, 401, 'invalid_credentials');
     }

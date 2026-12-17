@@ -1,5 +1,30 @@
 import * as crypto from 'node:crypto';
 
+const MAX_CONCURRENT_SCRYPT = 8;
+let activeScrypt = 0;
+const scryptQueue: Array<() => void> = [];
+
+/** Derives a 64-byte scrypt key asynchronously on libuv's worker pool, with bounded concurrency. */
+async function deriveScryptKey(password: string, salt: string): Promise<Buffer> {
+  if (activeScrypt >= MAX_CONCURRENT_SCRYPT) {
+    await new Promise<void>((resolve) => scryptQueue.push(resolve));
+  } else {
+    activeScrypt++;
+  }
+  try {
+    return await new Promise<Buffer>((resolve, reject) => {
+      crypto.scrypt(password, salt, 64, (err, derived) => {
+        if (err) reject(err);
+        else resolve(derived);
+      });
+    });
+  } finally {
+    const next = scryptQueue.shift();
+    if (next) next();
+    else activeScrypt--;
+  }
+}
+
 /** The legacy Open Roberta password digest, `SHA1(salt || UTF8(password))` as lowercase hex. */
 export function computeLegacySha1Hex(saltHex: string, plaintextPassword: string): string {
   const saltBytes = Buffer.from(saltHex, 'hex');
@@ -7,10 +32,10 @@ export function computeLegacySha1Hex(saltHex: string, plaintextPassword: string)
   return crypto.createHash('sha1').update(saltBytes).update(passBytes).digest('hex').toLowerCase();
 }
 
-/** Hashes a password with `scrypt`. */
-export function hashPassword(plaintextPassword: string): string {
+/** Hashes a password asynchronously with `scrypt`. */
+export async function hashPassword(plaintextPassword: string): Promise<string> {
   const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(plaintextPassword, salt, 64).toString('hex');
+  const derived = (await deriveScryptKey(plaintextPassword, salt)).toString('hex');
   return `scrypt$${salt}$${derived}`;
 }
 
@@ -34,17 +59,17 @@ export function wrapLegacyPasswordHash(legacySaltColonSha1: string): {
 }
 
 /** Verifies a password against its stored hash, and tells whether to rehash it with `scrypt`. */
-export function verifyPassword(
+export async function verifyPassword(
   plaintextPassword: string,
   storedPasswordHash: string,
   legacySaltHex?: string | null,
-): { valid: boolean; needsRehashUpgrade: boolean } {
+): Promise<{ valid: boolean; needsRehashUpgrade: boolean }> {
   const parts = storedPasswordHash.split('$');
   const algo = parts[0];
 
   if (algo === 'scrypt' && parts.length === 3) {
     const [, salt, expectedHex] = parts;
-    const actual = crypto.scryptSync(plaintextPassword, salt, 64);
+    const actual = await deriveScryptKey(plaintextPassword, salt);
     const expected = Buffer.from(expectedHex, 'hex');
     const valid = actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
     return { valid, needsRehashUpgrade: false };
@@ -53,7 +78,7 @@ export function verifyPassword(
   if (algo === 'scrypt-over-sha1' && parts.length === 3 && legacySaltHex) {
     const [, outerSalt, expectedHex] = parts;
     const intermediateSha1Hex = computeLegacySha1Hex(legacySaltHex, plaintextPassword);
-    const actual = crypto.scryptSync(intermediateSha1Hex, outerSalt, 64);
+    const actual = await deriveScryptKey(intermediateSha1Hex, outerSalt);
     const expected = Buffer.from(expectedHex, 'hex');
     const valid = actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
     // A migrated account is upgraded to plain `scrypt` on its first successful login.

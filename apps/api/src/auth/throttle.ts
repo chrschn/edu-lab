@@ -4,6 +4,7 @@ import * as crypto from 'node:crypto';
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
+const MAX_THROTTLE_KEYS = 50_000;
 
 export interface WindowLimit {
   perMinute: number;
@@ -13,10 +14,17 @@ export interface WindowLimit {
 /** Sliding windows of request times per key, for a minute and an hour. */
 export class SlidingWindows {
   private readonly times = new Map<string, number[]>();
+  private lastPruneAt = 0;
 
   /** The seconds until the key may send again, or 0 if it may now. */
   retryAfter(key: string, limit: WindowLimit, now: number): number {
-    const times = (this.times.get(key) ?? []).filter((t) => t > now - HOUR_MS);
+    const existing = this.times.get(key);
+    if (!existing) return 0;
+    const times = existing.filter((t) => t > now - HOUR_MS);
+    if (times.length === 0) {
+      this.times.delete(key);
+      return 0;
+    }
     this.times.set(key, times);
     const lastMinute = times.filter((t) => t > now - MINUTE_MS);
     if (lastMinute.length >= limit.perMinute) {
@@ -27,16 +35,33 @@ export class SlidingWindows {
   }
 
   record(key: string, now: number): void {
-    const times = this.times.get(key) ?? [];
-    times.push(now);
-    this.times.set(key, times);
+    const existing = this.times.get(key);
+    if (existing) {
+      existing.push(now);
+      return;
+    }
+    if (this.times.size >= MAX_THROTTLE_KEYS) {
+      this.prune(now);
+      // Still full after pruning expired keys: evict the oldest key.
+      if (this.times.size >= MAX_THROTTLE_KEYS) {
+        const oldest = this.times.keys().next().value;
+        if (oldest !== undefined) this.times.delete(oldest);
+      }
+    }
+    this.times.set(key, [now]);
   }
 
   /** Drops the keys without a request in the last hour. */
   prune(now: number): void {
+    this.lastPruneAt = now;
     for (const [key, times] of this.times) {
       if (!times.some((t) => t > now - HOUR_MS)) this.times.delete(key);
     }
+  }
+
+  /** Prunes at most once per minute to avoid O(N) Map scans on every request. */
+  maybePrune(now: number): void {
+    if (now - this.lastPruneAt >= MINUTE_MS) this.prune(now);
   }
 }
 
@@ -113,7 +138,7 @@ export class Throttle {
   /** The seconds until all keys may send again, without counting. */
   peek(keys: Array<[string, WindowLimit]>): number {
     const now = this.clock();
-    this.windows.prune(now);
+    this.windows.maybePrune(now);
     return Math.max(0, ...keys.map(([key, limit]) => this.windows.retryAfter(key, limit, now)));
   }
 

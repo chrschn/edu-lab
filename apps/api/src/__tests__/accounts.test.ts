@@ -213,6 +213,12 @@ describe('accounts, programs and groups', () => {
   });
 
   it('locks an account out after failed logins, with Retry-After', async () => {
+    const oversized = await post('/api/account/login', {
+      account: 'a'.repeat(101),
+      password: 'x',
+    });
+    expect(oversized.statusCode).toBe(400);
+
     await signUp('ada');
     for (let i = 0; i < 5; i++) {
       await post('/api/account/login', { account: 'ada', password: 'wrong' });

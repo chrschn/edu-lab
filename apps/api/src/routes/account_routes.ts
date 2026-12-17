@@ -42,6 +42,7 @@ const LOGIN_IP_LIMIT: WindowLimit = { perMinute: 60, perHour: 600 };
 const SIGN_UP_IP_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
 const MAIL_ACCOUNT_LIMIT: WindowLimit = { perMinute: 2, perHour: 6 };
 const MAIL_IP_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
+const SENSITIVE_ACCOUNT_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
 
 /** The protocol's view of a logged-in user. */
 export function sessionUser(user: AuthUser): SessionUser {
@@ -127,7 +128,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       .insert(users)
       .values({
         account: body.account,
-        passwordHash: hashPassword(body.password),
+        passwordHash: await hashPassword(body.password),
         email: body.email ?? null,
         ageConfirmed16: body.ageConfirmed16,
       })
@@ -165,7 +166,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
 
     const user = await findOwnAccount(ctx, body.account);
     const verification = user
-      ? verifyPassword(body.password, user.passwordHash, user.legacySaltHex)
+      ? await verifyPassword(body.password, user.passwordHash, user.legacySaltHex)
       : undefined;
     if (!user || !verification?.valid) {
       // Only failures count, so a class logging in at once isn't locked out.
@@ -177,7 +178,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       await ctx.db
         .update(users)
         .set({
-          passwordHash: hashPassword(body.password),
+          passwordHash: await hashPassword(body.password),
           legacySaltHex: null,
           hashAlgorithm: 'scrypt',
         })
@@ -263,14 +264,19 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     if (!user) return reply;
     if (user.kind !== 'account') return sendError(reply, 403, 'forbidden');
     const body = ChangePasswordRequestSchema.parse(request.body);
+    const limited = throttled(ctx, reply, [[`password:${user.id}`, SENSITIVE_ACCOUNT_LIMIT]]);
+    if (limited) return limited;
     const [row] = await ctx.db.select().from(users).where(eq(users.id, user.id));
-    if (!row || !verifyPassword(body.currentPassword, row.passwordHash, row.legacySaltHex).valid) {
+    if (
+      !row ||
+      !(await verifyPassword(body.currentPassword, row.passwordHash, row.legacySaltHex)).valid
+    ) {
       return sendError(reply, 401, 'invalid_credentials');
     }
     await ctx.db
       .update(users)
       .set({
-        passwordHash: hashPassword(body.newPassword),
+        passwordHash: await hashPassword(body.newPassword),
         legacySaltHex: null,
         hashAlgorithm: 'scrypt',
       })
@@ -367,7 +373,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     await ctx.db
       .update(users)
       .set({
-        passwordHash: hashPassword(body.password),
+        passwordHash: await hashPassword(body.password),
         legacySaltHex: null,
         hashAlgorithm: 'scrypt',
       })
@@ -394,8 +400,10 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     if (!user) return reply;
     if (user.kind !== 'account') return sendError(reply, 403, 'forbidden');
     const body = DeleteAccountRequestSchema.parse(request.body);
+    const limited = throttled(ctx, reply, [[`delete:${user.id}`, SENSITIVE_ACCOUNT_LIMIT]]);
+    if (limited) return limited;
     const [row] = await ctx.db.select().from(users).where(eq(users.id, user.id));
-    if (!row || !verifyPassword(body.password, row.passwordHash, row.legacySaltHex).valid) {
+    if (!row || !(await verifyPassword(body.password, row.passwordHash, row.legacySaltHex)).valid) {
       return sendError(reply, 401, 'invalid_credentials');
     }
     // Sessions, programs, configurations, groups and their members go with it.

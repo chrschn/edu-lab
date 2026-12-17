@@ -74,8 +74,8 @@ export const SignUpRequestSchema = z.object({
 export type SignUpRequest = z.infer<typeof SignUpRequestSchema>;
 
 export const LoginRequestSchema = z.object({
-  account: z.string().trim().min(1),
-  password: z.string().min(1),
+  account: z.string().trim().min(1).max(100),
+  password: z.string().min(1).max(200),
   /** Keep the session after the browser closes. */
   remember: z.boolean().default(true),
 });
@@ -128,30 +128,32 @@ export const ChangeEmailRequestSchema = z.object({
 });
 export type ChangeEmailRequest = z.infer<typeof ChangeEmailRequestSchema>;
 
-export const VerifyEmailRequestSchema = z.object({ token: z.string().min(1) });
+export const VerifyEmailRequestSchema = z.object({ token: z.string().min(1).max(128) });
 export type VerifyEmailRequest = z.infer<typeof VerifyEmailRequestSchema>;
 
 export const ChangePasswordRequestSchema = z.object({
-  currentPassword: z.string().min(1),
+  currentPassword: z.string().min(1).max(200),
   newPassword: PasswordSchema,
 });
 export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequestSchema>;
 
-export const ForgotPasswordRequestSchema = z.object({ account: z.string().trim().min(1) });
+export const ForgotPasswordRequestSchema = z.object({
+  account: z.string().trim().min(1).max(100),
+});
 export type ForgotPasswordRequest = z.infer<typeof ForgotPasswordRequestSchema>;
 
 /** Sets a new password with the emailed link's token, or with the account and the emailed code. */
 export const ResetPasswordRequestSchema = z.union([
-  z.object({ token: z.string().min(1), password: PasswordSchema }),
+  z.object({ token: z.string().min(1).max(128), password: PasswordSchema }),
   z.object({
-    account: z.string().trim().min(1),
+    account: z.string().trim().min(1).max(100),
     code: z.string().regex(/^\d{6}$/),
     password: PasswordSchema,
   }),
 ]);
 export type ResetPasswordRequest = z.infer<typeof ResetPasswordRequestSchema>;
 
-export const DeleteAccountRequestSchema = z.object({ password: z.string().min(1) });
+export const DeleteAccountRequestSchema = z.object({ password: z.string().min(1).max(200) });
 export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequestSchema>;
 
 /** The pictures of picture passwords. */
@@ -293,8 +295,8 @@ export const ClassLookupResponseSchema = z.object({
 export type ClassLookupResponse = z.infer<typeof ClassLookupResponseSchema>;
 
 export const GroupLoginRequestSchema = z.object({
-  classCode: z.string().min(1),
-  nickname: z.string().min(1),
+  classCode: z.string().min(1).max(20),
+  nickname: z.string().min(1).max(60),
   pictures: PicturePasswordSchema,
 });
 export type GroupLoginRequest = z.infer<typeof GroupLoginRequestSchema>;
