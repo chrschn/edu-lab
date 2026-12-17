@@ -87,6 +87,19 @@ describe('share links', () => {
     expect(await decodeSharedProgram(encoded.slice(0, -4))).toBeNull();
   });
 
+  it('rejects oversized encoded links and decompressed zip bombs', async () => {
+    expect(await decodeSharedProgram('A'.repeat(256 * 1024 + 1))).toBeNull();
+
+    const bomb = new Uint8Array(3 * 1024 * 1024).fill(0x61);
+    const stream = new Blob([bomb]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
+    let binary = '';
+    for (const byte of compressed) binary += String.fromCharCode(byte);
+    const encoded = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    expect(encoded.length).toBeLessThan(16 * 1024);
+    expect(await decodeSharedProgram(encoded)).toBeNull();
+  });
+
   it('shares only what differs from the defaults, and loads it back', () => {
     const store = useLabStore.getState();
     store.setRobotPlatform('ev3dev');

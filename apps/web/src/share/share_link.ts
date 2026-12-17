@@ -19,6 +19,12 @@ import { useLabStore } from '../store/use_lab_store.js';
 /** Links longer than this may be cut off by email and chat apps. */
 export const LONG_SHARE_LINK_LENGTH = 8192;
 
+/** Reject compressed share payloads above this length before decoding. */
+const MAX_SHARE_ENCODED_CHARS = 256 * 1024;
+
+/** Reject decompressed share payloads above 2 MiB (matches `PROGRAM_BODY_LIMIT`). */
+const MAX_SHARE_DECOMPRESSED_BYTES = 2 * 1024 * 1024;
+
 /** Rounds `value` to 0.1, which is precise enough for cm in the scene. */
 function round1(value: number): number {
   return Math.round(value * 10) / 10;
@@ -112,13 +118,47 @@ export async function encodeSharedProgram(shared: SharedProgram): Promise<string
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+/** Reads `stream` as UTF-8 up to `maxBytes`; returns null if the stream exceeds the cap. */
+async function readCappedUtf8(
+  stream: ReadableStream<Uint8Array>,
+  maxBytes: number,
+): Promise<string | null> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
 /** Returns the program encoded in `text`, or null if it is not a valid shared program. */
 export async function decodeSharedProgram(text: string): Promise<SharedProgram | null> {
+  if (text.length > MAX_SHARE_ENCODED_CHARS) return null;
   try {
     const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
     const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    const json: unknown = JSON.parse(await new Response(stream).text());
+    const raw = await readCappedUtf8(stream, MAX_SHARE_DECOMPRESSED_BYTES);
+    if (raw === null) return null;
+    const json: unknown = JSON.parse(raw);
     const parsed = SharedProgramSchema.safeParse(json);
     return parsed.success ? parsed.data : null;
   } catch {
