@@ -25,6 +25,7 @@ import type { ChatDebugFilter } from '../chat/chat_debug_store.js';
 import { ChatDebugStore } from '../chat/chat_debug_store.js';
 import type { ChatLogEntry } from '../chat/chat_log.js';
 import { CHAT_PROMPT_VERSION } from '../chat/prompt_version.js';
+import { ChatBudget } from '../chat/budget.js';
 import { ChatRateLimiter, networkOf } from '../chat/rate_limiter.js';
 
 const CONFIG: ChatConfig = {
@@ -425,6 +426,24 @@ describe('chat service', () => {
     await conn.close();
   });
 
+  it('fires each monthly budget alert once under concurrent token updates', async () => {
+    const conn = await createDatabaseClient('memory://');
+    const log: ChatLogEntry[] = [];
+    const budget = new ChatBudget(
+      conn.db,
+      { dailyTokens: 10_000, monthlyTokens: 2000 },
+      (e) => log.push(e),
+      () => Date.UTC(2026, 10, 26, 12),
+    );
+    await budget.record(500, 100);
+    await Promise.all([budget.record(500, 100), budget.record(500, 100)]);
+    expect(log).toEqual([
+      { event: 'chat_budget', share: 0.5, monthTokens: 1200 },
+      { event: 'chat_budget', share: 0.8, monthTokens: 1800 },
+    ]);
+    await conn.close();
+  });
+
   it("doesn't count a request whose model call failed", async () => {
     const failing: ChatModel = {
       name: 'test-model',
@@ -540,8 +559,11 @@ describe('chat rate limiter', () => {
     expect(limiter.check('a', '2001:db8:1:2:3:4:5:6')).toBe(0);
     // Another device of the same /64 network shares its limit.
     expect(limiter.check('b', '2001:db8:1:2:9:9:9:9')).toBeGreaterThan(0);
+    // Rotating across distinct /64 subnets within the same /48 hits the coarse subnet cap.
+    expect(limiter.check('c', '2001:db8:1:3::1', false)).toBe(0);
+    expect(limiter.check('d', '2001:db8:1:4::1', false)).toBeGreaterThan(0);
     now += 24 * 60 * 60 * 1000;
-    expect(limiter.check('c', '2001:db8:1:2:9:9:9:9')).toBe(0);
+    expect(limiter.check('e', '2001:db8:1:2:9:9:9:9')).toBe(0);
   });
 
   it('keeps only the /64 prefix of an IPv6 address, however it is written', () => {

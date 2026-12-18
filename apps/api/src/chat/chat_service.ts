@@ -91,7 +91,11 @@ export class ChatService {
     if (this.options.config.access === 'login' && !user) {
       return done('login_required', { kind: 'error', code: 'login_required' });
     }
-    const wait = this.limiter.check(serverSessionKey ?? request.sessionId, ip);
+    const wait = this.limiter.check(
+      serverSessionKey ?? request.sessionId,
+      ip,
+      serverSessionKey !== undefined,
+    );
     if (wait > 0) return done('rate_limited', { kind: 'rate_limited', retryAfterSeconds: wait });
     const resting = await this.budget.exhausted();
     if (resting) return done('resting', { kind: 'resting', until: resting });

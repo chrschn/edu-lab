@@ -44,10 +44,11 @@ export class ChatBudget {
   /** Counts a request's tokens, and alerts when the month's use crosses an alert share. */
   async record(inputTokens: number, outputTokens: number): Promise<void> {
     const now = this.clock();
-    const before = (await this.used(now)).month;
-    await this.db
+    const day = dayOf(now);
+    const delta = inputTokens + outputTokens;
+    const [upserted] = await this.db
       .insert(chatUsage)
-      .values({ day: dayOf(now), inputTokens, outputTokens, requests: 1 })
+      .values({ day, inputTokens, outputTokens, requests: 1 })
       .onConflictDoUpdate({
         target: chatUsage.day,
         set: {
@@ -55,8 +56,20 @@ export class ChatBudget {
           outputTokens: sql`${chatUsage.outputTokens} + ${outputTokens}`,
           requests: sql`${chatUsage.requests} + 1`,
         },
+      })
+      .returning({
+        inputTokens: chatUsage.inputTokens,
+        outputTokens: chatUsage.outputTokens,
       });
-    const after = before + inputTokens + outputTokens;
+    const todayAfter = Number(upserted?.inputTokens ?? 0) + Number(upserted?.outputTokens ?? 0);
+    const [priorMonth] = await this.db
+      .select({
+        tokens: sql<number>`coalesce(sum(${chatUsage.inputTokens} + ${chatUsage.outputTokens}), 0)`,
+      })
+      .from(chatUsage)
+      .where(sql`${chatUsage.day} LIKE ${`${day.slice(0, 7)}-%`} AND ${chatUsage.day} <> ${day}`);
+    const after = todayAfter + Number(priorMonth?.tokens ?? 0);
+    const before = after - delta;
     for (const share of ALERT_SHARES) {
       const threshold = share * this.budget.monthlyTokens;
       if (before < threshold && after >= threshold) {
