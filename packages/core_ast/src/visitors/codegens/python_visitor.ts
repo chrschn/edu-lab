@@ -652,7 +652,7 @@ export function generatePythonSource(
         return '_rssi';
       case 'CustomExtensionExpr':
         return expr.codeTemplate?.python
-          ? fillTemplate(expr.codeTemplate.python, expr.args, emitExpr)
+          ? fillTemplate(expr.codeTemplate.python, expr.args, emitExpr, 'python')
           : `${safeExtensionSymbol(expr.symbol)}()`;
     }
   }
@@ -932,7 +932,7 @@ export function generatePythonSource(
       }
       case 'CustomExtensionStmt':
         lines.push(
-          `${indent}${stmt.codeTemplate?.python ? fillTemplate(stmt.codeTemplate.python, stmt.args, emitExpr) : `${safeExtensionSymbol(stmt.symbol)}()`}`,
+          `${indent}${stmt.codeTemplate?.python ? fillTemplate(stmt.codeTemplate.python, stmt.args, emitExpr, 'python') : `${safeExtensionSymbol(stmt.symbol)}()`}`,
         );
         break;
       // Reported by validation, see `PYTHON_UNSUPPORTED_KINDS`.

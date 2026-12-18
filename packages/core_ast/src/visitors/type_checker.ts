@@ -1,7 +1,7 @@
 /** Type rules of blocks: the type of each expression and the types each input accepts. */
 import type { CodegenFeature } from '@edulab/protocol';
 import type { BinaryOp, NepoDataType, NepoExpr, NepoProgram, NepoStmt } from '../ast/nodes.js';
-import { isEmptyInput } from '../ast/children.js';
+import { isEmptyInput, isNepoExpr } from '../ast/children.js';
 
 /** What an input accepts: one data type, any simple value, or any list. */
 export type ExpectedType = NepoDataType | 'PRIM' | 'ARRAY';
@@ -340,7 +340,7 @@ class TypeWalker {
     scope: TypeScope,
   ): void {
     for (const arg of Object.values(args)) {
-      if (typeof arg === 'object') this.expr(arg, 'ANY', scope);
+      if (isNepoExpr(arg)) this.expr(arg, 'ANY', scope);
     }
   }
 

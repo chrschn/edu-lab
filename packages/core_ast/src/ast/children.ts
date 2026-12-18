@@ -5,8 +5,20 @@ type ExtensionArgs = Record<string, NepoExpr | string | number | boolean>;
 /** Whether `expr` is a placeholder the parser put into an empty input; it has no block. */
 export const isEmptyInput = (expr: NepoExpr) => expr.meta.blockId.startsWith('synthetic-');
 
-const extensionExprs = (args: ExtensionArgs): NepoExpr[] =>
-  Object.values(args).filter((arg): arg is NepoExpr => typeof arg === 'object');
+/** Whether `value` is a well-formed `NepoExpr` node with `meta`. */
+export function isNepoExpr(value: unknown): value is NepoExpr {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'kind' in value &&
+    typeof value.kind === 'string' &&
+    'meta' in value &&
+    typeof value.meta === 'object' &&
+    value.meta !== null
+  );
+}
+
+const extensionExprs = (args: ExtensionArgs): NepoExpr[] => Object.values(args).filter(isNepoExpr);
 
 /** The expressions directly inside an expression, in source order; empty inputs are `undefined`. */
 export function exprChildren(expr: NepoExpr): Array<NepoExpr | undefined> {

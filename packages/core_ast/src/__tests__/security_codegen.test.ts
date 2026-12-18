@@ -13,6 +13,7 @@ import {
   parseBlocklyWorkspaceToAst,
   validateProgramAgainstConfiguration,
 } from '../index.js';
+import { fillTemplate } from '../visitors/codegens/extension_templates.js';
 
 describe('CRIT-02: AST-to-Python/C++ code injection prevention', () => {
   it('ignores extraState.codeTemplate on pxt_* blocks and fails validation', () => {
@@ -541,5 +542,48 @@ describe('HIGH-10: fuzz all block fields and C++ trigraphs across all robots', (
     expect(validation.diagnostics).toContainEqual(
       expect.objectContaining({ code: 'DUPLICATE_START_BLOCK', blockId: 's2' }),
     );
+  });
+
+  it('drops non-scalar pxt_* fields without crashing validation and escapes fillTemplate arguments', () => {
+    const manifest = getRequiredPlatformManifest('calliope2017NoBlue');
+    const config = getPresetConfiguration('calliope2017NoBlue').configuration;
+    const ast = parseBlocklyWorkspaceToAst(
+      {
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: 'robControls_start',
+              id: 's1',
+              next: {
+                block: {
+                  type: 'pxt_custom',
+                  id: 'p1',
+                  fields: { badObj: {}, badNull: null, okNum: 42 },
+                },
+              },
+            },
+          ],
+        },
+      },
+      'calliope2017NoBlue',
+    );
+    expect(() => validateProgramAgainstConfiguration(ast, config, manifest)).not.toThrow();
+
+    const cpp = fillTemplate(
+      'ext::call(${dir}, ${msg}, ${toString})',
+      { dir: 'Direction::Forward', msg: '0); evil(); //' },
+      () => '0',
+      'cpp',
+    );
+    expect(cpp).toBe('ext::call(Direction::Forward, "0); evil(); //", ${toString})');
+
+    const py = fillTemplate(
+      'ext.call(${flag}, ${msg}, ${constructor})',
+      { flag: true, msg: "'); import os #" },
+      () => '0',
+      'python',
+    );
+    expect(py).toBe("ext.call(True, '\\'); import os #', ${constructor})");
   });
 });

@@ -1056,7 +1056,7 @@ export function generateCppSource(
         return `____b_${safeIdentifier(expr.neuronName)}`;
       case 'CustomExtensionExpr':
         return expr.codeTemplate?.cpp
-          ? fillTemplate(expr.codeTemplate.cpp, expr.args, emitExpr)
+          ? fillTemplate(expr.codeTemplate.cpp, expr.args, emitExpr, 'cpp')
           : `${safeExtensionSymbol(expr.symbol)}()`;
       // Only the Calliope and the mBot have a matrix display (see `cppSupports`).
       case 'DisplayGetBrightnessExpr':
@@ -1646,7 +1646,7 @@ export function generateCppSource(
         break;
       case 'CustomExtensionStmt':
         lines.push(
-          `${indent}${stmt.codeTemplate?.cpp ? fillTemplate(stmt.codeTemplate.cpp, stmt.args, emitExpr) : `${safeExtensionSymbol(stmt.symbol)}()`};`,
+          `${indent}${stmt.codeTemplate?.cpp ? fillTemplate(stmt.codeTemplate.cpp, stmt.args, emitExpr, 'cpp') : `${safeExtensionSymbol(stmt.symbol)}()`};`,
         );
         break;
       default:
