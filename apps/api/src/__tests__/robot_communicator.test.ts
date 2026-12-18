@@ -166,10 +166,12 @@ describe('robot routes', () => {
     const conn = await createDatabaseClient('memory://');
     const communicator = new RobotCommunicator(SHORT_TIMINGS);
     const app = await buildFastifyApp({ db: conn.db, robotCommunicator: communicator });
+    const ORIGIN = 'http://localhost:80';
     try {
       const unknown = await app.inject({
         method: 'POST',
         url: '/api/robot/token',
+        headers: { origin: ORIGIN },
         payload: { token: TOKEN, robot: 'ev3dev' },
       });
       expect(unknown.statusCode).toBe(404);
@@ -184,6 +186,7 @@ describe('robot routes', () => {
       const wrongType = await app.inject({
         method: 'POST',
         url: '/api/robot/token',
+        headers: { origin: ORIGIN },
         payload: { token: TOKEN, robot: 'ev3pybricks' },
       });
       expect(wrongType.statusCode).toBe(409);
@@ -195,6 +198,7 @@ describe('robot routes', () => {
       const notConnected = await app.inject({
         method: 'POST',
         url: '/api/projectWorkflow',
+        headers: { origin: ORIGIN },
         payload: {
           workflow: 'runnative',
           robot: 'ev3dev',
@@ -211,6 +215,7 @@ describe('robot routes', () => {
       const approved = await app.inject({
         method: 'POST',
         url: '/api/robot/token',
+        headers: { origin: ORIGIN },
         payload: { token: TOKEN, robot: 'ev3dev' },
       });
       expect(approved.json<RobotStatus>().state).toBe('connected');
@@ -228,6 +233,7 @@ describe('robot routes', () => {
       const foreignRun = await app.inject({
         method: 'POST',
         url: '/api/projectWorkflow',
+        headers: { origin: ORIGIN },
         payload: {
           workflow: 'runnative',
           robot: 'ev3dev',
@@ -242,7 +248,7 @@ describe('robot routes', () => {
       const badName = await app.inject({
         method: 'POST',
         url: '/api/projectWorkflow',
-        headers: { cookie: linkCookie },
+        headers: { origin: ORIGIN, cookie: linkCookie },
         payload: {
           workflow: 'runnative',
           robot: 'ev3dev',
@@ -257,7 +263,7 @@ describe('robot routes', () => {
       const run = await app.inject({
         method: 'POST',
         url: '/api/projectWorkflow',
-        headers: { cookie: linkCookie },
+        headers: { origin: ORIGIN, cookie: linkCookie },
         payload: {
           workflow: 'runnative',
           robot: 'ev3dev',
@@ -294,7 +300,7 @@ describe('robot routes', () => {
       const disconnected = await app.inject({
         method: 'POST',
         url: '/api/robot/disconnect',
-        headers: { cookie: linkCookie },
+        headers: { origin: ORIGIN, cookie: linkCookie },
         payload: { token: TOKEN },
       });
       expect(disconnected.statusCode).toBe(204);

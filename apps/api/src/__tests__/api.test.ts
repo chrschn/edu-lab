@@ -63,6 +63,7 @@ describe('@edulab/api (Fastify + Drizzle PGlite + Legacy HSQLDB Migration)', () 
       const loginRes = await app.inject({
         method: 'POST',
         url: '/api/account/login',
+        headers: { origin: 'http://localhost:80' },
         payload: { account: 'teacher1', password: plainPass },
       });
       expect(loginRes.statusCode).toBe(200);
@@ -146,6 +147,7 @@ describe('platform availability', () => {
         app.inject({
           method: 'POST',
           url: '/api/projectWorkflow',
+          headers: { origin: 'http://localhost:80' },
           payload: {
             workflow: 'showsource',
             robot,
@@ -158,12 +160,13 @@ describe('platform availability', () => {
       const signUp = await app.inject({
         method: 'POST',
         url: '/api/account/signup',
+        headers: { origin: 'http://localhost:80' },
         payload: { account: 'ada', password: 'long enough', ageConfirmed16: true },
       });
       const saveRes = await app.inject({
         method: 'POST',
         url: '/api/programs',
-        headers: { cookie: sessionCookie(signUp) },
+        headers: { origin: 'http://localhost:80', cookie: sessionCookie(signUp) },
         payload: { name: 'Prog', draft: { v: 1, robot: 'microbit', program: {} } },
       });
       expect(saveRes.statusCode).toBe(400);
@@ -195,6 +198,7 @@ describe('project workflow', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/projectWorkflow',
+        headers: { origin: 'http://localhost:80' },
         payload: {
           workflow: 'compilenative',
           robot: 'calliope2016',
@@ -220,6 +224,7 @@ describe('project workflow', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/projectWorkflow',
+        headers: { origin: 'http://localhost:80' },
         payload: {
           workflow: 'showsource',
           robot: 'ev3dev',
@@ -273,7 +278,12 @@ describe('project workflow', () => {
         sourceCode: 'int main() {}',
       };
       const pending = Array.from({ length: 4 }, () =>
-        app.inject({ method: 'POST', url: '/api/projectWorkflow', payload }),
+        app.inject({
+          method: 'POST',
+          url: '/api/projectWorkflow',
+          headers: { origin: 'http://localhost:80' },
+          payload,
+        }),
       );
       while (releases.length < 3) {
         await new Promise((r) => setTimeout(r, 5));

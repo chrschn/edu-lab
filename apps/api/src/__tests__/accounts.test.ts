@@ -74,12 +74,18 @@ describe('accounts, programs and groups', () => {
     await conn.close();
   });
 
+  const ORIGIN = 'http://localhost:80';
   const post = (url: string, payload: object, cookie?: string) =>
-    app.inject({ method: 'POST', url, payload, headers: cookie ? { cookie } : {} });
+    app.inject({
+      method: 'POST',
+      url,
+      payload,
+      headers: cookie ? { origin: ORIGIN, cookie } : { origin: ORIGIN },
+    });
   const get = (url: string, cookie?: string) =>
     app.inject({ method: 'GET', url, headers: cookie ? { cookie } : {} });
   const put = (url: string, payload: object, cookie: string) =>
-    app.inject({ method: 'PUT', url, payload, headers: { cookie } });
+    app.inject({ method: 'PUT', url, payload, headers: { origin: ORIGIN, cookie } });
   const me = async (cookie: string) =>
     (await get('/api/account/me', cookie)).json<SessionResponse>().user;
 
@@ -203,6 +209,14 @@ describe('accounts, programs and groups', () => {
       payload: { account: 'x', password: 'y' },
     });
     expect(foreignReferer.statusCode).toBe(403);
+
+    const missingOriginAndReferer = await app.inject({
+      method: 'POST',
+      url: '/api/account/login',
+      headers: { host: 'lab.example' },
+      payload: { account: 'x', password: 'y' },
+    });
+    expect(missingOriginAndReferer.statusCode).toBe(403);
 
     const localhostDev = await app.inject({
       method: 'POST',
@@ -437,7 +451,7 @@ describe('accounts, programs and groups', () => {
       await app.inject({
         method: 'DELETE',
         url: '/api/account',
-        headers: { cookie },
+        headers: { origin: ORIGIN, cookie },
         payload: { password: 'a good password' },
       });
     }
@@ -484,7 +498,7 @@ describe('accounts, programs and groups', () => {
         method: 'PATCH',
         url: `/api/configurations/${id}`,
         payload: { name },
-        headers: { cookie },
+        headers: { origin: ORIGIN, cookie },
       });
 
     expect((await rename('Taken', ada)).json()).toMatchObject({ code: 'name_taken' });
@@ -644,7 +658,7 @@ describe('accounts, programs and groups', () => {
     await app.inject({
       method: 'DELETE',
       url: `/api/groups/${group.id}/programs/${program.id}`,
-      headers: { cookie },
+      headers: { origin: ORIGIN, cookie },
     });
     expect((await detail(group.id)).programs).toEqual([]);
     const after = (await get('/api/programs', student)).json<ProgramListResponse>();
@@ -652,7 +666,11 @@ describe('accounts, programs and groups', () => {
     expect(after.programs).toHaveLength(2);
 
     // Deleting the group deletes its members.
-    await app.inject({ method: 'DELETE', url: `/api/groups/${group.id}`, headers: { cookie } });
+    await app.inject({
+      method: 'DELETE',
+      url: `/api/groups/${group.id}`,
+      headers: { origin: ORIGIN, cookie },
+    });
     expect(await conn.db.select().from(users).where(eq(users.account, 'Mia'))).toHaveLength(0);
   });
 
@@ -723,7 +741,7 @@ describe('accounts, programs and groups', () => {
     const oversized = await app.inject({
       method: 'PUT',
       url: '/api/configurations',
-      headers: { cookie, 'content-type': 'application/json' },
+      headers: { origin: ORIGIN, cookie, 'content-type': 'application/json' },
       payload: JSON.stringify({
         name: 'Huge',
         robot: 'ev3dev',
@@ -752,6 +770,7 @@ describe('accounts, programs and groups', () => {
         method: 'POST',
         url: '/api/account/login',
         remoteAddress: '203.0.113.9',
+        headers: { origin: ORIGIN },
         payload: { account: 'teacher', password: 'wrongpassword' },
       });
     }
@@ -759,6 +778,7 @@ describe('accounts, programs and groups', () => {
       method: 'POST',
       url: '/api/account/login',
       remoteAddress: '203.0.113.9',
+      headers: { origin: ORIGIN },
       payload: { account: 'teacher', password: 'a good password' },
     });
     expect(attackerLocked.statusCode).toBe(429);
@@ -767,6 +787,7 @@ describe('accounts, programs and groups', () => {
       method: 'POST',
       url: '/api/account/login',
       remoteAddress: '198.51.100.10',
+      headers: { origin: ORIGIN },
       payload: { account: 'teacher', password: 'a good password' },
     });
     expect(teacherFromSchool.statusCode).toBe(200);
@@ -780,6 +801,7 @@ describe('accounts, programs and groups', () => {
         method: 'POST',
         url: '/api/class/login',
         remoteAddress: '203.0.113.9',
+        headers: { origin: ORIGIN },
         payload: {
           classCode: created.group.classCode,
           nickname: 'Mia',
@@ -791,6 +813,7 @@ describe('accounts, programs and groups', () => {
       method: 'POST',
       url: '/api/class/login',
       remoteAddress: '203.0.113.9',
+      headers: { origin: ORIGIN },
       payload: {
         classCode: created.group.classCode,
         nickname: 'Mia',
@@ -803,6 +826,7 @@ describe('accounts, programs and groups', () => {
       method: 'POST',
       url: '/api/class/login',
       remoteAddress: '198.51.100.10',
+      headers: { origin: ORIGIN },
       payload: {
         classCode: created.group.classCode,
         nickname: 'Mia',

@@ -364,6 +364,7 @@ describe('chat service', () => {
     const reply = await app.inject({
       method: 'POST',
       url: '/api/chat/debug/feedback',
+      headers: { origin: 'http://localhost:80' },
       payload: { exchangeId: crypto.randomUUID(), rating: 'up', transcript: '' },
     });
     expect(reply.body).toContain('not found');
@@ -454,7 +455,12 @@ describe('chat service', () => {
   it('is disabled without a service, and init says so', async () => {
     const conn = await createDatabaseClient('memory://');
     const app = await buildFastifyApp({ db: conn.db });
-    const chat = await app.inject({ method: 'POST', url: '/api/chat', payload: request() });
+    const chat = await app.inject({
+      method: 'POST',
+      url: '/api/chat',
+      headers: { origin: 'http://localhost:80' },
+      payload: request(),
+    });
     expect(chat.json()).toEqual({ kind: 'error', code: 'disabled' });
     const init = await app.inject({ method: 'GET', url: '/api/init' });
     expect(init.json()).toMatchObject({ chat: { enabled: false } });

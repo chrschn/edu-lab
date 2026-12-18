@@ -208,7 +208,14 @@ export async function registerSessions(
         return reply.status(403).send({ rc: 'error', code: 'forbidden' });
       }
       const source = request.headers.origin ?? request.headers.referer;
-      if (source && !sameOrigin(source, request.host, options.secureCookies)) {
+      const isApiRoute =
+        request.url === '/api' ||
+        request.url.startsWith('/api/') ||
+        request.url.startsWith('/api?');
+      if (
+        (isApiRoute && !source) ||
+        (source && !sameOrigin(source, request.host, options.secureCookies))
+      ) {
         return reply.status(403).send({ rc: 'error', code: 'forbidden' });
       }
     }
@@ -274,7 +281,8 @@ function isLoopbackHost(hostname: string): boolean {
 function sameOrigin(source: string, host: string, requireHttps: boolean): boolean {
   try {
     const parsed = new URL(source);
-    if (parsed.host !== host) return false;
+    const expectedHost = new URL(`${parsed.protocol}//${host}`).host;
+    if (parsed.host !== expectedHost) return false;
     if (requireHttps && parsed.protocol !== 'https:' && !isLoopbackHost(parsed.hostname)) {
       return false;
     }
