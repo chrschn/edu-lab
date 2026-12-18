@@ -46,7 +46,12 @@ const SIGN_UP_IP_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
 const SIGN_UP_NET_LIMIT: WindowLimit = { perMinute: 30, perHour: 200 };
 const MAIL_ACCOUNT_LIMIT: WindowLimit = { perMinute: 2, perHour: 6 };
 const MAIL_IP_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
+const MAIL_RECIPIENT_LIMIT: WindowLimit = { perMinute: 3, perHour: 10 };
 const SENSITIVE_ACCOUNT_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
+
+function mailRecipientKey(email: string): string {
+  return `mail_to:${hashToken(email.trim().toLowerCase())}`;
+}
 
 /** The protocol's view of a logged-in user. */
 export function sessionUser(user: AuthUser): SessionUser {
@@ -121,10 +126,12 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
 
   app.post('/api/account/signup', async (request, reply) => {
     const body = SignUpRequestSchema.parse(request.body);
-    const limited = throttled(ctx, reply, [
+    const signupKeys: Array<[string, WindowLimit]> = [
       [`signup:${ctx.throttle.ipKey(request.ip)}`, SIGN_UP_IP_LIMIT],
       [`signup:${ctx.throttle.coarseIpKey(request.ip)}`, SIGN_UP_NET_LIMIT],
-    ]);
+    ];
+    if (body.email) signupKeys.push([mailRecipientKey(body.email), MAIL_RECIPIENT_LIMIT]);
+    const limited = throttled(ctx, reply, signupKeys);
     if (limited) return limited;
     if (await findOwnAccount(ctx, body.account)) {
       return sendError(reply, 409, 'account_taken');
@@ -263,17 +270,34 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     const ageChanged = ageConfirmed16 !== user.ageConfirmed16;
     const changed = body.email !== user.email || !user.emailVerified || ageChanged;
     if (changed) {
+      const recipientLimited = throttled(ctx, reply, [
+        [mailRecipientKey(body.email), MAIL_RECIPIENT_LIMIT],
+      ]);
+      if (recipientLimited) return recipientLimited;
+      try {
+        await sendVerificationMail(ctx, request, { ...user, ageConfirmed16 }, body.email);
+      } catch (error) {
+        // Keep the existing verified address intact when SMTP delivery fails.
+        await ctx.db
+          .delete(accountTokens)
+          .where(and(eq(accountTokens.userId, user.id), eq(accountTokens.purpose, 'verify_email')));
+        throw error;
+      }
       await ctx.db
         .update(users)
         .set({ email: body.email, ageConfirmed16, emailVerifiedAt: null })
         .where(eq(users.id, user.id));
-      await sendVerificationMail(ctx, request, { ...user, ageConfirmed16 }, body.email);
     }
     return { rc: 'ok' };
   });
 
   app.post('/api/account/verify', async (request, reply) => {
     const body = VerifyEmailRequestSchema.parse(request.body);
+    const limited = throttled(ctx, reply, [
+      [`verify:${ctx.throttle.ipKey(request.ip)}`, LOGIN_IP_LIMIT],
+      [`verify:${ctx.throttle.coarseIpKey(request.ip)}`, LOGIN_NET_LIMIT],
+    ]);
+    if (limited) return limited;
     const [token] = await ctx.db
       .select()
       .from(accountTokens)
@@ -332,14 +356,31 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     // The reply is the same whether or not the account exists and has a verified address.
     const user = await findOwnAccount(ctx, body.account);
     if (!user?.email) return { rc: 'ok' };
+    if (ctx.throttle.check([[mailRecipientKey(user.email), MAIL_RECIPIENT_LIMIT]]) > 0) {
+      return { rc: 'ok' };
+    }
     // An unverified address gets its link again, so its owner can confirm it and then reset.
     if (!user.emailVerifiedAt) {
-      try {
-        await sendVerificationMail(ctx, request, user, user.email);
-      } catch (error) {
+      const token = randomToken();
+      await ctx.db
+        .delete(accountTokens)
+        .where(and(eq(accountTokens.userId, user.id), eq(accountTokens.purpose, 'verify_email')));
+      await ctx.db.insert(accountTokens).values({
+        userId: user.id,
+        purpose: 'verify_email',
+        tokenHash: hashToken(token),
+        email: user.email,
+        expiresAt: new Date(ctx.clock() + VERIFY_LIFETIME_MS),
+      });
+      const mail = await composeMail('verify', recipientOf(user), requestLocale(request), {
+        account: user.account,
+        link: `${ctx.mailer.publicBaseUrl}/verify?token=${token}`,
+        publicBaseUrl: ctx.mailer.publicBaseUrl,
+      });
+      void ctx.mailer.send({ to: user.email, ...mail }).catch((error: unknown) => {
         request.log.error(error);
         console.error(error);
-      }
+      });
       return { rc: 'ok' };
     }
 
@@ -368,12 +409,10 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       publicBaseUrl: ctx.mailer.publicBaseUrl,
       code,
     });
-    try {
-      await ctx.mailer.send({ to: user.email, ...mail });
-    } catch (error) {
+    void ctx.mailer.send({ to: user.email, ...mail }).catch((error: unknown) => {
       request.log.error(error);
       console.error(error);
-    }
+    });
     return { rc: 'ok' };
   });
 
@@ -387,6 +426,11 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
 
     let userId: string | undefined;
     if ('token' in body) {
+      const limited = throttled(ctx, reply, [
+        [`reset_tok:${ctx.throttle.ipKey(request.ip)}`, LOGIN_IP_LIMIT],
+        [`reset_tok:${ctx.throttle.coarseIpKey(request.ip)}`, LOGIN_NET_LIMIT],
+      ]);
+      if (limited) return limited;
       // The 256-bit link token is not invalidated by failed 6-digit code guesses.
       const [token] = await ctx.db
         .select()

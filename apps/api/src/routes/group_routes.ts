@@ -45,6 +45,7 @@ const MEMBER_LOGIN_IP_LIMIT: WindowLimit = { perMinute: 5, perHour: 20 };
 const MEMBER_LOGIN_GLOBAL_LIMIT: WindowLimit = { perMinute: 15, perHour: 60 };
 const CLASS_LOGIN_LIMIT: WindowLimit = { perMinute: 60, perHour: 600 };
 const LOOKUP_IP_LIMIT: WindowLimit = { perMinute: 120, perHour: 1000 };
+const LOOKUP_NET_LIMIT: WindowLimit = { perMinute: 300, perHour: 2_500 };
 const GROUP_WRITE_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
 const MAX_GROUPS_PER_USER = 50;
 const MAX_MEMBERS_PER_GROUP = 100;
@@ -519,7 +520,10 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   // What a student sees after typing or scanning the class code: the members to pick from.
   app.get('/api/class/:code', async (request, reply) => {
     const { code } = z.object({ code: z.string().max(20) }).parse(request.params);
-    const wait = ctx.throttle.check([[`class:${ctx.throttle.ipKey(request.ip)}`, LOOKUP_IP_LIMIT]]);
+    const wait = ctx.throttle.check([
+      [`class:${ctx.throttle.ipKey(request.ip)}`, LOOKUP_IP_LIMIT],
+      [`class:${ctx.throttle.coarseIpKey(request.ip)}`, LOOKUP_NET_LIMIT],
+    ]);
     if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     const group = await groupByCode(code);
     if (!group) return sendError(reply, 404, 'not_found');
@@ -538,9 +542,12 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
   app.post('/api/class/login', async (request, reply) => {
     const body = GroupLoginRequestSchema.parse(request.body);
     const ipKey = ctx.throttle.ipKey(request.ip);
+    const lowerNickname = body.nickname.toLowerCase();
+    const codeKey = normalizeClassCode(body.classCode).slice(0, 20);
     const ipReservation = ctx.throttle.reserve([
       [`classlogin:${ipKey}`, CLASS_LOGIN_LIMIT],
       [`classlogin:${ctx.throttle.coarseIpKey(request.ip)}`, { perMinute: 300, perHour: 2_000 }],
+      [`member_code:${codeKey}:${lowerNickname}:${ipKey}`, MEMBER_LOGIN_IP_LIMIT],
     ]);
     if (ipReservation.wait > 0) {
       return sendError(reply, 429, 'too_many_requests', ipReservation.wait);
@@ -551,9 +558,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
       await verifyDummyPassword();
       return sendError(reply, 401, 'invalid_credentials');
     }
-    const lowerNickname = body.nickname.toLowerCase();
     const keys: Array<[string, WindowLimit]> = [
-      [`member:${group.id}:${lowerNickname}:${ipKey}`, MEMBER_LOGIN_IP_LIMIT],
       [`member_global:${group.id}:${lowerNickname}`, MEMBER_LOGIN_GLOBAL_LIMIT],
       [`classlogin:${group.id}:${ipKey}`, CLASS_LOGIN_LIMIT],
     ];

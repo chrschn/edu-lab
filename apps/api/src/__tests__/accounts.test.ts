@@ -846,4 +846,42 @@ describe('accounts, programs and groups', () => {
     expect(g1.statusCode).toBe(200);
     expect(g2.statusCode).toBe(200);
   });
+
+  it('throttles repeated signups to one email and preserves teacher verification on SMTP failure', async () => {
+    for (let i = 0; i < 3; i++) {
+      const ok = await post('/api/account/signup', {
+        account: `user${i}`,
+        password: 'a good password',
+        email: 'target@example.org',
+        ageConfirmed16: true,
+      });
+      expect(ok.statusCode).toBe(200);
+    }
+    const bombed = await post('/api/account/signup', {
+      account: 'user3',
+      password: 'a good password',
+      email: 'target@example.org',
+      ageConfirmed16: true,
+    });
+    expect(bombed.statusCode).toBe(429);
+
+    const cookie = await teacher();
+    const origSend = mailer.send.bind(mailer);
+    mailer.send = () => Promise.reject(new Error('SMTP down'));
+    try {
+      const failedChange = await post(
+        '/api/account/email',
+        { email: 'new@school.example', currentPassword: 'a good password' },
+        cookie,
+      );
+      expect(failedChange.statusCode).toBe(500);
+    } finally {
+      mailer.send = origSend;
+    }
+    // Teacher keeps their verified address and can still create groups after a transient SMTP error.
+    expect(await me(cookie)).toMatchObject({
+      email: 'teacher@school.example',
+      emailVerified: true,
+    });
+  });
 });
