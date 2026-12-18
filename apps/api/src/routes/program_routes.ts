@@ -18,7 +18,7 @@ import {
   RenameProgramRequestSchema,
   SaveDraftRequestSchema,
 } from '@edulab/protocol';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AuthUser } from '../auth/session.js';
@@ -50,6 +50,8 @@ export const WRITE_LIMIT: WindowLimit = { perMinute: 60, perHour: 1500 };
 const PROGRAM_BODY_LIMIT = 1024 * 1024;
 const MAX_PROGRAMS_PER_USER = 200;
 const MAX_VERSIONS_PER_PROGRAM = 100;
+/** Extra versions dropped when pruning so subsequent saves do not prune on every request. */
+const VERSION_PRUNE_HEADROOM = 5;
 const MAX_STORAGE_BYTES_PER_USER = 50 * 1024 * 1024;
 
 const IdParamsSchema = z.object({ id: z.uuid() });
@@ -440,14 +442,7 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
       if (program.robot !== body.program.robot) return sendError(reply, 400, 'invalid_request');
       const limited = writeThrottled(user, reply);
       if (limited) return limited;
-      const [verCount] = await ctx.db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(programVersions)
-        .where(eq(programVersions.programId, id));
-      if (
-        (verCount?.count ?? 0) >= MAX_VERSIONS_PER_PROGRAM ||
-        !(await checkUserProgramQuota(ctx.db, user.id))
-      ) {
+      if (!(await checkUserProgramQuota(ctx.db, user.id))) {
         return sendError(reply, 403, 'forbidden');
       }
 
@@ -465,6 +460,22 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
             .where(eq(programVersions.id, latest.id))
             .returning();
           return versionOf(labelled, blockCount);
+        }
+        // When at or above the cap, prune the oldest versions below MAX_VERSIONS_PER_PROGRAM - VERSION_PRUNE_HEADROOM.
+        const [verCount] = await tx
+          .select({ count: sql<number>`count(*)::int` })
+          .from(programVersions)
+          .where(eq(programVersions.programId, id));
+        const count = verCount?.count ?? 0;
+        if (count >= MAX_VERSIONS_PER_PROGRAM) {
+          const toDelete = count - (MAX_VERSIONS_PER_PROGRAM - VERSION_PRUNE_HEADROOM - 1);
+          const oldest = tx
+            .select({ id: programVersions.id })
+            .from(programVersions)
+            .where(eq(programVersions.programId, id))
+            .orderBy(asc(programVersions.seq))
+            .limit(toDelete);
+          await tx.delete(programVersions).where(inArray(programVersions.id, oldest));
         }
         const [created] = await tx
           .insert(programVersions)
