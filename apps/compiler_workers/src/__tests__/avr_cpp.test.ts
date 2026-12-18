@@ -118,6 +118,30 @@ describe('compiling C++ for AVR boards', () => {
       server.close();
     }
   });
+
+  it('rejects AVR HEX segments that exceed flashBytes even when .text and .data are small', async () => {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'edu-fake-avr-hex-'));
+    toolDirs.push(dir);
+    await fsp.writeFile(path.join(dir, 'avr-g++'), '#!/bin/sh\n: > program.o\n', { mode: 0o755 });
+    await fsp.writeFile(path.join(dir, 'avr-gcc'), '#!/bin/sh\n: > program.elf\n', { mode: 0o755 });
+    // Segment at 0xFFF0 (65520), beyond ATmega328P's 32256-byte flash limit.
+    await fsp.writeFile(
+      path.join(dir, 'avr-objcopy'),
+      '#!/bin/sh\nprintf ":01FFF000AA66\\n:00000001FF\\n" > program.hex\n',
+      { mode: 0o755 },
+    );
+    await fsp.writeFile(
+      path.join(dir, 'avr-size'),
+      '#!/bin/sh\nprintf "section size addr\\n.text 10 0\\n.data 0 0\\n.bss 0 0\\n"\n',
+      { mode: 0o755 },
+    );
+    await fsp.mkdir(path.join(dir, 'sdk', 'avr', 'mbot', 'libraries'), { recursive: true });
+    vi.stubEnv('AVR_GCC_BIN_DIR', dir);
+    vi.stubEnv('EDU_LAB_SDK_DIR', path.join(dir, 'sdk'));
+
+    const result = await compileAvrCpp('mbot', BLINK);
+    expect(result).toMatchObject({ success: false, error: 'TOO_LARGE' });
+  });
 });
 
 const LEGACY_PROGRAMS = path.resolve(

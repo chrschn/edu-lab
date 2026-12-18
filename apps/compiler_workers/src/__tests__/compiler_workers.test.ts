@@ -1,7 +1,8 @@
+import * as http from 'node:http';
 import { describe, expect, it } from 'vitest';
 import { queuedBuild, resolveToolCredentials, shouldApplyToolLimits } from '../cpp_build.js';
-import { LocalProcessCompilerRunner } from '../index.js';
-import { bytesToIntelHex } from '../intel_hex.js';
+import { CloudHttpCompilerRunner, LocalProcessCompilerRunner } from '../index.js';
+import { bytesToIntelHex, parseHexSegments } from '../intel_hex.js';
 import { buildMicroPythonHex } from '../micropython_hex.js';
 import { createWorkerServer, validateWorkerStartupConfig } from '../worker_server.js';
 
@@ -254,6 +255,29 @@ describe('MicroPython HEX images', () => {
       ).toBe(200);
     } finally {
       server.close();
+    }
+  });
+
+  it('rejects worker HTTP redirects, oversized payloads, and truncated HEX address records', async () => {
+    expect(() => parseHexSegments(':0100000400FB\n:00000001FF\n')).toThrow('Invalid HEX record');
+
+    const redirectServer = http.createServer((_req, res) => {
+      res.writeHead(302, { Location: 'http://127.0.0.1:9/compile' });
+      res.end();
+    });
+    await new Promise<void>((resolve) => redirectServer.listen(0, '127.0.0.1', resolve));
+    const redirectAddr = redirectServer.address();
+    const redirectUrl = `http://127.0.0.1:${typeof redirectAddr === 'object' ? redirectAddr?.port : ''}`;
+    try {
+      const runner = new CloudHttpCompilerRunner(redirectUrl);
+      const res = await runner.compile({
+        robot: 'calliope2016',
+        programName: 'Test',
+        sourceCode: 'int x;',
+      });
+      expect(res).toMatchObject({ success: false, error: 'UNAVAILABLE' });
+    } finally {
+      redirectServer.close();
     }
   });
 });

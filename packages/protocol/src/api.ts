@@ -146,9 +146,9 @@ export type CompileRequest = z.infer<typeof CompileRequestSchema>;
 export const CompileResultSchema = z.object({
   success: z.boolean(),
   /** The program as it is sent to the robot, if it compiled. */
-  compiledBase64: z.string().optional(),
+  compiledBase64: z.string().max(4_000_000).optional(),
   binaryExtension: BinaryExtensionSchema,
-  compilerOutput: z.string(),
+  compilerOutput: z.string().max(25_000),
   /** Set if the program wasn't compiled. */
   error: CompileErrorSchema.optional(),
 });

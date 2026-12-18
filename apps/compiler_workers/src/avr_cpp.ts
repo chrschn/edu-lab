@@ -6,6 +6,8 @@ import { avrTarget } from '@edulab/platforms';
 import type { CompileResult } from '@edulab/protocol';
 import type { BuildDir } from './cpp_build.js';
 import { failure, inBuildDir, queuedBuild, runSteps } from './cpp_build.js';
+import type { HexSegment } from './intel_hex.js';
+import { parseHexSegments } from './intel_hex.js';
 import { sdkDir, toolchainDir } from './toolchain.js';
 
 /** The library packs, in `resources/avr/`. */
@@ -134,7 +136,25 @@ async function build(
 
       const tooLarge = await checkSize(dir, target);
       if (tooLarge) return tooLarge;
-      const program = await fs.readFile(path.join(dir.dir, 'program.hex'), 'ascii');
+      let program: string;
+      let segments: HexSegment[];
+      try {
+        program = await fs.readFile(path.join(dir.dir, 'program.hex'), 'ascii');
+        segments = parseHexSegments(program);
+      } catch {
+        return failure('FAILED', 'Invalid compiler HEX output.');
+      }
+      const hexBytes = segments.reduce((sum, seg) => sum + seg.data.length, 0);
+      const maxAddress = segments.reduce(
+        (max, seg) => Math.max(max, seg.address + seg.data.length),
+        0,
+      );
+      if (hexBytes > target.flashBytes || maxAddress > target.flashBytes) {
+        return failure(
+          'TOO_LARGE',
+          `The program needs ${Math.max(hexBytes, maxAddress)} bytes of flash, of ${target.flashBytes} bytes.`,
+        );
+      }
       // In objcopy's line endings.
       const hex = target.hexPrefix ? [...target.hexPrefix, program].join('\r\n') : program;
       return {

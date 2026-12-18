@@ -32,6 +32,9 @@ export function parseHexSegments(hex: string): HexSegment[] {
     }
     const type = bytes[3];
     if (type === 0x01) break;
+    if ((type === 0x02 || type === 0x04) && data.length !== 2) {
+      throw new Error(`Invalid HEX record: ${line}`);
+    }
     if (type === 0x02) base = data.readUInt16BE(0) * 0x10;
     if (type === 0x04) base = data.readUInt16BE(0) * 0x10000;
     // The start address records (0x03, 0x05) don't matter to the boards.

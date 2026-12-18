@@ -121,6 +121,34 @@ function compileFailure(
 
 /** Longer than the worker takes for a program, including its wait for others. */
 const WORKER_TIMEOUT_MS = 45_000;
+/** Upper bound on raw JSON bytes read from a compiler worker response. */
+const MAX_WORKER_RESPONSE_BYTES = 5 * 1024 * 1024;
+
+async function readBoundedJson(response: Response, maxBytes: number): Promise<unknown> {
+  const contentLength = Number(response.headers.get('content-length') ?? 0);
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    throw new Error('Compiler worker response exceeded size limit.');
+  }
+  if (!response.body) return JSON.parse(await response.text());
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error('Compiler worker response exceeded size limit.');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
 
 /** Compiles C++ programs with a compiler worker, see `worker_server.ts`; others locally. */
 export class CloudHttpCompilerRunner implements CompilerSandboxRunner {
@@ -148,10 +176,11 @@ export class CloudHttpCompilerRunner implements CompilerSandboxRunner {
           ...(this.secret ? { Authorization: `Bearer ${this.secret}` } : {}),
         },
         body: JSON.stringify(job),
+        redirect: 'error',
         signal: combined,
       });
       if (!response.ok) throw new Error(`The compiler worker answered HTTP ${response.status}.`);
-      return CompileResultSchema.parse(await response.json());
+      return CompileResultSchema.parse(await readBoundedJson(response, MAX_WORKER_RESPONSE_BYTES));
     } catch (error) {
       return {
         success: false,
