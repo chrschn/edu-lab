@@ -233,8 +233,7 @@ edu-lab/
   (`/rest/pushcmd` and `/rest/download` in `RobotCommunicator`).
 - **`.mpy` bytecode**: programs of `python-mpy` robots are compiled in the browser by
   `apps/web/src/hardware/mpy_compiler.ts` with the WebAssembly build of mpy-cross (ABI v6, npm
-  `@pybricks/mpy-cross-v6`), whose `.wasm` Vite serves from the lab's origin. The server's
-  `LocalProcessCompilerRunner` calls `mpy-cross-v6` (or `MPY_CROSS_PATH`) as a fallback.
+  `@pybricks/mpy-cross-v6`), whose `.wasm` Vite serves from the lab's origin.
 - **MicroPython `.hex`** (`mbed-hex-merge`: micro:bit V1/V2, Joy-Car, Calliope mini V3): the
   server embeds the program into the board's MicroPython runtime image
   (`apps/compiler_workers/src/micropython_hex.ts`). On V1 it goes into the script block at

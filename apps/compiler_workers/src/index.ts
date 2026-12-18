@@ -4,15 +4,12 @@ import type { CompileError, CompileRequest, CompileResult, RobotId } from '@edul
 import { compileCpp, compilesCpp } from './cpp_compilers.js';
 import type { MicroPythonRuntime } from './micropython_hex.js';
 import { ProgramTooLargeError, buildMicroPythonHex } from './micropython_hex.js';
-import { compileMpy, compilesMpy } from './mpy_compiler.js';
 
 export interface CompilerSandboxRunner {
   compile(job: CompileRequest, signal?: AbortSignal): Promise<CompileResult>;
 }
 
 export interface LocalCompilerOptions {
-  /** The MicroPython cross-compiler of ABI v6, for Pybricks programs. */
-  mpyCross?: string;
   /**
    * Whether C++ programs are compiled locally (default `false`). C++ can include any file that the
    * process can read, so only opt in for local development; public servers use a compiler worker.
@@ -22,11 +19,9 @@ export interface LocalCompilerOptions {
 
 /** Compiles with the local toolchains. */
 export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
-  private readonly mpyCross: string;
   private readonly compileCpp: boolean;
 
   constructor(options: LocalCompilerOptions = {}) {
-    this.mpyCross = options.mpyCross ?? (process.env.MPY_CROSS_PATH || 'mpy-cross-v6');
     this.compileCpp = options.compileCpp ?? false;
   }
 
@@ -56,7 +51,14 @@ export class LocalProcessCompilerRunner implements CompilerSandboxRunner {
       };
     }
 
-    if (compilesMpy(job.robot)) return compileMpy(job.sourceCode, this.mpyCross, signal);
+    if (family === 'python-mpy') {
+      return {
+        success: false,
+        binaryExtension: binExt,
+        error: 'UNAVAILABLE',
+        compilerOutput: 'Pybricks programs are compiled in the browser.',
+      };
+    }
 
     // Without a local cross-compiler, package the source (or a HEX stub), so the UI can be tested.
     const payload = binExt === 'hex' ? `:040000000C943400B8\n:00000001FF\n` : job.sourceCode;

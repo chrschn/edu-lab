@@ -20,45 +20,23 @@ describe('@edulab/compiler-workers', () => {
   });
 });
 
-/** A stand-in for `mpy-cross-v6`: a shell script with the given body. */
-async function fakeCompiler(body: string): Promise<string> {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'edu-fake-mpy-'));
-  const file = path.join(dir, 'mpy-cross-v6');
-  await fs.writeFile(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
-  return file;
-}
-
 describe('compiling Pybricks programs', () => {
-  const job = {
-    robot: 'spikePybricks' as const,
-    programName: 'NEPOprog',
-    sourceCode: 'print(1)\n',
-  };
-
-  it('returns the .mpy file that mpy-cross writes, as the main module', async () => {
-    // Arguments: -s __main__.py -o <out> <source>
-    const compiler = await fakeCompiler('[ "$2" = __main__.py ] && printf \'M\\006\' > "$4"');
-    const result = await new LocalProcessCompilerRunner({ mpyCross: compiler }).compile(job);
-    expect(result).toMatchObject({ success: true, binaryExtension: 'mpy' });
-    expect(Buffer.from(result.compiledBase64 ?? '', 'base64')).toEqual(Buffer.from([0x4d, 6]));
-  });
-
-  it("fails with the compiler's errors, or if it isn't installed", async () => {
-    const compiler = await fakeCompiler('echo "SyntaxError: invalid syntax" >&2; exit 1');
-    expect(await new LocalProcessCompilerRunner({ mpyCross: compiler }).compile(job)).toEqual({
-      success: false,
-      binaryExtension: 'mpy',
-      error: 'FAILED',
-      compilerOutput: 'SyntaxError: invalid syntax',
-    });
-    const missing = await new LocalProcessCompilerRunner({
-      mpyCross: '/nonexistent/mpy-cross-v6',
-    }).compile(job);
-    expect(missing).toMatchObject({
-      success: false,
-      error: 'UNAVAILABLE',
-      compilerOutput: 'The compiler is not installed.',
-    });
+  it('refuses server-side mpy compilation because Pybricks compiles in the browser', async () => {
+    const runner = new LocalProcessCompilerRunner();
+    for (const robot of ['spikePybricks', 'ev3pybricks', 'movePybricks'] as const) {
+      expect(
+        await runner.compile({
+          robot,
+          programName: 'NEPOprog',
+          sourceCode: 'print(1)\n',
+        }),
+      ).toEqual({
+        success: false,
+        binaryExtension: 'mpy',
+        error: 'UNAVAILABLE',
+        compilerOutput: 'Pybricks programs are compiled in the browser.',
+      });
+    }
   });
 });
 
