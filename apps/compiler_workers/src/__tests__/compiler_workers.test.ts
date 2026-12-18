@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { LocalProcessCompilerRunner } from '../index.js';
 import { bytesToIntelHex } from '../intel_hex.js';
 import { buildMicroPythonHex } from '../micropython_hex.js';
-import { queuedBuild } from '../cpp_build.js';
+import { queuedBuild, resolveToolCredentials } from '../cpp_build.js';
 
 describe('@edulab/compiler-workers', () => {
   it('packages C++ for festobionicv2', async () => {
@@ -146,29 +146,46 @@ describe('MicroPython HEX images', () => {
     });
   });
 
-  it('evicts aborted jobs waiting in the C++ compile queue', async () => {
-    const release: Array<() => void> = [];
-    const hold = () =>
-      queuedBuild(
-        () =>
-          new Promise((resolve) => {
-            release.push(() =>
-              resolve({ success: true, binaryExtension: 'hex', compilerOutput: 'ok' }),
-            );
-          }),
-      );
-    const j1 = hold();
-    const j2 = hold();
+  it('serializes C++ builds and evicts aborted jobs waiting in the queue', async () => {
+    let releaseFirst: (() => void) | undefined;
+    let secondStarted = false;
+    const j1 = queuedBuild(
+      () =>
+        new Promise((resolve) => {
+          releaseFirst = () =>
+            resolve({ success: true, binaryExtension: 'hex', compilerOutput: 'ok' });
+        }),
+    );
     const controller = new AbortController();
-    let ran = false;
-    const j3 = queuedBuild(async () => {
-      ran = true;
+    let abortedRan = false;
+    const j2 = queuedBuild(async () => {
+      abortedRan = true;
       return { success: true, binaryExtension: 'hex', compilerOutput: 'ok' };
     }, controller.signal);
+    const j3 = queuedBuild(async () => {
+      secondStarted = true;
+      return { success: true, binaryExtension: 'hex', compilerOutput: 'ok' };
+    });
+    expect(secondStarted).toBe(false);
     controller.abort();
-    expect(await j3).toMatchObject({ success: false, error: 'TIMEOUT' });
-    for (const done of release) done();
-    await Promise.all([j1, j2]);
-    expect(ran).toBe(false);
+    expect(await j2).toMatchObject({ success: false, error: 'TIMEOUT' });
+    releaseFirst?.();
+    await Promise.all([j1, j3]);
+    expect(abortedRan).toBe(false);
+    expect(secondStarted).toBe(true);
+  });
+
+  it('validates COMPILER_TOOL_UID and COMPILER_TOOL_GID', () => {
+    expect(resolveToolCredentials({})).toBeUndefined();
+    expect(
+      resolveToolCredentials({ COMPILER_TOOL_UID: '1000', COMPILER_TOOL_GID: '1000' }),
+    ).toEqual({ uid: 1000, gid: 1000 });
+    expect(() => resolveToolCredentials({ COMPILER_TOOL_UID: '1000' })).toThrow();
+    expect(() =>
+      resolveToolCredentials({ COMPILER_TOOL_UID: '0', COMPILER_TOOL_GID: '1000' }),
+    ).toThrow();
+    expect(() =>
+      resolveToolCredentials({ COMPILER_TOOL_UID: 'node', COMPILER_TOOL_GID: '1000' }),
+    ).toThrow();
   });
 });

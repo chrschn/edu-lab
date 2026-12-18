@@ -283,15 +283,17 @@ in-process only when started with `--dev` or `EDU_LAB_ALLOW_LOCAL_CPP=true`. Pro
 only get embedded into a runtime image stay in the API.
 
 The worker (`worker_server.ts`: `POST /compile`, `GET /health`) runs in a container with the
-toolchain and the libraries, but without secrets. It compiles two programs at a time, each for at
-most 30 s per step:
+toolchain and the libraries, but without secrets. It compiles one program at a time (run multiple
+replicas for concurrency), each for at most 30 s per step, and drops privileges to UID/GID 1000
+(`node`) when spawning compiler tools so they cannot read the worker's `/proc/<pid>/environ`:
 
 ```bash
 podman build -f apps/compiler_workers/docker/Dockerfile -t edu-lab-compiler .
 podman network create --internal edu-lab-compiler
 podman run -d --name edu-lab-compiler --network edu-lab-compiler --read-only \
-  --tmpfs /tmp:rw,size=64m --cap-drop ALL --security-opt no-new-privileges \
-  --memory 1g --pids-limit 128 edu-lab-compiler
+  --tmpfs /tmp:rw,size=64m --cap-drop ALL \
+  --cap-add SETUID --cap-add SETGID --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add KILL \
+  --security-opt no-new-privileges --memory 1g --pids-limit 128 edu-lab-compiler
 ```
 
 The internal network reaches no other host; the API's container joins it and gets

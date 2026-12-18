@@ -6,6 +6,8 @@ export interface ToolOptions {
   env: Record<string, string>;
   timeoutMs: number;
   signal?: AbortSignal;
+  uid?: number;
+  gid?: number;
 }
 
 export interface ToolResult {
@@ -28,6 +30,8 @@ export function runTool(file: string, args: string[], options: ToolOptions): Pro
       env: options.env,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
+      ...(options.uid !== undefined ? { uid: options.uid } : {}),
+      ...(options.gid !== undefined ? { gid: options.gid } : {}),
     });
     let output = '';
     let timedOut = false;
