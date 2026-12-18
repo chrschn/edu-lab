@@ -102,7 +102,7 @@ export function isPxtExtensionAvailable(
 }
 
 function parsePercentAttributes(commentLines: string[]): Record<string, string> {
-  const attrs: Record<string, string> = {};
+  const attrs = Object.create(null) as Record<string, string>;
   const joined = commentLines.map((l) => l.replace(/^\s*\/\/%\s*/, '')).join(' ');
   const tokenRegex = /([a-zA-Z0-9_.]+)(?:\s*=\s*(?:"([^"]*)"|([^\s]+)))?/g;
   let match: RegExpExecArray | null;
@@ -115,8 +115,8 @@ function parsePercentAttributes(commentLines: string[]): Record<string, string> 
 }
 
 function parseEnumsFromTs(tsSource: string): Record<string, Array<[string, string]>> {
-  const enums: Record<string, Array<[string, string]>> = {};
-  const enumRegex = /(?:\bexport\s+)?enum\s+([A-Za-z0-9_]+)\s*\{([\s\S]*?)\}/g;
+  const enums = Object.create(null) as Record<string, Array<[string, string]>>;
+  const enumRegex = /(?:\bexport\s+)?enum\s+([A-Za-z0-9_]+)\s*\{([^}]*)\}/g;
   let match: RegExpExecArray | null;
   while ((match = enumRegex.exec(tsSource)) !== null) {
     const enumName = match[1];
@@ -146,6 +146,28 @@ function parseEnumsFromTs(tsSource: string): Record<string, Array<[string, strin
     }
   }
   return enums;
+}
+
+/** Scans `.ts` source linearly for `//%` comment blocks preceding declarations. */
+function scanAnnotatedDeclarations(source: string): Array<{
+  comments: string[];
+  line: string;
+}> {
+  const results: Array<{ comments: string[]; line: string }> = [];
+  let comments: string[] = [];
+  for (const rawLine of source.split('\n')) {
+    const line = rawLine.trim();
+    if (line.startsWith('//%')) {
+      comments.push(line);
+      continue;
+    }
+    if (line === '') continue;
+    if (comments.length > 0) {
+      results.push({ comments, line });
+      comments = [];
+    }
+  }
+  return results;
 }
 
 /** Loads a MakeCode extension from its repository files, by path. */
@@ -189,8 +211,8 @@ export function loadMakeCodeExtensionFromFiles(files: Record<string, string>): L
 
   const customCategories: CustomCategoryDef[] = [];
   const blocks: ExtractedPxtBlockDef[] = [];
-  const cppFiles: Record<string, string> = {};
-  const pythonFiles: Record<string, string> = {};
+  const cppFiles = Object.create(null) as Record<string, string>;
+  const pythonFiles = Object.create(null) as Record<string, string>;
 
   for (const [filePath, content] of Object.entries(files)) {
     if (filePath.endsWith('.cpp') || filePath.endsWith('.h')) {
@@ -201,7 +223,7 @@ export function loadMakeCodeExtensionFromFiles(files: Record<string, string>): L
   }
 
   // Extract enums and `//%` annotated namespaces & functions from all `.ts` files
-  const allEnums: Record<string, Array<[string, string]>> = {};
+  const allEnums = Object.create(null) as Record<string, Array<[string, string]>>;
   for (const [filePath, content] of Object.entries(files)) {
     if (filePath.endsWith('.ts') && !filePath.endsWith('.d.ts')) {
       Object.assign(allEnums, parseEnumsFromTs(content));
@@ -218,12 +240,12 @@ export function loadMakeCodeExtensionFromFiles(files: Record<string, string>): L
     let namespaceColor = '#179C7D';
     let namespaceCategory = overlay.defaultCategory ?? extensionId.toUpperCase();
 
-    const nsRegex = /((?:\s*\/\/%[^\n]*\n)+)\s*namespace\s+([A-Za-z0-9_]+)/g;
-    let nsMatch: RegExpExecArray | null;
-    while ((nsMatch = nsRegex.exec(content)) !== null) {
-      const commentLines = nsMatch[1].trim().split('\n');
-      const nsAttrs = parsePercentAttributes(commentLines);
-      namespaceName = nsMatch[2];
+    const decls = scanAnnotatedDeclarations(content);
+    for (const { comments, line } of decls) {
+      const nsMatch = /^namespace\s+([A-Za-z0-9_]+)/.exec(line);
+      if (!nsMatch) continue;
+      const nsAttrs = parsePercentAttributes(comments);
+      namespaceName = nsMatch[1];
       if (nsAttrs.color) {
         namespaceColor = nsAttrs.color;
       }
@@ -244,19 +266,18 @@ export function loadMakeCodeExtensionFromFiles(files: Record<string, string>): L
     }
 
     // Parse annotated functions (`//% blockId=... block="..." ... \n export function foo(...)`)
-    const fnRegex =
-      /((?:\s*\/\/%[^\n]*\n)+)\s*export\s+function\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*(?::\s*([A-Za-z0-9_]+))?/g;
-    let fnMatch: RegExpExecArray | null;
-    while ((fnMatch = fnRegex.exec(content)) !== null) {
-      const commentLines = fnMatch[1].trim().split('\n');
-      const fnAttrs = parsePercentAttributes(commentLines);
+    for (const { comments, line } of decls) {
+      const fnMatch =
+        /^export\s+function\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*(?::\s*([A-Za-z0-9_]+))?/.exec(line);
+      if (!fnMatch) continue;
+      const fnAttrs = parsePercentAttributes(comments);
       if (!fnAttrs.block) {
         continue;
       }
 
-      const fnName = fnMatch[2];
-      const rawParams = fnMatch[3].trim();
-      const rawReturnType = fnMatch[4]?.trim();
+      const fnName = fnMatch[1];
+      const rawParams = fnMatch[2].trim();
+      const rawReturnType = fnMatch[3]?.trim();
       const rawBlockId = fnAttrs.blockId || `${namespaceName}_${fnName}`;
       const blockType = rawBlockId.startsWith('pxt_') ? rawBlockId : `pxt_${rawBlockId}`;
 

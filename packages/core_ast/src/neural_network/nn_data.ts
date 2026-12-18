@@ -20,8 +20,18 @@ export function parseNnCsv(text: string, columns: number): string[][] | undefine
   return rows.every((row) => row.length === columns && isNumbers(row)) ? rows : undefined;
 }
 
+const PLAIN_NUMBER = /^-?\d+(?:[.,]\d+)?$/;
+const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+
+/** Escapes spreadsheet formula prefixes (`=`, `+`, `-`, `@`, tab, CR) and CSV special characters. */
+function csvCell(raw: string): string {
+  const formula = FORMULA_PREFIX.test(raw) && !PLAIN_NUMBER.test(raw);
+  const safe = formula ? `'${raw}` : raw;
+  return formula || /[;"\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
+
 /** `rows` as CSV with a header row of `names`; empty cells are written as 0. */
 export function nnCsv(names: readonly string[], rows: ReadonlyArray<readonly string[]>): string {
   const lines = [names, ...rows.map((row) => names.map((_, i) => row[i] || '0'))];
-  return `${lines.map((line) => line.join(';')).join('\n')}\n`;
+  return `${lines.map((line) => line.map(csvCell).join(';')).join('\n')}\n`;
 }
