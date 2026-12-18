@@ -37,8 +37,9 @@ function isCallibotConnector(id: string | undefined): id is CallibotConnector {
 
 /** The connector of the configured component `name`, by its key or its name. */
 export function componentConnector(config: ConfigurationModel, name: string): string | undefined {
-  return (config.components[name] ?? Object.values(config.components).find((c) => c.name === name))
-    ?.connections.PORT;
+  const direct = Object.hasOwn(config.components, name) ? config.components[name] : undefined;
+  return (direct ?? Object.values(config.components).find((c) => c.name === name))?.connections
+    .PORT;
 }
 
 /** The Calli:bot connector that the configured component `name` is on, if it is on one. */

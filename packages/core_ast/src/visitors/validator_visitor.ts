@@ -214,7 +214,8 @@ function findComponentForPortOrType(
   }
   if (port && port !== 'NO_PORT' && port !== '') {
     const byName =
-      config.components[port] ?? comps.find((c) => c.name === port || c.connections.PORT === port);
+      (Object.hasOwn(config.components, port) ? config.components[port] : undefined) ??
+      comps.find((c) => c.name === port || c.connections.PORT === port);
     if (byName && isOfType(byName, acceptedTypes)) {
       return true;
     }

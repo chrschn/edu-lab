@@ -281,8 +281,10 @@ export function generatePythonSource(
 
   /** Connector of a configured component, e.g. its `PORT`. */
   const componentConnection = (name: string, key: ConnectionKey): string | undefined =>
-    (config.components[name] ?? Object.values(config.components).find((c) => c.name === name))
-      ?.connections[key];
+    (
+      (Object.hasOwn(config.components, name) ? config.components[name] : undefined) ??
+      Object.values(config.components).find((c) => c.name === name)
+    )?.connections[key];
 
   /** The port a configured component is connected to. */
   const componentPort = (name: string): string | undefined => componentConnection(name, 'PORT');

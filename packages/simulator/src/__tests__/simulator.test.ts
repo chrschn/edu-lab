@@ -708,4 +708,23 @@ describe('@edulab/simulator', () => {
       }
     }
   });
+
+  it('ignores prototype keys on VM image shifts, math constants, timers, and hardware state', () => {
+    const { robot } = runToEnd([
+      { opc: C.EXPR, [C.EXPR]: C.IMAGE_CONST, [C.VALUE]: [[9]] },
+      num(1),
+      { opc: C.IMAGE_SHIFT_ACTION, [C.DIRECTION]: 'toString' },
+      { opc: C.EXPR, [C.EXPR]: C.MATH_CONST, [C.VALUE]: 'constructor' },
+      { opc: C.GET_SAMPLE, [C.SENSOR_TYPE]: 'timer', [C.PORT]: 'toString' },
+      { opc: C.LED_ACTION, [C.PORT]: '__proto__', [C.MODE]: 'on' },
+      { opc: C.STOP },
+    ]);
+    expect(robot.interpreter.isTerminated()).toBe(true);
+    expect(
+      Object.prototype.hasOwnProperty.call(
+        robot.interpreter.hardwareState.actions.leds,
+        '__proto__',
+      ),
+    ).toBe(false);
+  });
 });

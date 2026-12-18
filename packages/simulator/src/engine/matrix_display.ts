@@ -263,7 +263,7 @@ export function shiftedImage(
   count: number,
 ): MatrixFrame {
   const pixels = Math.round(count);
-  const [columns, rows] = SHIFT_STEPS[direction];
+  const [columns, rows] = Object.hasOwn(SHIFT_STEPS, direction) ? SHIFT_STEPS[direction] : [0, 0];
   return image.map((row, r) =>
     row.map((_, c) => image[r - rows * pixels]?.[c - columns * pixels] ?? 0),
   );

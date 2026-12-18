@@ -452,7 +452,8 @@ export function pybricksSensor(
       return mode === 'FORCE' ? `int(min(${sensor}.force() * 10.0, 100.0))` : `${sensor}.pressed()`;
     }
     case 'GYRO': {
-      const axis = TILT_AXES[expr.slot ?? 'Z'];
+      const slotKey = expr.slot ?? 'Z';
+      const axis = Object.hasOwn(TILT_AXES, slotKey) ? TILT_AXES[slotKey] : undefined;
       if (mode === 'RATE') return `hub.imu.angular_velocity()[${axis ?? 2}]`;
       if (axis !== undefined) return `hub.imu.tilt()[${axis}]`;
       // The heading from -180 to 180 degrees, as the SPIKE app shows it.
@@ -466,7 +467,7 @@ export function pybricksSensor(
       return angle;
     }
     case 'GESTURE': {
-      const side = GESTURE_SIDES[mode];
+      const side = Object.hasOwn(GESTURE_SIDES, mode) ? GESTURE_SIDES[mode] : undefined;
       if (side) return `(hub.imu.up() == Side.${side})`;
       if (mode === 'SHAKE') return `${hardware.use('is_shaken')}()`;
       if (mode === 'FREEFALL') return `${hardware.use('is_free_fall')}()`;

@@ -11,7 +11,7 @@ const MBOT_LED_INDICES: Readonly<Record<string, number>> = { RGB_L: 2, RGB_R: 1 
 
 /** The index of the mCore's RGB LED `name` on the board's LED strip; 0 lights both. */
 export function mbotLedIndex(name: string): number {
-  return MBOT_LED_INDICES[name] ?? 0;
+  return Object.hasOwn(MBOT_LED_INDICES, name) ? MBOT_LED_INDICES[name] : 0;
 }
 
 /** The port number of the configured component `name`, e.g. `3` of port 3 and `1` of `M1`. */
@@ -42,7 +42,8 @@ export function mbotMotor(config: ConfigurationModel, name: string): string {
 /** Whether the configured motor `name` is the right motor of the drive, which runs forwards. */
 export function isMbotRightMotor(config: ConfigurationModel, name: string): boolean {
   const comp =
-    config.components[name] ?? Object.values(config.components).find((c) => c.name === name);
+    (Object.hasOwn(config.components, name) ? config.components[name] : undefined) ??
+    Object.values(config.components).find((c) => c.name === name);
   return comp?.properties.MOTOR_DRIVE === 'RIGHT';
 }
 

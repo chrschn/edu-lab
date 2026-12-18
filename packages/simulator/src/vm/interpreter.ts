@@ -125,6 +125,13 @@ export function rgbLedKey(port: string, slot: string): string {
   return `${port}:${slot}`;
 }
 
+const isSafeMapKey = (key: string): boolean =>
+  key !== '__proto__' && key !== 'constructor' && key !== 'prototype';
+
+function ownProp<V>(record: Record<string, V> | undefined, key: string): V | undefined {
+  return record && Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
 /** Reading of `sensor` in `mode` as the program sees it. */
 export function readSensorValue(
   sensor: Sensor | undefined,
@@ -132,8 +139,8 @@ export function readSensorValue(
   mode: string,
   signedGyroAngle = false,
 ): SensorValue {
-  const val = sensor?.values[mode] ?? 0;
-  const offset = sensor?.offsets?.[mode] ?? 0;
+  const val = ownProp(sensor?.values, mode) ?? 0;
+  const offset = ownProp(sensor?.offsets, mode) ?? 0;
   if (typeof val !== 'number') return val;
   if (sensorType !== C.GYRO || mode !== C.ANGLE) return val - offset;
   // The scene reports the heading in [0, 360); some robots report it from -180 to 180.
@@ -148,8 +155,9 @@ export function setSensorValues(
   sensorType: SimSensorType,
   values: Record<string, SensorValue>,
 ): void {
-  const sensorsOnPort = (state.sensors[port] ??= {});
-  const sensor = sensorsOnPort[sensorType];
+  if (!isSafeMapKey(port) || !isSafeMapKey(sensorType)) return;
+  const sensorsOnPort = ownProp(state.sensors, port) ?? (state.sensors[port] = {});
+  const sensor = ownProp(sensorsOnPort, sensorType);
   if (sensor) sensor.values = values;
   else sensorsOnPort[sensorType] = { values };
 }
@@ -580,7 +588,10 @@ export class StackMachineInterpreter {
         const sensorType = toText(op[C.SENSOR_TYPE], '').toLowerCase();
         const mode = toText(op[C.SENSOR_MODE], '').toLowerCase();
         if (sensorType === 'timer') {
-          const start = this.hardwareState.timers[port] ?? this.hardwareState.timers['1'] ?? nowMs;
+          const start =
+            ownProp(this.hardwareState.timers, port) ??
+            ownProp(this.hardwareState.timers, '1') ??
+            nowMs;
           this.stack.push(nowMs - start);
           return false;
         }
@@ -801,7 +812,9 @@ export class StackMachineInterpreter {
       case C.LED_ACTION: {
         const port = toText(op[C.PORT], 'L');
         const mode = toText(op[C.MODE], 'on');
-        this.hardwareState.actions.leds[port] = { mode, color: '#ff0000' };
+        if (isSafeMapKey(port)) {
+          this.hardwareState.actions.leds[port] = { mode, color: '#ff0000' };
+        }
         return false;
       }
 
@@ -818,15 +831,18 @@ export class StackMachineInterpreter {
         return false;
       }
 
-      case C.WRITE_PIN_ACTION:
-        this.hardwareState.actions.pins[String(op[C.PIN])] = Number(this.stack.pop() ?? 0);
+      case C.WRITE_PIN_ACTION: {
+        const pin = String(op[C.PIN]);
+        const value = Number(this.stack.pop() ?? 0);
+        if (isSafeMapKey(pin)) this.hardwareState.actions.pins[pin] = value;
         return false;
+      }
 
       case C.LIGHT_ACTION: {
         const port = toText(op[C.PORT], 'L');
         const mode = toText(op[C.MODE], 'on');
         const color = mode === 'off' ? '#000000' : toText(op[C.COLOR], 'green');
-        this.hardwareState.actions.leds[port] = { mode, color };
+        if (isSafeMapKey(port)) this.hardwareState.actions.leds[port] = { mode, color };
         return false;
       }
 
@@ -890,7 +906,7 @@ export class StackMachineInterpreter {
 
       case C.TIMER_SENSOR_RESET: {
         const port = toText(op[C.PORT], '1');
-        this.hardwareState.timers[port] = nowMs;
+        if (isSafeMapKey(port)) this.hardwareState.timers[port] = nowMs;
         return false;
       }
 
@@ -1029,10 +1045,12 @@ export class StackMachineInterpreter {
   /** Sets one LED of a multi-LED component, or all of them, which drops those set one by one. */
   private setRgbLed(op: StackMachineInstruction, led: { mode: string; color: string }): void {
     const port = toText(op[C.PORT], 'R');
+    if (!isSafeMapKey(port)) return;
     const slot = op[C.SLOT] === undefined ? 'ALL' : String(op[C.SLOT]);
     const { leds } = this.hardwareState.actions;
     if (slot.toUpperCase() !== 'ALL') {
-      leds[rgbLedKey(port, slot)] = led;
+      const key = rgbLedKey(port, slot);
+      if (isSafeMapKey(key)) leds[key] = led;
       return;
     }
     for (const key of Object.keys(leds)) if (key.startsWith(`${port}:`)) delete leds[key];
@@ -1042,8 +1060,8 @@ export class StackMachineInterpreter {
   /** The sensor of the type on the port, or else the one without a port (like the gyro). */
   private findSensor(port: string, sensorType: string): Sensor | undefined {
     return (
-      this.hardwareState.sensors[port]?.[sensorType] ??
-      this.hardwareState.sensors.NO_PORT?.[sensorType]
+      ownProp(ownProp(this.hardwareState.sensors, port), sensorType) ??
+      ownProp(ownProp(this.hardwareState.sensors, 'NO_PORT'), sensorType)
     );
   }
 
@@ -1124,7 +1142,11 @@ export class StackMachineInterpreter {
   }
 
   private motor(port: string): Motor {
-    return (this.hardwareState.motors[port] ??= { angle: 0, power: 0 });
+    if (!isSafeMapKey(port)) return { angle: 0, power: 0 };
+    return (
+      ownProp(this.hardwareState.motors, port) ??
+      (this.hardwareState.motors[port] = { angle: 0, power: 0 })
+    );
   }
 
   /** Makes later readings of the sensor relative to its current values, or to that of `slot`. */
@@ -1283,9 +1305,11 @@ export class StackMachineInterpreter {
         this.stack.push((network && neuronBias(network, String(op[C.NAME]))) ?? 0);
         break;
       }
-      case C.MATH_CONST:
-        this.stack.push(MATH_CONSTANTS[String(op[C.VALUE])] ?? 0);
+      case C.MATH_CONST: {
+        const key = String(op[C.VALUE]);
+        this.stack.push(Object.hasOwn(MATH_CONSTANTS, key) ? MATH_CONSTANTS[key] : 0);
         break;
+      }
       case C.SINGLE_FUNCTION:
         this.stack.push(singleFunction(String(op[C.OP]), Number(this.stack.pop() ?? 0)));
         break;

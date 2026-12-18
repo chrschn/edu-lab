@@ -205,7 +205,7 @@ export class SpikeHubHardware<H extends string> extends HelperSet<H> {
 
   private component(name: string): ConfigComponentInstance | undefined {
     return (
-      this.config.components[name] ??
+      (Object.hasOwn(this.config.components, name) ? this.config.components[name] : undefined) ??
       Object.values(this.config.components).find((c) => c.name === name)
     );
   }

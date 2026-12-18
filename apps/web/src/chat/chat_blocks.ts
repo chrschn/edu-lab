@@ -49,7 +49,10 @@ function renameVariables(value: unknown, renames: ReadonlyMap<string, string>): 
   if (Array.isArray(value)) return value.map((v: unknown) => renameVariables(v, renames));
   if (!isRecord(value)) return value;
   const copy: Record<string, unknown> = {};
-  for (const [key, v] of Object.entries(value)) copy[key] = renameVariables(v, renames);
+  for (const [key, v] of Object.entries(value)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+    copy[key] = renameVariables(v, renames);
+  }
   const { type, fields } = copy;
   if (typeof type !== 'string' || !REFERENCE_BLOCKS.includes(type) || !isRecord(fields)) {
     return copy;

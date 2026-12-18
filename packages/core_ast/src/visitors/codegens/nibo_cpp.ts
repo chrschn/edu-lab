@@ -57,7 +57,8 @@ export function niboLedOn(
   colour: string | undefined,
 ): string {
   const led =
-    config.components[port] ?? Object.values(config.components).find((c) => c.name === port);
+    (Object.hasOwn(config.components, port) ? config.components[port] : undefined) ??
+    Object.values(config.components).find((c) => c.name === port);
   const rgb = !led || isOfType(led, ['RGBLED']);
   return `rob.setLed(${safePinToken(port, 'LED_1')}, ${rgb ? (colour ?? 'RED') : 'ON'});`;
 }

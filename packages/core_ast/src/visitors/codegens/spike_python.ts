@@ -426,7 +426,8 @@ export function spikeSensor(expr: SensorExpr, hardware: SpikeHardware): string |
       return `${hardware.module('force_sensor')}.${value}(${hardware.portOf(port)})`;
     }
     case 'GYRO': {
-      const axis = MOTION_AXES[expr.slot ?? 'Z'] ?? MOTION_AXES.Z;
+      const slotKey = expr.slot ?? 'Z';
+      const axis = Object.hasOwn(MOTION_AXES, slotKey) ? MOTION_AXES[slotKey] : MOTION_AXES.Z;
       const sensor = hardware.module('motion_sensor');
       const value =
         mode === 'RATE' ? `angular_velocity(False)[${axis.rate}]` : `tilt_angles()[${axis.angle}]`;

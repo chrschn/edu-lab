@@ -100,9 +100,10 @@ export function generateStackMachineBytecode(
   const ops: StackMachineInstruction[] = [];
   /** The port of a configured motor or sensor, under which the simulation knows it; else `name`. */
   const portOf = (name: string): string => {
+    const components = config?.components;
     const comp =
-      config?.components[name] ??
-      Object.values(config?.components ?? {}).find((c) => c.name === name);
+      (components && Object.hasOwn(components, name) ? components[name] : undefined) ??
+      Object.values(components ?? {}).find((c) => c.name === name);
     return comp?.connections.PORT || name;
   };
   /** Unregulated motor blocks say so; the others are regulated. */

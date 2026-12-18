@@ -131,7 +131,8 @@ const BOTNROLL_BUTTON: Readonly<Record<string, number>> = { LEFT: 1, ENTER: 2, R
 const CPP_BUTTONS: Partial<Record<CodegenRuntime, CppButtons>> = {
   'calliope-mbed': CALLIOPE_BUTTONS,
   botnroll: {
-    read: (name) => `bnr.buttonIsPressed(${BOTNROLL_BUTTON[name] ?? 0})`,
+    read: (name) =>
+      `bnr.buttonIsPressed(${Object.hasOwn(BOTNROLL_BUTTON, name) ? BOTNROLL_BUTTON[name] : 0})`,
     any: 'bnr.buttonIsPressed(123)',
   },
   mbot: { read: () => '(analogRead(A7) < 512)' },
@@ -632,7 +633,8 @@ export function generateCppSource(
   /** Property of a configured component, e.g. `MOTOR_REVERSE`. */
   const componentProperty = (name: string, key: string): string | undefined => {
     const comp =
-      config.components[name] ?? Object.values(config.components).find((c) => c.name === name);
+      (Object.hasOwn(config.components, name) ? config.components[name] : undefined) ??
+      Object.values(config.components).find((c) => c.name === name);
     const value = comp?.properties[key];
     return value === undefined ? undefined : String(value);
   };
@@ -742,8 +744,10 @@ export function generateCppSource(
   const colourChannels = (color: NepoExpr | undefined, indent: string): string[] => {
     if (!color) return ['0xff', '0x00', '0x00'];
     if (color.kind === 'ColorConst') {
-      const hex = color.hexValue.replace('#', '').toLowerCase();
-      return [0, 2, 4].map((i) => `0x${hex.slice(i, i + 2) || 'ff'}`);
+      const hex = /^#?[0-9a-fA-F]{6}$/.test(color.hexValue)
+        ? color.hexValue.replace('#', '').toLowerCase()
+        : 'ff0000';
+      return [0, 2, 4].map((i) => `0x${hex.slice(i, i + 2)}`);
     }
     if (color.kind === 'RgbColorExpr') {
       return [color.r, color.g, color.b].map(emitExpr);
@@ -767,10 +771,12 @@ export function generateCppSource(
           ? `ManagedString(${cppString(expr.value)})`
           : `String(${cppString(expr.value)})`;
       case 'ColorConst': {
-        const hex = expr.hexValue.replace('#', '');
-        const r = parseInt(hex.slice(0, 2) || 'ff', 16);
-        const g = parseInt(hex.slice(2, 4) || 'ff', 16);
-        const b = parseInt(hex.slice(4, 6) || 'ff', 16);
+        const hex = /^#?[0-9a-fA-F]{6}$/.test(expr.hexValue)
+          ? expr.hexValue.replace('#', '')
+          : 'ff0000';
+        const r = Number.parseInt(hex.slice(0, 2), 16);
+        const g = Number.parseInt(hex.slice(2, 4), 16);
+        const b = Number.parseInt(hex.slice(4, 6), 16);
         if (isCalliope) {
           return `MicroBitColor(${r}, ${g}, ${b}, 255)`;
         }
@@ -837,7 +843,7 @@ export function generateCppSource(
           SQRT1_2: 'M_SQRT1_2',
           INFINITY: 'INFINITY',
         };
-        return map[expr.constant] ?? 'M_PI';
+        return Object.hasOwn(map, expr.constant) ? map[expr.constant] : 'M_PI';
       }
       case 'VarRef':
         return `___${safeIdentifier(expr.name)}`;
@@ -877,7 +883,10 @@ export function generateCppSource(
           }
           if (expr.sensorType === 'SOUND') return '_uBit.io.P21.getMicrophoneValue()';
           if (expr.sensorType === 'PINTOUCH') {
-            return `_uBit.io.${CALLIOPE_PINS[expr.port] ?? safePinToken(expr.port, 'P0')}.isTouched()`;
+            const touchPin = Object.hasOwn(CALLIOPE_PINS, expr.port)
+              ? CALLIOPE_PINS[expr.port]
+              : undefined;
+            return `_uBit.io.${touchPin ?? safePinToken(expr.port, 'P0')}.isTouched()`;
           }
           // An ultrasonic sensor that is no Calli:bot's is on a Grove socket, A1 by default.
           if (expr.sensorType === 'ULTRASONIC') {
@@ -955,7 +964,11 @@ export function generateCppSource(
         if (isCalliope) {
           // Programs read a pin by the name of its sensor.
           const pin = componentPort(expr.pin) ?? expr.pin;
-          return `_uBit.io.${CALLIOPE_PINS[pin] ?? safePinToken(pin, 'P0')}.${CALLIOPE_PIN_READS[expr.mode] ?? 'getDigitalValue'}()`;
+          const mappedPin = Object.hasOwn(CALLIOPE_PINS, pin) ? CALLIOPE_PINS[pin] : undefined;
+          const readMethod = Object.hasOwn(CALLIOPE_PIN_READS, expr.mode)
+            ? CALLIOPE_PIN_READS[expr.mode]
+            : 'getDigitalValue';
+          return `_uBit.io.${mappedPin ?? safePinToken(pin, 'P0')}.${readMethod}()`;
         }
         if (isArduino) return arduinoPinRead(expr);
         return expr.mode === 'ANALOG'

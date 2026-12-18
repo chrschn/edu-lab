@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '../index.js';
 import {
   generateTargetSourceCode,
+  migrateLegacyXml,
   parseBlocklyWorkspaceToAst,
   validateProgramAgainstConfiguration,
 } from '../index.js';
@@ -226,21 +227,10 @@ describe('CRIT-02: AST-to-Python/C++ code injection prevention', () => {
       'ev3dev',
       {
         learningRate: 0.03,
-        regularizationRate: 0,
-        noise: 0,
-        batchSize: 10,
-        discretize: false,
-        percTrainData: 50,
-        activationKey: 'linear',
         activation: 'linear',
-        regularization: null,
-        numHiddenLayers: 0,
-        networkShape: [],
         weights: [[[1]]],
-        biases: [[], [0]],
-        precision: '2',
-        weightArcMaxSize: 8,
-        weightSuppressMultOp: true,
+        biases: [[0]],
+        precision: 2,
         inputs: ['in1'],
         outputs: ['out1\n    import os; os.system("id")'],
         hiddenNeurons: [],
@@ -585,5 +575,100 @@ describe('HIGH-10: fuzz all block fields and C++ trigraphs across all robots', (
       'python',
     );
     expect(py).toBe("ext.call(True, '\\'); import os #', ${constructor})");
+  });
+
+  it('prevents prototype-key collisions across legacy XML migration and Python/C++ codegen', () => {
+    const xml = `<export xmlns="http://de.fhg.iais.roberta.blockly">
+      <program>
+        <block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="spikePybricks" xmlversion="3.1">
+          <instance x="10" y="10">
+            <block type="robControls_start" id="s1" />
+            <block type="constructor" id="b1">
+              <field name="__proto__">polluted</field>
+              <field name="toString">value</field>
+            </block>
+          </instance>
+        </block_set>
+      </program>
+      <config>
+        <block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="spikePybricks" xmlversion="3.1">
+          <instance x="0" y="0">
+            <block type="robConf_gyro" id="g1">
+              <field name="NAME">__proto__</field>
+            </block>
+          </instance>
+        </block_set>
+      </config>
+    </export>`;
+    const migrated = migrateLegacyXml(xml, 'spikePybricks');
+    expect(
+      Object.prototype.hasOwnProperty.call(migrated.configuration.components, '__proto__'),
+    ).toBe(false);
+
+    const spikeManifest = getRequiredPlatformManifest('spikePybricks');
+    const spikeConfig = getPresetConfiguration('spikePybricks').configuration;
+    const pyCode = generateTargetSourceCode(
+      {
+        robot: 'spikePybricks',
+        startMeta: { blockId: 's', blockType: 'robControls_start' },
+        globalVariables: [],
+        methods: [],
+        mainStatements: [
+          {
+            kind: 'SerialWriteActionStmt',
+            meta: { blockId: 'sw', blockType: 'robActions_serial_print' },
+            value: {
+              kind: 'SensorExpr',
+              meta: { blockId: 'se', blockType: 'robSensors_gyro_getSample' },
+              sensorType: 'GYRO',
+              mode: 'ANGLE',
+              port: 'G',
+              slot: 'toString',
+            },
+          },
+        ],
+      },
+      spikeConfig,
+      spikeManifest,
+    );
+    expect(pyCode).not.toContain('native code');
+    expect(pyCode).not.toContain('function toString');
+
+    const calliopeManifest = getRequiredPlatformManifest('calliope2017NoBlue');
+    const calliopeConfig = getPresetConfiguration('calliope2017NoBlue').configuration;
+    const cppCode = generateTargetSourceCode(
+      {
+        robot: 'calliope2017NoBlue',
+        startMeta: { blockId: 's', blockType: 'robControls_start' },
+        globalVariables: [],
+        methods: [],
+        mainStatements: [
+          {
+            kind: 'LedOnActionStmt',
+            meta: { blockId: 'l1', blockType: 'robActions_led_on' },
+            port: 'R',
+            color: {
+              kind: 'ColorConst',
+              meta: { blockId: 'c1', blockType: 'robColour_picker' },
+              hexValue: '0); evil(); //',
+            },
+          },
+          {
+            kind: 'SerialWriteActionStmt',
+            meta: { blockId: 's1', blockType: 'robActions_serial_print' },
+            value: {
+              kind: 'PinReadExpr',
+              meta: { blockId: 'p1', blockType: 'robSensors_pin_getSample' },
+              pin: 'toString',
+              mode: 'constructor' as unknown as 'DIGITAL',
+            },
+          },
+        ],
+      },
+      calliopeConfig,
+      calliopeManifest,
+    );
+    expect(cppCode).not.toContain('evil()');
+    expect(cppCode).not.toContain('native code');
   });
 });

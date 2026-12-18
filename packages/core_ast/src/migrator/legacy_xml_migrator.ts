@@ -86,6 +86,9 @@ function parseAttributes(attrString: string): Record<string, string> {
 
 const TAG_NAME_RE = /^([a-zA-Z0-9_:-]+)/;
 
+const isSafeObjectKey = (key: string): boolean =>
+  key !== '' && key !== '__proto__' && key !== 'constructor' && key !== 'prototype';
+
 /** Parses an XML string linearly into a tree of {@link SimpleXmlElement}s. */
 function parseSimpleXml(xmlSource: string): SimpleXmlElement {
   // Strip preprocessor directives like `#ifdef nn ... #end`, XML declarations and comments.
@@ -206,7 +209,7 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
     const name = fieldEl.attrs.name;
     // The legacy start block's DEBUG checkbox is not supported.
     if (name === 'DEBUG' && type.startsWith('robControls_start')) continue;
-    if (name) {
+    if (name && isSafeObjectKey(name)) {
       fields[name] = fieldEl.text;
     }
   }
@@ -215,6 +218,7 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
   const mutationEl = findChild(el, 'mutation');
   if (mutationEl) {
     for (const [k, v] of Object.entries(mutationEl.attrs)) {
+      if (!isSafeObjectKey(k)) continue;
       const numVal = Number(v);
       extraState[k] = !Number.isNaN(numVal) && v.trim() !== '' ? numVal : v;
     }
@@ -247,7 +251,7 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
   for (const sourceEl of valueAndStatementSources) {
     for (const valEl of findChildren(sourceEl, 'value')) {
       const inputName = valEl.attrs.name;
-      if (!inputName) continue;
+      if (!inputName || !isSafeObjectKey(inputName)) continue;
       const childBlockEl = findChild(valEl, 'block');
       const childShadowEl = findChild(valEl, 'shadow');
       inputs[inputName] = {
@@ -258,7 +262,7 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
 
     for (const stmtEl of findChildren(sourceEl, 'statement')) {
       const stmtName = stmtEl.attrs.name;
-      if (!stmtName) continue;
+      if (!stmtName || !isSafeObjectKey(stmtName)) continue;
       const chainBlocks = stmtEl.children.filter((c) => c.tag === 'block');
       const firstInChain = convertXmlBlockChainToBlocklyState(chainBlocks);
       if (firstInChain) {
@@ -311,8 +315,8 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
 }
 
 /** Looks up `key` as an own property so `Object.prototype` keys like `constructor` never match. */
-function own<T>(record: Partial<Record<string, T>>, key: string): T | undefined {
-  return Object.hasOwn(record, key) ? record[key] : undefined;
+function own<T>(record: Partial<Record<string, T>> | undefined, key: string): T | undefined {
+  return record && Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
 /** An image block with the decimal column and row of its legacy pixel names in hex. */
@@ -572,13 +576,16 @@ function renameLegacyBlock(
 ): BlocklyBlockState {
   const fields: Record<string, unknown> = { ...rename.addFields };
   for (const [name, value] of Object.entries(legacy.fields ?? {})) {
-    const newName = rename.fields?.[name] ?? name;
-    const newValue = typeof value === 'string' ? rename.values?.[newName]?.[value] : undefined;
+    const newName = own(rename.fields, name) ?? name;
+    if (!isSafeObjectKey(newName)) continue;
+    const newValue =
+      typeof value === 'string' ? own(own(rename.values, newName), value) : undefined;
     fields[newName] = newValue ?? value;
   }
   const inputs: NonNullable<BlocklyBlockState['inputs']> = {};
   for (const [name, input] of Object.entries(legacy.inputs ?? {})) {
-    inputs[rename.inputs?.[name] ?? name] = input;
+    const mapped = own(rename.inputs, name) ?? name;
+    if (isSafeObjectKey(mapped)) inputs[mapped] = input;
   }
   return {
     ...legacy,
@@ -734,7 +741,7 @@ const LEGACY_ROBOT_BLOCKS: Partial<
   // The ROB3RTA's pads by their part and number, e.g. `EAR_2` and `WHEEL_A`.
   rob3rta: touchPadBlocks((part, slot) => `${part}_${slot}`),
   // The BOB3's arms 1 and 2, e.g. `ARM_1` and `ARM_2_TOP`.
-  bob3: touchPadBlocks((arm, slot) => `ARM_${arm}${BOB3_ARM_ZONES[slot] ?? ''}`),
+  bob3: touchPadBlocks((arm, slot) => `ARM_${arm}${own(BOB3_ARM_ZONES, slot) ?? ''}`),
 };
 
 /** `block` and the blocks it holds, each changed by `fn`, iterating `.next` chains without recursion. */
@@ -774,12 +781,12 @@ function mapBlockTree(
 /** `block` and the blocks it holds, with their fields' legacy values replaced. */
 function withFieldValues(block: BlocklyBlockState, values: LegacyFieldValues): BlocklyBlockState {
   return mapBlockTree(block, (current) => {
-    const byField = values[current.type];
+    const byField = own(values, current.type);
     if (!byField) return current;
     const fields = Object.fromEntries(
       Object.entries(current.fields ?? {}).map(([name, value]) => [
         name,
-        (typeof value === 'string' ? byField[name]?.[value] : undefined) ?? value,
+        (typeof value === 'string' ? own(own(byField, name), value) : undefined) ?? value,
       ]),
     );
     return { ...current, fields };
@@ -965,14 +972,15 @@ function convertConfigBlockSetXml(
             ? defaultProperties(def)
             : {};
           for (const f of findChildren(subBlock, 'field')) {
-            if (f.attrs.name) {
+            if (f.attrs.name && isSafeObjectKey(f.attrs.name)) {
               props[f.attrs.name] = f.text;
             }
           }
           // Both EV3 motor sizes are `MOTOR` components; the code needs to know which it is.
-          const motorType = LEGACY_MOTOR_TYPES[subBlock.attrs.type || ''];
+          const motorType = own(LEGACY_MOTOR_TYPES, subBlock.attrs.type || '');
           if (motorType) props.MOTOR_TYPE = motorType;
 
+          if (!isSafeObjectKey(normalizedPort)) continue;
           components[normalizedPort] = {
             id: subBlock.attrs.id || `port_${normalizedPort}`,
             name: normalizedPort,
@@ -1061,7 +1069,7 @@ function extractRobConfComponent(
 
   for (const f of findChildren(blockEl, 'field')) {
     const fName = f.attrs.name;
-    if (!fName) continue;
+    if (!fName || !isSafeObjectKey(fName)) continue;
     if (fName === 'NAME') {
       name = f.text.trim() || bId;
     } else if (fName === 'BRICK_WHEEL_DIAMETER' || fName === 'BRICK_TRACK_WIDTH') {
@@ -1089,21 +1097,23 @@ function extractRobConfComponent(
     }
   }
 
-  Object.assign(connections, LEGACY_IMPLIED_CONNECTIONS[bType]);
+  Object.assign(connections, own(LEGACY_IMPLIED_CONNECTIONS, bType));
   // Connections fixed by the hardware take their connector, whatever the legacy XML says.
   for (const slot of def?.slots ?? []) {
     if (slot.hidden && slot.default !== undefined) connections[slot.key] = slot.default;
   }
 
-  components[name] = {
-    id: bId,
-    name,
-    componentType,
-    isBuiltin,
-    connections,
-    properties,
-    position,
-  };
+  if (isSafeObjectKey(name)) {
+    components[name] = {
+      id: bId,
+      name,
+      componentType,
+      isBuiltin,
+      connections,
+      properties,
+      position,
+    };
+  }
 
   // Handle nested `<statement name="BUS">` children (e.g., inside `robConf_callibot2`)
   for (const stmtEl of findChildren(blockEl, 'statement')) {
