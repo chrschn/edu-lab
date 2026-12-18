@@ -149,6 +149,8 @@ export class IpKeys {
 /** Limits requests under several keys at once, e.g. per account and per IP. */
 export class Throttle {
   private readonly windows = new SlidingWindows();
+  private readonly byteWindows = new Map<string, Array<{ at: number; bytes: number }>>();
+  private lastBytePruneAt = 0;
   private readonly ipKeys: IpKeys;
 
   constructor(private readonly clock: () => number = Date.now) {
@@ -206,5 +208,33 @@ export class Throttle {
   record(keys: string[]): void {
     const now = this.clock();
     for (const key of keys) this.windows.record(key, now);
+  }
+
+  /**
+   * Checks and records a sliding 1-hour byte budget for `key`; returns seconds until capacity
+   * frees up, or 0 when `bytes` fits within `maxBytesPerHour`.
+   */
+  checkBytes(key: string, bytes: number, maxBytesPerHour: number): number {
+    const now = this.clock();
+    if (now - this.lastBytePruneAt >= MINUTE_MS) {
+      this.lastBytePruneAt = now;
+      for (const [k, list] of this.byteWindows) {
+        if (!list.some((e) => e.at > now - HOUR_MS)) this.byteWindows.delete(k);
+      }
+    }
+    const recent = (this.byteWindows.get(key) ?? []).filter((e) => e.at > now - HOUR_MS);
+    const used = recent.reduce((sum, e) => sum + e.bytes, 0);
+    if (used + bytes > maxBytesPerHour) {
+      if (recent.length === 0) return Math.ceil(HOUR_MS / 1000);
+      this.byteWindows.set(key, recent);
+      return Math.max(1, Math.ceil((recent[0].at + HOUR_MS - now) / 1000));
+    }
+    if (!this.byteWindows.has(key) && this.byteWindows.size >= MAX_THROTTLE_KEYS) {
+      const oldest = this.byteWindows.keys().next().value;
+      if (oldest !== undefined) this.byteWindows.delete(oldest);
+    }
+    recent.push({ at: now, bytes });
+    this.byteWindows.set(key, recent);
+    return 0;
   }
 }

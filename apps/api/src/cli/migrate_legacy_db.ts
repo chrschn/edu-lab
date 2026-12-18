@@ -378,7 +378,7 @@ export async function migrateHsqldbScriptContent(
         robot,
         ownerId: ownerUuid,
         authorId: authorUuid,
-        draft: packJson(draft),
+        draft: await packJson(draft),
         tags,
         iconNumber,
         galleryHits,

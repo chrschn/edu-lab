@@ -22,6 +22,7 @@ import { accountTokens, contents, sessions, users } from '../db/schema.js';
 import { buildFastifyApp } from '../app.js';
 import { MemoryMailer } from '../mail/mailer.js';
 import { purgeExpiredLogins, SESSION_LIFETIME_MS } from '../auth/session.js';
+import { Throttle } from '../auth/throttle.js';
 import { sweepContents, SWEEP_GRACE_MS } from '../storage/content_sweep.js';
 import { sessionCookie } from './test_session.js';
 
@@ -715,5 +716,27 @@ describe('accounts, programs and groups', () => {
       post(`/api/groups/${created.group.id}/members`, { members: ['leo'] }, cookie),
     ]);
     expect(added.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  });
+
+  it('bounds configuration payload size and sliding hourly byte-write budgets', async () => {
+    const cookie = await teacher();
+    const oversized = await app.inject({
+      method: 'PUT',
+      url: '/api/configurations',
+      headers: { cookie, 'content-type': 'application/json' },
+      payload: JSON.stringify({
+        name: 'Huge',
+        robot: 'ev3dev',
+        configuration: { robot: 'ev3dev', components: {}, pad: 'x'.repeat(70_000) },
+      }),
+    });
+    expect(oversized.statusCode).toBe(413);
+
+    let clock = 1_000_000;
+    const throttle = new Throttle(() => clock);
+    expect(throttle.checkBytes('write_bytes:u1', 600, 1000)).toBe(0);
+    expect(throttle.checkBytes('write_bytes:u1', 500, 1000)).toBeGreaterThan(0);
+    clock += HOUR_MS + 1;
+    expect(throttle.checkBytes('write_bytes:u1', 500, 1000)).toBe(0);
   });
 });

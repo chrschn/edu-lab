@@ -34,9 +34,13 @@ import {
 } from '../db/schema.js';
 import type { Queryable } from '../storage/content_store.js';
 import {
+  checkUserStorageQuota,
+  lockUserStorageQuota,
+  MAX_WRITE_BYTES_PER_HOUR,
   packJson,
+  prepareProgramContent,
   readContent,
-  storeProgramContent,
+  storePreparedContent,
   unpackJson,
   writeWithContent,
 } from '../storage/content_store.js';
@@ -48,11 +52,9 @@ export const WRITE_LIMIT: WindowLimit = { perMinute: 60, perHour: 1500 };
 
 /** The largest draft or version: a big program and its configuration. */
 const PROGRAM_BODY_LIMIT = 1024 * 1024;
-const MAX_PROGRAMS_PER_USER = 200;
 const MAX_VERSIONS_PER_PROGRAM = 100;
 /** Extra versions dropped when pruning so subsequent saves do not prune on every request. */
 const VERSION_PRUNE_HEADROOM = 5;
-const MAX_STORAGE_BYTES_PER_USER = 50 * 1024 * 1024;
 
 const IdParamsSchema = z.object({ id: z.uuid() });
 const VersionParamsSchema = z.object({ id: z.uuid(), versionId: z.uuid() });
@@ -177,33 +179,6 @@ async function freeName(db: Queryable, ownerId: string, robot: string, name: str
   return candidate;
 }
 
-/** Checks per-user program count and total draft+content storage quotas. */
-async function checkUserProgramQuota(
-  db: Queryable,
-  ownerId: string,
-  opts: { creating?: boolean; additionalBytes?: number } = {},
-): Promise<boolean> {
-  const [stats] = await db
-    .select({
-      count: sql<number>`count(*)::int`,
-      draftBytes: sql<number>`coalesce(sum(octet_length(${programs.draft})), 0)::int`,
-    })
-    .from(programs)
-    .where(eq(programs.ownerId, ownerId));
-  if (opts.creating && (stats?.count ?? 0) >= MAX_PROGRAMS_PER_USER) return false;
-  const [contentStats] = await db
-    .select({
-      versionBytes: sql<number>`coalesce(sum(${contents.byteSize}), 0)::int`,
-    })
-    .from(programVersions)
-    .innerJoin(programs, eq(programs.id, programVersions.programId))
-    .innerJoin(contents, eq(contents.hash, programVersions.contentHash))
-    .where(eq(programs.ownerId, ownerId));
-  const totalBytes =
-    (stats?.draftBytes ?? 0) + (contentStats?.versionBytes ?? 0) + (opts.additionalBytes ?? 0);
-  return totalBytes <= MAX_STORAGE_BYTES_PER_USER;
-}
-
 /** The latest version of a program, or undefined if it has none. */
 async function latestVersion(db: Queryable, programId: string) {
   const [latest] = await db
@@ -215,38 +190,52 @@ async function latestVersion(db: Queryable, programId: string) {
   return latest;
 }
 
-/** Creates a program of `ownerId` with a draft and, if given, a first version's content. */
+/** Creates a program of `ownerId` with a packed draft and, if given, a first version's content. */
 async function createProgram(
-  ctx: RouteContext,
+  db: Queryable,
   options: {
     ownerId: string;
     authorId: string | null;
     name: string;
-    draft: ProgramDraft;
+    robot: string;
+    packedDraft: Buffer;
     firstVersion?: { contentHash: string; trigger: 'save' };
   },
 ): Promise<ProgramRow> {
-  const [created] = await ctx.db
+  const [created] = await db
     .insert(programs)
     .values({
       name: options.name,
-      robot: options.draft.robot,
+      robot: options.robot,
       ownerId: options.ownerId,
       authorId: options.authorId,
-      draft: packJson(options.draft),
+      draft: options.packedDraft,
     })
     .returning();
   if (options.firstVersion) {
-    await ctx.db.insert(programVersions).values({ programId: created.id, ...options.firstVersion });
+    await db.insert(programVersions).values({ programId: created.id, ...options.firstVersion });
   }
   return created;
 }
 
 /** Cloud programs with drafts and versions (`/api/programs`). */
 export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  const writeThrottled = (user: AuthUser, reply: FastifyReply): FastifyReply | undefined => {
+  const writeThrottled = (
+    user: AuthUser,
+    reply: FastifyReply,
+    writtenBytes = 0,
+  ): FastifyReply | undefined => {
     const wait = ctx.throttle.check([[`write:${user.id}`, WRITE_LIMIT]]);
-    return wait > 0 ? sendError(reply, 429, 'too_many_requests', wait) : undefined;
+    if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
+    if (writtenBytes > 0) {
+      const byteWait = ctx.throttle.checkBytes(
+        `write_bytes:${user.id}`,
+        writtenBytes,
+        MAX_WRITE_BYTES_PER_HOUR,
+      );
+      if (byteWait > 0) return sendError(reply, 429, 'too_many_requests', byteWait);
+    }
+    return undefined;
   };
 
   app.get('/api/programs', async (request, reply) => {
@@ -289,27 +278,34 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
     if (!user) return reply;
     const body = CreateProgramRequestSchema.parse(request.body);
     if (!isLoadableRobot(body.draft.robot)) return sendError(reply, 400, 'invalid_request');
-    const limited = writeThrottled(user, reply);
+    const packedDraft = await packJson(body.draft);
+    const limited = writeThrottled(user, reply, packedDraft.byteLength);
     if (limited) return limited;
-    if (!(await nameIsFree(ctx.db, user.id, body.draft.robot, body.name))) {
-      return sendError(reply, 409, 'name_taken');
-    }
-    const packedSize = packJson(body.draft).byteLength;
-    if (
-      !(await checkUserProgramQuota(ctx.db, user.id, {
-        creating: true,
-        additionalBytes: packedSize,
-      }))
-    ) {
-      return sendError(reply, 403, 'forbidden');
-    }
-    const created = await createProgram(ctx, {
-      ownerId: user.id,
-      authorId: user.id,
-      name: body.name,
-      draft: body.draft,
+    const outcome = await ctx.db.transaction(async (tx) => {
+      await lockUserStorageQuota(tx, user.id);
+      if (!(await nameIsFree(tx, user.id, body.draft.robot, body.name))) {
+        return { kind: 'name_taken' as const };
+      }
+      if (
+        !(await checkUserStorageQuota(tx, user.id, {
+          creatingProgram: true,
+          additionalBytes: packedDraft.byteLength,
+        }))
+      ) {
+        return { kind: 'quota' as const };
+      }
+      const created = await createProgram(tx, {
+        ownerId: user.id,
+        authorId: user.id,
+        name: body.name,
+        robot: body.draft.robot,
+        packedDraft,
+      });
+      return { kind: 'ok' as const, created };
     });
-    return { rc: 'ok', program: summary(created, 0), draft: body.draft };
+    if (outcome.kind === 'name_taken') return sendError(reply, 409, 'name_taken');
+    if (outcome.kind === 'quota') return sendError(reply, 403, 'forbidden');
+    return { rc: 'ok', program: summary(outcome.created, 0), draft: body.draft };
   });
 
   app.get('/api/programs/:id', async (request, reply) => {
@@ -333,7 +329,7 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
         counted?.versions ?? 0,
         program.ownerId === user.id ? undefined : owner?.account,
       ),
-      draft: ProgramDraftSchema.parse(unpackJson(program.draft)),
+      draft: ProgramDraftSchema.parse(await unpackJson(program.draft)),
     };
   });
 
@@ -342,32 +338,42 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
     if (!user) return reply;
     const { id } = IdParamsSchema.parse(request.params);
     const body = SaveDraftRequestSchema.parse(request.body);
-    const limited = writeThrottled(user, reply);
+    const packedDraft = await packJson(body.draft);
+    const limited = writeThrottled(user, reply, packedDraft.byteLength);
     if (limited) return limited;
-    const packedDraft = packJson(body.draft);
-    if (
-      !(await checkUserProgramQuota(ctx.db, user.id, { additionalBytes: packedDraft.byteLength }))
-    ) {
-      return sendError(reply, 403, 'forbidden');
-    }
-    // Only a save of the latest revision wins; another tab's save makes this one a conflict.
-    const updated = await ctx.db
-      .update(programs)
-      .set({
-        draft: packedDraft,
-        revision: body.revision + 1,
-        updatedAt: new Date(ctx.clock()),
-      })
-      .where(
-        and(
-          eq(programs.id, id),
-          eq(programs.ownerId, user.id),
-          eq(programs.revision, body.revision),
-          eq(programs.robot, body.draft.robot),
-        ),
-      )
-      .returning({ revision: programs.revision });
-    if (updated[0]) return { rc: 'ok', revision: updated[0].revision };
+    const outcome = await ctx.db.transaction(async (tx) => {
+      await lockUserStorageQuota(tx, user.id);
+      const [existing] = await tx
+        .select({ draftBytes: sql<number>`octet_length(${programs.draft})::int` })
+        .from(programs)
+        .where(and(eq(programs.id, id), eq(programs.ownerId, user.id)));
+      const delta = packedDraft.byteLength - (existing?.draftBytes ?? 0);
+      if (delta > 0 && !(await checkUserStorageQuota(tx, user.id, { additionalBytes: delta }))) {
+        return { kind: 'quota' as const };
+      }
+      // Only a save of the latest revision wins; another tab's save makes this one a conflict.
+      const updated = await tx
+        .update(programs)
+        .set({
+          draft: packedDraft,
+          revision: body.revision + 1,
+          updatedAt: new Date(ctx.clock()),
+        })
+        .where(
+          and(
+            eq(programs.id, id),
+            eq(programs.ownerId, user.id),
+            eq(programs.revision, body.revision),
+            eq(programs.robot, body.draft.robot),
+          ),
+        )
+        .returning({ revision: programs.revision });
+      return updated[0]
+        ? { kind: 'ok' as const, revision: updated[0].revision }
+        : { kind: 'missed' as const };
+    });
+    if (outcome.kind === 'quota') return sendError(reply, 403, 'forbidden');
+    if (outcome.kind === 'ok') return { rc: 'ok', revision: outcome.revision };
     const program = await findProgram(ctx, user, id, reply, 'own');
     if (!program) return reply;
     if (program.robot !== body.draft.robot) return sendError(reply, 400, 'invalid_request');
@@ -400,22 +406,42 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
     const body = CopyProgramRequestSchema.parse(request.body ?? {});
     const program = await findProgram(ctx, user, id, reply, 'read');
     if (!program) return reply;
-    const limited = writeThrottled(user, reply);
+    const draft = ProgramDraftSchema.parse(await unpackJson(program.draft));
+    const packedDraft = await packJson(draft);
+    const limited = writeThrottled(user, reply, packedDraft.byteLength);
     if (limited) return limited;
-    if (!(await checkUserProgramQuota(ctx.db, user.id, { creating: true }))) {
-      return sendError(reply, 403, 'forbidden');
-    }
-    const latest = await latestVersion(ctx.db, program.id);
-    const draft = ProgramDraftSchema.parse(unpackJson(program.draft));
-    const created = await createProgram(ctx, {
-      ownerId: user.id,
-      authorId: program.authorId,
-      name: await freeName(ctx.db, user.id, program.robot, body.name ?? program.name),
-      draft,
-      // The copy starts with the original's content, which is stored only once.
-      ...(latest ? { firstVersion: { contentHash: latest.contentHash, trigger: 'save' } } : {}),
+    const outcome = await ctx.db.transaction(async (tx) => {
+      await lockUserStorageQuota(tx, user.id);
+      const latest = await latestVersion(tx, program.id);
+      let versionBytes = 0;
+      if (latest) {
+        const [contentRow] = await tx
+          .select({ byteSize: contents.byteSize })
+          .from(contents)
+          .where(eq(contents.hash, latest.contentHash));
+        versionBytes = contentRow?.byteSize ?? 0;
+      }
+      if (
+        !(await checkUserStorageQuota(tx, user.id, {
+          creatingProgram: true,
+          additionalBytes: packedDraft.byteLength + versionBytes,
+        }))
+      ) {
+        return { kind: 'quota' as const };
+      }
+      const created = await createProgram(tx, {
+        ownerId: user.id,
+        authorId: program.authorId,
+        name: await freeName(tx, user.id, program.robot, body.name ?? program.name),
+        robot: draft.robot,
+        packedDraft,
+        // The copy starts with the original's content, which is stored only once.
+        ...(latest ? { firstVersion: { contentHash: latest.contentHash, trigger: 'save' } } : {}),
+      });
+      return { kind: 'ok' as const, created, hasVersion: Boolean(latest) };
     });
-    return { rc: 'ok', program: summary(created, latest ? 1 : 0), draft };
+    if (outcome.kind === 'quota') return sendError(reply, 403, 'forbidden');
+    return { rc: 'ok', program: summary(outcome.created, outcome.hasVersion ? 1 : 0), draft };
   });
 
   app.delete('/api/programs/:id', async (request, reply) => {
@@ -440,27 +466,29 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
       const program = await findProgram(ctx, user, id, reply, 'own');
       if (!program) return reply;
       if (program.robot !== body.program.robot) return sendError(reply, 400, 'invalid_request');
-      const limited = writeThrottled(user, reply);
+      const prepared = prepareProgramContent(body.program);
+      const limited = writeThrottled(user, reply, prepared.byteSize);
       if (limited) return limited;
-      if (!(await checkUserProgramQuota(ctx.db, user.id))) {
-        return sendError(reply, 403, 'forbidden');
-      }
 
-      const version = await writeWithContent(ctx.db, async (tx) => {
-        const { hash, blockCount } = await storeProgramContent(tx, body.program);
+      const outcome = await writeWithContent(ctx.db, async (tx) => {
+        await lockUserStorageQuota(tx, user.id);
         const latest = await latestVersion(tx, id);
         const simLayout = body.program.sim ?? null;
         // An unchanged program adds nothing, even if the robot moved; a label names the latest
         // version.
-        if (latest?.contentHash === hash) {
-          if (!body.label) return null;
+        if (latest?.contentHash === prepared.hash) {
+          if (!body.label) return { kind: 'ok' as const, version: null };
           const [labelled] = await tx
             .update(programVersions)
             .set({ label: body.label })
             .where(eq(programVersions.id, latest.id))
             .returning();
-          return versionOf(labelled, blockCount);
+          return { kind: 'ok' as const, version: versionOf(labelled, prepared.blockCount) };
         }
+        if (!(await checkUserStorageQuota(tx, user.id, { additionalBytes: prepared.byteSize }))) {
+          return { kind: 'quota' as const };
+        }
+        await storePreparedContent(tx, prepared);
         // When at or above the cap, prune the oldest versions below MAX_VERSIONS_PER_PROGRAM - VERSION_PRUNE_HEADROOM.
         const [verCount] = await tx
           .select({ count: sql<number>`count(*)::int` })
@@ -481,16 +509,17 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
           .insert(programVersions)
           .values({
             programId: id,
-            contentHash: hash,
+            contentHash: prepared.hash,
             trigger: body.trigger,
             label: body.label ?? null,
             simLayout,
             createdAt: new Date(ctx.clock()),
           })
           .returning();
-        return versionOf(created, blockCount);
+        return { kind: 'ok' as const, version: versionOf(created, prepared.blockCount) };
       });
-      return { rc: 'ok', version };
+      if (outcome.kind === 'quota') return sendError(reply, 403, 'forbidden');
+      return { rc: 'ok', version: outcome.version };
     },
   );
 

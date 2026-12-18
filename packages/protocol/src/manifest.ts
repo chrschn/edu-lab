@@ -388,7 +388,6 @@ export const ConfigurationModelSchema = z.object({
   components: z
     .record(z.string().max(64), ConfigComponentInstanceSchema)
     .refine((components) => Object.keys(components).length <= 64, 'Too many components'),
-  customData: z.record(z.string().max(64), z.unknown()).optional(),
 });
 export type ConfigurationModel = z.infer<typeof ConfigurationModelSchema>;
 
