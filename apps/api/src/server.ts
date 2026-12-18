@@ -1,6 +1,6 @@
 import * as os from 'node:os';
 import { CloudHttpCompilerRunner, LocalProcessCompilerRunner } from '@edulab/compiler-workers';
-import { buildFastifyApp, parseTrustProxy } from './app.js';
+import { buildFastifyApp, parseCorsOrigin, parseTrustProxy } from './app.js';
 import { modelConfig, commandLineArgument, loadChatConfig } from './chat/chat_config.js';
 import { ChatService } from './chat/chat_service.js';
 import { OpenAiCompatibleModel } from './chat/llm_client.js';
@@ -11,7 +11,7 @@ import { scheduleDailySweep } from './daily_sweep.js';
 import { loadPictureKey } from './auth/picture_password.js';
 
 const port = Number(process.env.PORT ?? 3000);
-const host = process.env.HOST ?? '0.0.0.0';
+const host = process.env.HOST ?? '127.0.0.1';
 const fqdn = os.hostname();
 
 const dev = process.argv.includes('--dev');
@@ -72,6 +72,7 @@ const app = await buildFastifyApp({
   platformAvailability: loadPlatformAvailabilityConfig(),
   chat: chatService(),
   trustProxy,
+  corsOrigin: parseCorsOrigin(process.env.CORS_ORIGIN),
   // In development, the mails are also kept in a file next to the database.
   mailer: createMailer(loadMailConfig(), dev ? './.local-data/dev_mail.log' : undefined),
   // Only for a test deployment over plain HTTP that isn't localhost.

@@ -36,6 +36,8 @@ export interface BuildAppOptions {
   chat?: ChatService;
   /** Which proxies to trust for the client's IP (Fastify's `trustProxy`); none without it. */
   trustProxy?: boolean | number | string[];
+  /** Explicit CORS origin allowlist; disabled by default since production is same-origin. */
+  corsOrigin?: boolean | string | string[];
   /** Sends the account mails; without it, they are logged. */
   mailer?: Mailer;
   /** Whether the session cookie needs HTTPS; true by default. */
@@ -58,6 +60,17 @@ export function parseTrustProxy(value: string | undefined): boolean | number | s
     .filter(Boolean);
 }
 
+/** Parses `CORS_ORIGIN` (comma-separated origins), or returns `false` when unset. */
+export function parseCorsOrigin(value: string | undefined): boolean | string[] {
+  const trimmed = value?.trim() ?? '';
+  if (!trimmed) return false;
+  const list = trimmed
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return list.length > 0 ? list : false;
+}
+
 export async function buildFastifyApp(options: BuildAppOptions): Promise<FastifyInstance> {
   if (options.platformAvailability) {
     setPlatformAvailability(options.platformAvailability);
@@ -68,7 +81,9 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
     trustProxy: typeof trustProxy === 'number' ? (_addr, hop) => hop <= trustProxy : trustProxy,
   };
   const app = Fastify(serverOptions);
-  await app.register(cors, { origin: true });
+  if (options.corsOrigin) {
+    await app.register(cors, { origin: options.corsOrigin });
+  }
   // Prevent caches from storing personalized API replies (such as login cards and drafts).
   app.addHook('onSend', async (request, reply, payload) => {
     if (request.url.startsWith('/api/') && !reply.getHeader('cache-control')) {

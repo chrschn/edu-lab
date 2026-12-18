@@ -75,7 +75,7 @@ export default defineConfig({
     outDir,
   },
   server: {
-    host: true,
+    host: process.env.HOST || '127.0.0.1',
     allowedHosts: [fqdn],
     port: 1999,
     // The API compares the browser's `Origin` with `Host`, so the proxy keeps the host.
