@@ -15,8 +15,13 @@ const OUTPUT_LIMIT = 4000;
 
 let driver: HardwareTransportDriver | null = null;
 let unsubscribe: (() => void) | null = null;
-/** Whether the next connection asks for the device, as the last link was ended on purpose. */
-let askForDevice = false;
+/** Ask for the device on first run after load, after disconnect, or after loading another program. */
+let askForDevice = true;
+
+/** Forces the next direct-robot run to show the device chooser. */
+export function requireDevicePrompt(): void {
+  askForDevice = true;
+}
 /** Whether a program is being sent, so that a second one waits for it. */
 let sending = false;
 /** What the running program printed. */
