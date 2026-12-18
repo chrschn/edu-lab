@@ -132,12 +132,13 @@ export const GENERIC_SENSOR_EXPRESSION: BlockParser<NepoExpr> = {
     const match = /^robSensors_([a-zA-Z0-9]+)_getSample$/.exec(block.type);
     if (match) {
       const rawSensor = match[1].toUpperCase();
-      const sensorType = SENSOR_TYPES[rawSensor] ?? rawSensor;
-      const mode = getFieldString(
-        block,
-        'MODE',
-        DEFAULT_MODES[sensorType] ?? 'VALUE',
-      ).toUpperCase();
+      const sensorType = Object.hasOwn(SENSOR_TYPES, rawSensor)
+        ? SENSOR_TYPES[rawSensor]
+        : rawSensor;
+      const defaultMode = Object.hasOwn(DEFAULT_MODES, sensorType)
+        ? DEFAULT_MODES[sensorType]
+        : 'VALUE';
+      const mode = getFieldString(block, 'MODE', defaultMode).toUpperCase();
       // Legacy blocks of built-in sensors, e.g. gestures, have an empty port.
       const port = getFieldString(block, 'SENSORPORT') || 'NO_PORT';
       const slot = getFieldString(block, 'SLOT', '');

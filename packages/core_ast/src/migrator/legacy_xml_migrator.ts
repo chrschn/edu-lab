@@ -303,11 +303,16 @@ function convertSingleXmlBlock(el: SimpleXmlElement, x?: number, y?: number): Bl
   if (type === 'robSensors_getSample') return specificSensorBlock(blockState);
   if (type === 'actions_led') return ledOnOrOffBlock(blockState);
   if (type === 'actions_led_nibo') return { ...blockState, type: 'robActions_led_switch' };
-  const renamed = LEGACY_BLOCKS[type];
+  const renamed = own(LEGACY_BLOCKS, type);
   if (renamed) return withPixelFieldNames(renameLegacyBlock(blockState, renamed));
-  const variableFieldType = VARIABLE_INPUT_BLOCKS[type];
+  const variableFieldType = own(VARIABLE_INPUT_BLOCKS, type);
   if (variableFieldType) return withVariableField(blockState, variableFieldType);
   return withPixelFieldNames(blockState);
+}
+
+/** Looks up `key` as an own property so `Object.prototype` keys like `constructor` never match. */
+function own<T>(record: Partial<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
 /** An image block with the decimal column and row of its legacy pixel names in hex. */
@@ -364,7 +369,7 @@ function specificSensorBlock(legacy: BlocklyBlockState): BlocklyBlockState {
   const { SENSORTYPE: sensorType, ...fields } = legacy.fields ?? {};
   if (typeof sensorType !== 'string') return legacy;
   const [sensor, ...mode] = sensorType.split('_');
-  const target = SENSOR_BLOCKS[sensor];
+  const target = own(SENSOR_BLOCKS, sensor);
   if (!target || mode.length === 0) return legacy;
   const encoderRotation = sensor === 'ENCODER' && mode.join('_') === 'ROTATION';
   return {
