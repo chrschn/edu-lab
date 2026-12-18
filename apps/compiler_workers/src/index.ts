@@ -124,8 +124,14 @@ const WORKER_TIMEOUT_MS = 120_000;
 export class CloudHttpCompilerRunner implements CompilerSandboxRunner {
   private readonly local = new LocalProcessCompilerRunner({ compileCpp: false });
 
-  /** @param workerUrl The worker's base URL, e.g. `http://compiler:8080`. */
-  constructor(private readonly workerUrl: string) {}
+  /**
+   * @param workerUrl The worker's base URL, e.g. `http://compiler:8080`.
+   * @param secret Optional bearer secret matching `COMPILER_WORKER_SECRET` on the worker.
+   */
+  constructor(
+    private readonly workerUrl: string,
+    private readonly secret?: string,
+  ) {}
 
   async compile(job: CompileRequest, signal?: AbortSignal): Promise<CompileResult> {
     if (!compilesCpp(job.robot)) return this.local.compile(job, signal);
@@ -135,7 +141,10 @@ export class CloudHttpCompilerRunner implements CompilerSandboxRunner {
     try {
       const response = await fetch(`${this.workerUrl.replace(/\/$/, '')}/compile`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(this.secret ? { Authorization: `Bearer ${this.secret}` } : {}),
+        },
         body: JSON.stringify(job),
         signal: combined,
       });

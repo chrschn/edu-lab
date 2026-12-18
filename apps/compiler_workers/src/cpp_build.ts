@@ -130,6 +130,10 @@ export async function inBuildDir(
           signal,
           uid: creds?.uid,
           gid: creds?.gid,
+          limits:
+            process.env.COMPILER_TOOL_LIMITS === 'true'
+              ? { asBytes: 512 * 1024 * 1024, fsizeBytes: 32 * 1024 * 1024, cpuSeconds: 30 }
+              : undefined,
         }),
       clean: (output) => {
         // The toolchain's own files, such as its linker, by their names only.

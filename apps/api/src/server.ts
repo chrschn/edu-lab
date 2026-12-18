@@ -19,7 +19,10 @@ const allowLocalCpp = dev || process.env.EDU_LAB_ALLOW_LOCAL_CPP === 'true';
 
 /** C++ programs of a public server are only compiled in a worker's container. */
 const compilerRunner = process.env.COMPILER_WORKER_URL
-  ? new CloudHttpCompilerRunner(process.env.COMPILER_WORKER_URL)
+  ? new CloudHttpCompilerRunner(
+      process.env.COMPILER_WORKER_URL,
+      process.env.COMPILER_WORKER_SECRET || undefined,
+    )
   : new LocalProcessCompilerRunner({ compileCpp: allowLocalCpp });
 if (!process.env.COMPILER_WORKER_URL && allowLocalCpp) {
   console.warn(

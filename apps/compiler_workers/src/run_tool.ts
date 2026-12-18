@@ -1,5 +1,14 @@
 import { spawn } from 'node:child_process';
 
+export interface ToolLimits {
+  /** Max virtual address space in bytes (`RLIMIT_AS`). */
+  asBytes?: number;
+  /** Max output file size in bytes (`RLIMIT_FSIZE`). */
+  fsizeBytes?: number;
+  /** Max CPU time in seconds (`RLIMIT_CPU`). */
+  cpuSeconds?: number;
+}
+
 export interface ToolOptions {
   cwd: string;
   /** The complete environment; nothing of the server's own is passed on. */
@@ -8,6 +17,7 @@ export interface ToolOptions {
   signal?: AbortSignal;
   uid?: number;
   gid?: number;
+  limits?: ToolLimits;
 }
 
 export interface ToolResult {
@@ -24,8 +34,9 @@ export function runTool(file: string, args: string[], options: ToolOptions): Pro
     return Promise.resolve({ outcome: 'timeout', output: 'Compilation cancelled.' });
   }
   return new Promise((resolve) => {
+    const [spawnFile, spawnArgs] = wrapWithPrlimit(file, args, options.limits);
     // Its own process group, so that the compiler's child processes end with it.
-    const child = spawn(file, args, {
+    const child = spawn(spawnFile, spawnArgs, {
       cwd: options.cwd,
       env: options.env,
       detached: true,
@@ -78,4 +89,18 @@ export function runTool(file: string, args: string[], options: ToolOptions): Pro
       else resolve({ outcome: code === 0 ? 'ok' : 'failed', output });
     });
   });
+}
+
+function wrapWithPrlimit(
+  file: string,
+  args: string[],
+  limits: ToolLimits | undefined,
+): [string, string[]] {
+  if (!limits) return [file, args];
+  const flags: string[] = [];
+  if (limits.asBytes !== undefined) flags.push(`--as=${limits.asBytes}`);
+  if (limits.fsizeBytes !== undefined) flags.push(`--fsize=${limits.fsizeBytes}`);
+  if (limits.cpuSeconds !== undefined) flags.push(`--cpu=${limits.cpuSeconds}`);
+  if (flags.length === 0) return [file, args];
+  return ['prlimit', [...flags, '--', file, ...args]];
 }
