@@ -47,7 +47,12 @@ export function registerConfigurationRoutes(app: FastifyInstance, ctx: RouteCont
     const user = requireUser(request, reply);
     if (!user) return reply;
     const query = ProgramListQuerySchema.parse(request.query);
-    const robots = query.robot ? [query.robot] : loadableRobotIds();
+    const robots = query.robot
+      ? isLoadableRobot(query.robot)
+        ? [query.robot]
+        : []
+      : loadableRobotIds();
+    if (robots.length === 0) return { rc: 'ok', configurations: [] };
     const own = await ctx.db
       .select({ configuration: configurations, content: contents.content })
       .from(configurations)
@@ -156,7 +161,9 @@ export function registerConfigurationRoutes(app: FastifyInstance, ctx: RouteCont
       .from(configurations)
       .innerJoin(contents, eq(contents.hash, configurations.contentHash))
       .where(and(eq(configurations.id, id), eq(configurations.ownerId, user.id)));
-    if (!own) return sendError(reply, 404, 'not_found');
+    if (!own || !isLoadableRobot(own.configuration.robot)) {
+      return sendError(reply, 404, 'not_found');
+    }
     const { robot } = own.configuration;
     if (name !== own.configuration.name) {
       const [taken] = await ctx.db
@@ -183,9 +190,17 @@ export function registerConfigurationRoutes(app: FastifyInstance, ctx: RouteCont
     const user = requireUser(request, reply);
     if (!user) return reply;
     const { id } = IdParamsSchema.parse(request.params);
+    const robots = loadableRobotIds();
+    if (robots.length === 0) return sendError(reply, 404, 'not_found');
     const deleted = await ctx.db
       .delete(configurations)
-      .where(and(eq(configurations.id, id), eq(configurations.ownerId, user.id)))
+      .where(
+        and(
+          eq(configurations.id, id),
+          eq(configurations.ownerId, user.id),
+          inArray(configurations.robot, robots),
+        ),
+      )
       .returning({ id: configurations.id });
     if (deleted.length === 0) return sendError(reply, 404, 'not_found');
     return { rc: 'ok' };

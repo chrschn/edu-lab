@@ -7,7 +7,7 @@ import {
   RenameGroupRequestSchema,
   normalizeClassCode,
 } from '@edulab/protocol';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { reserveClassCode } from '../auth/class_code.js';
@@ -39,6 +39,7 @@ import {
 } from '../db/schema.js';
 import type { Queryable } from '../storage/content_store.js';
 import type { RouteContext } from './route_context.js';
+import { isLoadableRobot, loadableRobotIds } from './route_context.js';
 
 /** Wrong pictures per member+IP, global distributed cap per member, and attempts per class/IP. */
 const MEMBER_LOGIN_IP_LIMIT: WindowLimit = { perMinute: 5, perHour: 20 };
@@ -68,7 +69,7 @@ function summary(group: GroupRow, members: number): GroupSummary {
     id: group.id,
     name: group.name,
     classCode: group.classCode,
-    robot: group.robot,
+    robot: group.robot && isLoadableRobot(group.robot) ? group.robot : null,
     memberCount: members,
     createdAt: group.createdAt.toISOString(),
   };
@@ -191,6 +192,9 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const body = CreateGroupRequestSchema.parse(request.body);
+    if (body.robot && !isLoadableRobot(body.robot)) {
+      return sendError(reply, 400, 'invalid_request');
+    }
     const wait = ctx.throttle.check([[`groupwrite:${user.id}`, GROUP_WRITE_LIMIT]]);
     if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     if (hasDuplicates(body.members)) return sendError(reply, 400, 'name_taken');
@@ -235,28 +239,43 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
       .from(users)
       .where(eq(users.userGroupId, id))
       .orderBy(users.account);
-    const sharedPrograms = await ctx.db
-      .select({
-        id: programs.id,
-        name: programs.name,
-        robot: programs.robot,
-        sharedAt: userGroupPrograms.createdAt,
-      })
-      .from(userGroupPrograms)
-      .innerJoin(programs, eq(programs.id, userGroupPrograms.programId))
-      .where(eq(userGroupPrograms.userGroupId, id))
-      .orderBy(desc(userGroupPrograms.createdAt));
-    const sharedConfigurations = await ctx.db
-      .select({
-        id: configurations.id,
-        name: configurations.name,
-        robot: configurations.robot,
-        sharedAt: userGroupConfigurations.createdAt,
-      })
-      .from(userGroupConfigurations)
-      .innerJoin(configurations, eq(configurations.id, userGroupConfigurations.configurationId))
-      .where(eq(userGroupConfigurations.userGroupId, id))
-      .orderBy(desc(userGroupConfigurations.createdAt));
+    const robots = loadableRobotIds();
+    const sharedPrograms =
+      robots.length === 0
+        ? []
+        : await ctx.db
+            .select({
+              id: programs.id,
+              name: programs.name,
+              robot: programs.robot,
+              sharedAt: userGroupPrograms.createdAt,
+            })
+            .from(userGroupPrograms)
+            .innerJoin(programs, eq(programs.id, userGroupPrograms.programId))
+            .where(and(eq(userGroupPrograms.userGroupId, id), inArray(programs.robot, robots)))
+            .orderBy(desc(userGroupPrograms.createdAt));
+    const sharedConfigurations =
+      robots.length === 0
+        ? []
+        : await ctx.db
+            .select({
+              id: configurations.id,
+              name: configurations.name,
+              robot: configurations.robot,
+              sharedAt: userGroupConfigurations.createdAt,
+            })
+            .from(userGroupConfigurations)
+            .innerJoin(
+              configurations,
+              eq(configurations.id, userGroupConfigurations.configurationId),
+            )
+            .where(
+              and(
+                eq(userGroupConfigurations.userGroupId, id),
+                inArray(configurations.robot, robots),
+              ),
+            )
+            .orderBy(desc(userGroupConfigurations.createdAt));
     const shared = <T extends { sharedAt: Date }>(item: T) => ({
       ...item,
       sharedAt: item.sharedAt.toISOString(),
@@ -390,14 +409,18 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const { id, memberId } = MemberParamsSchema.parse(request.params);
     const member = await ownMember(user, id, memberId, reply);
     if (!member) return reply;
-    const rows = await ctx.db
-      .select({
-        program: programs,
-        versions: sql<number>`(SELECT count(*) FROM program_versions v WHERE v.program_id = programs.id)::int`,
-      })
-      .from(programs)
-      .where(eq(programs.ownerId, memberId))
-      .orderBy(desc(programs.updatedAt));
+    const robots = loadableRobotIds();
+    const rows =
+      robots.length === 0
+        ? []
+        : await ctx.db
+            .select({
+              program: programs,
+              versions: sql<number>`(SELECT count(*) FROM program_versions v WHERE v.program_id = programs.id)::int`,
+            })
+            .from(programs)
+            .where(and(eq(programs.ownerId, memberId), inArray(programs.robot, robots)))
+            .orderBy(desc(programs.updatedAt));
     return {
       rc: 'ok',
       programs: rows.map(({ program, versions }) => ({
@@ -421,10 +444,10 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const group = await ownGroup(user, id, reply);
     if (!group) return reply;
     const [program] = await ctx.db
-      .select({ id: programs.id })
+      .select({ id: programs.id, robot: programs.robot })
       .from(programs)
       .where(and(eq(programs.id, programId), eq(programs.ownerId, user.id)));
-    if (!program) return sendError(reply, 404, 'not_found');
+    if (!program || !isLoadableRobot(program.robot)) return sendError(reply, 404, 'not_found');
     await ctx.db
       .insert(userGroupPrograms)
       .values({ userGroupId: id, programId })
@@ -453,10 +476,12 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const group = await ownGroup(user, id, reply);
     if (!group) return reply;
     const [configuration] = await ctx.db
-      .select({ id: configurations.id })
+      .select({ id: configurations.id, robot: configurations.robot })
       .from(configurations)
       .where(and(eq(configurations.id, configurationId), eq(configurations.ownerId, user.id)));
-    if (!configuration) return sendError(reply, 404, 'not_found');
+    if (!configuration || !isLoadableRobot(configuration.robot)) {
+      return sendError(reply, 404, 'not_found');
+    }
     await ctx.db
       .insert(userGroupConfigurations)
       .values({ userGroupId: id, configurationId })

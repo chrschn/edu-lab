@@ -1,4 +1,8 @@
-import { getPresetConfiguration, resetPlatformAvailability } from '@edulab/platforms';
+import {
+  getPresetConfiguration,
+  resetPlatformAvailability,
+  setPlatformAvailability,
+} from '@edulab/platforms';
 import type { CompileRequest } from '@edulab/protocol';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -171,6 +175,87 @@ describe('platform availability', () => {
         payload: { name: 'Prog', draft: { v: 1, robot: 'microbit', program: {} } },
       });
       expect(saveRes.statusCode).toBe(400);
+    } finally {
+      await conn.close();
+    }
+  });
+
+  it('hides stored programs and configurations and blocks group creation once a robot is disabled', async () => {
+    const conn = await createDatabaseClient('memory://');
+    try {
+      const app = await buildFastifyApp({
+        db: conn.db,
+        platformAvailability: {
+          defaultVisibility: 'visible',
+          platforms: {},
+        },
+      });
+      const microbitConfig = getPresetConfiguration('microbit').configuration;
+      const signUp = await app.inject({
+        method: 'POST',
+        url: '/api/account/signup',
+        headers: { origin: 'http://localhost:80' },
+        payload: { account: 'teacher', password: 'long enough', ageConfirmed16: true },
+      });
+      const cookie = sessionCookie(signUp);
+      await conn.db
+        .update(users)
+        .set({ email: 'teacher@example.org', emailVerifiedAt: new Date() })
+        .where(eq(users.account, 'teacher'));
+
+      const createdProg = await app.inject({
+        method: 'POST',
+        url: '/api/programs',
+        headers: { origin: 'http://localhost:80', cookie },
+        payload: { name: 'MicroProg', draft: { v: 1, robot: 'microbit', program: {} } },
+      });
+      expect(createdProg.statusCode).toBe(200);
+      const progId = createdProg.json<{ program: { id: string } }>().program.id;
+
+      const createdConf = await app.inject({
+        method: 'PUT',
+        url: '/api/configurations',
+        headers: { origin: 'http://localhost:80', cookie },
+        payload: { name: 'MicroConf', robot: 'microbit', configuration: microbitConfig },
+      });
+      expect(createdConf.statusCode).toBe(200);
+
+      setPlatformAvailability({
+        defaultVisibility: 'visible',
+        platforms: { microbit: 'disabled' },
+      });
+
+      const listProgs = await app.inject({
+        method: 'GET',
+        url: '/api/programs?robot=microbit',
+        headers: { cookie },
+      });
+      expect(listProgs.statusCode).toBe(200);
+      expect(listProgs.json<{ programs: unknown[] }>().programs).toEqual([]);
+
+      const listConfs = await app.inject({
+        method: 'GET',
+        url: '/api/configurations?robot=microbit',
+        headers: { cookie },
+      });
+      expect(listConfs.statusCode).toBe(200);
+      expect(listConfs.json<{ configurations: unknown[] }>().configurations).toEqual([]);
+
+      const versionRes = await app.inject({
+        method: 'POST',
+        url: `/api/programs/${progId}/versions`,
+        headers: { origin: 'http://localhost:80', cookie },
+        payload: { trigger: 'save', program: { v: 1, robot: 'microbit', program: {} } },
+      });
+      expect(versionRes.statusCode).toBe(404);
+
+      const groupRes = await app.inject({
+        method: 'POST',
+        url: '/api/groups',
+        headers: { origin: 'http://localhost:80', cookie },
+        payload: { name: 'Class 5a', robot: 'microbit', members: ['Mia'] },
+      });
+      expect(groupRes.statusCode).toBe(400);
     } finally {
       await conn.close();
     }

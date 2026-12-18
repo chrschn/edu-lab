@@ -140,6 +140,7 @@ async function findProgram(
   const [program] = await ctx.db.select().from(programs).where(eq(programs.id, id));
   const allowed =
     program &&
+    isLoadableRobot(program.robot) &&
     (access === 'own'
       ? program.ownerId === user.id
       : access === 'history'
@@ -242,7 +243,12 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
     const user = requireUser(request, reply);
     if (!user) return reply;
     const query = ProgramListQuerySchema.parse(request.query);
-    const robots = query.robot ? [query.robot] : loadableRobotIds();
+    const robots = query.robot
+      ? isLoadableRobot(query.robot)
+        ? [query.robot]
+        : []
+      : loadableRobotIds();
+    if (robots.length === 0) return { rc: 'ok', programs: [], templates: [] };
     const own = await ctx.db
       .select({ program: programs, versions: versionCount })
       .from(programs)
