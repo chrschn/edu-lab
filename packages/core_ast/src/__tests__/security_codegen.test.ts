@@ -1,7 +1,13 @@
-import { getPresetConfiguration, getRequiredPlatformManifest } from '@edulab/platforms';
+import { blockSpecContext, blockSpecs } from '@edulab/blocks';
+import {
+  getPlatformManifest,
+  getPresetConfiguration,
+  getRequiredPlatformManifest,
+} from '@edulab/platforms';
 import type { ConfigurationModel } from '@edulab/protocol';
+import { ROBOT_IDS } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
-import type { BlocklyWorkspaceState } from '../index.js';
+import type { BlocklyBlockState, BlocklyWorkspaceState } from '../index.js';
 import {
   generateTargetSourceCode,
   parseBlocklyWorkspaceToAst,
@@ -130,5 +136,150 @@ describe('CRIT-02: AST-to-Python/C++ code injection prevention', () => {
     expect(cpp).not.toContain('.incbin');
     expect(cpp).not.toContain('evil()');
     expect(cpp).toContain('(0x27, 16, 2)');
+  });
+});
+
+/** Strips properly-escaped single- and double-quoted string literals from generated code. */
+function stripStringLiterals(code: string): string {
+  let out = '';
+  let i = 0;
+  while (i < code.length) {
+    const ch = code[i];
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      out += quote;
+      i++;
+      while (i < code.length) {
+        if (code[i] === '\\' && i + 1 < code.length) {
+          i += 2;
+          continue;
+        }
+        if (code[i] === quote) {
+          i++;
+          break;
+        }
+        if (code[i] === '\n') break;
+        i++;
+      }
+      out += quote;
+    } else {
+      out += ch;
+      i++;
+    }
+  }
+  return out;
+}
+
+describe('HIGH-10: fuzz all block fields and C++ trigraphs across all robots', () => {
+  it('escapes C++ trigraphs in text literals', () => {
+    const workspace: BlocklyWorkspaceState = {
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 'start',
+            next: {
+              block: {
+                type: 'mbedActions_display_text',
+                id: 'd1',
+                fields: { TYPE: 'TEXT' },
+                inputs: {
+                  OUT: {
+                    block: {
+                      type: 'text',
+                      id: 't1',
+                      fields: { TEXT: '??/" ); int EVIL_INJECT = 1; //' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+    const manifest = getRequiredPlatformManifest('calliope2017NoBlue');
+    const config = getPresetConfiguration('calliope2017NoBlue').configuration;
+    const ast = parseBlocklyWorkspaceToAst(workspace, 'calliope2017NoBlue');
+    const cpp = generateTargetSourceCode(ast, config, manifest);
+    expect(cpp).not.toContain('??/');
+    expect(stripStringLiterals(cpp)).not.toContain('EVIL_INJECT');
+  });
+
+  it('never injects code outside string literals from any fuzzed block field', () => {
+    const PAYLOAD = `X EVIL_INJECT(); '); EVIL_INJECT(); "); EVIL_INJECT(); //`;
+    const failures: string[] = [];
+
+    for (const robotId of ROBOT_IDS) {
+      const manifest = getPlatformManifest(robotId);
+      if (!manifest) continue;
+      const config = getPresetConfiguration(robotId).configuration;
+      const specs = blockSpecs(blockSpecContext(manifest, undefined));
+
+      for (const spec of specs.values()) {
+        if (spec.type === 'robControls_start' || spec.type === 'robControls_start_ardu') continue;
+        if (spec.type.startsWith('robProcedures_def')) continue;
+
+        for (const field of spec.fields) {
+          if (field.kind === 'number' || field.kind === 'checkbox' || field.kind === 'pixel') {
+            continue;
+          }
+          const fields: Record<string, unknown> = {};
+          for (const f of spec.fields) {
+            if (f.name === field.name) {
+              fields[f.name] = PAYLOAD;
+            } else if (f.defaultValue !== undefined) {
+              fields[f.name] = f.defaultValue;
+            } else if (f.options && f.options.length > 0) {
+              fields[f.name] = f.options[0];
+            }
+          }
+          const inputs: NonNullable<BlocklyBlockState['inputs']> = {};
+          for (const input of spec.inputs) {
+            if (input.kind === 'value') {
+              inputs[input.name] = {
+                block: { type: 'math_number', id: `in_${input.name}`, fields: { NUM: 1 } },
+              };
+            }
+          }
+          const block: BlocklyBlockState = {
+            type: spec.type,
+            id: 'fuzz1',
+            fields,
+            ...(Object.keys(inputs).length > 0 ? { inputs } : {}),
+          };
+          const startNext: BlocklyBlockState =
+            spec.output !== undefined
+              ? {
+                  type: 'variables_set',
+                  id: 'wrap1',
+                  fields: { VAR: 'v' },
+                  inputs: { VALUE: { block } },
+                }
+              : block;
+          const workspace: BlocklyWorkspaceState = {
+            blocks: {
+              languageVersion: 0,
+              blocks: [
+                {
+                  type: 'robControls_start',
+                  id: 'start',
+                  next: { block: startNext },
+                },
+              ],
+            },
+          };
+          const ast = parseBlocklyWorkspaceToAst(workspace, robotId);
+          const code = generateTargetSourceCode(ast, config, manifest);
+          const outside = stripStringLiterals(code);
+          if (outside.toUpperCase().includes('EVIL_INJECT()')) {
+            failures.push(`${robotId}:${spec.type}.${field.name}`);
+          }
+        }
+      }
+    }
+
+    expect(failures).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@ import { isOfType } from '@edulab/protocol';
 import { forEachNode } from '../../ast/children.js';
 import type { NepoProgram } from '../../ast/nodes.js';
 import { componentConnector } from './callibot.js';
+import { safePinToken } from './safe_codegen.js';
 
 /** The mCore's two RGB LEDs, numbered as the board's LED strip numbers them. */
 const MBOT_LED_INDICES: Readonly<Record<string, number>> = { RGB_L: 2, RGB_R: 1 };
@@ -15,7 +16,7 @@ export function mbotLedIndex(name: string): number {
 
 /** The port number of the configured component `name`, e.g. `3` of port 3 and `1` of `M1`. */
 function portNumber(config: ConfigurationModel, name: string): string {
-  return (componentConnector(config, name) ?? name).replace(/^M/, '');
+  return safePinToken((componentConnector(config, name) ?? name).replace(/^M/, ''), '1');
 }
 
 /** The number of the port of the LED matrix `name`, or of the first one if it has none. */

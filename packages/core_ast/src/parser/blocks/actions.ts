@@ -1,11 +1,12 @@
 import { isEv3Picture } from '@edulab/platforms';
 import type { MotionKitDirection, NepoExpr, NepoStmt, RadioDataType } from '../../ast/nodes.js';
 import { isSpeechLanguage } from '../../ast/speech_language.js';
-import type { BlockParser, BlocklyBlockState, StmtField } from '../block_state.js';
+import type { BlockParser, BlocklyBlockState } from '../block_state.js';
 import {
   defaultBoolConst,
   defaultNumConst,
   defaultStringConst,
+  getEnumField,
   getFieldString,
   getInputBlock,
   normalizeDataType,
@@ -123,11 +124,13 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
     parse: (block, meta, parse) => {
       const port = getFieldString(block, 'MOTORPORT', 'A');
       const isServo = block.type.includes('servo') || block.type === 'robActions_motor_on_for_ardu';
-      const durationMode = getFieldString(
+      const durationMode = getEnumField(
         block,
         'MOTORROTATION',
+        ['DEGREE', 'ROTATIONS', 'DISTANCE', 'MILLISECONDS'] as const,
         'ROTATIONS',
-      ).toUpperCase() as StmtField<'MotorOnActionStmt', 'durationMode'>;
+        true,
+      );
       const durationValue = optionalInput(
         block,
         'VALUE',
@@ -231,7 +234,7 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
         kind: 'MotorStopActionStmt',
         meta,
         port: getFieldString(block, 'MOTORPORT', 'A'),
-        mode: getFieldString(block, 'MODE', 'FLOAT') as 'FLOAT' | 'NONFLOAT',
+        mode: getEnumField(block, 'MODE', ['FLOAT', 'NONFLOAT'] as const, 'FLOAT'),
       };
     },
   },
@@ -459,11 +462,18 @@ export const ACTIONS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
         kind: 'StatusLightActionStmt',
         meta,
         port: EV3_BRICK_LIGHT_PORT,
-        mode: getFieldString(block, 'MODE', 'ON') as StmtField<'StatusLightActionStmt', 'mode'>,
-        color: getFieldString(block, 'COLOUR', 'GREEN') as StmtField<
-          'StatusLightActionStmt',
-          'color'
-        >,
+        mode: getEnumField(
+          block,
+          'MODE',
+          ['ON', 'OFF', 'FLASH', 'DOUBLE_FLASH', 'RESET'] as const,
+          'ON',
+        ),
+        color: getEnumField(
+          block,
+          'COLOUR',
+          ['GREEN', 'ORANGE', 'RED', 'YELLOW'] as const,
+          'GREEN',
+        ),
       };
     },
   },

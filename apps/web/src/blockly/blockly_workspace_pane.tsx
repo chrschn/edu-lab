@@ -74,15 +74,17 @@ function safeLoadWorkspace(ws: Blockly.WorkspaceSvg, state: BlocklyWorkspaceStat
   }
 }
 
-/** Replaces the blocks by `state`, without writing it back to the store, which already holds it. */
+/** Replaces the blocks by `state` and writes Blockly's normalized state back to the store. */
 function reloadWorkspace(ws: Blockly.WorkspaceSvg, state: BlocklyWorkspaceState): void {
   Blockly.Events.disable();
+  let loaded = false;
   try {
-    safeLoadWorkspace(ws, state);
+    loaded = safeLoadWorkspace(ws, state);
   } finally {
     Blockly.Events.enable();
   }
   markDetachedStacks(ws);
+  if (loaded) useLabStore.getState().updateWorkspaceState(saveWorkspaceState(ws));
 }
 
 /** Resets the zoom and shows the blocks' top left corner where a new program's start block sits. */

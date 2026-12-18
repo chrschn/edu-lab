@@ -9,6 +9,7 @@ import { isOfType } from '@edulab/protocol';
 import { forEachNode } from '../../ast/children.js';
 import type { NepoProgram } from '../../ast/nodes.js';
 import { sizedMatrixCode } from './images.js';
+import { safePinToken } from './safe_codegen.js';
 
 /** The configured wheel diameter in cm. */
 export function wheelDiameterCm(config: ConfigurationModel): number {
@@ -192,7 +193,7 @@ export class SpikeHubHardware<H extends string> extends HelperSet<H> {
   }
 
   protected port(name: string): string {
-    return this.component(name)?.connections.PORT ?? name;
+    return safePinToken(this.component(name)?.connections.PORT ?? name, 'A');
   }
 
   private isType(name: string, type: ComponentType): boolean {

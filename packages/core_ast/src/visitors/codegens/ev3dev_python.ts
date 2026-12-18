@@ -104,7 +104,7 @@ export class Ev3devHardware {
 
   /** The port of the motor or sensor, the key under which `_brickConfiguration` holds it. */
   port(name: string): string {
-    return this.component(name)?.connections.PORT ?? name;
+    return safePinToken(this.component(name)?.connections.PORT ?? name, 'A');
   }
 
   /** The name of the first motor that drives the side, if one does. */
@@ -368,19 +368,19 @@ export function ev3devStatement(
       return motors ? `hal.stopMotors(${motors})` : null;
     }
     case 'MotorOnActionStmt': {
-      const port = hardware.port(stmt.port);
+      const port = pyString(hardware.port(stmt.port));
       const regulation = hardware.isRegulated(stmt.port) ? 'Regulated' : 'Unregulated';
       const speed = emitExpr(stmt.speed);
-      if (!stmt.durationValue) return `hal.turnOn${regulation}Motor('${port}', ${speed})`;
+      if (!stmt.durationValue) return `hal.turnOn${regulation}Motor(${port}, ${speed})`;
       const unit = stmt.durationMode === 'DEGREE' ? 'degree' : 'rotations';
-      return `hal.rotate${regulation}Motor('${port}', ${speed}, '${unit}', ${emitExpr(stmt.durationValue)})`;
+      return `hal.rotate${regulation}Motor(${port}, ${speed}, '${unit}', ${emitExpr(stmt.durationValue)})`;
     }
     case 'MotorSetPowerActionStmt': {
       const regulation = hardware.isRegulated(stmt.port) ? 'Regulated' : 'Unregulated';
-      return `hal.set${regulation}MotorSpeed('${hardware.port(stmt.port)}', ${emitExpr(stmt.power)})`;
+      return `hal.set${regulation}MotorSpeed(${pyString(hardware.port(stmt.port))}, ${emitExpr(stmt.power)})`;
     }
     case 'MotorStopActionStmt':
-      return `hal.stopMotor('${hardware.port(stmt.port)}', '${stmt.mode === 'NONFLOAT' ? 'nonfloat' : 'float'}')`;
+      return `hal.stopMotor(${pyString(hardware.port(stmt.port))}, '${stmt.mode === 'NONFLOAT' ? 'nonfloat' : 'float'}')`;
     case 'DisplayTextActionStmt': {
       const col = stmt.col ? emitExpr(stmt.col) : '0';
       const row = stmt.row ? emitExpr(stmt.row) : '0';

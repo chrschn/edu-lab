@@ -53,3 +53,8 @@ export function pyString(value: string, quote: "'" | '"' = "'"): string {
     .replaceAll(quote, `\\${quote}`);
   return `${quote}${escaped}${quote}`;
 }
+
+/** Emits `value` as a double-quoted C++ string literal, escaping `?` against C++11 trigraphs. */
+export function cppString(value: string): string {
+  return JSON.stringify(value).replaceAll('?', '\\?');
+}

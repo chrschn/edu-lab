@@ -107,6 +107,19 @@ export function getFieldString(block: BlocklyBlockState, fieldName: string, fall
   return isScalar(val) ? String(val) : fallback;
 }
 
+/** Reads a closed-set field against `allowed`, returning `fallback` for unknown values. */
+export function getEnumField<T extends string>(
+  block: BlocklyBlockState,
+  fieldName: string,
+  allowed: readonly T[],
+  fallback: T,
+  upper = false,
+): T {
+  const raw = getFieldString(block, fieldName, fallback);
+  const candidate = upper ? raw.toUpperCase() : raw;
+  return (allowed as readonly string[]).includes(candidate) ? (candidate as T) : fallback;
+}
+
 function isScalar(value: unknown): value is string | number | boolean {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }

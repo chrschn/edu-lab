@@ -1,6 +1,6 @@
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
-import type { BlockParser, ExprField } from '../block_state.js';
-import { getFieldString } from '../block_state.js';
+import type { BlockParser } from '../block_state.js';
+import { getEnumField, getFieldString } from '../block_state.js';
 
 /** Parsers of the sensors blocks that are values. */
 export const SENSORS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
@@ -147,7 +147,13 @@ export const GENERIC_SENSOR_EXPRESSION: BlockParser<NepoExpr> = {
           kind: 'PinReadExpr',
           meta,
           pin: port,
-          mode: (mode as ExprField<'PinReadExpr', 'mode'>) || 'DIGITAL',
+          mode: getEnumField(
+            block,
+            'MODE',
+            ['ANALOG', 'DIGITAL', 'PULSEHIGH', 'PULSELOW'] as const,
+            'DIGITAL',
+            true,
+          ),
         };
       }
       return {

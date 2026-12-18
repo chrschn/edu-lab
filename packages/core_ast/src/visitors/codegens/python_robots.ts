@@ -11,6 +11,7 @@ import { C, isOfType, MelodySchema, soundFiles, SoundExpressionSchema } from '@e
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
 import type { CallibotConnector } from './callibot.js';
 import { ADDON_SENSOR_TYPES } from './calliope_addons.js';
+import { pyString, safePinToken } from './safe_codegen.js';
 import {
   EV3_COLOURS,
   MOVE_HUB_COLOURS,
@@ -295,13 +296,14 @@ const MBED_BUTTONS: PythonButtons = {
   read: (_name, pin) =>
     pin === 'KEY_FL' || pin === 'KEY_FR'
       ? `callibot.get_bumper_sensor(${CALLIBOT_IDS[pin]})`
-      : `button_${pin.toLowerCase()}.is_pressed()`,
+      : `button_${safePinToken(pin, 'a').toLowerCase()}.is_pressed()`,
 };
 
 const EDISON_KEYPAD: Readonly<Record<string, string>> = { PLAY: 'TRIANGLE', REC: 'ROUND' };
 
 const EDISON_BUTTONS: PythonButtons = {
-  read: (name) => `(Ed.ReadKeypad() == Ed.KEYPAD_${EDISON_KEYPAD[name] ?? name})`,
+  read: (name) =>
+    `(Ed.ReadKeypad() == Ed.KEYPAD_${safePinToken(EDISON_KEYPAD[name] ?? name, 'TRIANGLE')})`,
   // Reading the keypad clears it, so any button is read with a single call.
   any: '(Ed.ReadKeypad() != Ed.KEYPAD_NONE)',
 };
@@ -310,20 +312,24 @@ const EDISON_BUTTONS: PythonButtons = {
 const PYTHON_BUTTONS: Partial<Record<CodegenRuntime, PythonButtons>> = {
   'micropython-mbed': MBED_BUTTONS,
   ev3dev: {
-    read: (name) => `hal.isKeyPressed('${name.toLowerCase()}')`,
+    read: (name) => `hal.isKeyPressed(${pyString(name.toLowerCase())})`,
     any: "hal.isKeyPressed('any')",
   },
-  pybricks: { read: (_name, pin) => `(Button.${pin} in hub.buttons.pressed())` },
-  'pybricks-movehub': { read: (_name, pin) => `(Button.${pin} in hub.buttons.pressed())` },
+  pybricks: {
+    read: (_name, pin) => `(Button.${safePinToken(pin, 'CENTER')} in hub.buttons.pressed())`,
+  },
+  'pybricks-movehub': {
+    read: (_name, pin) => `(Button.${safePinToken(pin, 'CENTER')} in hub.buttons.pressed())`,
+  },
   'pybricks-ev3': {
     read: (name) => `(${pybricksEv3Button(name)} in ev3.buttons.pressed())`,
     any: '(len(ev3.buttons.pressed()) > 0)',
   },
   // For how many milliseconds the button has been pressed.
-  spike: { read: (_name, pin) => `(button.pressed(button.${pin}) > 0)` },
+  spike: { read: (_name, pin) => `(button.pressed(button.${safePinToken(pin, 'LEFT')}) > 0)` },
   mbot2: {
     read: (name) =>
-      `cyberpi.controller.is_press("${name === 'CENTER' ? 'middle' : name.toLowerCase()}")`,
+      `cyberpi.controller.is_press(${pyString(name === 'CENTER' ? 'middle' : name.toLowerCase(), '"')})`,
   },
   edison: EDISON_BUTTONS,
   txt4: {

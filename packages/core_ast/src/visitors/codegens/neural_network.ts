@@ -2,6 +2,7 @@ import type { NeuralNetwork } from '@edulab/protocol';
 import { forEachNode } from '../../ast/children.js';
 import type { NepoNodeKind, NepoProgram } from '../../ast/nodes.js';
 import { neuralNetworkLayers } from '../../neural_network/nn_model.js';
+import { safeIdentifier } from './safe_codegen.js';
 
 /** Node kinds of the neural network blocks. */
 const NN_NODE_KINDS: ReadonlySet<NepoNodeKind> = new Set<NepoNodeKind>([
@@ -61,8 +62,12 @@ export function neuralNetworkUnits(nn: NeuralNetwork): {
 
 /** The weighted sum that a unit computes before its activation, with NEPO variable names. */
 export function neuralNetworkSum(unit: NeuralNetworkUnit): string {
+  const target = safeIdentifier(unit.neuron);
   return [
-    `____b_${unit.neuron}`,
-    ...unit.inputs.map((i) => `____${i.neuron} * ____w_${i.neuron}_${unit.neuron}`),
+    `____b_${target}`,
+    ...unit.inputs.map((i) => {
+      const src = safeIdentifier(i.neuron);
+      return `____${src} * ____w_${src}_${target}`;
+    }),
   ].join(' + ');
 }

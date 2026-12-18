@@ -240,17 +240,20 @@ export function generatePythonSource(
   if (nn) {
     const { neurons, units } = neuralNetworkUnits(nn);
     for (const neuron of neurons) {
-      lines.push(`____${neuron} = 0`);
-      nnGlobals.push(`____${neuron}`);
+      const id = safeIdentifier(neuron);
+      lines.push(`____${id} = 0`);
+      nnGlobals.push(`____${id}`);
     }
     const steps: string[] = [];
     for (const unit of units) {
-      const target = `____${unit.neuron}`;
-      lines.push(`____b_${unit.neuron} = ${unit.bias}`);
-      nnGlobals.push(`____b_${unit.neuron}`);
+      const unitId = safeIdentifier(unit.neuron);
+      const target = `____${unitId}`;
+      lines.push(`____b_${unitId} = ${unit.bias}`);
+      nnGlobals.push(`____b_${unitId}`);
       for (const input of unit.inputs) {
-        lines.push(`____w_${input.neuron}_${unit.neuron} = ${input.weight}`);
-        nnGlobals.push(`____w_${input.neuron}_${unit.neuron}`);
+        const srcId = safeIdentifier(input.neuron);
+        lines.push(`____w_${srcId}_${unitId} = ${input.weight}`);
+        nnGlobals.push(`____w_${srcId}_${unitId}`);
       }
       steps.push(`    ${target} = ${neuralNetworkSum(unit)}`);
       const activation: Partial<Record<NnActivation, string>> = {
@@ -292,7 +295,7 @@ export function generatePythonSource(
   };
 
   /** The board motor port, `A` or `B`, of the configured motor `name`. */
-  const boardMotorPort = (name: string): string => componentPort(name) ?? name;
+  const boardMotorPort = (name: string): string => safePinToken(componentPort(name) ?? name, 'A');
 
   /** The argument for the pin that the speaker is connected to, if it isn't the default one. */
   const musicPin = codegen.musicPin ? `, ${codegen.musicPin}` : '';
@@ -596,7 +599,7 @@ export function generatePythonSource(
               const axis = (name: string) => `accelerometer.get_${name}()`;
               return expr.slot === 'STRENGTH'
                 ? `math.sqrt(${['x', 'y', 'z'].map((name) => `${axis(name)} ** 2`).join(' + ')})`
-                : axis((expr.slot ?? 'X').toLowerCase());
+                : axis(safePinToken((expr.slot ?? 'X').toLowerCase(), 'x'));
             }
             if (expr.sensorType === 'HUMIDITY') {
               return expr.mode === 'TEMPERATURE' ? '_sht31.temperature()' : '_sht31.humidity()';
@@ -622,11 +625,11 @@ export function generatePythonSource(
         return `${pin}.read_${expr.mode === 'ANALOG' ? 'analog' : 'digital'}()`;
       }
       case 'NnGetOutputNeuronExpr':
-        return `____${expr.neuronName}`;
+        return `____${safeIdentifier(expr.neuronName)}`;
       case 'NnGetWeightExpr':
-        return `____w_${expr.fromNeuron}_${expr.toNeuron}`;
+        return `____w_${safeIdentifier(expr.fromNeuron)}_${safeIdentifier(expr.toNeuron)}`;
       case 'NnGetBiasExpr':
-        return `____b_${expr.neuronName}`;
+        return `____b_${safeIdentifier(expr.neuronName)}`;
       // Only some robots read these (see `pythonSupports`); validation reports the others.
       case 'MotorGetPowerExpr':
         if (ev3Pybricks) return pybricksEv3MotorPower(expr, ev3Pybricks);
@@ -902,13 +905,15 @@ export function generatePythonSource(
         lines.push(`${indent}____nnStep()`);
         break;
       case 'NnSetInputNeuronStmt':
-        lines.push(`${indent}____${stmt.neuronName} = ${emitExpr(stmt.value)}`);
+        lines.push(`${indent}____${safeIdentifier(stmt.neuronName)} = ${emitExpr(stmt.value)}`);
         break;
       case 'NnSetWeightStmt':
-        lines.push(`${indent}____w_${stmt.fromNeuron}_${stmt.toNeuron} = ${emitExpr(stmt.value)}`);
+        lines.push(
+          `${indent}____w_${safeIdentifier(stmt.fromNeuron)}_${safeIdentifier(stmt.toNeuron)} = ${emitExpr(stmt.value)}`,
+        );
         break;
       case 'NnSetBiasStmt':
-        lines.push(`${indent}____b_${stmt.neuronName} = ${emitExpr(stmt.value)}`);
+        lines.push(`${indent}____b_${safeIdentifier(stmt.neuronName)} = ${emitExpr(stmt.value)}`);
         break;
       case 'ListSetIndexStmt': {
         const list = emitExpr(stmt.list);
@@ -1072,7 +1077,7 @@ export function generatePythonSource(
         else if (stmt.mode === 'RESET') add('hal.resetLED()');
         else
           add(
-            `hal.ledOn('${(stmt.color ?? 'GREEN').toLowerCase()}', '${stmt.mode.toLowerCase()}')`,
+            `hal.ledOn(${pyString((stmt.color ?? 'GREEN').toLowerCase())}, ${pyString(stmt.mode.toLowerCase())})`,
           );
         break;
       case 'PinWriteActionStmt': {

@@ -1,16 +1,48 @@
 import { isPredefinedImageName, parsePixelFieldName, predefinedImageGrid } from '@edulab/platforms';
 import type { BinaryOp, NepoExpr, NepoStmt } from '../../ast/nodes.js';
-import type { BlockParser, ExprField } from '../block_state.js';
+import type { BlockParser } from '../block_state.js';
 import {
   defaultBoolConst,
   defaultNumConst,
   defaultStringConst,
+  getEnumField,
   getFieldString,
   getInputBlock,
   listItemBlocks,
   normalizeDataType,
   optionalInput,
 } from '../block_state.js';
+
+const MATH_SINGLE_FUNCS = [
+  'ROOT',
+  'ABS',
+  'SIN',
+  'COS',
+  'TAN',
+  'ASIN',
+  'ACOS',
+  'ATAN',
+  'EXP',
+  'LN',
+  'LOG10',
+  'ROUND',
+  'ROUNDUP',
+  'ROUNDDOWN',
+  'SQUARE',
+  'POW10',
+] as const;
+
+const MATH_PROPS = [
+  'EVEN',
+  'ODD',
+  'PRIME',
+  'WHOLE',
+  'POSITIVE',
+  'NEGATIVE',
+  'DIVISIBLE_BY',
+] as const;
+
+const MATH_ON_LIST_OPS = ['SUM', 'MIN', 'MAX', 'AVERAGE', 'MEDIAN', 'STD_DEV', 'RANDOM'] as const;
 
 /** Parsers of the numbers, logic, text, colours, images and variables blocks that are values. */
 export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
@@ -93,10 +125,7 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
       return {
         kind: 'ImageShiftExpr',
         meta,
-        direction: getFieldString(block, 'OP', 'UP').toUpperCase() as ExprField<
-          'ImageShiftExpr',
-          'direction'
-        >,
+        direction: getEnumField(block, 'OP', ['UP', 'DOWN', 'LEFT', 'RIGHT'] as const, 'UP', true),
         image: parse.expr(getInputBlock(block, 'A')),
         count: parse.expr(getInputBlock(block, 'B') ?? defaultNumConst(1)),
       };
@@ -111,13 +140,12 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
   {
     types: ['math_constant'],
     parse: (block, meta) => {
-      const constant = getFieldString(block, 'CONSTANT', 'PI') as
-        | 'PI'
-        | 'E'
-        | 'GOLDEN_RATIO'
-        | 'SQRT2'
-        | 'SQRT1_2'
-        | 'INFINITY';
+      const constant = getEnumField(
+        block,
+        'CONSTANT',
+        ['PI', 'E', 'GOLDEN_RATIO', 'SQRT2', 'SQRT1_2', 'INFINITY'] as const,
+        'PI',
+      );
       return { kind: 'MathConst', meta, constant };
     },
   },
@@ -205,7 +233,7 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
       return {
         kind: 'MathSingleExpr',
         meta,
-        func: rawOp as ExprField<'MathSingleExpr', 'func'>,
+        func: getEnumField(block, 'OP', MATH_SINGLE_FUNCS, 'ABS', true),
         arg: parse.expr(getInputBlock(block, 'NUM')),
       };
     },
@@ -213,10 +241,7 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
   {
     types: ['math_number_property'],
     parse: (block, meta, parse) => {
-      const prop = getFieldString(block, 'PROPERTY', 'EVEN').toUpperCase() as ExprField<
-        'MathPropExpr',
-        'prop'
-      >;
+      const prop = getEnumField(block, 'PROPERTY', MATH_PROPS, 'EVEN', true);
       return {
         kind: 'MathPropExpr',
         meta,
@@ -290,7 +315,7 @@ export const VALUES_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
       return {
         kind: 'MathOnListExpr',
         meta,
-        op: getFieldString(block, 'OP', 'SUM').toUpperCase() as ExprField<'MathOnListExpr', 'op'>,
+        op: getEnumField(block, 'OP', MATH_ON_LIST_OPS, 'SUM', true),
         list: parse.expr(getInputBlock(block, 'LIST')),
       };
     },

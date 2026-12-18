@@ -31,6 +31,7 @@ import {
 import { ADDON_SENSOR_TYPES, tcs3472Settings, usedCalliopeAddons } from './calliope_addons.js';
 import { fillTemplate } from './extension_templates.js';
 import {
+  cppString,
   safeExtensionSymbol,
   safeIdentifier,
   safePinToken,
@@ -121,7 +122,7 @@ const CALLIOPE_BUTTONS: CppButtons = {
   read: (_name, pin) =>
     pin === 'KEY_FL' || pin === 'KEY_FR'
       ? `_cbGetSampleBumperKey(_buf, &_i2c, ${CALLIBOT_IDS[pin]})`
-      : `_uBit.button${pin}.isPressed()`,
+      : `_uBit.button${safePinToken(pin, 'A')}.isPressed()`,
 };
 
 const BOTNROLL_BUTTON: Readonly<Record<string, number>> = { LEFT: 1, ENTER: 2, RIGHT: 3 };
@@ -706,7 +707,7 @@ export function generateCppSource(
     const motor = callibotPart(config, name, 'motor');
     return motor
       ? `_cbSetMotor(_buf, &_i2c, ${CALLIBOT_IDS[motor]}, ${speed});`
-      : `_uBit.soundmotor.motor${singleMotor ? '' : (componentPort(name) ?? name)}On(${speed});`;
+      : `_uBit.soundmotor.motor${singleMotor ? '' : safePinToken(componentPort(name) ?? name, 'A')}On(${speed});`;
   };
 
   /** Index argument for a list position. */
@@ -762,8 +763,8 @@ export function generateCppSource(
         return expr.value ? 'true' : 'false';
       case 'StringConst':
         return isCalliope
-          ? `ManagedString(${JSON.stringify(expr.value)})`
-          : `String(${JSON.stringify(expr.value)})`;
+          ? `ManagedString(${cppString(expr.value)})`
+          : `String(${cppString(expr.value)})`;
       case 'ColorConst': {
         const hex = expr.hexValue.replace('#', '');
         const r = parseInt(hex.slice(0, 2) || 'ff', 16);
@@ -875,7 +876,7 @@ export function generateCppSource(
           }
           if (expr.sensorType === 'SOUND') return '_uBit.io.P21.getMicrophoneValue()';
           if (expr.sensorType === 'PINTOUCH') {
-            return `_uBit.io.${CALLIOPE_PINS[expr.port] ?? expr.port}.isTouched()`;
+            return `_uBit.io.${CALLIOPE_PINS[expr.port] ?? safePinToken(expr.port, 'P0')}.isTouched()`;
           }
           // An ultrasonic sensor that is no Calli:bot's is on a Grove socket, A1 by default.
           if (expr.sensorType === 'ULTRASONIC') {
@@ -892,7 +893,10 @@ export function generateCppSource(
             return `_uBit.accelerometer.get${expr.slot === 'Y' ? 'Roll' : 'Pitch'}()`;
           }
           if (expr.sensorType === 'ACCELEROMETER') {
-            const axis = expr.slot === 'STRENGTH' ? 'Strength' : (expr.slot ?? 'X').toUpperCase();
+            const axis =
+              expr.slot === 'STRENGTH'
+                ? 'Strength'
+                : safePinToken((expr.slot ?? 'X').toUpperCase(), 'X');
             return `_uBit.accelerometer.get${axis}()`;
           }
           if (expr.sensorType === 'HUMIDITY') {
@@ -919,11 +923,11 @@ export function generateCppSource(
             }
             // The positions upright and upside down are tilts.
             const tilt = expr.mode === 'UP' || expr.mode === 'DOWN' ? 'TILT_' : '';
-            return `(_uBit.accelerometer.getGesture() == MICROBIT_ACCELEROMETER_EVT_${tilt}${expr.mode})`;
+            return `(_uBit.accelerometer.getGesture() == MICROBIT_ACCELEROMETER_EVT_${tilt}${safePinToken(expr.mode, 'UP')})`;
           }
         }
         if (isMbot) {
-          const port = componentPort(expr.port) ?? expr.port;
+          const port = safePinToken(componentPort(expr.port) ?? expr.port, '1');
           if (expr.sensorType === 'ULTRASONIC') return `_meUltraSensor${port}.distanceCm()`;
           if (expr.sensorType === 'LIGHT') return `_meLight${port}.read() * ANALOG2PERCENT`;
           // A sensor reads LOW over the line; without a side it is the left one.
@@ -950,10 +954,12 @@ export function generateCppSource(
         if (isCalliope) {
           // Programs read a pin by the name of its sensor.
           const pin = componentPort(expr.pin) ?? expr.pin;
-          return `_uBit.io.${CALLIOPE_PINS[pin] ?? pin}.${CALLIOPE_PIN_READS[expr.mode]}()`;
+          return `_uBit.io.${CALLIOPE_PINS[pin] ?? safePinToken(pin, 'P0')}.${CALLIOPE_PIN_READS[expr.mode] ?? 'getDigitalValue'}()`;
         }
         if (isArduino) return arduinoPinRead(expr);
-        return expr.mode === 'ANALOG' ? `analogRead(${expr.pin})` : `digitalRead(${expr.pin})`;
+        return expr.mode === 'ANALOG'
+          ? `analogRead(${safePinToken(expr.pin, '0')})`
+          : `digitalRead(${safePinToken(expr.pin, '0')})`;
       }
       case 'MethodCallExpr':
         return `____${safeIdentifier(expr.name)}(${emitArgs(expr.args)})`;
@@ -1042,11 +1048,11 @@ export function generateCppSource(
       case 'ListIndexOfExpr':
         return `${expr.position === 'LAST' ? '_getLastOccuranceOfElement' : '_getFirstOccuranceOfElement'}(${emitList(expr.list)}, ${emitExpr(expr.item)})`;
       case 'NnGetOutputNeuronExpr':
-        return `____${expr.neuronName}`;
+        return `____${safeIdentifier(expr.neuronName)}`;
       case 'NnGetWeightExpr':
-        return `____w_${expr.fromNeuron}_${expr.toNeuron}`;
+        return `____w_${safeIdentifier(expr.fromNeuron)}_${safeIdentifier(expr.toNeuron)}`;
       case 'NnGetBiasExpr':
-        return `____b_${expr.neuronName}`;
+        return `____b_${safeIdentifier(expr.neuronName)}`;
       case 'CustomExtensionExpr':
         return expr.codeTemplate?.cpp
           ? fillTemplate(expr.codeTemplate.cpp, expr.args, emitExpr)
@@ -1168,13 +1174,16 @@ export function generateCppSource(
         } else if (isCalliope) {
           lines.push(`${indent}${calliopeMotorOn(stmt.port, emitExpr(stmt.speed))}`);
         } else if (isFesto || (isArduino && stmt.isServo)) {
-          lines.push(`${indent}_servo_${stmt.port}.write(${emitExpr(stmt.speed)});`);
+          lines.push(
+            `${indent}_servo_${safeIdentifier(stmt.port)}.write(${emitExpr(stmt.speed)});`,
+          );
         } else if (isArduino) {
           // A stepper turns at the speed in rpm for whole turns of its steps per turn.
           const turns = stmt.durationValue ? emitExpr(stmt.durationValue) : '1';
           const steps = stmt.durationMode === 'DEGREE' ? `(${turns})/360` : `(${turns})`;
-          lines.push(`${indent}_stepper_${stmt.port}.setSpeed(${emitExpr(stmt.speed)});`);
-          lines.push(`${indent}_stepper_${stmt.port}.step(_SPU_${stmt.port}*${steps});`);
+          const stepper = safeIdentifier(stmt.port);
+          lines.push(`${indent}_stepper_${stepper}.setSpeed(${emitExpr(stmt.speed)});`);
+          lines.push(`${indent}_stepper_${stepper}.step(_SPU_${stepper}*${steps});`);
         } else if (isMbot) {
           // Only the right motor of the drive turns forwards at positive speeds.
           const motor = mbotMotor(config, stmt.port);
@@ -1200,7 +1209,7 @@ export function generateCppSource(
               : `${indent}${
                   singleMotor
                     ? `_uBit.soundmotor.motor${stmt.mode === 'NONFLOAT' ? 'Break' : 'Coast'}()`
-                    : `_uBit.soundmotor.motor${componentPort(stmt.port) ?? stmt.port}Off()`
+                    : `_uBit.soundmotor.motor${safePinToken(componentPort(stmt.port) ?? stmt.port, 'A')}Off()`
                 };`,
           );
         } else if (isMbot) {
@@ -1273,7 +1282,7 @@ export function generateCppSource(
           const fn = stmt.mode === 'CHARACTER' ? 'print' : 'scroll';
           lines.push(`${indent}_uBit.display.${fn}(${emitString(stmt.text)});`);
         } else if (isArduino && arduinoDisplay(config, stmt.port)) {
-          const display = `_lcd_${stmt.port}`;
+          const display = `_lcd_${safeIdentifier(stmt.port ?? '')}`;
           const col = stmt.col ? emitExpr(stmt.col) : '0';
           const row = stmt.row ? emitExpr(stmt.row) : '0';
           const oled = arduinoDisplay(config, stmt.port) === 'OLED' ? ', true' : '';
@@ -1326,10 +1335,11 @@ export function generateCppSource(
         if (isArduino) {
           const display = arduinoDisplay(config, stmt.port);
           if (display === 'OLED') {
-            lines.push(`${indent}_lcd_${stmt.port}.clearDisplay();`);
-            lines.push(`${indent}_lcd_${stmt.port}.display();`);
+            const lcd = `_lcd_${safeIdentifier(stmt.port ?? '')}`;
+            lines.push(`${indent}${lcd}.clearDisplay();`);
+            lines.push(`${indent}${lcd}.display();`);
           } else if (display) {
-            lines.push(`${indent}_lcd_${stmt.port}.clear();`);
+            lines.push(`${indent}_lcd_${safeIdentifier(stmt.port ?? '')}.clear();`);
           }
         } else if (isCalliope) {
           lines.push(`${indent}_uBit.display.clear();`);
@@ -1600,13 +1610,15 @@ export function generateCppSource(
         lines.push(`${indent}____nnStep();`);
         break;
       case 'NnSetInputNeuronStmt':
-        lines.push(`${indent}____${stmt.neuronName} = ${emitExpr(stmt.value)};`);
+        lines.push(`${indent}____${safeIdentifier(stmt.neuronName)} = ${emitExpr(stmt.value)};`);
         break;
       case 'NnSetWeightStmt':
-        lines.push(`${indent}____w_${stmt.fromNeuron}_${stmt.toNeuron} = ${emitExpr(stmt.value)};`);
+        lines.push(
+          `${indent}____w_${safeIdentifier(stmt.fromNeuron)}_${safeIdentifier(stmt.toNeuron)} = ${emitExpr(stmt.value)};`,
+        );
         break;
       case 'NnSetBiasStmt':
-        lines.push(`${indent}____b_${stmt.neuronName} = ${emitExpr(stmt.value)};`);
+        lines.push(`${indent}____b_${safeIdentifier(stmt.neuronName)} = ${emitExpr(stmt.value)};`);
         break;
       case 'RadioSendStmt': {
         // Numbers are sent as integers and booleans as 0 or 1.
@@ -1656,14 +1668,16 @@ export function generateCppSource(
   if (nn) {
     const { neurons, units } = neuralNetworkUnits(nn);
     for (const neuron of neurons) {
-      lines.push(`double ____${neuron};`);
+      lines.push(`double ____${safeIdentifier(neuron)};`);
     }
     const steps: string[] = [];
     for (const unit of units) {
-      const target = `____${unit.neuron}`;
-      lines.push(`double ____b_${unit.neuron} = ${unit.bias};`);
+      const unitId = safeIdentifier(unit.neuron);
+      const target = `____${unitId}`;
+      lines.push(`double ____b_${unitId} = ${unit.bias};`);
       for (const input of unit.inputs) {
-        lines.push(`double ____w_${input.neuron}_${unit.neuron} = ${input.weight};`);
+        const srcId = safeIdentifier(input.neuron);
+        lines.push(`double ____w_${srcId}_${unitId} = ${input.weight};`);
       }
       steps.push(`    ${target} = ${neuralNetworkSum(unit)};`);
       const activation: Partial<Record<NnActivation, string>> = {

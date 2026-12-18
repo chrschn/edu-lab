@@ -13,6 +13,7 @@ import type { HelperCode } from './hub_hardware.js';
 import { HelperSet } from './hub_hardware.js';
 import type { PybricksDriveHelper } from './pybricks_drive.js';
 import { pybricksDriveHelpers } from './pybricks_drive.js';
+import { safePinToken } from './safe_codegen.js';
 
 /** Converts an expression to Python. */
 type EmitExpr = (expr: NepoExpr) => string;
@@ -341,7 +342,7 @@ export class Ev3PybricksHardware extends HelperSet<PybricksEv3Helper> {
   }
 
   port(name: string): string {
-    return this.component(name)?.connections.PORT ?? name;
+    return safePinToken(this.component(name)?.connections.PORT ?? name, 'A');
   }
 
   private isType(name: string, type: ComponentType): boolean {
@@ -379,7 +380,7 @@ export function pybricksEv3Colour(hexValue: string): string {
 
 /** The button that a key of the EV3 is in Pybricks. */
 export function pybricksEv3Button(name: string): string {
-  return `Button.${BUTTONS[name] ?? name}`;
+  return `Button.${safePinToken(BUTTONS[name] ?? name, 'CENTER')}`;
 }
 
 /** The code that reads the sensor, or `undefined` for sensors the runtime doesn't have. */
@@ -411,7 +412,7 @@ export function pybricksEv3Sensor(
     case 'INFRARED':
       return mode === 'PRESENCE' ? `${hardware.use('ir_seek')}(${sensor})` : `${sensor}.distance()`;
     case 'IRREMOTE':
-      return `(Button.${mode} in ${sensor}.buttons(${Number(expr.slot ?? 1)}))`;
+      return `(Button.${safePinToken(mode, 'LEFT_UP')} in ${sensor}.buttons(${Number(expr.slot ?? 1)}))`;
     case 'GYRO':
       return mode === 'RATE' ? `${sensor}.speed()` : `${sensor}.angle()`;
     case 'SOUND':
@@ -544,7 +545,7 @@ export function pybricksEv3Statement(
       return `${hardware.use('show_picture')}(${hardware.picture(stmt.picture)}, ${emitExpr(stmt.x)}, ${emitExpr(stmt.y)})`;
     case 'StatusLightActionStmt': {
       if (stmt.mode === 'OFF' || stmt.mode === 'RESET') return 'ev3.light.off()';
-      const color = `Color.${stmt.color ?? 'GREEN'}`;
+      const color = `Color.${safePinToken(stmt.color ?? 'GREEN', 'GREEN')}`;
       return stmt.mode === 'ON'
         ? `ev3.light.on(${color})`
         : `ev3.light.blink(${color}, ${LED_PATTERNS[stmt.mode]})`;

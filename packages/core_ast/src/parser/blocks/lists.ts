@@ -1,6 +1,7 @@
 import type { NepoExpr, NepoStmt } from '../../ast/nodes.js';
-import type { BlocklyBlockState, BlockParser, ExprField, StmtField } from '../block_state.js';
+import type { BlocklyBlockState, BlockParser } from '../block_state.js';
 import {
+  getEnumField,
   getExtraStateString,
   getFieldString,
   getInputBlock,
@@ -8,6 +9,10 @@ import {
   normalizeDataType,
   optionalInput,
 } from '../block_state.js';
+
+const LIST_POSITIONS = ['FROM_START', 'FROM_END', 'FIRST', 'LAST', 'RANDOM'] as const;
+const SUBLIST_FROM = ['FROM_START', 'FROM_END', 'FIRST'] as const;
+const SUBLIST_TO = ['FROM_START', 'FROM_END', 'LAST'] as const;
 
 /** Element type of a list block without a type field: its legacy `list_type` mutation, if any. */
 function listTypeOfState(block: BlocklyBlockState): string {
@@ -64,14 +69,11 @@ export const LISTS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
   {
     types: ['robLists_getIndex', 'lists_getIndex'],
     parse: (block, meta, parse) => {
-      const position = getFieldString(block, 'WHERE', 'FROM_START') as ExprField<
-        'ListGetIndexExpr',
-        'position'
-      >;
+      const position = getEnumField(block, 'WHERE', LIST_POSITIONS, 'FROM_START');
       return {
         kind: 'ListGetIndexExpr',
         meta,
-        op: getFieldString(block, 'MODE', 'GET') as 'GET' | 'GET_REMOVE',
+        op: getEnumField(block, 'MODE', ['GET', 'GET_REMOVE'] as const, 'GET'),
         position,
         list: parse.expr(getInputBlock(block, 'VALUE')),
         index: optionalInput(block, 'AT', isIndexed(position), parse),
@@ -81,14 +83,8 @@ export const LISTS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
   {
     types: ['robLists_getSublist', 'lists_getSublist'],
     parse: (block, meta, parse) => {
-      const from = getFieldString(block, 'WHERE1', 'FROM_START') as ExprField<
-        'ListGetSublistExpr',
-        'from'
-      >;
-      const to = getFieldString(block, 'WHERE2', 'FROM_START') as ExprField<
-        'ListGetSublistExpr',
-        'to'
-      >;
+      const from = getEnumField(block, 'WHERE1', SUBLIST_FROM, 'FROM_START');
+      const to = getEnumField(block, 'WHERE2', SUBLIST_TO, 'FROM_START');
       return {
         kind: 'ListGetSublistExpr',
         meta,
@@ -106,7 +102,7 @@ export const LISTS_EXPRESSIONS: ReadonlyArray<BlockParser<NepoExpr>> = [
       return {
         kind: 'ListIndexOfExpr',
         meta,
-        position: getFieldString(block, 'END', 'FIRST') as 'FIRST' | 'LAST',
+        position: getEnumField(block, 'END', ['FIRST', 'LAST'] as const, 'FIRST'),
         list: parse.expr(getInputBlock(block, 'VALUE')),
         item: parse.expr(getInputBlock(block, 'FIND')),
       };
@@ -119,11 +115,8 @@ export const LISTS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
   {
     types: ['robLists_setIndex', 'lists_setIndex'],
     parse: (block, meta, parse) => {
-      const op = getFieldString(block, 'MODE', 'SET') as 'SET' | 'INSERT' | 'REMOVE';
-      const position = getFieldString(block, 'WHERE', 'FROM_START') as StmtField<
-        'ListSetIndexStmt',
-        'position'
-      >;
+      const op = getEnumField(block, 'MODE', ['SET', 'INSERT', 'REMOVE'] as const, 'SET');
+      const position = getEnumField(block, 'WHERE', LIST_POSITIONS, 'FROM_START');
       return {
         kind: 'ListSetIndexStmt',
         meta,
@@ -139,10 +132,7 @@ export const LISTS_STATEMENTS: ReadonlyArray<BlockParser<NepoStmt>> = [
     // A get block is a statement only in its `REMOVE` mode.
     types: ['robLists_getIndex', 'lists_getIndex'],
     parse: (block, meta, parse) => {
-      const position = getFieldString(block, 'WHERE', 'FROM_START') as StmtField<
-        'ListSetIndexStmt',
-        'position'
-      >;
+      const position = getEnumField(block, 'WHERE', LIST_POSITIONS, 'FROM_START');
       return {
         kind: 'ListSetIndexStmt',
         meta,

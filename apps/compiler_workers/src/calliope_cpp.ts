@@ -113,7 +113,7 @@ const DEFINES = [
 const COMPILE_FLAGS = [
   '-mcpu=cortex-m0',
   '-mthumb',
-  '-std=c++11',
+  '-std=gnu++11',
   '-Os',
   '-fwrapv',
   '-fno-exceptions',
