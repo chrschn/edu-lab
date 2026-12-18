@@ -283,7 +283,7 @@ only get embedded into a runtime image stay in the API.
 
 The worker (`worker_server.ts`: `POST /compile`, `GET /health`) runs in a container with the
 toolchain and the libraries, but without secrets. It compiles one program at a time (run multiple
-replicas for concurrency), each for at most 30 s per step, and drops privileges to UID/GID 1000
+replicas for concurrency), each for at most 10 s total, and drops privileges to UID/GID 1000
 (`node`) when spawning compiler tools so they cannot read the worker's `/proc/<pid>/environ`:
 
 ```bash

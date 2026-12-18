@@ -6,7 +6,9 @@ import type { CompileError, CompileResult } from '@edulab/protocol';
 import type { ToolResult } from './run_tool.js';
 import { runTool } from './run_tool.js';
 
-const TOOL_TIMEOUT_MS = 30_000;
+/** Wall-clock and CPU budget across the entire multi-step C++ build (~10x normal student builds). */
+const BUILD_TIMEOUT_MS = 10_000;
+const BUILD_CPU_SECONDS = 10;
 // One build at a time per worker process so concurrent jobs cannot read each other's files.
 const MAX_PARALLEL = 1;
 const MAX_WAITING = 32;
@@ -105,6 +107,9 @@ export async function inBuildDir(
   build: (dir: BuildDir) => Promise<CompileResult>,
   signal?: AbortSignal,
 ): Promise<CompileResult> {
+  const buildTimeout = AbortSignal.timeout(BUILD_TIMEOUT_MS);
+  const buildSignal = signal ? AbortSignal.any([buildTimeout, signal]) : buildTimeout;
+  const startedAt = Date.now();
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), `edu-compile-${name}-`));
   try {
     // A fixed file name: the program's name must not become part of a path.
@@ -126,13 +131,17 @@ export async function inBuildDir(
             LC_ALL: 'C',
             TMPDIR: dir,
           },
-          timeoutMs: TOOL_TIMEOUT_MS,
-          signal,
+          timeoutMs: Math.max(250, BUILD_TIMEOUT_MS - (Date.now() - startedAt)),
+          signal: buildSignal,
           uid: creds?.uid,
           gid: creds?.gid,
           limits:
             process.env.COMPILER_TOOL_LIMITS === 'true'
-              ? { asBytes: 512 * 1024 * 1024, fsizeBytes: 32 * 1024 * 1024, cpuSeconds: 30 }
+              ? {
+                  asBytes: 512 * 1024 * 1024,
+                  fsizeBytes: 32 * 1024 * 1024,
+                  cpuSeconds: BUILD_CPU_SECONDS,
+                }
               : undefined,
         }),
       clean: (output) => {

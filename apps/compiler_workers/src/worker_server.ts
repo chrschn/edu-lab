@@ -8,7 +8,8 @@ import { compileCpp, compilesCpp } from './cpp_compilers.js';
 /** Far above the size of any program. */
 const MAX_BODY_BYTES = 1_000_000;
 const HEADERS_TIMEOUT_MS = 10_000;
-const REQUEST_TIMEOUT_MS = 60_000;
+const REQUEST_TIMEOUT_MS = 45_000;
+const MAX_CONNECTIONS = 64;
 
 type Compile = (robot: RobotId, sourceCode: string, signal?: AbortSignal) => Promise<CompileResult>;
 
@@ -55,6 +56,7 @@ export function createWorkerServer(
   });
   server.headersTimeout = HEADERS_TIMEOUT_MS;
   server.requestTimeout = REQUEST_TIMEOUT_MS;
+  server.maxConnections = MAX_CONNECTIONS;
   return server;
 }
 

@@ -120,7 +120,7 @@ function compileFailure(
 }
 
 /** Longer than the worker takes for a program, including its wait for others. */
-const WORKER_TIMEOUT_MS = 120_000;
+const WORKER_TIMEOUT_MS = 45_000;
 
 /** Compiles C++ programs with a compiler worker, see `worker_server.ts`; others locally. */
 export class CloudHttpCompilerRunner implements CompilerSandboxRunner {

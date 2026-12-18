@@ -19,8 +19,29 @@ const WORKFLOW_BODY_LIMIT = 512 * 1024;
 /** Per-user limits for logged-in students/teachers; IP limits are sized for school NATs. */
 const WORKFLOW_USER_AST_LIMIT: WindowLimit = { perMinute: 120, perHour: 2400 };
 const WORKFLOW_USER_COMPILE_LIMIT: WindowLimit = { perMinute: 20, perHour: 240 };
+const WORKFLOW_USER_NATIVE_COMPILE_LIMIT: WindowLimit = { perMinute: 10, perHour: 120 };
 const WORKFLOW_IP_AST_LIMIT: WindowLimit = { perMinute: 600, perHour: 10_000 };
 const WORKFLOW_IP_COMPILE_LIMIT: WindowLimit = { perMinute: 120, perHour: 1500 };
+const WORKFLOW_IP_NATIVE_COMPILE_LIMIT: WindowLimit = { perMinute: 30, perHour: 300 };
+
+/** Bounds how many compiler-worker slots a single IP or user can occupy simultaneously. */
+const MAX_CONCURRENT_COMPILES_PER_IP = 3;
+const MAX_CONCURRENT_COMPILES_PER_USER = 1;
+const MAX_INFLIGHT_KEYS = 10_000;
+
+function tryAcquireSlot(counts: Map<string, number>, key: string, max: number): boolean {
+  const active = counts.get(key) ?? 0;
+  if (active >= max) return false;
+  if (!counts.has(key) && counts.size >= MAX_INFLIGHT_KEYS) return false;
+  counts.set(key, active + 1);
+  return true;
+}
+
+function releaseSlot(counts: Map<string, number>, key: string): void {
+  const active = counts.get(key) ?? 0;
+  if (active <= 1) counts.delete(key);
+  else counts.set(key, active - 1);
+}
 
 /** Compiles the source code and queues the binary for the robot with the request's token. */
 async function compileAndQueue(
@@ -67,6 +88,9 @@ async function compileAndQueue(
 
 /** The handshake (`/api/init`) and the project workflows (`/api/projectWorkflow`). */
 export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext): void {
+  const inflightByIp = new Map<string, number>();
+  const inflightByUser = new Map<string, number>();
+
   app.get('/api/init', async () => {
     return {
       version: '1.0.0-edu',
@@ -79,6 +103,10 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
 
   // `showsource`, `getsimulationcode`, `compile`, `compilenative`, `run`, `runnative`
   app.post('/api/projectWorkflow', { bodyLimit: WORKFLOW_BODY_LIMIT }, async (request, reply) => {
+    const ipKey = ctx.throttle.ipKey(request.ip);
+    const httpWait = ctx.throttle.check([[`workflow_http:${ipKey}`, WORKFLOW_IP_AST_LIMIT]]);
+    if (httpWait > 0) return sendError(reply, 429, 'too_many_requests', httpWait);
+
     const parsed = ProjectWorkflowRequestSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({
@@ -89,22 +117,26 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
     }
 
     const req = parsed.data;
-    const isCompile =
-      req.workflow === 'compile' ||
-      req.workflow === 'compilenative' ||
-      req.workflow === 'run' ||
-      req.workflow === 'runnative';
-    const ipKey = ctx.throttle.ipKey(request.ip);
+    const isNativeCompile = req.workflow === 'compilenative' || req.workflow === 'runnative';
+    const isCompile = isNativeCompile || req.workflow === 'compile' || req.workflow === 'run';
     const throttleKeys: Array<[string, WindowLimit]> = [
       [
-        `${isCompile ? 'compile' : 'workflow'}:${ipKey}`,
-        isCompile ? WORKFLOW_IP_COMPILE_LIMIT : WORKFLOW_IP_AST_LIMIT,
+        `${isNativeCompile ? 'compile_native' : isCompile ? 'compile' : 'workflow'}:${ipKey}`,
+        isNativeCompile
+          ? WORKFLOW_IP_NATIVE_COMPILE_LIMIT
+          : isCompile
+            ? WORKFLOW_IP_COMPILE_LIMIT
+            : WORKFLOW_IP_AST_LIMIT,
       ],
     ];
     if (request.user) {
       throttleKeys.push([
-        `${isCompile ? 'compile_user' : 'workflow_user'}:${request.user.id}`,
-        isCompile ? WORKFLOW_USER_COMPILE_LIMIT : WORKFLOW_USER_AST_LIMIT,
+        `${isNativeCompile ? 'compile_native_user' : isCompile ? 'compile_user' : 'workflow_user'}:${request.user.id}`,
+        isNativeCompile
+          ? WORKFLOW_USER_NATIVE_COMPILE_LIMIT
+          : isCompile
+            ? WORKFLOW_USER_COMPILE_LIMIT
+            : WORKFLOW_USER_AST_LIMIT,
       ]);
     }
     const wait = ctx.throttle.check(throttleKeys);
@@ -125,6 +157,22 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
     const manifest = getPlatformManifest(req.robot);
     if (!manifest) {
       return reply.status(404).send(unknownRobotReply(req.robot));
+    }
+
+    let acquiredIp = false;
+    let acquiredUserId: string | undefined;
+    if (isCompile) {
+      if (!tryAcquireSlot(inflightByIp, ipKey, MAX_CONCURRENT_COMPILES_PER_IP)) {
+        return sendError(reply, 429, 'too_many_requests', 2);
+      }
+      acquiredIp = true;
+      if (request.user) {
+        if (!tryAcquireSlot(inflightByUser, request.user.id, MAX_CONCURRENT_COMPILES_PER_USER)) {
+          releaseSlot(inflightByIp, ipKey);
+          return sendError(reply, 429, 'too_many_requests', 2);
+        }
+        acquiredUserId = request.user.id;
+      }
     }
 
     const controller = new AbortController();
@@ -186,6 +234,8 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
       };
     } finally {
       reply.raw.off('close', onClose);
+      if (acquiredUserId) releaseSlot(inflightByUser, acquiredUserId);
+      if (acquiredIp) releaseSlot(inflightByIp, ipKey);
     }
   });
 }

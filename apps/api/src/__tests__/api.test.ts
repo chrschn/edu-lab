@@ -245,4 +245,44 @@ describe('project workflow', () => {
       await conn.close();
     }
   });
+
+  it('caps concurrent in-flight compile jobs per client IP', async () => {
+    const conn = await createDatabaseClient('memory://');
+    try {
+      const releases: Array<() => void> = [];
+      const app = await buildFastifyApp({
+        db: conn.db,
+        compilerRunner: {
+          compile: () =>
+            new Promise((resolve) => {
+              releases.push(() =>
+                resolve({
+                  success: true,
+                  compiledBase64: 'AA==',
+                  binaryExtension: 'hex',
+                  compilerOutput: 'ok',
+                }),
+              );
+            }),
+        },
+      });
+      const payload = {
+        workflow: 'compilenative',
+        robot: 'calliope2016',
+        configuration: getPresetConfiguration('calliope2016').configuration,
+        sourceCode: 'int main() {}',
+      };
+      const pending = Array.from({ length: 4 }, () =>
+        app.inject({ method: 'POST', url: '/api/projectWorkflow', payload }),
+      );
+      while (releases.length < 3) {
+        await new Promise((r) => setTimeout(r, 5));
+      }
+      for (const release of releases) release();
+      const responses = await Promise.all(pending);
+      expect(responses.map((r) => r.statusCode).sort()).toEqual([200, 200, 200, 429]);
+    } finally {
+      await conn.close();
+    }
+  });
 });
