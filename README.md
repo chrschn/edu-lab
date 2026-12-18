@@ -63,6 +63,8 @@ Directories and source/asset files (`.ts`, `.tsx`, `.css`, `.svg`) are named in 
 - [Playbooks](docs/playbooks.md): adding a robot platform, simulation support, a block, or a browser driver
 - [Conventions](docs/conventions.md): styling, code style, and third-party assets
 - [Accounts, groups and cloud programs](docs/user_accounts.md): logins, teacher groups, templates, autosave and versions, and their deployment settings
+- [Security architecture and risk analysis](docs/security_analysis.md): threat model, baseline security controls, and serving-surface risk profile
+- [Security guidelines](docs/security_guidelines.md): defensive coding rules for schemas, parsers, codegen, routes, sessions, throttling, and compilers
 
 ## Getting Started
 
