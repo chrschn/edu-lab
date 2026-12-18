@@ -737,60 +737,53 @@ const LEGACY_ROBOT_BLOCKS: Partial<
   bob3: touchPadBlocks((arm, slot) => `ARM_${arm}${BOB3_ARM_ZONES[slot] ?? ''}`),
 };
 
-/** `block` and the blocks it holds, each changed by `fn`. */
+/** `block` and the blocks it holds, each changed by `fn`, iterating `.next` chains without recursion. */
 function mapBlockTree(
-  block: BlocklyBlockState,
+  first: BlocklyBlockState,
   fn: (block: BlocklyBlockState) => BlocklyBlockState,
+  depth = 0,
 ): BlocklyBlockState {
-  const changed = fn(block);
-  const inputs = changed.inputs
-    ? Object.fromEntries(
-        Object.entries(changed.inputs).map(([name, input]) => [
-          name,
-          {
-            ...input,
-            ...(input.block ? { block: mapBlockTree(input.block, fn) } : {}),
-            ...(input.shadow ? { shadow: mapBlockTree(input.shadow, fn) } : {}),
-          },
-        ]),
-      )
-    : undefined;
-  return {
-    ...changed,
-    ...(inputs ? { inputs } : {}),
-    ...(changed.next?.block ? { next: { block: mapBlockTree(changed.next.block, fn) } } : {}),
-  };
+  if (depth > MAX_TREE_DEPTH) return first;
+  const chain: BlocklyBlockState[] = [];
+  for (let current: BlocklyBlockState | undefined = first; current; current = current.next?.block) {
+    const changed = fn(current);
+    const inputs = changed.inputs
+      ? Object.fromEntries(
+          Object.entries(changed.inputs).map(([name, input]) => [
+            name,
+            {
+              ...input,
+              ...(input.block ? { block: mapBlockTree(input.block, fn, depth + 1) } : {}),
+              ...(input.shadow ? { shadow: mapBlockTree(input.shadow, fn, depth + 1) } : {}),
+            },
+          ]),
+        )
+      : undefined;
+    const { next: _next, ...withoutNext } = changed;
+    chain.push({
+      ...withoutNext,
+      ...(inputs ? { inputs } : {}),
+    });
+  }
+  for (let i = chain.length - 2; i >= 0; i--) {
+    chain[i] = { ...chain[i], next: { block: chain[i + 1] } };
+  }
+  return chain[0];
 }
 
 /** `block` and the blocks it holds, with their fields' legacy values replaced. */
 function withFieldValues(block: BlocklyBlockState, values: LegacyFieldValues): BlocklyBlockState {
-  const byField = values[block.type];
-  const fields = byField
-    ? Object.fromEntries(
-        Object.entries(block.fields ?? {}).map(([name, value]) => [
-          name,
-          (typeof value === 'string' ? byField[name]?.[value] : undefined) ?? value,
-        ]),
-      )
-    : block.fields;
-  const inputs = block.inputs
-    ? Object.fromEntries(
-        Object.entries(block.inputs).map(([name, input]) => [
-          name,
-          {
-            ...input,
-            ...(input.block ? { block: withFieldValues(input.block, values) } : {}),
-            ...(input.shadow ? { shadow: withFieldValues(input.shadow, values) } : {}),
-          },
-        ]),
-      )
-    : undefined;
-  return {
-    ...block,
-    ...(fields ? { fields } : {}),
-    ...(inputs ? { inputs } : {}),
-    ...(block.next?.block ? { next: { block: withFieldValues(block.next.block, values) } } : {}),
-  };
+  return mapBlockTree(block, (current) => {
+    const byField = values[current.type];
+    if (!byField) return current;
+    const fields = Object.fromEntries(
+      Object.entries(current.fields ?? {}).map(([name, value]) => [
+        name,
+        (typeof value === 'string' ? byField[name]?.[value] : undefined) ?? value,
+      ]),
+    );
+    return { ...current, fields };
+  });
 }
 
 /** A converted legacy program: its workspace and the network its start block defined. */

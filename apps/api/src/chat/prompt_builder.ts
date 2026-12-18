@@ -23,7 +23,12 @@ import type {
   Tier,
   TransportKind,
 } from '@edulab/protocol';
-import { CHAT_BOT_NAME, CHAT_HISTORY_MAX_TURNS, ChatUiIdSchema } from '@edulab/protocol';
+import {
+  CHAT_BOT_NAME,
+  CHAT_HISTORY_MAX_TURNS,
+  CHAT_MAX_TREE_DEPTH,
+  ChatUiIdSchema,
+} from '@edulab/protocol';
 import { CHAT_UI_DESCRIPTIONS } from './ui_elements.js';
 
 /** A message of the OpenAI-compatible chat completions API. */
@@ -72,7 +77,10 @@ const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0,
  * client can't put words into the prompt through them, and long texts are cut.
  */
 function programWorkspace(request: ChatRequest, context: DslContext): BlocklyWorkspaceState {
-  const block = (state: ChatBlockState): BlocklyBlockState => {
+  const convertSingle = (state: ChatBlockState, depth: number): BlocklyBlockState => {
+    if (depth > CHAT_MAX_TREE_DEPTH) {
+      return { type: 'unknown_block', id: state.id };
+    }
     const known = context.specs.has(state.type) || /^pxt_\w{1,60}$/.test(state.type);
     const fields = Object.fromEntries(
       Object.entries(state.fields ?? {}).map(([name, value]) => [
@@ -84,8 +92,8 @@ function programWorkspace(request: ChatRequest, context: DslContext): BlocklyWor
       Object.entries(state.inputs ?? {}).map(([name, input]) => [
         name,
         {
-          ...(input.block && { block: block(input.block) }),
-          ...(input.shadow && { shadow: block(input.shadow) }),
+          ...(input.block && { block: convertChain(input.block, depth + 1) }),
+          ...(input.shadow && { shadow: convertChain(input.shadow, depth + 1) }),
         },
       ]),
     );
@@ -100,11 +108,30 @@ function programWorkspace(request: ChatRequest, context: DslContext): BlocklyWor
       ...(state.disabledReasons && { disabledReasons: state.disabledReasons }),
       fields,
       inputs,
-      ...(state.next?.block && { next: { block: block(state.next.block) } }),
       ...(extraState && { extraState }),
     };
   };
-  return { blocks: { languageVersion: 0, blocks: request.program.blocks.blocks.map(block) } };
+
+  const convertChain = (first: ChatBlockState, depth: number): BlocklyBlockState => {
+    if (depth > CHAT_MAX_TREE_DEPTH) {
+      return { type: 'unknown_block', id: first.id };
+    }
+    const chain: BlocklyBlockState[] = [];
+    for (let current: ChatBlockState | undefined = first; current; current = current.next?.block) {
+      chain.push(convertSingle(current, depth));
+    }
+    for (let i = chain.length - 2; i >= 0; i--) {
+      chain[i] = { ...chain[i], next: { block: chain[i + 1] } };
+    }
+    return chain[0];
+  };
+
+  return {
+    blocks: {
+      languageVersion: 0,
+      blocks: request.program.blocks.blocks.map((b) => convertChain(b, 0)),
+    },
+  };
 }
 
 function configurationSummary(configuration: ConfigurationModel): string {

@@ -18,6 +18,12 @@ export const CHAT_MESSAGE_MAX_LENGTH = 500;
 export const CHAT_HISTORY_MAX_TURNS = 6;
 /** The most characters of one earlier message; longer answers are sent cut off. */
 export const CHAT_TURN_MAX_LENGTH = 4000;
+/** Maximum nested input depth of a Blockly block tree in a chat request. */
+export const CHAT_MAX_TREE_DEPTH = 128;
+/** Maximum total Blockly blocks across a workspace sent to the chat buddy. */
+export const CHAT_MAX_TOTAL_BLOCKS = 1000;
+const CHAT_MAX_BLOCK_FIELDS = 320;
+const CHAT_MAX_BLOCK_INPUTS = 320;
 
 /** The lab's UI elements that an answer may point to with `[[ui:<id>]]`. */
 export const ChatUiIdSchema = z.enum([
@@ -75,26 +81,92 @@ export interface ChatBlockState {
   extraState?: unknown;
 }
 
-export const ChatBlockStateSchema: z.ZodType<ChatBlockState> = z.lazy(() =>
-  z.object({
-    type: z.string().min(1).max(100),
-    id: z.string().max(100),
-    enabled: z.boolean().optional(),
-    disabledReasons: z.array(z.string()).optional(),
-    fields: z.record(z.string(), z.unknown()).optional(),
-    inputs: z
-      .record(
-        z.string(),
-        z.object({
-          block: ChatBlockStateSchema.optional(),
-          shadow: ChatBlockStateSchema.optional(),
-        }),
-      )
-      .optional(),
-    next: z.object({ block: ChatBlockStateSchema.optional() }).optional(),
-    extraState: z.unknown().optional(),
-  }),
-);
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Validates a `ChatBlockState` tree iteratively so flat `.next.block` chains and deep `inputs`
+ * trees cannot overflow the V8 call stack before rate limiting.
+ */
+function validateChatBlockTree(
+  root: unknown,
+  counter: { blocks: number } = { blocks: 0 },
+): string | undefined {
+  const stack: Array<{ node: unknown; depth: number }> = [{ node: root, depth: 0 }];
+  while (stack.length > 0) {
+    const frame = stack.pop();
+    if (!frame) break;
+    if (frame.depth > CHAT_MAX_TREE_DEPTH) {
+      return 'Block nesting exceeds maximum depth.';
+    }
+    let current: unknown = frame.node;
+    while (current !== undefined) {
+      counter.blocks++;
+      if (counter.blocks > CHAT_MAX_TOTAL_BLOCKS) {
+        return 'Program exceeds maximum block count.';
+      }
+      if (!isPlainRecord(current)) return 'Block must be an object.';
+      if (
+        typeof current.type !== 'string' ||
+        current.type.length < 1 ||
+        current.type.length > 100
+      ) {
+        return 'Invalid block type.';
+      }
+      if (typeof current.id !== 'string' || current.id.length > 100) {
+        return 'Invalid block ID.';
+      }
+      if (current.enabled !== undefined && typeof current.enabled !== 'boolean') {
+        return 'Invalid block enabled flag.';
+      }
+      if (current.disabledReasons !== undefined) {
+        if (
+          !Array.isArray(current.disabledReasons) ||
+          current.disabledReasons.length > 16 ||
+          !current.disabledReasons.every((r) => typeof r === 'string' && r.length <= 100)
+        ) {
+          return 'Invalid block disabledReasons.';
+        }
+      }
+      if (current.fields !== undefined) {
+        if (!isPlainRecord(current.fields)) return 'Invalid block fields.';
+        const fieldKeys = Object.keys(current.fields);
+        if (fieldKeys.length > CHAT_MAX_BLOCK_FIELDS || !fieldKeys.every((k) => k.length <= 100)) {
+          return 'Too many or oversized block field keys.';
+        }
+      }
+      if (current.inputs !== undefined) {
+        if (!isPlainRecord(current.inputs)) return 'Invalid block inputs.';
+        const inputEntries = Object.entries(current.inputs);
+        if (inputEntries.length > CHAT_MAX_BLOCK_INPUTS) return 'Too many block inputs.';
+        for (const [key, input] of inputEntries) {
+          if (key.length > 100 || !isPlainRecord(input)) return 'Invalid block input entry.';
+          if (input.block !== undefined) {
+            stack.push({ node: input.block, depth: frame.depth + 1 });
+          }
+          if (input.shadow !== undefined) {
+            stack.push({ node: input.shadow, depth: frame.depth + 1 });
+          }
+        }
+      }
+      if (current.next === undefined) {
+        current = undefined;
+      } else {
+        if (!isPlainRecord(current.next)) return 'Invalid block next connection.';
+        current = current.next.block;
+      }
+    }
+  }
+  return undefined;
+}
+
+export const ChatBlockStateSchema: z.ZodType<ChatBlockState> = z
+  .unknown()
+  .superRefine((value, ctx) => {
+    const error = validateChatBlockTree(value);
+    if (error) ctx.addIssue({ code: 'custom', message: error });
+  }) as z.ZodType<ChatBlockState>;
 
 export const ChatTurnSchema = z.object({
   role: z.enum(['user', 'assistant']),
@@ -111,7 +183,19 @@ export const ChatRequestSchema = z.object({
   program: z.object({
     blocks: z.object({
       languageVersion: z.number(),
-      blocks: z.array(ChatBlockStateSchema).max(200),
+      blocks: z
+        .array(z.unknown())
+        .max(200)
+        .superRefine((blocks, ctx) => {
+          const counter = { blocks: 0 };
+          for (let i = 0; i < blocks.length; i++) {
+            const error = validateChatBlockTree(blocks[i], counter);
+            if (error) {
+              ctx.addIssue({ code: 'custom', path: [i], message: error });
+              return;
+            }
+          }
+        }) as unknown as z.ZodType<ChatBlockState[]>,
     }),
   }),
   activeExtensions: z.array(ExtensionIdSchema).max(16).default([]),

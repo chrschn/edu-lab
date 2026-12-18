@@ -137,9 +137,10 @@ class DslPrinter {
 
   /** Prints the blocks from `first` on; disabled blocks are only counted. */
   chain(first: BlocklyBlockState | undefined, depth: number): void {
+    if (depth > MAX_TREE_DEPTH) return;
     for (let block = first; block; block = block.next?.block) {
       if (isBlockDisabled(block)) {
-        this.disabled += countBlocks({ ...block, next: undefined });
+        this.disabled += countBlocks({ ...block, next: undefined }, depth);
         continue;
       }
       this.statement(block, depth);
@@ -252,16 +253,16 @@ class DslPrinter {
     }
   }
 
-  private call(block: BlocklyBlockState): string {
+  private call(block: BlocklyBlockState, exprDepth = 0): string {
     const name = typeof block.extraState?.name === 'string' ? block.extraState.name : '';
     const args = indexedInputs(block, 'ARG').map((input) =>
-      this.expr(getInputBlock(block, input), 0),
+      this.expr(getInputBlock(block, input), 0, exprDepth + 1),
     );
     return `call ${name}(${args.join(', ')})`;
   }
 
   /** `name(args)` of a block, or its name alone if it has none. */
-  private blockCall(block: BlocklyBlockState): string {
+  private blockCall(block: BlocklyBlockState, exprDepth = 0): string {
     const spec = this.spec(block.type);
     const fields = block.fields ?? {};
     const specFields = spec?.fields ?? [];
@@ -278,7 +279,7 @@ class DslPrinter {
         keyed.push(`${name}: ${fieldText(value, undefined)}`);
       }
     }
-    const values = this.valueArgs(block, spec);
+    const values = this.valueArgs(block, spec, exprDepth);
     const positional = variables.map((f) => fieldText(fields[f.name], f));
     // A variable and a single value read as `math_change($x, 1)`.
     if (variables.length === 1 && keyed.length + values.length === 1 && values.length === 1) {
@@ -295,22 +296,26 @@ class DslPrinter {
   private valueArgs(
     block: BlocklyBlockState,
     spec: BlockSpec | undefined,
+    exprDepth = 0,
   ): Array<{ name: string; text: string }> {
     if (spec?.mutator === 'list_items') {
       const inputs = indexedInputs(block, 'ADD');
       const count = clampCount(block.extraState?.itemCount ?? inputs.length, MAX_BLOCK_ITEMS);
       const items = Array.from({ length: count }, (_, i) =>
-        this.expr(getInputBlock(block, `ADD${i}`), 0),
+        this.expr(getInputBlock(block, `ADD${i}`), 0, exprDepth + 1),
       );
-      const others = this.connectedValues(block, spec).filter((v) => !/^ADD\d+$/.test(v.name));
+      const others = this.connectedValues(block, spec, exprDepth).filter(
+        (v) => !/^ADD\d+$/.test(v.name),
+      );
       return [...others, { name: 'ADD', text: `[${items.join(', ')}]` }];
     }
-    return this.connectedValues(block, spec);
+    return this.connectedValues(block, spec, exprDepth);
   }
 
   private connectedValues(
     block: BlocklyBlockState,
     spec: BlockSpec | undefined,
+    exprDepth = 0,
   ): Array<{ name: string; text: string }> {
     const statements = new Set(this.statementInputs(block, spec));
     const declared = spec?.inputs.filter((i) => i.kind === 'value').map((i) => i.name) ?? [];
@@ -326,17 +331,18 @@ class DslPrinter {
     const names = [...declared, ...extra];
     return names.flatMap((name) => {
       const child = getInputBlock(block, name);
-      return child ? [{ name, text: this.expr(child, 0) }] : [];
+      return child ? [{ name, text: this.expr(child, 0, exprDepth + 1) }] : [];
     });
   }
 
   /** A value block as an expression; `minPrecedence` decides whether it needs parentheses. */
-  expr(block: BlocklyBlockState | undefined, minPrecedence: number): string {
-    const printed = block ? this.exprOf(block) : atom(EMPTY_VALUE);
+  expr(block: BlocklyBlockState | undefined, minPrecedence: number, exprDepth = 0): string {
+    if (!block || exprDepth > MAX_TREE_DEPTH) return EMPTY_VALUE;
+    const printed = this.exprOf(block, exprDepth);
     return printed.precedence < minPrecedence ? `(${printed.text})` : printed.text;
   }
 
-  private exprOf(block: BlocklyBlockState): Printed {
+  private exprOf(block: BlocklyBlockState, exprDepth: number): Printed {
     const fields = block.fields ?? {};
     switch (block.type) {
       case 'math_number': {
@@ -357,12 +363,12 @@ class DslPrinter {
       case 'variables_get':
         return atom(`$${fieldRaw(block, 'VAR')}`);
       case CALL_RETURN:
-        return atom(this.call(block));
+        return atom(this.call(block, exprDepth));
       case MATRIX_IMAGE:
         return atom(this.image(block));
       case 'logic_negate':
         return {
-          text: `not ${this.expr(getInputBlock(block, 'BOOL'), NOT_PRECEDENCE)}`,
+          text: `not ${this.expr(getInputBlock(block, 'BOOL'), NOT_PRECEDENCE, exprDepth + 1)}`,
           precedence: NOT_PRECEDENCE,
         };
       case 'math_single':
@@ -371,8 +377,8 @@ class DslPrinter {
           // `-5` is the number itself, so the negation of a number keeps its parentheses.
           const text =
             operand?.type === 'math_number'
-              ? `(${this.expr(operand, 0)})`
-              : this.expr(operand, UNARY_MINUS_PRECEDENCE);
+              ? `(${this.expr(operand, 0, exprDepth + 1)})`
+              : this.expr(operand, UNARY_MINUS_PRECEDENCE, exprDepth + 1);
           return { text: `-${text}`, precedence: UNARY_MINUS_PRECEDENCE };
         }
         break;
@@ -383,14 +389,16 @@ class DslPrinter {
       const left = this.expr(
         getInputBlock(block, operator.left),
         rightAssociative ? precedence + 1 : precedence,
+        exprDepth + 1,
       );
       const right = this.expr(
         getInputBlock(block, operator.right),
         rightAssociative ? precedence : precedence + 1,
+        exprDepth + 1,
       );
       return { text: `${left} ${operator.symbol} ${right}`, precedence };
     }
-    return atom(this.blockCall(block));
+    return atom(this.blockCall(block, exprDepth));
   }
 
   /** `image("#...#", …)`: one string per row, `.` for an off pixel, `1` to `8` and `#` for on. */
@@ -430,11 +438,14 @@ class DslPrinter {
 }
 
 /** A field value as text; legacy variable fields hold an object with the name. */
-function scalarText(value: unknown): string {
+function scalarText(value: unknown, depth = 0): string {
+  if (depth > 8) return '';
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
     return String(value);
   }
-  if (typeof value === 'object' && value !== null && 'name' in value) return scalarText(value.name);
+  if (typeof value === 'object' && value !== null && 'name' in value) {
+    return scalarText(value.name, depth + 1);
+  }
   return '';
 }
 

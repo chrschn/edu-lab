@@ -8,9 +8,12 @@ import type { ChatService } from '../chat/chat_service.js';
 
 /** The largest chat request: the program and the history. */
 const CHAT_BODY_LIMIT = 512 * 1024;
+/** Pre-parse HTTP backstop sized for school NATs so malformed bursts cannot spin Zod parsing. */
+const CHAT_HTTP_IP_LIMIT: WindowLimit = { perMinute: 120, perHour: 1200 };
 const CHAT_FEEDBACK_IP_LIMIT: WindowLimit = { perMinute: 12, perHour: 120 };
 
 const DISABLED: ChatResponse = { kind: 'error', code: 'disabled' };
+const LOGIN_REQUIRED: ChatResponse = { kind: 'error', code: 'login_required' };
 
 /** The chat buddy (`/api/chat`); without a service, the chat is disabled. */
 export function registerChatRoutes(
@@ -20,6 +23,15 @@ export function registerChatRoutes(
 ): void {
   app.post('/api/chat', { bodyLimit: CHAT_BODY_LIMIT }, async (request, reply) => {
     if (!chat) return DISABLED;
+    if (chat.access === 'login' && !request.user) return LOGIN_REQUIRED;
+    if (throttle) {
+      const wait = throttle.check([
+        [`chat_http:${throttle.ipKey(request.ip)}`, CHAT_HTTP_IP_LIMIT],
+      ]);
+      if (wait > 0) {
+        return { kind: 'rate_limited', retryAfterSeconds: wait } satisfies ChatResponse;
+      }
+    }
     const parsed = ChatRequestSchema.safeParse(request.body);
     if (!parsed.success || !getPlatformManifest(parsed.data.configuration.robot)) {
       return reply.status(400).send({ rc: 'error', message: 'Invalid chat request' });

@@ -157,6 +157,8 @@ describe('HIGH-04: linear XML parsing and bounded recursion depth', () => {
     expect(() => parseBlocklyWorkspaceToAst(deepWs, 'ev3dev')).not.toThrow();
     expect(() => stripBlockIds(deepWs)).not.toThrow();
     expect(() => canonicalJson(deepWs)).not.toThrow();
+    const manifest = getRequiredPlatformManifest('ev3dev');
+    expect(() => printDslProgram(deepWs, dslContext(manifest))).not.toThrow();
 
     // Long linear `.next` chain (3,000 blocks) should iterate cleanly without recursing.
     let tail: Record<string, unknown> = { type: 'robActions_display_clear', id: 's0' };
@@ -170,5 +172,9 @@ describe('HIGH-04: linear XML parsing and bounded recursion depth', () => {
       },
     } as unknown as BlocklyWorkspaceState;
     expect(() => stripBlockIds(longWs)).not.toThrow();
+
+    // 8,000 flat XML `<block/>` siblings inside `<block_set><instance>` must not overflow the stack.
+    const flatSiblingsXml = `<block_set xmlns="http://de.fhg.iais.roberta.blockly" robottype="calliope2017NoBlue" xmlversion="3.1"><instance x="0" y="0"><block type="robControls_start" id="s0"/>${'<block type="robActions_display_clear" id="b"/>'.repeat(8000)}</instance></block_set>`;
+    expect(() => migrateLegacyXml(flatSiblingsXml, 'calliope2017NoBlue')).not.toThrow();
   });
 });

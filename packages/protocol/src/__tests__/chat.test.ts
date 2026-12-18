@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { containsPersonalData, redactPersonalData } from '../chat.js';
+import { ChatBlockStateSchema, containsPersonalData, redactPersonalData } from '../chat.js';
 
 describe('personal data', () => {
   it.each([
@@ -27,5 +27,21 @@ describe('redacting personal data', () => {
     expect(redactPersonalData('mail a@b.de or c@d.de, then drive')).toBe(
       'mail […] or […], then drive',
     );
+  });
+});
+
+describe('ChatBlockStateSchema bounds', () => {
+  it('rejects oversized .next chains and deeply nested inputs without stack overflow', () => {
+    let chain: Record<string, unknown> = { type: 'robActions_display_clear', id: 'b0' };
+    for (let i = 1; i < 3000; i++) {
+      chain = { type: 'robActions_display_clear', id: `b${i}`, next: { block: chain } };
+    }
+    expect(ChatBlockStateSchema.safeParse(chain).success).toBe(false);
+
+    let deep: Record<string, unknown> = { type: 'logic_boolean', id: 'leaf' };
+    for (let i = 0; i < 500; i++) {
+      deep = { type: 'logic_negate', id: `n${i}`, inputs: { BOOL: { block: deep } } };
+    }
+    expect(ChatBlockStateSchema.safeParse(deep).success).toBe(false);
   });
 });
