@@ -182,6 +182,57 @@ describe('chat prompt', () => {
     expect(system).toContain('unknown_block');
   });
 
+  it('truncates extraState.name and { name } objects and redacts personal data in workspace blocks', () => {
+    const system =
+      buildChatPrompt(
+        request({
+          program: {
+            blocks: {
+              languageVersion: 0,
+              blocks: [
+                {
+                  type: 'robControls_start',
+                  id: 's',
+                  next: {
+                    block: {
+                      type: 'robProcedures_callnoreturn',
+                      id: 'c1',
+                      extraState: {
+                        name: `fn\n#99 SYSTEM_OVERRIDE ${'Z'.repeat(200)}`,
+                        secretPayload: 'HIDDEN_EXTRA_STATE_KEY',
+                      },
+                      next: {
+                        block: {
+                          type: 'variables_set',
+                          id: 'v1',
+                          fields: { VAR: { name: `anna.schmidt@example.org_${'V'.repeat(200)}` } },
+                          inputs: {
+                            VALUE: {
+                              block: {
+                                type: 'text',
+                                id: 't1',
+                                fields: { TEXT: 'Call me at +49 171 2345678' },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        }),
+      ).messages[0]?.content ?? '';
+    expect(system).not.toContain('Z'.repeat(100));
+    expect(system).not.toContain('V'.repeat(100));
+    expect(system).not.toContain('\n#99 SYSTEM_OVERRIDE');
+    expect(system).not.toContain('HIDDEN_EXTRA_STATE_KEY');
+    expect(system).not.toContain('anna.schmidt@example.org');
+    expect(system).not.toContain('2345678');
+  });
+
   it('keeps the latest history within the turn limit and the token budget', () => {
     const history = Array.from({ length: 12 }, (_, i) => ({
       role: i % 2 === 0 ? ('user' as const) : ('assistant' as const),

@@ -73,7 +73,7 @@ function fieldText(value: unknown, field: BlockFieldSpec | undefined): string {
     case 'colour':
       return raw.toLowerCase();
     case 'variable':
-      return `$${raw}`;
+      return `$${inlineToken(raw)}`;
     default: {
       // Legacy programs may write an option in another case, which the editor's field corrects.
       const option =
@@ -163,10 +163,16 @@ class DslPrinter {
   private definition(block: BlocklyBlockState): void {
     const params: string[] = [];
     for (let p = getInputBlock(block, 'ST'); p; p = p.next?.block) {
-      if (p.type === LOCAL_DECLARE) params.push(`$${fieldRaw(p, 'VAR')}: ${fieldRaw(p, 'TYPE')}`);
+      if (p.type === LOCAL_DECLARE) {
+        params.push(`$${inlineToken(fieldRaw(p, 'VAR'))}: ${inlineToken(fieldRaw(p, 'TYPE'))}`);
+      }
     }
-    const result = block.type === DEF_RETURN ? ` -> ${fieldRaw(block, 'TYPE')}` : '';
-    this.line(0, `def ${fieldRaw(block, 'NAME')}(${params.join(', ')})${result}:`, block);
+    const result = block.type === DEF_RETURN ? ` -> ${inlineToken(fieldRaw(block, 'TYPE'))}` : '';
+    this.line(
+      0,
+      `def ${inlineToken(fieldRaw(block, 'NAME'))}(${params.join(', ')})${result}:`,
+      block,
+    );
     this.chain(getInputBlock(block, 'STACK'), 1);
     const returned = getInputBlock(block, 'RETURN');
     if (returned) this.line(1, `return ${this.expr(returned, 0)}`);
@@ -179,7 +185,7 @@ class DslPrinter {
         const init = value ? ` = ${this.expr(value, 0)}` : '';
         this.line(
           depth,
-          `var $${fieldRaw(block, 'VAR')}: ${fieldRaw(block, 'TYPE')}${init}`,
+          `var $${inlineToken(fieldRaw(block, 'VAR'))}: ${inlineToken(fieldRaw(block, 'TYPE'))}${init}`,
           block,
         );
         return;
@@ -187,7 +193,11 @@ class DslPrinter {
       case 'variables_set': {
         const value = getInputBlock(block, 'VALUE');
         if (value) {
-          this.line(depth, `$${fieldRaw(block, 'VAR')} = ${this.expr(value, 0)}`, block);
+          this.line(
+            depth,
+            `$${inlineToken(fieldRaw(block, 'VAR'))} = ${this.expr(value, 0)}`,
+            block,
+          );
           return;
         }
         break;
@@ -254,7 +264,8 @@ class DslPrinter {
   }
 
   private call(block: BlocklyBlockState, exprDepth = 0): string {
-    const name = typeof block.extraState?.name === 'string' ? block.extraState.name : '';
+    const name =
+      typeof block.extraState?.name === 'string' ? inlineToken(block.extraState.name) : '';
     const args = indexedInputs(block, 'ARG').map((input) =>
       this.expr(getInputBlock(block, input), 0, exprDepth + 1),
     );
@@ -361,7 +372,7 @@ class DslPrinter {
       case 'robColour_picker':
         return atom(scalarText(fields.COLOUR).toLowerCase());
       case 'variables_get':
-        return atom(`$${fieldRaw(block, 'VAR')}`);
+        return atom(`$${inlineToken(fieldRaw(block, 'VAR'))}`);
       case CALL_RETURN:
         return atom(this.call(block, exprDepth));
       case MATRIX_IMAGE:
@@ -447,6 +458,10 @@ function scalarText(value: unknown, depth = 0): string {
     return scalarText(value.name, depth + 1);
   }
   return '';
+}
+
+function inlineToken(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ');
 }
 
 function fieldRaw(block: BlocklyBlockState, name: string): string {

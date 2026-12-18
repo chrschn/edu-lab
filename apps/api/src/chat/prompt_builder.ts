@@ -28,6 +28,7 @@ import {
   CHAT_HISTORY_MAX_TURNS,
   CHAT_MAX_TREE_DEPTH,
   ChatUiIdSchema,
+  redactPersonalData,
 } from '@edulab/protocol';
 import { CHAT_UI_DESCRIPTIONS } from './ui_elements.js';
 
@@ -71,10 +72,71 @@ export function estimateTokens(text: string): number {
 }
 
 const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);
+const sanitizePromptText = (text: string, max: number) => cut(redactPersonalData(text), max);
+const sanitizeInlineToken = (text: string, max: number) =>
+  cut(redactPersonalData(text).replace(/[\r\n]+/g, ' '), max);
+
+const ALLOWED_EXTRA_STATE_KEYS: ReadonlySet<string> = new Set([
+  'itemCount',
+  'elseIfCount',
+  'waitCount',
+  'name',
+  'args',
+  'output_type',
+  'outputType',
+  'returnType',
+  'value',
+  'declare',
+  'datatype',
+  'mode',
+]);
+
+function sanitizeFieldValue(value: unknown): unknown {
+  if (typeof value === 'string') return sanitizePromptText(value, MAX_PROGRAM_TEXT);
+  if (typeof value === 'number' || typeof value === 'boolean') return value;
+  if (typeof value === 'object' && value !== null && 'name' in value) {
+    const rawName = value.name;
+    return {
+      name:
+        typeof rawName === 'string'
+          ? sanitizeInlineToken(rawName, MAX_PROGRAM_TEXT)
+          : typeof rawName === 'number' || typeof rawName === 'boolean'
+            ? String(rawName)
+            : '',
+    };
+  }
+  return '';
+}
+
+function sanitizeExtraState(raw: unknown): Record<string, unknown> | undefined {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!ALLOWED_EXTRA_STATE_KEYS.has(key)) continue;
+    if (key === 'name' && typeof value === 'string') {
+      out[key] = sanitizeInlineToken(value, MAX_PROGRAM_TEXT);
+    } else if (key === 'args' && Array.isArray(value)) {
+      out[key] = (value as unknown[]).slice(0, 64).map((arg: unknown) => {
+        if (typeof arg !== 'object' || arg === null) return { name: '', type: '' };
+        const rawName = 'name' in arg ? arg.name : undefined;
+        const rawType = 'type' in arg ? arg.type : undefined;
+        return {
+          name: typeof rawName === 'string' ? sanitizeInlineToken(rawName, MAX_NAME) : '',
+          type: typeof rawType === 'string' ? sanitizeInlineToken(rawType, MAX_NAME) : '',
+        };
+      });
+    } else if (typeof value === 'string') {
+      out[key] = sanitizeInlineToken(value, MAX_PROGRAM_TEXT);
+    } else if (typeof value === 'number' || typeof value === 'boolean') {
+      out[key] = value;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 /**
  * The client's program as a workspace for the printer: unknown block types are renamed, so the
- * client can't put words into the prompt through them, and long texts are cut.
+ * client can't put words into the prompt through them, and long texts and PII are sanitized.
  */
 function programWorkspace(request: ChatRequest, context: DslContext): BlocklyWorkspaceState {
   const convertSingle = (state: ChatBlockState, depth: number): BlocklyBlockState => {
@@ -83,10 +145,7 @@ function programWorkspace(request: ChatRequest, context: DslContext): BlocklyWor
     }
     const known = context.specs.has(state.type) || /^pxt_\w{1,60}$/.test(state.type);
     const fields = Object.fromEntries(
-      Object.entries(state.fields ?? {}).map(([name, value]) => [
-        name,
-        typeof value === 'string' ? cut(value, MAX_PROGRAM_TEXT) : value,
-      ]),
+      Object.entries(state.fields ?? {}).map(([name, value]) => [name, sanitizeFieldValue(value)]),
     );
     const inputs = Object.fromEntries(
       Object.entries(state.inputs ?? {}).map(([name, input]) => [
@@ -97,10 +156,7 @@ function programWorkspace(request: ChatRequest, context: DslContext): BlocklyWor
         },
       ]),
     );
-    const extraState =
-      typeof state.extraState === 'object' && state.extraState !== null
-        ? Object.fromEntries(Object.entries(state.extraState))
-        : undefined;
+    const extraState = sanitizeExtraState(state.extraState);
     return {
       type: known ? state.type : 'unknown_block',
       id: state.id,
@@ -142,10 +198,10 @@ function configurationSummary(configuration: ConfigurationModel): string {
         .slice(0, 16)
         .map(
           ([key, port]) =>
-            `${JSON.stringify(cut(key, MAX_NAME))} ${JSON.stringify(cut(port, MAX_NAME))}`,
+            `${JSON.stringify(sanitizeInlineToken(key, MAX_NAME))} ${JSON.stringify(sanitizeInlineToken(port, MAX_NAME))}`,
         )
         .join(', ');
-      return `- ${JSON.stringify(cut(c.name, MAX_NAME))}: ${JSON.stringify(cut(c.componentType, MAX_NAME))}${connections ? ` (${connections})` : ''}`;
+      return `- ${JSON.stringify(sanitizeInlineToken(c.name, MAX_NAME))}: ${JSON.stringify(sanitizeInlineToken(c.componentType, MAX_NAME))}${connections ? ` (${connections})` : ''}`;
     });
   return lines.length > 0 ? lines.join('\n') : '(no components)';
 }
@@ -277,8 +333,12 @@ const MAX_NN_WEIGHTS = 60;
 
 /** The network for the prompt; names that break the naming rules are quoted and cut. */
 function neuralNetworkSummary(nn: NeuralNetwork): string {
-  const name = (n: string) =>
-    isNeuronName(n) && n.length <= MAX_NAME ? n : JSON.stringify(cut(n, MAX_NAME));
+  const name = (n: string) => {
+    const clean = redactPersonalData(n);
+    return isNeuronName(clean) && clean.length <= MAX_NAME
+      ? clean
+      : JSON.stringify(cut(clean, MAX_NAME));
+  };
   const value = (v: number) => String(Math.round(v * 1000) / 1000);
   const layers = neuralNetworkLayers(nn);
   const lines = layers.map((layer, l) => {
