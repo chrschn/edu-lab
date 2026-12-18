@@ -15,6 +15,13 @@ const host = process.env.HOST ?? '0.0.0.0';
 const fqdn = os.hostname();
 
 const dev = process.argv.includes('--dev');
+const isProd = process.env.NODE_ENV === 'production' && !dev;
+const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
+if (isProd && (trustProxy === false || trustProxy === true)) {
+  console.warn(
+    '⚠️ TRUST_PROXY should be set to the reverse proxy IP/CIDR (e.g. TRUST_PROXY=127.0.0.1) in production.',
+  );
+}
 const allowLocalCpp = dev || process.env.EDU_LAB_ALLOW_LOCAL_CPP === 'true';
 
 /** C++ programs of a public server are only compiled in a worker's container. */
@@ -64,7 +71,7 @@ const app = await buildFastifyApp({
   compilerRunner,
   platformAvailability: loadPlatformAvailabilityConfig(),
   chat: chatService(),
-  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+  trustProxy,
   // In development, the mails are also kept in a file next to the database.
   mailer: createMailer(loadMailConfig(), dev ? './.local-data/dev_mail.log' : undefined),
   // Only for a test deployment over plain HTTP that isn't localhost.

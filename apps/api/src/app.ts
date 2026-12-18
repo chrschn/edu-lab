@@ -35,7 +35,7 @@ export interface BuildAppOptions {
   /** The chat buddy; disabled without it. */
   chat?: ChatService;
   /** Which proxies to trust for the client's IP (Fastify's `trustProxy`); none without it. */
-  trustProxy?: boolean | string[];
+  trustProxy?: boolean | number | string[];
   /** Sends the account mails; without it, they are logged. */
   mailer?: Mailer;
   /** Whether the session cookie needs HTTPS; true by default. */
@@ -46,11 +46,12 @@ export interface BuildAppOptions {
   clock?: () => number;
 }
 
-/** Parses `TRUST_PROXY`: `true`, or a comma-separated list of proxy IPs and CIDRs. */
-export function parseTrustProxy(value: string | undefined): boolean | string[] {
+/** Parses `TRUST_PROXY`: `true`, a hop count (`1`), or a comma-separated list of proxy IPs/CIDRs. */
+export function parseTrustProxy(value: string | undefined): boolean | number | string[] {
   const trimmed = value?.trim() ?? '';
   if (trimmed === '' || trimmed === 'false') return false;
   if (trimmed === 'true') return true;
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
   return trimmed
     .split(',')
     .map((entry) => entry.trim())
@@ -61,9 +62,10 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
   if (options.platformAvailability) {
     setPlatformAvailability(options.platformAvailability);
   }
+  const trustProxy = options.trustProxy ?? false;
   const serverOptions: FastifyServerOptions = {
     logger: Boolean(process.env.DEBUG),
-    trustProxy: options.trustProxy ?? false,
+    trustProxy: typeof trustProxy === 'number' ? (_addr, hop) => hop <= trustProxy : trustProxy,
   };
   const app = Fastify(serverOptions);
   await app.register(cors, { origin: true });
