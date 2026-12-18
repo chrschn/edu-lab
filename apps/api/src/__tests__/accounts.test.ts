@@ -835,4 +835,15 @@ describe('accounts, programs and groups', () => {
     });
     expect(miaFromSchool.statusCode).toBe(200);
   });
+
+  it('creates large groups concurrently without exhausting the global scrypt queue', async () => {
+    const cookie = await teacher();
+    const members = (prefix: string) => Array.from({ length: 40 }, (_, i) => `${prefix}${i + 1}`);
+    const [g1, g2] = await Promise.all([
+      post('/api/groups', { name: 'Class 1', members: members('A') }, cookie),
+      post('/api/groups', { name: 'Class 2', members: members('B') }, cookie),
+    ]);
+    expect(g1.statusCode).toBe(200);
+    expect(g2.statusCode).toBe(200);
+  });
 });

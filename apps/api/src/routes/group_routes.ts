@@ -46,6 +46,10 @@ const MEMBER_LOGIN_GLOBAL_LIMIT: WindowLimit = { perMinute: 15, perHour: 60 };
 const CLASS_LOGIN_LIMIT: WindowLimit = { perMinute: 60, perHour: 600 };
 const LOOKUP_IP_LIMIT: WindowLimit = { perMinute: 120, perHour: 1000 };
 const GROUP_WRITE_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
+const MAX_GROUPS_PER_USER = 50;
+const MAX_MEMBERS_PER_GROUP = 100;
+/** Max concurrent `scrypt` calls per bulk member batch so interactive logins never starve. */
+const PREPARE_MEMBER_CONCURRENCY = 2;
 
 const GroupParamsSchema = z.object({ id: z.uuid() });
 const MemberParamsSchema = z.object({ id: z.uuid(), memberId: z.uuid() });
@@ -76,22 +80,30 @@ interface PreparedMember {
   pictureSecret: string;
 }
 
-/** Generates and hashes member picture passwords outside the database transaction. */
+/** Generates and hashes member picture passwords with bounded concurrency outside the DB transaction. */
 async function prepareMembers(
   pictureKey: Buffer,
   nicknames: readonly string[],
 ): Promise<PreparedMember[]> {
-  return Promise.all(
-    nicknames.map(async (nickname) => {
+  const prepared = new Array<PreparedMember>(nicknames.length);
+  let nextIndex = 0;
+  const worker = async () => {
+    while (nextIndex < nicknames.length) {
+      const i = nextIndex++;
+      const nickname = nicknames[i];
       const pictures = randomPicturePassword();
-      return {
+      prepared[i] = {
         nickname,
         pictures,
         passwordHash: await hashPicturePassword(pictures),
         pictureSecret: sealPicturePassword(pictures, pictureKey),
       };
-    }),
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(PREPARE_MEMBER_CONCURRENCY, nicknames.length) }, () => worker()),
   );
+  return prepared;
 }
 
 /** Inserts prepared members and returns their cards. */
@@ -181,6 +193,13 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const wait = ctx.throttle.check([[`groupwrite:${user.id}`, GROUP_WRITE_LIMIT]]);
     if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     if (hasDuplicates(body.members)) return sendError(reply, 400, 'name_taken');
+    const [existingGroups] = await ctx.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(userGroups)
+      .where(eq(userGroups.ownerId, user.id));
+    if ((existingGroups?.count ?? 0) >= MAX_GROUPS_PER_USER) {
+      return sendError(reply, 403, 'forbidden');
+    }
     const prepared = await prepareMembers(ctx.pictureKey, body.members);
     try {
       const result = await ctx.db.transaction(async (tx) => {
@@ -284,6 +303,9 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const group = await ownGroup(user, id, reply);
     if (!group) return reply;
     const taken = await nicknamesOf(id);
+    if (taken.size + body.members.length > MAX_MEMBERS_PER_GROUP) {
+      return sendError(reply, 403, 'forbidden');
+    }
     if (hasDuplicates(body.members) || body.members.some((n) => taken.has(n.toLowerCase()))) {
       return sendError(reply, 409, 'name_taken');
     }
@@ -327,6 +349,8 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const user = requireGroupOwner(request, reply);
     if (!user) return reply;
     const { id, memberId } = MemberParamsSchema.parse(request.params);
+    const wait = ctx.throttle.check([[`groupwrite:${user.id}`, GROUP_WRITE_LIMIT]]);
+    if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     const member = await ownMember(user, id, memberId, reply);
     if (!member) return reply;
     const pictures = randomPicturePassword();
