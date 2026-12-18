@@ -42,7 +42,7 @@ import type { RouteContext } from './route_context.js';
 /** Wrong pictures per member, and attempts per class and IP; a class logs in at once. */
 const MEMBER_LOGIN_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
 const CLASS_LOGIN_LIMIT: WindowLimit = { perMinute: 60, perHour: 600 };
-const LOOKUP_IP_LIMIT: WindowLimit = { perMinute: 30, perHour: 300 };
+const LOOKUP_IP_LIMIT: WindowLimit = { perMinute: 120, perHour: 1000 };
 const GROUP_WRITE_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
 
 const GroupParamsSchema = z.object({ id: z.uuid() });

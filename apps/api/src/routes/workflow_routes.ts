@@ -16,8 +16,11 @@ import type { RouteContext } from './route_context.js';
 import { unknownRobotReply } from './route_context.js';
 
 const WORKFLOW_BODY_LIMIT = 512 * 1024;
-const WORKFLOW_AST_LIMIT: WindowLimit = { perMinute: 120, perHour: 2400 };
-const WORKFLOW_COMPILE_LIMIT: WindowLimit = { perMinute: 20, perHour: 240 };
+/** Per-user limits for logged-in students/teachers; IP limits are sized for school NATs. */
+const WORKFLOW_USER_AST_LIMIT: WindowLimit = { perMinute: 120, perHour: 2400 };
+const WORKFLOW_USER_COMPILE_LIMIT: WindowLimit = { perMinute: 20, perHour: 240 };
+const WORKFLOW_IP_AST_LIMIT: WindowLimit = { perMinute: 600, perHour: 10_000 };
+const WORKFLOW_IP_COMPILE_LIMIT: WindowLimit = { perMinute: 120, perHour: 1500 };
 
 /** Compiles the source code and queues the binary for the robot with the request's token. */
 async function compileAndQueue(
@@ -92,12 +95,19 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
       req.workflow === 'run' ||
       req.workflow === 'runnative';
     const ipKey = ctx.throttle.ipKey(request.ip);
-    const wait = ctx.throttle.check([
+    const throttleKeys: Array<[string, WindowLimit]> = [
       [
         `${isCompile ? 'compile' : 'workflow'}:${ipKey}`,
-        isCompile ? WORKFLOW_COMPILE_LIMIT : WORKFLOW_AST_LIMIT,
+        isCompile ? WORKFLOW_IP_COMPILE_LIMIT : WORKFLOW_IP_AST_LIMIT,
       ],
-    ]);
+    ];
+    if (request.user) {
+      throttleKeys.push([
+        `${isCompile ? 'compile_user' : 'workflow_user'}:${request.user.id}`,
+        isCompile ? WORKFLOW_USER_COMPILE_LIMIT : WORKFLOW_USER_AST_LIMIT,
+      ]);
+    }
+    const wait = ctx.throttle.check(throttleKeys);
     if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
 
     if (
