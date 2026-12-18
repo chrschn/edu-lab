@@ -290,7 +290,7 @@ replicas for concurrency), each for at most 30 s per step, and drops privileges 
 ```bash
 podman build -f apps/compiler_workers/docker/Dockerfile -t edu-lab-compiler .
 podman network create --internal edu-lab-compiler
-podman run -d --name edu-lab-compiler --network edu-lab-compiler --read-only \
+podman run -d --name edu-lab-compiler --network edu-lab-compiler --init --read-only \
   --tmpfs /tmp:rw,size=64m --cap-drop ALL \
   --cap-add SETUID --cap-add SETGID --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add KILL \
   --security-opt no-new-privileges --memory 1g --pids-limit 128 edu-lab-compiler

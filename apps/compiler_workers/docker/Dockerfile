@@ -45,8 +45,11 @@ FROM docker.io/library/node:24-trixie-slim
 # Compilers drop privileges to UID/GID 1000 (node) so they cannot read /proc/<worker>/environ.
 ENV NODE_ENV=production PORT=8080 ARM_GCC_BIN_DIR=/opt/gcc/bin AVR_GCC_BIN_DIR=/opt/avr-gcc/bin \
     COMPILER_TOOL_UID=1000 COMPILER_TOOL_GID=1000
-# Debian security fixes newer than the base image; the worker never runs npm, so its bundled packages go.
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && \
+# Debian security fixes newer than the base image plus tini to reap orphaned compiler grandchildren;
+# the worker never runs npm, so its bundled packages go.
+RUN apt-get update && apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends tini && \
+    rm -rf /var/lib/apt/lists/* && \
     rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=toolchain /opt/gcc /opt/gcc
@@ -56,4 +59,5 @@ COPY --from=toolchain /repo/apps/compiler_workers/resources/calliope resources/c
 COPY --from=toolchain /repo/apps/compiler_workers/resources/avr resources/avr
 RUN node dist/worker.mjs --unpack
 EXPOSE 8080
+ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "dist/worker.mjs"]
