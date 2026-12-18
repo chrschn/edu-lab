@@ -6,6 +6,8 @@ import type { WindowLimit } from '../auth/throttle.js';
 import type { RouteContext } from './route_context.js';
 import { isLoadableRobot, unknownRobotReply } from './route_context.js';
 
+export const ROBOT_LINK_COOKIE = 'edu_robot_link';
+
 const ROBOT_TOKEN_LIMIT: WindowLimit = { perMinute: 30, perHour: 300 };
 const ROBOT_STATUS_LIMIT: WindowLimit = { perMinute: 180, perHour: 5400 };
 
@@ -21,7 +23,15 @@ export function registerRobotRoutes(app: FastifyInstance, ctx: RouteContext): vo
       return reply.status(404).send(unknownRobotReply(robot));
     }
     const result = ctx.communicator.approveToken(token, robot);
-    if (result.ok) return result.status;
+    if (result.ok) {
+      reply.setCookie(ROBOT_LINK_COOKIE, result.linkSecret, {
+        httpOnly: true,
+        secure: ctx.secureCookies,
+        sameSite: 'lax',
+        path: '/api',
+      });
+      return result.status;
+    }
     const body: RobotApproveErrorResponse = {
       rc: 'error',
       code: result.code,
@@ -36,6 +46,9 @@ export function registerRobotRoutes(app: FastifyInstance, ctx: RouteContext): vo
     ]);
     if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     const { token } = RobotTokenRequestSchema.parse(request.query);
+    if (!ctx.communicator.verifyLinkSecret(token, request.cookies[ROBOT_LINK_COOKIE])) {
+      return { state: 'disconnected' as const };
+    }
     return ctx.communicator.getStatus(token);
   });
 
@@ -45,7 +58,11 @@ export function registerRobotRoutes(app: FastifyInstance, ctx: RouteContext): vo
     ]);
     if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     const { token } = RobotTokenRequestSchema.parse(request.body);
+    if (!ctx.communicator.verifyLinkSecret(token, request.cookies[ROBOT_LINK_COOKIE])) {
+      return sendError(reply, 403, 'forbidden');
+    }
     ctx.communicator.disconnect(token);
+    reply.clearCookie(ROBOT_LINK_COOKIE, { path: '/api' });
     return reply.status(204).send();
   });
 }

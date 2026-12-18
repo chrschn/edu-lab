@@ -11,6 +11,7 @@ import type { ProjectWorkflowRequest, RobotPluginManifest } from '@edulab/protoc
 import type { FastifyInstance } from 'fastify';
 import { sendError } from '../auth/session.js';
 import type { WindowLimit } from '../auth/throttle.js';
+import { ROBOT_LINK_COOKIE } from './robot_routes.js';
 import type { RouteContext } from './route_context.js';
 import { unknownRobotReply } from './route_context.js';
 
@@ -98,6 +99,18 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
       ],
     ]);
     if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
+
+    if (
+      req.token &&
+      !ctx.communicator.verifyLinkSecret(req.token, request.cookies[ROBOT_LINK_COOKIE])
+    ) {
+      return reply.status(403).send({
+        rc: 'error',
+        message: 'ROBOT_NOT_CONNECTED',
+        sourceCode: '',
+        diagnostics: [],
+      });
+    }
 
     const manifest = getPlatformManifest(req.robot);
     if (!manifest) {

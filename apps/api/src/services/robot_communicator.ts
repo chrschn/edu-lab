@@ -1,3 +1,4 @@
+import * as crypto from 'node:crypto';
 import { BatteryTypeSchema } from '@edulab/protocol';
 import type {
   BatteryType,
@@ -70,11 +71,14 @@ interface RobotSession extends DaemonIdentity {
   queuedArtifact: QueuedRobotArtifact | null;
   artifactQueuedAt: number;
   pending: PendingReply | null;
+  /** Random secret bound to the browser that approved this token. */
+  linkSecret?: string;
 }
 
 export interface ApproveSuccess {
   ok: true;
   status: RobotStatus;
+  linkSecret: string;
 }
 
 export interface ApproveFailure {
@@ -131,7 +135,18 @@ export class RobotCommunicator {
       session.state = 'connected';
       this.settle(session, 'repeat');
     }
-    return { ok: true, status: this.getStatus(token) };
+    const linkSecret = crypto.randomBytes(32).toString('base64url');
+    session.linkSecret = linkSecret;
+    return { ok: true, status: this.getStatus(token), linkSecret };
+  }
+
+  /** Verifies that `secret` matches the paired browser's secret in constant time. */
+  verifyLinkSecret(token: string, secret: string | undefined): boolean {
+    const session = this.sessions.get(token);
+    if (!session?.linkSecret || !secret) return false;
+    const expected = Buffer.from(session.linkSecret, 'utf8');
+    const actual = Buffer.from(secret, 'utf8');
+    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
   }
 
   /** Queues a program for a connected robot; false if the robot isn't connected. */

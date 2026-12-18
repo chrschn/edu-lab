@@ -214,11 +214,35 @@ describe('robot routes', () => {
         payload: { token: TOKEN, robot: 'ev3dev' },
       });
       expect(approved.json<RobotStatus>().state).toBe('connected');
+      const linkCookieEntry = approved.cookies.find((c) => c.name === 'edu_robot_link');
+      expect(linkCookieEntry).toBeDefined();
+      const linkCookie = `edu_robot_link=${linkCookieEntry?.value ?? ''}`;
       expect((await registered).json()).toEqual({ cmd: 'repeat' });
+
+      // Another browser without the link cookie cannot control or inspect the paired robot (MED-16).
+      const foreignStatus = await app.inject({
+        method: 'GET',
+        url: `/api/robot/status?token=${TOKEN}`,
+      });
+      expect(foreignStatus.json<RobotStatus>().state).toBe('disconnected');
+      const foreignRun = await app.inject({
+        method: 'POST',
+        url: '/api/projectWorkflow',
+        payload: {
+          workflow: 'runnative',
+          robot: 'ev3dev',
+          configuration: { robot: 'ev3dev', components: {} },
+          sourceCode: 'print(1)\n',
+          programName: 'Hello',
+          token: TOKEN,
+        },
+      });
+      expect(foreignRun.statusCode).toBe(403);
 
       const badName = await app.inject({
         method: 'POST',
         url: '/api/projectWorkflow',
+        headers: { cookie: linkCookie },
         payload: {
           workflow: 'runnative',
           robot: 'ev3dev',
@@ -233,6 +257,7 @@ describe('robot routes', () => {
       const run = await app.inject({
         method: 'POST',
         url: '/api/projectWorkflow',
+        headers: { cookie: linkCookie },
         payload: {
           workflow: 'runnative',
           robot: 'ev3dev',
@@ -259,16 +284,25 @@ describe('robot routes', () => {
       expect(download.headers['content-disposition']).toBe('attachment; filename=Hello.py');
       expect(download.body).toBe('print(1)\n');
 
-      const status = await app.inject({ method: 'GET', url: `/api/robot/status?token=${TOKEN}` });
+      const status = await app.inject({
+        method: 'GET',
+        url: `/api/robot/status?token=${TOKEN}`,
+        headers: { cookie: linkCookie },
+      });
       expect(status.json<RobotStatus>().state).toBe('busy');
 
       const disconnected = await app.inject({
         method: 'POST',
         url: '/api/robot/disconnect',
+        headers: { cookie: linkCookie },
         payload: { token: TOKEN },
       });
       expect(disconnected.statusCode).toBe(204);
-      const after = await app.inject({ method: 'GET', url: `/api/robot/status?token=${TOKEN}` });
+      const after = await app.inject({
+        method: 'GET',
+        url: `/api/robot/status?token=${TOKEN}`,
+        headers: { cookie: linkCookie },
+      });
       expect(after.json<RobotStatus>().state).toBe('disconnected');
     } finally {
       await app.close();
