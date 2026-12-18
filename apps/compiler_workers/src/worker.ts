@@ -2,7 +2,7 @@
 import { AVR_SDKS, avrSdkDir } from './avr_cpp.js';
 import { CALLIOPE_SDKS, calliopeSdkDir } from './calliope_sdk.js';
 import { resolveToolCredentials } from './cpp_build.js';
-import { createWorkerServer } from './worker_server.js';
+import { createWorkerServer, validateWorkerStartupConfig } from './worker_server.js';
 
 const unpacked = await Promise.all([
   ...CALLIOPE_SDKS.map(async (sdk) => ({ sdk, dir: await calliopeSdkDir(sdk) })),
@@ -14,11 +14,15 @@ if (missing.length > 0) {
 }
 if (!process.argv.includes('--unpack')) {
   const creds = resolveToolCredentials();
-  if (creds && process.getuid?.() === creds.uid) {
-    throw new Error('COMPILER_TOOL_UID must differ from the worker process UID.');
-  }
-  const port = Number(process.env.PORT ?? 8080);
-  const server = createWorkerServer();
-  server.listen(port, () => console.log(`Compiler worker listening on port ${port}`));
+  const { host, port, secret } = validateWorkerStartupConfig(
+    process.env,
+    process.argv,
+    process.getuid?.(),
+    creds,
+  );
+  const server = createWorkerServer({ secret });
+  server.listen(port, host, () =>
+    console.log(`Compiler worker listening on http://${host}:${port}`),
+  );
   process.on('SIGTERM', () => server.close(() => process.exit(0)));
 }

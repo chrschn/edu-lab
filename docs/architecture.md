@@ -290,13 +290,15 @@ replicas for concurrency), each for at most 10 s total, and drops privileges to 
 podman build -f apps/compiler_workers/docker/Dockerfile -t edu-lab-compiler .
 podman network create --internal edu-lab-compiler
 podman run -d --name edu-lab-compiler --network edu-lab-compiler --init --read-only \
-  --tmpfs /tmp:rw,size=64m --cap-drop ALL \
+  -e COMPILER_WORKER_SECRET="<random-32+-char-secret>" \
+  --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m --cpus 2 --cap-drop ALL \
   --cap-add SETUID --cap-add SETGID --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add KILL \
   --security-opt no-new-privileges --memory 1g --pids-limit 128 edu-lab-compiler
 ```
 
 The internal network reaches no other host; the API's container joins it and gets
-`COMPILER_WORKER_URL=http://edu-lab-compiler:8080`. Docker takes the same options.
+`COMPILER_WORKER_URL=http://edu-lab-compiler:8080` and the matching `COMPILER_WORKER_SECRET`.
+Docker takes the same options.
 
 The toolchain versions are pinned in the `Dockerfile` and README.md, the library versions with
 their SHA-256 in `scripts/pack_avr_sdk.sh` and `scripts/pack_calliope_sdk.sh`. avr-gcc follows the

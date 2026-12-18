@@ -86,6 +86,7 @@ export function runTool(file: string, args: string[], options: ToolOptions): Pro
       cleanup();
       killGroup();
       if (timedOut) resolve({ outcome: 'timeout', output });
+      else if (options.limits && code === 127) resolve({ outcome: 'not-installed', output });
       else resolve({ outcome: code === 0 ? 'ok' : 'failed', output });
     });
   });

@@ -1,11 +1,9 @@
-import * as fs from 'node:fs/promises';
-import * as os from 'node:os';
-import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { queuedBuild, resolveToolCredentials, shouldApplyToolLimits } from '../cpp_build.js';
 import { LocalProcessCompilerRunner } from '../index.js';
 import { bytesToIntelHex } from '../intel_hex.js';
 import { buildMicroPythonHex } from '../micropython_hex.js';
-import { queuedBuild, resolveToolCredentials } from '../cpp_build.js';
+import { createWorkerServer, validateWorkerStartupConfig } from '../worker_server.js';
 
 describe('@edulab/compiler-workers', () => {
   it('packages C++ for festobionicv2', async () => {
@@ -165,5 +163,97 @@ describe('MicroPython HEX images', () => {
     expect(() =>
       resolveToolCredentials({ COMPILER_TOOL_UID: 'node', COMPILER_TOOL_GID: '1000' }),
     ).toThrow();
+  });
+
+  it('fails closed on missing worker secret or tool UIDs unless --dev is passed', () => {
+    const secret = 's'.repeat(32);
+    const creds = { uid: 10000, gid: 10000 };
+    expect(() => validateWorkerStartupConfig({}, ['node', 'worker.mjs'], 0, creds)).toThrow(
+      'COMPILER_WORKER_SECRET',
+    );
+    expect(() =>
+      validateWorkerStartupConfig(
+        { COMPILER_WORKER_SECRET: 'too-short' },
+        ['node', 'worker.mjs'],
+        0,
+        creds,
+      ),
+    ).toThrow('COMPILER_WORKER_SECRET');
+    expect(() =>
+      validateWorkerStartupConfig(
+        { COMPILER_WORKER_SECRET: secret },
+        ['node', 'worker.mjs'],
+        0,
+        undefined,
+      ),
+    ).toThrow('COMPILER_TOOL_UID');
+    expect(() =>
+      validateWorkerStartupConfig(
+        { COMPILER_WORKER_SECRET: secret },
+        ['node', 'worker.mjs'],
+        10000,
+        creds,
+      ),
+    ).toThrow('differ');
+    expect(
+      validateWorkerStartupConfig(
+        { COMPILER_WORKER_SECRET: secret },
+        ['node', 'worker.mjs'],
+        0,
+        creds,
+      ),
+    ).toEqual({ host: '127.0.0.1', port: 8080, secret });
+    expect(
+      validateWorkerStartupConfig({}, ['node', 'worker.mjs', '--dev'], 1000, undefined),
+    ).toEqual({ host: '127.0.0.1', port: 8080, secret: undefined });
+
+    expect(shouldApplyToolLimits({}, 'linux')).toBe(true);
+    expect(shouldApplyToolLimits({ COMPILER_TOOL_LIMITS: 'false' }, 'linux')).toBe(false);
+    expect(shouldApplyToolLimits({}, 'darwin')).toBe(false);
+  });
+
+  it('enforces constant-time bearer secret authentication on POST /compile', async () => {
+    const secret = '0123456789abcdef0123456789abcdef';
+    const server = createWorkerServer({
+      secret,
+      compile: () =>
+        Promise.resolve({
+          success: true,
+          compiledBase64: 'AA==',
+          binaryExtension: 'hex',
+          compilerOutput: 'ok',
+        }),
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    const url = `http://127.0.0.1:${typeof address === 'object' ? address?.port : ''}`;
+    try {
+      const body = JSON.stringify({
+        robot: 'calliope2016',
+        programName: 'Test',
+        sourceCode: 'int x;',
+      });
+      expect((await fetch(`${url}/compile`, { method: 'POST', body })).status).toBe(401);
+      expect(
+        (
+          await fetch(`${url}/compile`, {
+            method: 'POST',
+            headers: { Authorization: 'Bearer wrong' },
+            body,
+          })
+        ).status,
+      ).toBe(401);
+      expect(
+        (
+          await fetch(`${url}/compile`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${secret}` },
+            body,
+          })
+        ).status,
+      ).toBe(200);
+    } finally {
+      server.close();
+    }
   });
 });

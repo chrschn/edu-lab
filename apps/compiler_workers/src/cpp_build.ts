@@ -47,6 +47,16 @@ function parsePositiveInt(raw: string, name: string): number {
   return value;
 }
 
+/** Whether `prlimit` resource caps should wrap toolchain spawns (default on for Linux). */
+export function shouldApplyToolLimits(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  if (env.COMPILER_TOOL_LIMITS === 'false') return false;
+  return env.COMPILER_TOOL_LIMITS === 'true' || platform === 'linux';
+}
+
+
 let running = 0;
 const waiting: Array<() => void> = [];
 
@@ -135,14 +145,13 @@ export async function inBuildDir(
           signal: buildSignal,
           uid: creds?.uid,
           gid: creds?.gid,
-          limits:
-            process.env.COMPILER_TOOL_LIMITS === 'true'
-              ? {
-                  asBytes: 512 * 1024 * 1024,
-                  fsizeBytes: 32 * 1024 * 1024,
-                  cpuSeconds: BUILD_CPU_SECONDS,
-                }
-              : undefined,
+          limits: shouldApplyToolLimits()
+            ? {
+                asBytes: 512 * 1024 * 1024,
+                fsizeBytes: 32 * 1024 * 1024,
+                cpuSeconds: BUILD_CPU_SECONDS,
+              }
+            : undefined,
         }),
       clean: (output) => {
         // The toolchain's own files, such as its linker, by their names only.

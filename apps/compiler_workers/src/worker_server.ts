@@ -10,6 +10,47 @@ const MAX_BODY_BYTES = 1_000_000;
 const HEADERS_TIMEOUT_MS = 10_000;
 const REQUEST_TIMEOUT_MS = 45_000;
 const MAX_CONNECTIONS = 64;
+const MIN_WORKER_SECRET_LENGTH = 32;
+
+export interface ValidatedWorkerConfig {
+  host: string;
+  port: number;
+  secret?: string;
+}
+
+/**
+ * Validates worker startup configuration, failing closed unless `--dev` is explicitly passed.
+ */
+export function validateWorkerStartupConfig(
+  env: NodeJS.ProcessEnv = process.env,
+  argv: readonly string[] = process.argv,
+  workerUid: number | undefined = process.getuid?.(),
+  creds?: { uid: number; gid: number },
+): ValidatedWorkerConfig {
+  const dev = argv.includes('--dev');
+  const secret = env.COMPILER_WORKER_SECRET?.trim() || undefined;
+  if (!dev) {
+    if (!secret || secret.length < MIN_WORKER_SECRET_LENGTH) {
+      throw new Error(
+        `COMPILER_WORKER_SECRET must be set to at least ${MIN_WORKER_SECRET_LENGTH} characters unless --dev is passed.`,
+      );
+    }
+    if (!creds) {
+      throw new Error(
+        'COMPILER_TOOL_UID and COMPILER_TOOL_GID must be set unless --dev is passed.',
+      );
+    }
+  }
+  if (creds && workerUid !== undefined && workerUid === creds.uid) {
+    throw new Error('COMPILER_TOOL_UID must differ from the worker process UID.');
+  }
+  const host = env.HOST?.trim() || '127.0.0.1';
+  const port = Number(env.PORT ?? 8080);
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error('PORT must be a valid TCP port number.');
+  }
+  return { host, port, secret };
+}
 
 type Compile = (robot: RobotId, sourceCode: string, signal?: AbortSignal) => Promise<CompileResult>;
 
@@ -66,13 +107,16 @@ interface Answer {
   destroySocket?: boolean;
 }
 
+function sha256(value: string): Buffer {
+  return crypto.createHash('sha256').update(value, 'utf8').digest();
+}
+
 function authorized(request: http.IncomingMessage, secret: string | undefined): boolean {
   if (!secret) return true;
   const header = request.headers.authorization;
   if (!header?.startsWith('Bearer ')) return false;
-  const actual = Buffer.from(header.slice(7), 'utf8');
-  const expected = Buffer.from(secret, 'utf8');
-  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+  // Compare fixed-width SHA-256 digests so timing cannot reveal `secret.length`.
+  return crypto.timingSafeEqual(sha256(header.slice(7)), sha256(secret));
 }
 
 async function handle(
