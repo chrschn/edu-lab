@@ -91,7 +91,7 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
     }
     return payload;
   });
-  app.setErrorHandler((error, _request, reply) => {
+  app.setErrorHandler((error, request, reply) => {
     // Malformed request bodies and queries are the client's fault.
     if (error instanceof z.ZodError) {
       return reply
@@ -104,7 +104,20 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
         .header('Retry-After', '5')
         .send({ rc: 'error', message: 'service_busy' });
     }
-    return reply.send(error);
+    const status =
+      typeof error === 'object' &&
+      error !== null &&
+      'statusCode' in error &&
+      typeof error.statusCode === 'number'
+        ? error.statusCode
+        : 500;
+    if (status >= 500) {
+      request.log.error(error);
+      console.error(error);
+      return reply.status(status).send({ rc: 'error', message: 'Internal server error' });
+    }
+    const message = error instanceof Error ? error.message : 'Request failed';
+    return reply.status(status).send({ rc: 'error', message });
   });
 
   const clock = options.clock ?? Date.now;

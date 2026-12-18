@@ -134,7 +134,14 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
         ageConfirmed16: body.ageConfirmed16,
       })
       .returning();
-    if (body.email) await sendVerificationMail(ctx, request, created, body.email);
+    if (body.email) {
+      try {
+        await sendVerificationMail(ctx, request, created, body.email);
+      } catch (error) {
+        request.log.error(error);
+        console.error(error);
+      }
+    }
     await startSession(ctx.db, reply, {
       userId: created.id,
       kind: 'account',
@@ -305,7 +312,12 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     if (!user?.email) return { rc: 'ok' };
     // An unverified address gets its link again, so its owner can confirm it and then reset.
     if (!user.emailVerifiedAt) {
-      await sendVerificationMail(ctx, request, user, user.email);
+      try {
+        await sendVerificationMail(ctx, request, user, user.email);
+      } catch (error) {
+        request.log.error(error);
+        console.error(error);
+      }
       return { rc: 'ok' };
     }
 
@@ -334,7 +346,12 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       publicBaseUrl: ctx.mailer.publicBaseUrl,
       code,
     });
-    await ctx.mailer.send({ to: user.email, ...mail });
+    try {
+      await ctx.mailer.send({ to: user.email, ...mail });
+    } catch (error) {
+      request.log.error(error);
+      console.error(error);
+    }
     return { rc: 'ok' };
   });
 
