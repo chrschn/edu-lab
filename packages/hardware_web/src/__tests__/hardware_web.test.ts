@@ -1,5 +1,6 @@
 import type { TransportDescriptor, TransportKind } from '@edulab/protocol';
 import { describe, expect, it } from 'vitest';
+import { hexFlashImage } from '../flash_image.js';
 import type { HardwareTransportDriver } from '../index.js';
 import {
   WebHardwareConnectionManager,
@@ -30,6 +31,18 @@ describe('@edulab/hardware-web', () => {
     expect(toneCmd[0]).toBe(0x05);
     expect(toneCmd[3] | (toneCmd[4] << 8)).toBe(440);
     expect(toneCmd[5] | (toneCmd[6] << 8)).toBe(500);
+  });
+
+  it('rejects extended linear HEX addresses exceeding maxBytes before allocating', () => {
+    // Type 0x04 record setting upper 16 bits to 0xFFFF (near 4 GiB) + 1 data byte at 0xFFF0.
+    const hugeHex = [':02000004FFFFFC', ':01FFF000AA66', ':00000001FF'].join('\n');
+    expect(() =>
+      hexFlashImage({
+        programName: 'huge',
+        binaryExtension: 'hex',
+        compiledBase64: Buffer.from(hugeHex, 'ascii').toString('base64'),
+      }),
+    ).toThrow('PROGRAM_TOO_LARGE');
   });
 });
 

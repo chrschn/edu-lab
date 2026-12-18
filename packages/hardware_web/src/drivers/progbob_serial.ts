@@ -84,8 +84,7 @@ export class ProgbobSerialDriver implements HardwareTransportDriver {
     const { port, target } = this;
     if (!port || !target) throw new HardwareError('NOT_CONNECTED');
     if (this.flashing) throw new HardwareError('BUSY');
-    const image = hexFlashImage(payload);
-    if (image.length > target.flashBytes) throw new HardwareError('PROGRAM_TOO_LARGE');
+    const image = hexFlashImage(payload, target.flashBytes);
     this.flashing = true;
     try {
       await this.withOpenPort(port, (send) => flash(send, target, image, onProgress));

@@ -226,12 +226,49 @@ function singleFunction(func: string, x: number): number {
   }
 }
 
+const MAX_CALL_STACK = 256;
+const MAX_LIST_LENGTH = 10_000;
+const MAX_STRING_LENGTH = 65_536;
+
+/** Deterministic Miller-Rabin witness bases exact for all 64-bit integers. */
+const PRIME_WITNESSES: readonly bigint[] = [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n];
+
+function modPow(base: bigint, exp: bigint, mod: bigint): bigint {
+  let result = 1n;
+  let b = base % mod;
+  let e = exp;
+  while (e > 0n) {
+    if ((e & 1n) === 1n) result = (result * b) % mod;
+    e >>= 1n;
+    b = (b * b) % mod;
+  }
+  return result;
+}
+
 function isPrime(n: number): boolean {
-  if (!Number.isInteger(n) || n < 2) return false;
-  if (n === 2) return true;
-  if (n % 2 === 0) return false;
-  for (let i = 3; i * i <= n; i = i + 2) {
-    if (n % i === 0) return false;
+  if (!Number.isSafeInteger(n) || n < 2) return false;
+  if (n === 2 || n === 3) return true;
+  if (n % 2 === 0 || n % 3 === 0) return false;
+  const num = BigInt(n);
+  let d = num - 1n;
+  let s = 0;
+  while ((d & 1n) === 0n) {
+    d >>= 1n;
+    s++;
+  }
+  for (const a of PRIME_WITNESSES) {
+    if (a >= num) break;
+    let x = modPow(a, d, num);
+    if (x === 1n || x === num - 1n) continue;
+    let composite = true;
+    for (let r = 1; r < s; r++) {
+      x = (x * x) % num;
+      if (x === num - 1n) {
+        composite = false;
+        break;
+      }
+    }
+    if (composite) return false;
   }
   return true;
 }
@@ -285,9 +322,13 @@ function listFunction(func: string, xs: number[]): number {
     case C.SUM:
       return xs.reduce((a, b) => a + b, 0);
     case C.MIN:
-      return Math.min(...xs);
+      return xs.length === 0
+        ? Number.POSITIVE_INFINITY
+        : xs.reduce((a, b) => (b < a ? b : a), xs[0]);
     case C.MAX:
-      return Math.max(...xs);
+      return xs.length === 0
+        ? Number.NEGATIVE_INFINITY
+        : xs.reduce((a, b) => (b > a ? b : a), xs[0]);
     case C.AVERAGE:
       return mean(xs);
     case C.MEDIAN: {
@@ -489,7 +530,7 @@ export class StackMachineInterpreter {
         const name = String(op[C.NAME]);
         const text = this.stack.pop();
         const cur = this.stack.pop();
-        this.vars.set(name, toText(cur, '') + toText(text, ''));
+        this.vars.set(name, (toText(cur, '') + toText(text, '')).slice(0, MAX_STRING_LENGTH));
         return false;
       }
 
@@ -505,7 +546,9 @@ export class StackMachineInterpreter {
         if (listOp === C.SET) {
           list[ix] = value;
         } else if (listOp === C.INSERT) {
-          list.splice(position === C.LAST ? list.length : ix, 0, value);
+          if (list.length < MAX_LIST_LENGTH) {
+            list.splice(position === C.LAST ? list.length : ix, 0, value);
+          }
         } else if (listOp === C.REMOVE) {
           list.splice(ix, 1);
         }
@@ -896,6 +939,10 @@ export class StackMachineInterpreter {
         return true;
 
       case C.CALL: {
+        if (this.callStack.length >= MAX_CALL_STACK) {
+          this.terminated = true;
+          return true;
+        }
         // Bind the parameters to the arguments on the stack, saving the values they shadow.
         const names = (op[C.NAMES] as string[] | undefined) ?? [];
         const args = this.stack.splice(this.stack.length - names.length, names.length);
@@ -1204,7 +1251,7 @@ export class StackMachineInterpreter {
         break;
       }
       case C.CREATE_LIST: {
-        const count = Number(op[C.NUMBER] ?? 0);
+        const count = Math.min(MAX_LIST_LENGTH, Math.max(0, Math.floor(Number(op[C.NUMBER] ?? 0))));
         const items: unknown[] = [];
         for (let i = 0; i < count; i++) {
           items.unshift(this.stack.pop());
@@ -1213,12 +1260,12 @@ export class StackMachineInterpreter {
         break;
       }
       case C.TEXT_JOIN: {
-        const count = Number(op[C.NUMBER] ?? 0);
+        const count = Math.min(MAX_LIST_LENGTH, Math.max(0, Math.floor(Number(op[C.NUMBER] ?? 0))));
         const parts: string[] = [];
         for (let i = 0; i < count; i++) {
           parts.unshift(toText(this.stack.pop(), ''));
         }
-        this.stack.push(parts.join(''));
+        this.stack.push(parts.join('').slice(0, MAX_STRING_LENGTH));
         break;
       }
       case C.NN_GETOUTPUTNEURON_VAL: {
@@ -1271,7 +1318,10 @@ export class StackMachineInterpreter {
         break;
       }
       case C.CREATE_LIST_REPEAT: {
-        const count = Math.max(0, Math.floor(Number(this.stack.pop() ?? 0)));
+        const count = Math.min(
+          MAX_LIST_LENGTH,
+          Math.max(0, Math.floor(Number(this.stack.pop() ?? 0))),
+        );
         const item = this.stack.pop();
         this.stack.push(Array.from({ length: count }, () => item));
         break;

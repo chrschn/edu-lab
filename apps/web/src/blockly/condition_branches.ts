@@ -56,10 +56,13 @@ function branchCount(block: Blockly.Block, kind: BranchKind): number {
   return count;
 }
 
+const MAX_CONDITION_BRANCHES = 64;
+
 /** Adds or removes branches at the end; the blocks of removed branches are kept, unplugged. */
 function setBranchCount(block: Blockly.Block, kind: BranchKind, count: number): void {
+  const target = Math.min(MAX_CONDITION_BRANCHES, Math.max(0, Math.floor(count)));
   let current = branchCount(block, kind);
-  for (; current < count; current++) {
+  for (; current < target; current++) {
     const branch = current + 1;
     const condition = `${kind.conditionPrefix}${branch}`;
     block
@@ -73,7 +76,7 @@ function setBranchCount(block: Blockly.Block, kind: BranchKind, count: number): 
       block.moveInputBefore(`DO${branch}`, 'ELSE');
     }
   }
-  for (; current > Math.max(0, count); current--) {
+  for (; current > target; current--) {
     for (const name of [`${kind.conditionPrefix}${current}`, `DO${current}`]) {
       const connection = block.getInput(name)?.connection;
       // Unplugging a shadow would orphan it on the workspace, so it's disposed instead.

@@ -35,9 +35,16 @@ const isDefinition = (b: Blockly.Block) => DEFINITION_TYPES.includes(b.type);
 const isCall = (b: Blockly.Block): b is CallBlock =>
   b.type === CALL_NO_RETURN || b.type === CALL_RETURN;
 
+const MAX_PROCEDURE_ARGS = 64;
+
 function signatureOf(def: Blockly.Block): Signature {
   const args: Signature['args'] = [];
-  for (let b = def.getInputTargetBlock('ST'); b; b = b.getNextBlock()) {
+
+  for (
+    let b = def.getInputTargetBlock('ST');
+    b && args.length < MAX_PROCEDURE_ARGS;
+    b = b.getNextBlock()
+  ) {
     if (b.type === LOCAL_DECLARE) {
       args.push({ name: getFieldString(b, 'VAR'), type: getFieldString(b, 'TYPE') });
     }
@@ -49,9 +56,13 @@ function signatureOf(def: Blockly.Block): Signature {
 }
 
 function normalizeSignature(state: Partial<Signature>): Signature {
+  const rawArgs = Array.isArray(state.args) ? state.args.slice(0, MAX_PROCEDURE_ARGS) : [];
   const signature: Signature = {
-    name: String(state.name ?? ''),
-    args: (state.args ?? []).map((a) => ({ name: String(a.name), type: String(a.type) })),
+    name: String(state.name ?? '').slice(0, 200),
+    args: rawArgs.map((a) => ({
+      name: String(a?.name ?? '').slice(0, 200),
+      type: String(a?.type ?? ''),
+    })),
   };
   if (state.output_type !== undefined) signature.output_type = String(state.output_type);
   return signature;

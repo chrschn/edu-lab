@@ -34,4 +34,31 @@ describe('sub-lists in the stack machine', () => {
     expect(sublist(C.FROM_START, C.LAST, [3])).toEqual([4, 5]);
     expect(sublist(C.FIRST, C.LAST, [])).toEqual([1, 2, 3, 4, 5]);
   });
+
+  it('caps CREATE_LIST_REPEAT, call stack depth, and large PRIME checks without freezing', () => {
+    const repeatVm = new StackMachineInterpreter({
+      ops: [
+        num(7),
+        num(50_000_000),
+        { opc: C.EXPR, [C.EXPR]: C.CREATE_LIST_REPEAT },
+        { opc: C.EXPR, [C.EXPR]: C.MATH_ON_LIST, [C.OP]: C.MAX },
+        { opc: C.VAR_DECLARATION, [C.NAME]: 'm' },
+        num(9007199254740881),
+        { opc: C.EXPR, [C.EXPR]: C.MATH_PROP_FUNCT, [C.OP]: 'PRIME' },
+        { opc: C.VAR_DECLARATION, [C.NAME]: 'p' },
+        { opc: C.STOP },
+      ],
+    });
+    const start = Date.now();
+    repeatVm.stepFrame(0, 1000);
+    expect(Date.now() - start).toBeLessThan(200);
+    expect(repeatVm.getVariable('m')).toBe(7);
+    expect(repeatVm.getVariable('p')).toBe(true);
+
+    const recurseVm = new StackMachineInterpreter({
+      ops: [{ opc: C.CALL, [C.NAMES]: [], [C.TARGET]: 0 }, { opc: C.STOP }],
+    });
+    recurseVm.stepFrame(0, 1000);
+    expect(recurseVm.isTerminated()).toBe(true);
+  });
 });

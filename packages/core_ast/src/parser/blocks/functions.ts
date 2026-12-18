@@ -9,15 +9,19 @@ import {
   optionalInput,
 } from '../block_state.js';
 
+const MAX_PROCEDURE_ARGS = 64;
+
 /** The arguments of a call, one per parameter of its signature, empty ones as placeholders. */
 function parseCallArgs(block: BlocklyBlockState, parse: ParseContext): NepoExpr[] {
   const signatureArgs = block.extraState?.args;
   if (Array.isArray(signatureArgs)) {
-    return signatureArgs.map((_, i) => parse.expr(getInputBlock(block, `ARG${i}`)));
+    return signatureArgs
+      .slice(0, MAX_PROCEDURE_ARGS)
+      .map((_, i) => parse.expr(getInputBlock(block, `ARG${i}`)));
   }
   // Calls without a signature take their connected arguments.
   const args: NepoExpr[] = [];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < MAX_PROCEDURE_ARGS; i++) {
     const argBlock = getInputBlock(block, `ARG${i}`);
     if (argBlock) args.push(parse.expr(argBlock));
   }

@@ -81,10 +81,8 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
     const { port, bootloaders } = this;
     if (!port || bootloaders.length === 0) throw new HardwareError('NOT_CONNECTED');
     if (this.flashing) throw new HardwareError('BUSY');
-    const image = hexFlashImage(payload);
-    if (bootloaders.every((bootloader) => image.length > bootloader.flashBytes)) {
-      throw new HardwareError('PROGRAM_TOO_LARGE');
-    }
+    const maxFlashBytes = bootloaders.reduce((max, b) => Math.max(max, b.flashBytes), 0);
+    const image = hexFlashImage(payload, maxFlashBytes);
     this.flashing = true;
     try {
       await this.stopMonitor(port);

@@ -175,7 +175,7 @@ function parseMethodDeclaration(block: BlocklyBlockState): NepoMethodDecl {
 
   const parameters: NepoMethodParam[] = [];
   let paramBlock = getInputBlock(block, 'ST');
-  while (paramBlock) {
+  while (paramBlock && parameters.length < 64) {
     if (paramBlock.type === 'robLocalVariables_declare') {
       parameters.push({
         name: getFieldString(paramBlock, 'VAR', 'x'),
