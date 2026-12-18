@@ -45,6 +45,18 @@ const MAIL_ACCOUNT_LIMIT: WindowLimit = { perMinute: 2, perHour: 6 };
 const MAIL_IP_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
 const SENSITIVE_ACCOUNT_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
 
+/** PostgreSQL SQLSTATE code for `unique_violation`. */
+const PG_UNIQUE_VIOLATION = '23505';
+
+function isUniqueViolation(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  if ('code' in error && error.code === PG_UNIQUE_VIOLATION) return true;
+  if ('cause' in error && typeof error.cause === 'object' && error.cause !== null) {
+    return 'code' in error.cause && error.cause.code === PG_UNIQUE_VIOLATION;
+  }
+  return false;
+}
+
 /** The protocol's view of a logged-in user. */
 export function sessionUser(user: AuthUser): SessionUser {
   return {
@@ -125,15 +137,22 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     if (await findOwnAccount(ctx, body.account)) {
       return sendError(reply, 409, 'account_taken');
     }
-    const [created] = await ctx.db
-      .insert(users)
-      .values({
-        account: body.account,
-        passwordHash: await hashPassword(body.password),
-        email: body.email ?? null,
-        ageConfirmed16: body.ageConfirmed16,
-      })
-      .returning();
+    let created: typeof users.$inferSelect;
+    try {
+      const [row] = await ctx.db
+        .insert(users)
+        .values({
+          account: body.account,
+          passwordHash: await hashPassword(body.password),
+          email: body.email ?? null,
+          ageConfirmed16: body.ageConfirmed16,
+        })
+        .returning();
+      created = row;
+    } catch (error) {
+      if (isUniqueViolation(error)) return sendError(reply, 409, 'account_taken');
+      throw error;
+    }
     if (body.email) {
       try {
         await sendVerificationMail(ctx, request, created, body.email);

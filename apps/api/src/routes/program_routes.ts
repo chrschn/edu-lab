@@ -79,26 +79,13 @@ function versionOf(row: typeof programVersions.$inferSelect, blockCount: number)
   };
 }
 
-/** Whether `user` may read `program`: their own, a template of their group, or a member's. */
-export async function canReadProgram(
+/** Whether `user` may read `program`'s version history: owner or teacher with `ADMIN_READ`. */
+async function canReadProgramHistory(
   ctx: RouteContext,
   user: AuthUser,
   program: ProgramRow,
 ): Promise<boolean> {
   if (program.ownerId === user.id) return true;
-  if (user.group) {
-    const [template] = await ctx.db
-      .select()
-      .from(userGroupPrograms)
-      .where(
-        and(
-          eq(userGroupPrograms.userGroupId, user.group.id),
-          eq(userGroupPrograms.programId, program.id),
-        ),
-      );
-    if (template) return true;
-  }
-  // A teacher reads the programs of their groups' members.
   const [teacherOf] = await ctx.db
     .select({ id: userGroups.id })
     .from(users)
@@ -113,18 +100,44 @@ export async function canReadProgram(
   return teacherOf !== undefined;
 }
 
-/** The program `id` if `user` may read it (or own it), or undefined after replying 404. */
+/** Whether `user` may read `program`: their own, a template of their group, or a member's. */
+export async function canReadProgram(
+  ctx: RouteContext,
+  user: AuthUser,
+  program: ProgramRow,
+): Promise<boolean> {
+  if (await canReadProgramHistory(ctx, user, program)) return true;
+  if (user.group) {
+    const [template] = await ctx.db
+      .select()
+      .from(userGroupPrograms)
+      .where(
+        and(
+          eq(userGroupPrograms.userGroupId, user.group.id),
+          eq(userGroupPrograms.programId, program.id),
+        ),
+      );
+    if (template) return true;
+  }
+  return false;
+}
+
+/** The program `id` if `user` has the requested access, or undefined after replying 404. */
 async function findProgram(
   ctx: RouteContext,
   user: AuthUser,
   id: string,
   reply: FastifyReply,
-  access: 'read' | 'own',
+  access: 'read' | 'own' | 'history',
 ): Promise<ProgramRow | undefined> {
   const [program] = await ctx.db.select().from(programs).where(eq(programs.id, id));
   const allowed =
     program &&
-    (access === 'own' ? program.ownerId === user.id : await canReadProgram(ctx, user, program));
+    (access === 'own'
+      ? program.ownerId === user.id
+      : access === 'history'
+        ? await canReadProgramHistory(ctx, user, program)
+        : await canReadProgram(ctx, user, program));
   if (allowed) return program;
   // Programs of others are as unknown as missing ones.
   sendError(reply, 404, 'not_found');
@@ -411,7 +424,8 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
     const user = requireUser(request, reply);
     if (!user) return reply;
     const { id } = IdParamsSchema.parse(request.params);
-    const program = await findProgram(ctx, user, id, reply, 'read');
+    // Group members of a shared template cannot inspect its earlier versions (solutions).
+    const program = await findProgram(ctx, user, id, reply, 'history');
     if (!program) return reply;
     const rows = await ctx.db
       .select({ version: programVersions, blockCount: contents.blockCount })
@@ -426,7 +440,7 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
     const user = requireUser(request, reply);
     if (!user) return reply;
     const { id, versionId } = VersionParamsSchema.parse(request.params);
-    const program = await findProgram(ctx, user, id, reply, 'read');
+    const program = await findProgram(ctx, user, id, reply, 'history');
     if (!program) return reply;
     const [row] = await ctx.db
       .select({ version: programVersions, blockCount: contents.blockCount })

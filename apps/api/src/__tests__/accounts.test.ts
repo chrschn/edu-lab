@@ -591,6 +591,10 @@ describe('accounts, programs and groups', () => {
     expect(list.programs).toEqual([]);
     expect(list.templates).toMatchObject([{ name: 'Square task', group: { name: '5b' } }]);
 
+    // Students can copy a shared template, but cannot read its version history (MED-10).
+    expect((await get(`/api/programs/${program.id}/versions`, student)).statusCode).toBe(404);
+    expect((await get(`/api/programs/${program.id}/versions`, cookie)).statusCode).toBe(200);
+
     const copy = (
       await post(`/api/programs/${program.id}/copy`, {}, student)
     ).json<ProgramResponse>();
