@@ -242,6 +242,16 @@ export function validateProgramAgainstConfiguration(
     usesNeuralNetwork: false,
   };
 
+  for (const blockId of program.duplicateStartBlockIds ?? []) {
+    diagnostics.push({
+      severity: 'error',
+      code: 'DUPLICATE_START_BLOCK',
+      messageI18nKey: 'VALIDATION_DUPLICATE_START_BLOCK',
+      messageParams: {},
+      blockId,
+    });
+  }
+
   // Blocks the parser doesn't know generate no code; the program runs without them.
   const isUnknown = (node: NepoExpr | NepoStmt) =>
     node.kind === 'UnknownExpr' || node.kind === 'UnknownStmt';

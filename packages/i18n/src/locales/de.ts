@@ -636,6 +636,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   VALIDATION_FUNCTION_UNDEFINED: 'Es gibt keine Funktion „{{name}}“.',
   VALIDATION_FLOW_CONTROL_OUTSIDE_LOOP: 'Dieser Block kann nur in einer Schleife verwendet werden.',
   VALIDATION_MISSING_INPUT: 'Ein Eingabewert fehlt.',
+  VALIDATION_DUPLICATE_START_BLOCK: 'Ein Programm darf nur einen Startblock haben.',
   VALIDATION_UNKNOWN_BLOCK: 'Dieser Block ist unbekannt, das Programm läuft ohne ihn.',
   VALIDATION_NN_UNKNOWN_INPUT: 'Das neuronale Netz hat kein Eingabeneuron „{{name}}“.',
   VALIDATION_NN_UNKNOWN_OUTPUT: 'Das neuronale Netz hat kein Ausgabeneuron „{{name}}“.',

@@ -613,6 +613,7 @@ export const EN_MESSAGES = {
   VALIDATION_FUNCTION_UNDEFINED: 'There is no function "{{name}}".',
   VALIDATION_FLOW_CONTROL_OUTSIDE_LOOP: 'This block can only be used inside a loop.',
   VALIDATION_MISSING_INPUT: 'An input value is missing.',
+  VALIDATION_DUPLICATE_START_BLOCK: 'A program can only have one start block.',
   VALIDATION_UNKNOWN_BLOCK: 'This block is unknown, so the program runs without it.',
   VALIDATION_NN_UNKNOWN_INPUT: 'The neural network has no input neuron "{{name}}".',
   VALIDATION_NN_UNKNOWN_OUTPUT: 'The neural network has no output neuron "{{name}}".',

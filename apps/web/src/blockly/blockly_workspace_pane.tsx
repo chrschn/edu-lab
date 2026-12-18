@@ -224,8 +224,9 @@ export function BlocklyWorkspacePane(): ReactElement {
     }
 
     // Not subscribed: the Blockly workspace is the source of truth while mounted
-    safeLoadWorkspace(ws, useLabStore.getState().workspaceState);
+    const initialLoaded = safeLoadWorkspace(ws, useLabStore.getState().workspaceState);
     markDetachedStacks(ws);
+    if (initialLoaded) updateWorkspaceState(saveWorkspaceState(ws));
     scrollToProgram(ws);
 
     const listener = (evt: Blockly.Events.Abstract) => {

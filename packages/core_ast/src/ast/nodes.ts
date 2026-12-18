@@ -66,6 +66,8 @@ export interface NepoMethodDecl {
 export interface NepoProgram {
   robot: RobotId;
   startMeta: NepoSourceMeta;
+  /** IDs of extra enabled start blocks when a workspace contains more than one. */
+  duplicateStartBlockIds?: string[];
   neuralNetwork?: NeuralNetwork;
   globalVariables: NepoVarDecl[];
   methods: NepoMethodDecl[];

@@ -201,6 +201,11 @@ function parseMethodDeclaration(block: BlocklyBlockState): NepoMethodDecl {
   };
 }
 
+const START_BLOCK_TYPES: ReadonlySet<string> = new Set([
+  'robControls_start',
+  'robControls_start_ardu',
+]);
+
 /** Converts a Blockly workspace state, with the program's neural network, into an AST. */
 export function parseBlocklyWorkspaceToAst(
   workspace: BlocklyWorkspaceState,
@@ -208,9 +213,11 @@ export function parseBlocklyWorkspaceToAst(
   neuralNetwork?: NeuralNetwork,
 ): NepoProgram {
   const topBlocks = workspace.blocks?.blocks ?? [];
-  const startBlock =
-    topBlocks.find((b) => b.type === 'robControls_start' || b.type === 'robControls_start_ardu') ??
-    topBlocks[0];
+  const enabledStarts = topBlocks.filter(
+    (b) => START_BLOCK_TYPES.has(b.type) && !isBlockDisabled(b),
+  );
+  const startBlock = enabledStarts[0];
+  const duplicateStartBlockIds = enabledStarts.slice(1).map((b) => b.id);
 
   const startMeta: NepoSourceMeta = startBlock
     ? extractMeta(startBlock)
@@ -242,6 +249,7 @@ export function parseBlocklyWorkspaceToAst(
   return {
     robot: isRobotId(robot) ? robot : defaultRobot,
     startMeta,
+    ...(duplicateStartBlockIds.length > 0 ? { duplicateStartBlockIds } : {}),
     ...(neuralNetwork ? { neuralNetwork } : {}),
     globalVariables,
     methods,

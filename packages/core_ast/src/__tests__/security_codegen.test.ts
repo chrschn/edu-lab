@@ -484,4 +484,62 @@ describe('HIGH-10: fuzz all block fields and C++ trigraphs across all robots', (
 
     expect(failures).toEqual([]);
   });
+
+  it('ignores detached stacks or disabled start blocks and rejects duplicate start blocks', () => {
+    const manifest = getRequiredPlatformManifest('ev3dev');
+    const config = getPresetConfiguration('ev3dev').configuration;
+
+    const detachedAst = parseBlocklyWorkspaceToAst(
+      {
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: 'robActions_display_clear',
+              id: 'loose1',
+              next: { block: { type: 'robActions_display_clear', id: 'loose2' } },
+            },
+          ],
+        },
+      },
+      'ev3dev',
+    );
+    expect(detachedAst.mainStatements).toEqual([]);
+
+    const disabledStartAst = parseBlocklyWorkspaceToAst(
+      {
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: 'robControls_start',
+              id: 's1',
+              enabled: false,
+              next: { block: { type: 'robActions_display_clear', id: 'c1' } },
+            },
+          ],
+        },
+      },
+      'ev3dev',
+    );
+    expect(disabledStartAst.mainStatements).toEqual([]);
+
+    const duplicateStartAst = parseBlocklyWorkspaceToAst(
+      {
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            { type: 'robControls_start', id: 's1' },
+            { type: 'robControls_start', id: 's2' },
+          ],
+        },
+      },
+      'ev3dev',
+    );
+    const validation = validateProgramAgainstConfiguration(duplicateStartAst, config, manifest);
+    expect(validation.valid).toBe(false);
+    expect(validation.diagnostics).toContainEqual(
+      expect.objectContaining({ code: 'DUPLICATE_START_BLOCK', blockId: 's2' }),
+    );
+  });
 });

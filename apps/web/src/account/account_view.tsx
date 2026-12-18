@@ -27,7 +27,12 @@ import type { FormEvent, ReactElement, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
 import { loadCloudConfigurations } from '../api/cloud_configurations.js';
-import { openCloudProgram, programErrorMessage, refreshSession } from '../api/cloud_programs.js';
+import {
+  assertSupportedRobot,
+  openCloudProgram,
+  programErrorMessage,
+  refreshSession,
+} from '../api/cloud_programs.js';
 import { openPlatform } from '../components/platform_card.js';
 import { RenameDialog } from '../components/program_chip.js';
 import { Icon } from '../icons/icon.js';
@@ -1068,6 +1073,7 @@ function GroupCard({
       return;
     apiRequest(ProgramResponseSchema, 'GET', `/api/programs/${programId}`)
       .then(({ program, draft }) => {
+        assertSupportedRobot(program);
         const store = useLabStore.getState();
         store.loadSharedProgram(draft);
         store.setProgramName(program.name);

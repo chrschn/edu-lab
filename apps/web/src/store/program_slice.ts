@@ -231,6 +231,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
       // Without its background, the default one is used, and the poses placed on it are dropped.
       const missingBackground = backgroundIndex < 0 ? background : undefined;
       set((state) => ({
+        activeTab: 'program',
         configuration,
         neuralNetwork,
         workspaceState,

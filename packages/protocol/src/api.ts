@@ -12,6 +12,7 @@ import { ROBOT_IDS } from './robots.js';
 /** What a validation problem is about, independent of its wording. */
 export const ValidationCodeSchema = z.enum([
   // Program
+  'DUPLICATE_START_BLOCK',
   'UNKNOWN_BLOCK',
   'UNSUPPORTED_ON_ROBOT',
   /** Needs decimals, which a robot that calculates with whole numbers only lacks. */

@@ -4,12 +4,21 @@ import * as Blockly from 'blockly';
 
 /** Space between stacks, in workspace units. */
 const GAP = 40;
+/** Maximum allowed workspace coordinate magnitude before a stack is re-placed into view. */
+const MAX_WORKSPACE_COORD = 20_000;
 
-/** Lays out the stacks of `state` without a position in a column right of the others. */
+function needsPlacement(x: number | undefined, y: number | undefined): boolean {
+  if (x === undefined && y === undefined) return true;
+  const xOk = x === undefined || (Number.isFinite(x) && Math.abs(x) <= MAX_WORKSPACE_COORD);
+  const yOk = y === undefined || (Number.isFinite(y) && Math.abs(y) <= MAX_WORKSPACE_COORD);
+  return !xOk || !yOk;
+}
+
+/** Lays out the stacks of `state` without a valid in-bounds position in a column right of the others. */
 export function placeUnplacedStacks(state: BlocklyWorkspaceState, ws: Blockly.Workspace): void {
   if (!(ws instanceof Blockly.WorkspaceSvg)) return;
   const unplaced = new Set(
-    state.blocks.blocks.filter((b) => b.x === undefined && b.y === undefined).map((b) => b.id),
+    state.blocks.blocks.filter((b) => needsPlacement(b.x, b.y)).map((b) => b.id),
   );
   if (unplaced.size === 0) return;
   const placed = ws.getTopBlocks(false).filter((b) => !unplaced.has(b.id));
