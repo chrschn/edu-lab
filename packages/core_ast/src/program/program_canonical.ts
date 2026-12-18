@@ -24,16 +24,56 @@ function textOf(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
+const MAX_CHAIN_LENGTH = 2_000;
+
 function sortKeys(value: unknown, depth = 0): unknown {
-  if (depth > MAX_TREE_DEPTH) return value;
+  if (depth > MAX_TREE_DEPTH) return null;
   if (Array.isArray(value)) return value.map((item) => sortKeys(item, depth + 1));
   if (!isRecord(value)) return value;
-  return Object.fromEntries(
-    Object.keys(value)
-      .sort()
-      .filter((key) => value[key] !== undefined)
-      .map((key) => [key, sortKeys(value[key], depth + 1)]),
-  );
+
+  // Traverse `.next.block` chains iteratively at constant tree depth so long flat stacks keep
+  // sorted keys past 64 blocks without risking call-stack overflow.
+  const chain: Array<{ block: Record<string, unknown>; nextWrapper?: Record<string, unknown> }> =
+    [];
+  let current: Record<string, unknown> | undefined = value;
+  while (current && chain.length < MAX_CHAIN_LENGTH) {
+    const nextVal: unknown = current['next'];
+    if (isRecord(nextVal) && isRecord(nextVal['block'])) {
+      chain.push({ block: current, nextWrapper: nextVal });
+      current = nextVal['block'];
+    } else {
+      chain.push({ block: current });
+      current = undefined;
+    }
+  }
+
+  let nextSortedBlock: unknown = null;
+  for (let i = chain.length - 1; i >= 0; i--) {
+    const entry = chain[i];
+    if (!entry) continue;
+    let sortedNextWrapper: Record<string, unknown> | undefined;
+    if (entry.nextWrapper) {
+      const wrapper = entry.nextWrapper;
+      sortedNextWrapper = Object.fromEntries(
+        Object.keys(wrapper)
+          .sort()
+          .filter((k) => wrapper[k] !== undefined)
+          .map((k) => [k, k === 'block' ? nextSortedBlock : sortKeys(wrapper[k], depth + 1)]),
+      );
+    }
+    nextSortedBlock = Object.fromEntries(
+      Object.keys(entry.block)
+        .sort()
+        .filter((k) => entry.block[k] !== undefined)
+        .map((k) => [
+          k,
+          k === 'next' && sortedNextWrapper !== undefined
+            ? sortedNextWrapper
+            : sortKeys(entry.block[k], depth + 1),
+        ]),
+    );
+  }
+  return nextSortedBlock;
 }
 
 /**

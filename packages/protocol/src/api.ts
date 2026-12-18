@@ -8,6 +8,7 @@ import {
 import { NeuralNetworkSchema } from './neural_network.js';
 import { ProgramNameSchema, UNTITLED_PROGRAM_NAME } from './program_name.js';
 import { ROBOT_IDS } from './robots.js';
+import { WorkspaceJsonSchema } from './shared_program.js';
 
 /** What a validation problem is about, independent of its wording. */
 export const ValidationCodeSchema = z.enum([
@@ -88,17 +89,34 @@ export const WorkflowKindSchema = z.enum([
 ]);
 export type WorkflowKind = z.infer<typeof WorkflowKindSchema>;
 
+/** Safe relative filename (no path separators or traversal) mapped to bounded source text. */
+export const ExtensionFilesSchema = z
+  .record(
+    z
+      .string()
+      .min(1)
+      .max(64)
+      .regex(/^[A-Za-z0-9_.-]+$/),
+    z.string().max(128_000),
+  )
+  .refine(
+    (files) =>
+      Object.keys(files).length <= 32 &&
+      Object.keys(files).every((name) => name !== '.' && name !== '..'),
+    'Invalid extension files',
+  );
+
 export const ProjectWorkflowRequestSchema = z.object({
   workflow: WorkflowKindSchema,
   robot: z.string().min(1).max(64),
   programName: ProgramNameSchema.default(UNTITLED_PROGRAM_NAME),
-  language: z.string().default('en'),
-  programJson: z.record(z.string(), z.unknown()).optional(),
+  language: z.string().min(1).max(16).default('en'),
+  programJson: WorkspaceJsonSchema.optional(),
   configuration: ConfigurationModelSchema,
   neuralNetwork: NeuralNetworkSchema.optional(),
-  sourceCode: z.string().optional(),
+  sourceCode: z.string().max(512_000).optional(),
   token: z.string().max(64).optional(),
-  extensionFiles: z.record(z.string(), z.string()).optional(),
+  extensionFiles: ExtensionFilesSchema.optional(),
 });
 export type ProjectWorkflowRequest = z.infer<typeof ProjectWorkflowRequestSchema>;
 
@@ -120,8 +138,8 @@ export type CompileError = z.infer<typeof CompileErrorSchema>;
 export const CompileRequestSchema = z.object({
   robot: z.enum(ROBOT_IDS),
   programName: ProgramNameSchema,
-  sourceCode: z.string(),
-  extensionFiles: z.record(z.string(), z.string()).optional(),
+  sourceCode: z.string().max(512_000),
+  extensionFiles: ExtensionFilesSchema.optional(),
 });
 export type CompileRequest = z.infer<typeof CompileRequestSchema>;
 

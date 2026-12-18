@@ -141,4 +141,23 @@ describe('canonical programs', () => {
       '{"a":{"c":[{"e":2,"f":1}],"d":2},"b":1}',
     );
   });
+
+  it('sorts keys across flat sequential stacks longer than 64 blocks and truncates deep trees safely', () => {
+    const buildChain = (reverseLeafFields: boolean) => {
+      let current: Record<string, unknown> = reverseLeafFields
+        ? { type: 'leaf', fields: { Z: 2, A: 1 } }
+        : { fields: { A: 1, Z: 2 }, type: 'leaf' };
+      for (let i = 0; i < 150; i++) {
+        current = { type: 'step', next: { block: current } };
+      }
+      return current;
+    };
+    expect(canonicalJson(buildChain(true))).toBe(canonicalJson(buildChain(false)));
+
+    let deep: Record<string, unknown> = { leaf: 1 };
+    for (let i = 0; i < 5_000; i++) {
+      deep = { child: deep };
+    }
+    expect(() => canonicalJson(deep)).not.toThrow();
+  });
 });

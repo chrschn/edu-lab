@@ -12,7 +12,7 @@ export type NnActivation = z.infer<typeof NnActivationSchema>;
 
 // Names aren't restricted here: imported networks may break the naming rules, which the
 // validator reports instead of rejecting the program.
-const LayerSchema = z.array(z.string()).max(NN_MAX_LAYER_SIZE);
+const LayerSchema = z.array(z.string().max(80)).max(NN_MAX_LAYER_SIZE);
 /** The values of one layer's neurons. */
 const ValuesSchema = z.array(z.number().finite()).max(NN_MAX_LAYER_SIZE);
 

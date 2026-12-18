@@ -69,7 +69,7 @@ export const SignUpRequestSchema = z.object({
   password: PasswordSchema,
   /** The user said they are 16 or older; without it, `email` is their parents' address. */
   ageConfirmed16: z.boolean(),
-  email: z.email().optional(),
+  email: z.email().max(254).optional(),
 });
 export type SignUpRequest = z.infer<typeof SignUpRequestSchema>;
 
@@ -122,7 +122,7 @@ export const OkResponseSchema = z.object({ rc: z.literal('ok') });
 export type OkResponse = z.infer<typeof OkResponseSchema>;
 
 export const ChangeEmailRequestSchema = z.object({
-  email: z.email(),
+  email: z.email().max(254),
   currentPassword: z.string().min(1).max(200),
   /** Confirms, once and for good, that the user is 16 or older and `email` is their own. */
   ageConfirmed16: z.literal(true).optional(),
