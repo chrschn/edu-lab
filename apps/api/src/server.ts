@@ -1,6 +1,6 @@
 import * as os from 'node:os';
 import { CloudHttpCompilerRunner, LocalProcessCompilerRunner } from '@edulab/compiler-workers';
-import { buildFastifyApp, parseCorsOrigin, parseTrustProxy } from './app.js';
+import { buildFastifyApp, parseCorsOrigin, validateServerStartupConfig } from './app.js';
 import { modelConfig, commandLineArgument, loadChatConfig } from './chat/chat_config.js';
 import { ChatService } from './chat/chat_service.js';
 import { OpenAiCompatibleModel } from './chat/llm_client.js';
@@ -14,14 +14,12 @@ const port = Number(process.env.PORT ?? 3000);
 const host = process.env.HOST ?? '127.0.0.1';
 const fqdn = os.hostname();
 
-const dev = process.argv.includes('--dev');
-const isProd = process.env.NODE_ENV === 'production' && !dev;
-const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
-if (isProd && (trustProxy === false || trustProxy === true)) {
-  console.warn(
-    '⚠️ TRUST_PROXY should be set to the reverse proxy IP/CIDR (e.g. TRUST_PROXY=127.0.0.1) in production.',
-  );
-}
+const mailConfig = loadMailConfig();
+const { dev, trustProxy, pictureKeyFile } = validateServerStartupConfig(
+  process.env,
+  process.argv,
+  mailConfig,
+);
 const allowLocalCpp = dev || process.env.EDU_LAB_ALLOW_LOCAL_CPP === 'true';
 
 /** C++ programs of a public server are only compiled in a worker's container. */
@@ -74,10 +72,14 @@ const app = await buildFastifyApp({
   trustProxy,
   corsOrigin: parseCorsOrigin(process.env.CORS_ORIGIN),
   // In development, the mails are also kept in a file next to the database.
-  mailer: createMailer(loadMailConfig(), dev ? './.local-data/dev_mail.log' : undefined),
+  mailer: createMailer(mailConfig, {
+    dev,
+    outbox: dev ? './.local-data/dev_mail.log' : undefined,
+    publicBaseUrl: process.env.EDU_LAB_PUBLIC_BASE_URL,
+  }),
   // Only for a test deployment over plain HTTP that isn't localhost.
   secureCookies: process.env.COOKIE_SECURE !== 'false',
-  pictureKey: loadPictureKey('./.local-data/picture.key'),
+  pictureKey: loadPictureKey(pictureKeyFile, dev),
 });
 scheduleDailySweep(conn.db);
 

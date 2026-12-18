@@ -1,4 +1,5 @@
 import * as crypto from 'node:crypto';
+import * as fs from 'node:fs';
 import cors from '@fastify/cors';
 import type { CompilerSandboxRunner } from '@edulab/compiler-workers';
 import { LocalProcessCompilerRunner } from '@edulab/compiler-workers';
@@ -13,8 +14,8 @@ import { PICTURE_KEY_BYTES } from './auth/picture_password.js';
 import { registerSessions } from './auth/session.js';
 import { Throttle } from './auth/throttle.js';
 import type { ChatService } from './chat/chat_service.js';
-import type { Mailer } from './mail/mailer.js';
-import { LogMailer } from './mail/mailer.js';
+import type { MailConfig, Mailer } from './mail/mailer.js';
+import { NoopMailer } from './mail/mailer.js';
 import { registerAccountRoutes } from './routes/account_routes.js';
 import { registerChatRoutes } from './routes/chat_routes.js';
 import { registerConfigurationRoutes } from './routes/configuration_routes.js';
@@ -69,6 +70,48 @@ export function parseCorsOrigin(value: string | undefined): boolean | string[] {
     .map((entry) => entry.trim())
     .filter(Boolean);
   return list.length > 0 ? list : false;
+}
+
+/**
+ * Validates required production settings whenever `--dev` is not passed, refusing fail-open
+ * fallbacks such as embedded PGlite, `LogMailer` stdout token dumps, or ephemeral picture keys.
+ */
+export function validateServerStartupConfig(
+  env: NodeJS.ProcessEnv,
+  argv: readonly string[],
+  mailConfig: MailConfig | undefined,
+): { dev: boolean; trustProxy: boolean | number | string[]; pictureKeyFile: string } {
+  const dev = argv.includes('--dev');
+  const trustProxy = parseTrustProxy(env.TRUST_PROXY);
+  const pictureKeyFile = env.EDU_LAB_PICTURE_KEY_FILE?.trim() || './.local-data/picture.key';
+  if (dev) return { dev, trustProxy, pictureKeyFile };
+
+  const dbUrl = env.DATABASE_URL?.trim() ?? '';
+  if (!dbUrl.startsWith('postgres://') && !dbUrl.startsWith('postgresql://')) {
+    throw new Error('DATABASE_URL (postgres://...) is required outside --dev.');
+  }
+  if (
+    (trustProxy === false || trustProxy === true) &&
+    env.EDU_LAB_ALLOW_UNSAFE_TRUST_PROXY !== 'true'
+  ) {
+    throw new Error(
+      'TRUST_PROXY must be set to the reverse proxy IP/CIDR or hop count outside --dev.',
+    );
+  }
+  const hasPictureKey =
+    Boolean(env.EDU_LAB_PICTURE_KEY?.trim()) ||
+    (Boolean(env.EDU_LAB_PICTURE_KEY_FILE?.trim()) && fs.existsSync(pictureKeyFile));
+  if (!hasPictureKey) {
+    throw new Error(
+      'EDU_LAB_PICTURE_KEY (or an existing EDU_LAB_PICTURE_KEY_FILE) is required outside --dev.',
+    );
+  }
+  if (!mailConfig && env.EDU_LAB_DISABLE_MAIL !== 'true') {
+    throw new Error(
+      'config/mail.json (or EDU_LAB_MAIL_CONFIG) is required outside --dev unless EDU_LAB_DISABLE_MAIL=true.',
+    );
+  }
+  return { dev, trustProxy, pictureKeyFile };
 }
 
 export async function buildFastifyApp(options: BuildAppOptions): Promise<FastifyInstance> {
@@ -126,7 +169,7 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
 
   const ctx: RouteContext = {
     db: options.db,
-    mailer: options.mailer ?? new LogMailer(),
+    mailer: options.mailer ?? new NoopMailer(),
     throttle: new Throttle(clock),
     secureCookies,
     clock,

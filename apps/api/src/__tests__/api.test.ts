@@ -8,6 +8,7 @@ import {
   loadPlatformAvailabilityConfig,
   migrateHsqldbScriptContent,
   users,
+  validateServerStartupConfig,
 } from '../index.js';
 import { eq } from 'drizzle-orm';
 import { sessionCookie } from './test_session.js';
@@ -294,5 +295,48 @@ describe('project workflow', () => {
     } finally {
       await conn.close();
     }
+  });
+
+  it('fails closed on missing production startup settings unless --dev is passed', () => {
+    const baseEnv = {
+      DATABASE_URL: 'postgresql://user:pass@127.0.0.1:5432/edulab',
+      TRUST_PROXY: '127.0.0.1',
+      EDU_LAB_PICTURE_KEY: Buffer.alloc(32, 7).toString('base64'),
+    };
+    const mail = {
+      host: 'smtp.example.org',
+      port: 587,
+      secure: false,
+      requireTLS: true,
+      from: 'noreply@example.org',
+      publicBaseUrl: 'https://lab.example.org',
+    };
+    expect(() => validateServerStartupConfig({}, ['node', 'server.ts'], mail)).toThrow(
+      'DATABASE_URL',
+    );
+    expect(() =>
+      validateServerStartupConfig(
+        { ...baseEnv, TRUST_PROXY: 'false' },
+        ['node', 'server.ts'],
+        mail,
+      ),
+    ).toThrow('TRUST_PROXY');
+    expect(() =>
+      validateServerStartupConfig(
+        { ...baseEnv, EDU_LAB_PICTURE_KEY: undefined },
+        ['node', 'server.ts'],
+        mail,
+      ),
+    ).toThrow('EDU_LAB_PICTURE_KEY');
+    expect(() => validateServerStartupConfig(baseEnv, ['node', 'server.ts'], undefined)).toThrow(
+      'mail.json',
+    );
+    expect(validateServerStartupConfig(baseEnv, ['node', 'server.ts'], mail)).toMatchObject({
+      dev: false,
+      trustProxy: ['127.0.0.1'],
+    });
+    expect(
+      validateServerStartupConfig({}, ['node', 'server.ts', '--dev'], undefined),
+    ).toMatchObject({ dev: true });
   });
 });

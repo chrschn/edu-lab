@@ -104,11 +104,32 @@ export class MemoryMailer implements Mailer {
   }
 }
 
-/** The SMTP mailer of the configuration, or a logging one without it, which may keep an outbox. */
-export function createMailer(config: MailConfig | undefined, outbox?: string): Mailer {
+/** Discards mails without printing sensitive reset codes or email addresses to `stdout`. */
+export class NoopMailer implements Mailer {
+  constructor(readonly publicBaseUrl: string = DEV_PUBLIC_BASE_URL) {}
+
+  send(_message: MailMessage): Promise<void> {
+    return Promise.resolve();
+  }
+}
+
+export interface CreateMailerOptions {
+  dev?: boolean;
+  outbox?: string;
+  publicBaseUrl?: string;
+}
+
+/** The SMTP mailer of the configuration, `LogMailer` in `--dev`, or `NoopMailer` otherwise. */
+export function createMailer(
+  config: MailConfig | undefined,
+  options: CreateMailerOptions = {},
+): Mailer {
   if (config) return new SmtpMailer(config);
-  console.warn('⚠️ No mail configuration: account mails are written to the log.');
-  return new LogMailer(DEV_PUBLIC_BASE_URL, outbox);
+  if (options.dev) {
+    console.warn('⚠️ No mail configuration: account mails are written to the dev log.');
+    return new LogMailer(options.publicBaseUrl ?? DEV_PUBLIC_BASE_URL, options.outbox);
+  }
+  return new NoopMailer(options.publicBaseUrl ?? DEV_PUBLIC_BASE_URL);
 }
 
 /** Whom an account mail goes to: the user, or the parents of a user under 16. */

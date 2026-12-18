@@ -54,10 +54,10 @@ export function openPicturePassword(secret: string, key: Buffer): PictureId[] | 
 }
 
 /**
- * The picture key from `EDU_LAB_PICTURE_KEY` (base64), else from `keyFile`, created on first use.
- * Keep it out of database backups: with the key, a dump reveals every member's pictures.
+ * The picture key from `EDU_LAB_PICTURE_KEY` (base64), else from `keyFile` (created on first use
+ * only when `allowCreate` is true). Keep it out of database backups.
  */
-export function loadPictureKey(keyFile: string): Buffer {
+export function loadPictureKey(keyFile: string, allowCreate = true): Buffer {
   const fromEnv = process.env.EDU_LAB_PICTURE_KEY;
   if (fromEnv) {
     const key = Buffer.from(fromEnv, 'base64');
@@ -70,6 +70,11 @@ export function loadPictureKey(keyFile: string): Buffer {
     const key = Buffer.from(fs.readFileSync(keyFile, 'utf8').trim(), 'base64');
     if (key.length !== PICTURE_KEY_BYTES) throw new Error(`${keyFile} holds no valid picture key.`);
     return key;
+  }
+  if (!allowCreate) {
+    throw new Error(
+      `EDU_LAB_PICTURE_KEY or an existing key file (${keyFile}) is required outside --dev.`,
+    );
   }
   const key = crypto.randomBytes(PICTURE_KEY_BYTES);
   fs.mkdirSync(path.dirname(keyFile), { recursive: true });
