@@ -28,6 +28,7 @@ import {
   startSession,
 } from '../auth/session.js';
 import type { WindowLimit } from '../auth/throttle.js';
+import { isUniqueViolation } from '../db/client.js';
 import {
   configurations,
   programs,
@@ -180,16 +181,21 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     if (hasDuplicates(body.members)) return sendError(reply, 400, 'name_taken');
     const prepared = await prepareMembers(ctx.pictureKey, body.members);
-    const result = await ctx.db.transaction(async (tx) => {
-      const classCode = await reserveClassCode(tx);
-      const [group] = await tx
-        .insert(userGroups)
-        .values({ name: body.name, ownerId: user.id, classCode, robot: body.robot ?? null })
-        .returning();
-      const cards = await insertMembers(tx, group.id, prepared);
-      return { group: summary(group, cards.length), cards };
-    });
-    return { rc: 'ok', ...result };
+    try {
+      const result = await ctx.db.transaction(async (tx) => {
+        const classCode = await reserveClassCode(tx);
+        const [group] = await tx
+          .insert(userGroups)
+          .values({ name: body.name, ownerId: user.id, classCode, robot: body.robot ?? null })
+          .returning();
+        const cards = await insertMembers(tx, group.id, prepared);
+        return { group: summary(group, cards.length), cards };
+      });
+      return { rc: 'ok', ...result };
+    } catch (error) {
+      if (isUniqueViolation(error)) return sendError(reply, 409, 'name_taken');
+      throw error;
+    }
   });
 
   app.get('/api/groups/:id', async (request, reply) => {
@@ -281,8 +287,13 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
       return sendError(reply, 409, 'name_taken');
     }
     const prepared = await prepareMembers(ctx.pictureKey, body.members);
-    const cards = await ctx.db.transaction((tx) => insertMembers(tx, id, prepared));
-    return { rc: 'ok', group: summary(group, taken.size + cards.length), cards };
+    try {
+      const cards = await ctx.db.transaction((tx) => insertMembers(tx, id, prepared));
+      return { rc: 'ok', group: summary(group, taken.size + cards.length), cards };
+    } catch (error) {
+      if (isUniqueViolation(error)) return sendError(reply, 409, 'name_taken');
+      throw error;
+    }
   });
 
   // The cards of all members, or of `member`; without the key they were sealed with, a member

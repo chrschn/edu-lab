@@ -690,4 +690,30 @@ describe('accounts, programs and groups', () => {
     });
     expect(viaLink.statusCode).toBe(200);
   });
+
+  it('rejects concurrent case-colliding signups and group member additions', async () => {
+    const signups = await Promise.all([
+      post('/api/account/signup', {
+        account: 'AdaLovelace',
+        password: 'password123',
+        ageConfirmed16: true,
+      }),
+      post('/api/account/signup', {
+        account: 'adalovelace',
+        password: 'password456',
+        ageConfirmed16: true,
+      }),
+    ]);
+    expect(signups.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+
+    const cookie = await teacher();
+    const created = (await post('/api/groups', { name: '5a', members: ['Mia'] }, cookie)).json<{
+      group: { id: string };
+    }>();
+    const added = await Promise.all([
+      post(`/api/groups/${created.group.id}/members`, { members: ['Leo'] }, cookie),
+      post(`/api/groups/${created.group.id}/members`, { members: ['leo'] }, cookie),
+    ]);
+    expect(added.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  });
 });

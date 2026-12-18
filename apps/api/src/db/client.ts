@@ -12,6 +12,18 @@ import * as schema from './schema.js';
 
 export type AppDatabase = PgliteDatabase<typeof schema>;
 
+const PG_UNIQUE_VIOLATION = '23505';
+
+/** Whether `error` is a PostgreSQL `unique_violation` (`23505`), directly or wrapped by Drizzle. */
+export function isUniqueViolation(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  if ('code' in error && error.code === PG_UNIQUE_VIOLATION) return true;
+  if ('cause' in error && typeof error.cause === 'object' && error.cause !== null) {
+    return 'code' in error.cause && error.cause.code === PG_UNIQUE_VIOLATION;
+  }
+  return false;
+}
+
 const MIGRATIONS_FOLDER = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../drizzle',

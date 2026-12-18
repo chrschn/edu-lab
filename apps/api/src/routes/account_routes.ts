@@ -24,6 +24,7 @@ import {
   startSession,
 } from '../auth/session.js';
 import type { WindowLimit } from '../auth/throttle.js';
+import { isUniqueViolation } from '../db/client.js';
 import { accountTokens, users } from '../db/schema.js';
 import type { MailRecipient } from '../mail/mailer.js';
 import { composeMail } from '../mail/mailer.js';
@@ -45,18 +46,6 @@ const SIGN_UP_NET_LIMIT: WindowLimit = { perMinute: 30, perHour: 200 };
 const MAIL_ACCOUNT_LIMIT: WindowLimit = { perMinute: 2, perHour: 6 };
 const MAIL_IP_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
 const SENSITIVE_ACCOUNT_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
-
-/** PostgreSQL SQLSTATE code for `unique_violation`. */
-const PG_UNIQUE_VIOLATION = '23505';
-
-function isUniqueViolation(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  if ('code' in error && error.code === PG_UNIQUE_VIOLATION) return true;
-  if ('cause' in error && typeof error.cause === 'object' && error.cause !== null) {
-    return 'code' in error.cause && error.cause.code === PG_UNIQUE_VIOLATION;
-  }
-  return false;
-}
 
 /** The protocol's view of a logged-in user. */
 export function sessionUser(user: AuthUser): SessionUser {

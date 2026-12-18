@@ -5,7 +5,7 @@ import type { RobotId, SharedProgram } from '@edulab/protocol';
 import { DEFAULT_ROBOT_ID, isRobotId, ShareRelationSchema, UserRoleSchema } from '@edulab/protocol';
 import { wrapLegacyPasswordHash } from '../auth/password.js';
 import type { AppDatabase } from '../db/client.js';
-import { createDatabaseClient } from '../db/client.js';
+import { createDatabaseClient, isUniqueViolation } from '../db/client.js';
 import { configurations, programs, programShares, programVersions, users } from '../db/schema.js';
 import {
   packJson,
@@ -148,6 +148,7 @@ export async function migrateHsqldbScriptContent(
   };
 
   const legacyUserIdToUuid = new Map<number, string>();
+  const seenOwnAccounts = new Set<string>();
   const legacyProgramIdToUuid = new Map<number, string>();
   const legacyRobotIdToName = new Map<number, string>();
   const likesByLegacyProgramId = new Map<number, number>();
@@ -203,6 +204,13 @@ export async function migrateHsqldbScriptContent(
         }
         const legacyId = Number(tuple[0]);
         const account = String(tuple[1] ?? '');
+        const normalizedAccount = account.toLowerCase();
+        if (seenOwnAccounts.has(normalizedAccount)) {
+          report.errors.push(
+            `Skipped case-colliding legacy account "${account}" (ID ${legacyId}).`,
+          );
+          break;
+        }
         const rawPassword = String(tuple[2] ?? '');
         const email = tuple[3] ? String(tuple[3]) : null;
         const role = UserRoleSchema.catch('STUDENT').parse(tuple[4]);
@@ -214,29 +222,38 @@ export async function migrateHsqldbScriptContent(
         const emailVerifiedAt = tuple[10] && email ? (createdAt ?? new Date()) : null;
 
         const wrapped = wrapLegacyPasswordHash(rawPassword);
-        const [inserted] = await db
-          .insert(users)
-          .values({
-            legacyId,
-            account,
-            passwordHash: wrapped.passwordHash,
-            legacySaltHex: wrapped.legacySaltHex,
-            hashAlgorithm: wrapped.hashAlgorithm,
-            email,
-            emailVerifiedAt,
-            userName,
-            role,
-            youngerThan14,
-            // Despite its name, the legacy box read "I am younger than 16", and those users gave
-            // their parents' address, which is what a missing age confirmation means here too.
-            ageConfirmed16: !youngerThan14,
-            ...(createdAt ? { createdAt } : {}),
-            lastLoginAt,
-          })
-          .returning({ id: users.id });
+        try {
+          const [inserted] = await db
+            .insert(users)
+            .values({
+              legacyId,
+              account,
+              passwordHash: wrapped.passwordHash,
+              legacySaltHex: wrapped.legacySaltHex,
+              hashAlgorithm: wrapped.hashAlgorithm,
+              email,
+              emailVerifiedAt,
+              userName,
+              role,
+              youngerThan14,
+              // Despite its name, the legacy box read "I am younger than 16", and those users gave
+              // their parents' address, which is what a missing age confirmation means here too.
+              ageConfirmed16: !youngerThan14,
+              ...(createdAt ? { createdAt } : {}),
+              lastLoginAt,
+            })
+            .returning({ id: users.id });
 
-        legacyUserIdToUuid.set(legacyId, inserted.id);
-        report.usersMigrated++;
+          seenOwnAccounts.add(normalizedAccount);
+          legacyUserIdToUuid.set(legacyId, inserted.id);
+          report.usersMigrated++;
+        } catch (error) {
+          if (isUniqueViolation(error)) {
+            report.errors.push(`Skipped duplicate legacy account "${account}" (ID ${legacyId}).`);
+            break;
+          }
+          throw error;
+        }
         break;
       }
       case 'USERGROUP':

@@ -9,7 +9,7 @@ import {
   VERSION_TRIGGERS,
 } from '@edulab/protocol';
 import type { StoredSimLayout } from '@edulab/protocol';
-import { isNotNull, isNull } from 'drizzle-orm';
+import { isNotNull, isNull, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import {
   boolean,
@@ -85,9 +85,11 @@ export const users = pgTable(
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
   },
   (t) => [
-    uniqueIndex('users_account_unique').on(t.account).where(isNull(t.userGroupId)),
+    uniqueIndex('users_account_unique')
+      .on(sql`lower(${t.account})`)
+      .where(isNull(t.userGroupId)),
     uniqueIndex('users_group_account_unique')
-      .on(t.userGroupId, t.account)
+      .on(t.userGroupId, sql`lower(${t.account})`)
       .where(isNotNull(t.userGroupId)),
   ],
 );
