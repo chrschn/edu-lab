@@ -355,6 +355,19 @@ describe('validateRobotViews', () => {
         'spikePybricks: robot view spike.svg: missing element id="left"',
         'spikePybricks: robot view spike.svg: matrix group "matrix" has 24 element children, expected 5 × 5 = 25',
       ]);
+
+      fs.writeFileSync(
+        spike,
+        fs
+          .readFileSync(spike, 'utf8')
+          .replace('</svg>', '<script>alert(1)</script><rect onload="x()"/></svg>'),
+      );
+      expect(validateRobotViews(dir)).toEqual(
+        expect.arrayContaining([
+          'spikePybricks: robot view spike.svg: disallowed <script> element',
+          'spikePybricks: robot view spike.svg: disallowed event handler attribute "onload"',
+        ]),
+      );
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

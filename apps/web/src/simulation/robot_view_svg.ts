@@ -23,6 +23,51 @@ const GLOW_FILTER_ID = `${ROBOT_VIEW_PREFIX}glow`;
 const GLOW_BLUR = 0.15;
 
 const SHAPE_SELECTOR = 'path, rect, circle, ellipse, polygon, polyline';
+const DISALLOWED_SVG_TAGS: ReadonlySet<string> = new Set([
+  'script',
+  'foreignobject',
+  'iframe',
+  'object',
+  'embed',
+]);
+
+/** Strips `@import` and non-fragment `url(...)` references from CSS text. */
+function sanitizeCss(css: string): string {
+  return css
+    .replace(/@import\b[^;]*(?:;|$)/gi, '')
+    .replace(/url\(\s*(['"]?)(?!#)[^)]*\1\s*\)/gi, 'none');
+}
+
+/** Removes active content, event handlers, and external URLs before inlining an SVG into the DOM. */
+function sanitizeSvgElement(svg: Element): void {
+  for (const element of Array.from(svg.querySelectorAll('*'))) {
+    if (DISALLOWED_SVG_TAGS.has(element.localName.toLowerCase())) {
+      element.remove();
+    }
+  }
+  for (const element of [svg, ...Array.from(svg.querySelectorAll('*'))]) {
+    for (const attribute of Array.from(element.attributes)) {
+      const name = attribute.localName.toLowerCase();
+      if (name.startsWith('on')) {
+        element.removeAttributeNode(attribute);
+        continue;
+      }
+      if (name === 'href' && !attribute.value.trim().startsWith('#')) {
+        element.removeAttributeNode(attribute);
+        continue;
+      }
+      if (name === 'style') {
+        const cleaned = sanitizeCss(attribute.value);
+        if (cleaned !== attribute.value) attribute.value = cleaned;
+      } else if (/^\s*(?:javascript|vbscript|data):/i.test(attribute.value)) {
+        element.removeAttributeNode(attribute);
+      }
+    }
+    if (element.localName.toLowerCase() === 'style' && element.textContent) {
+      element.textContent = sanitizeCss(element.textContent);
+    }
+  }
+}
 
 function svgElement(doc: Document, name: string, attributes: Record<string, string | number>) {
   const element = doc.createElementNS(SVG_NS, name);
@@ -87,6 +132,7 @@ function glowFilter(doc: Document): Element {
 export function prepareRobotViewSvg(source: string, view: RobotView): string {
   const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
   const svg = doc.documentElement;
+  sanitizeSvgElement(svg);
   prefixIdsAndClasses(svg);
   // Without a viewBox, the size is given in px.
   const length = (name: string) => Number((svg.getAttribute(name) ?? '0').replace(/px$/, ''));

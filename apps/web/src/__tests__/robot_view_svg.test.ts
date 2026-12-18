@@ -46,4 +46,22 @@ describe('prepareRobotViewSvg', () => {
     expect(groundOf('3')).toBe(ground);
     expect(groundOf('LOGO')).toBeNull();
   });
+
+  it('strips scripts, foreignObject, event handlers, and external URLs before inlining', () => {
+    const view = getRequiredPlatformManifest('calliopev3').robotView;
+    if (!view) throw new Error('The Calliope mini V3 has no robot view');
+    const hostile = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10" onload="alert(1)">
+      <style>@import url("https://evil.example/a.css"); .a { background: url(https://evil.example/x.png); fill: url(#grad); }</style>
+      <script>alert(1)</script>
+      <foreignObject><iframe src="https://evil.example"></iframe></foreignObject>
+      <a xlink:href="javascript:alert(1)" href="https://evil.example" onclick="evil()"><rect id="r" width="5" height="5"/></a>
+    </svg>`;
+    const output = prepareRobotViewSvg(hostile, view);
+    expect(output).not.toMatch(/<script/i);
+    expect(output).not.toMatch(/<foreignObject/i);
+    expect(output).not.toMatch(/<iframe/i);
+    expect(output).not.toMatch(/onload|onclick/i);
+    expect(output).not.toMatch(/javascript:/i);
+    expect(output).not.toContain('evil.example');
+  });
 });

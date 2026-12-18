@@ -14,6 +14,54 @@ import {
   renderChassisGeometryModule,
 } from './svg_geometry.js';
 
+const DISALLOWED_SVG_TAGS: ReadonlySet<string> = new Set([
+  'script',
+  'foreignobject',
+  'iframe',
+  'object',
+  'embed',
+]);
+
+/** Checks that a bundled SVG contains no scripts, event handlers, or external URL references. */
+export function validateSvgSecurity(owner: string, root: Element): string[] {
+  const errors: string[] = [];
+  const stack: Element[] = [root];
+  while (stack.length > 0) {
+    const el = stack.pop();
+    if (!el) break;
+    const tag = (el.localName || el.tagName || '').toLowerCase();
+    if (DISALLOWED_SVG_TAGS.has(tag)) {
+      errors.push(`${owner}: disallowed <${tag}> element`);
+    }
+    const attrs = el.attributes;
+    for (let i = 0; i < attrs.length; i++) {
+      const attr = attrs.item(i);
+      if (!attr) continue;
+      const name = (attr.localName || attr.name).toLowerCase();
+      const value = attr.value.trim();
+      if (name.startsWith('on')) {
+        errors.push(`${owner}: disallowed event handler attribute "${attr.name}"`);
+      } else if (name === 'href' && !value.startsWith('#')) {
+        errors.push(`${owner}: disallowed external or non-fragment ${attr.name}="${value}"`);
+      } else if (name === 'style') {
+        if (/@import\b/i.test(value) || /url\(\s*(['"]?)(?!#)/i.test(value)) {
+          errors.push(`${owner}: disallowed external CSS reference in style attribute`);
+        }
+      } else if (/^(?:javascript|vbscript|data:text\/html):/i.test(value)) {
+        errors.push(`${owner}: disallowed URI scheme in attribute "${attr.name}"`);
+      }
+    }
+    if (tag === 'style') {
+      const css = el.textContent ?? '';
+      if (/@import\b/i.test(css) || /url\(\s*(['"]?)(?!#)/i.test(css)) {
+        errors.push(`${owner}: disallowed external CSS reference in <style>`);
+      }
+    }
+    for (const child of childElements(el)) stack.push(child);
+  }
+  return errors;
+}
+
 function collectRequiredIds(contract: SvgAnchorContract): string[] {
   const required = new Set<string>();
   required.add(contract.chassis);
@@ -77,7 +125,9 @@ export function validateAllPlatformSvgAssets(assetsDir: string): {
     }
     let presentIds: Set<string>;
     try {
-      presentIds = collectSvgIds(parseSvg(fs.readFileSync(fullPath, 'utf8')));
+      const root = parseSvg(fs.readFileSync(fullPath, 'utf8'));
+      errors.push(...validateSvgSecurity(`${owner}: chassis ${asset.file}`, root));
+      presentIds = collectSvgIds(root);
     } catch (e) {
       errors.push(`${owner}: SVG asset "${asset.file}" is not valid SVG: ${(e as Error).message}`);
       continue;
@@ -129,6 +179,7 @@ export function validateSimBackgrounds(backgroundsDir: string): string[] {
       errors.push(`${owner}: not valid SVG: ${(e as Error).message}`);
       continue;
     }
+    errors.push(...validateSvgSecurity(owner, root));
     const cm = (name: string) => {
       const value = root.getAttribute(name) ?? '';
       return /^\d+(\.\d+)?cm$/.test(value) ? Number(value.slice(0, -2)) : undefined;
@@ -194,6 +245,7 @@ export function validateRobotViews(robotViewsDir: string): string[] {
       errors.push(`${owner}: not valid SVG: ${(e as Error).message}`);
       continue;
     }
+    errors.push(...validateSvgSecurity(owner, root));
     const presentIds = collectSvgIds(root);
     for (const id of robotViewElementIds(view)) {
       if (!presentIds.has(id)) errors.push(`${owner}: missing element id="${id}"`);
