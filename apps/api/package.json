@@ -6,7 +6,7 @@
   "types": "./src/index.ts",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=$HOME/.config/edu-lab/api.env src/server.ts --dev",
-    "start": "NODE_ENV=production tsx src/server.ts",
+    "start": "NODE_ENV=production UV_THREADPOOL_SIZE=${UV_THREADPOOL_SIZE:-8} tsx src/server.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

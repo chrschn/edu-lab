@@ -1,12 +1,28 @@
 import * as crypto from 'node:crypto';
 
-const MAX_CONCURRENT_SCRYPT = 8;
+const THREADPOOL_SIZE = Math.max(1, Number(process.env.UV_THREADPOOL_SIZE ?? 4) || 4);
+const MAX_CONCURRENT_SCRYPT = Math.min(8, THREADPOOL_SIZE);
+export const MAX_SCRYPT_QUEUE = 64;
+
+/** Thrown when too many password hashes are already queued on libuv's worker pool. */
+export class ScryptQueueFullError extends Error {
+  readonly statusCode = 503;
+
+  constructor() {
+    super('Too many authentication requests in flight.');
+    this.name = 'ScryptQueueFullError';
+  }
+}
+
 let activeScrypt = 0;
 const scryptQueue: Array<() => void> = [];
 
 /** Derives a 64-byte scrypt key asynchronously on libuv's worker pool, with bounded concurrency. */
 async function deriveScryptKey(password: string, salt: string): Promise<Buffer> {
   if (activeScrypt >= MAX_CONCURRENT_SCRYPT) {
+    if (scryptQueue.length >= MAX_SCRYPT_QUEUE) {
+      throw new ScryptQueueFullError();
+    }
     await new Promise<void>((resolve) => scryptQueue.push(resolve));
   } else {
     activeScrypt++;
@@ -23,6 +39,13 @@ async function deriveScryptKey(password: string, salt: string): Promise<Buffer> 
     if (next) next();
     else activeScrypt--;
   }
+}
+
+const DUMMY_SALT = '00000000000000000000000000000000';
+
+/** Runs a dummy scrypt derivation so unknown-account logins take the same time as real ones. */
+export async function verifyDummyPassword(plaintextPassword = 'dummy'): Promise<void> {
+  await deriveScryptKey(plaintextPassword, DUMMY_SALT);
 }
 
 /** The legacy Open Roberta password digest, `SHA1(salt || UTF8(password))` as lowercase hex. */

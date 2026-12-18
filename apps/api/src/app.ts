@@ -8,6 +8,7 @@ import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import Fastify from 'fastify';
 import { z } from 'zod';
 import type { AppDatabase } from './db/client.js';
+import { ScryptQueueFullError } from './auth/password.js';
 import { PICTURE_KEY_BYTES } from './auth/picture_password.js';
 import { registerSessions } from './auth/session.js';
 import { Throttle } from './auth/throttle.js';
@@ -72,6 +73,12 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
       return reply
         .status(400)
         .send({ rc: 'error', message: 'Invalid request', issues: error.issues });
+    }
+    if (error instanceof ScryptQueueFullError) {
+      return reply
+        .status(503)
+        .header('Retry-After', '5')
+        .send({ rc: 'error', message: 'service_busy' });
     }
     return reply.send(error);
   });

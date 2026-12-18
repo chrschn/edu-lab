@@ -42,13 +42,30 @@ export class SlidingWindows {
     }
     if (this.times.size >= MAX_THROTTLE_KEYS) {
       this.prune(now);
-      // Still full after pruning expired keys: evict the oldest key.
+      // Prefer evicting an IP key so IP rotation cannot evict an account lockout counter.
       if (this.times.size >= MAX_THROTTLE_KEYS) {
-        const oldest = this.times.keys().next().value;
-        if (oldest !== undefined) this.times.delete(oldest);
+        let victim: string | undefined;
+        for (const candidate of this.times.keys()) {
+          if (candidate.includes('ip:') || candidate.includes('ip48:')) {
+            victim = candidate;
+            break;
+          }
+        }
+        victim ??= this.times.keys().next().value;
+        if (victim !== undefined) this.times.delete(victim);
       }
     }
     this.times.set(key, [now]);
+  }
+
+  /** Removes one recorded entry matching `timestamp`, e.g. when a reserved login succeeds. */
+  unrecord(key: string, timestamp: number): void {
+    const existing = this.times.get(key);
+    if (!existing) return;
+    const idx = existing.lastIndexOf(timestamp);
+    if (idx < 0) return;
+    existing.splice(idx, 1);
+    if (existing.length === 0) this.times.delete(key);
   }
 
   /** Drops the keys without a request in the last hour. */
@@ -85,6 +102,14 @@ export function networkOf(ip: string): string {
     .join(':');
 }
 
+/** Coarser network prefix to curb IPv6 /56 or IPv4 /24 rotation: IPv4 /24, IPv6 /48. */
+export function coarseNetworkOf(ip: string): string {
+  const net = networkOf(ip);
+  if (net.includes(':')) return net.split(':').slice(0, 3).join(':');
+  const octets = net.split('.');
+  return octets.length === 4 ? octets.slice(0, 3).join('.') : net;
+}
+
 /**
  * Keys for IPs that can't be turned back into addresses: an HMAC with a secret that lives only in
  * memory and changes every day, so not even trying all IPv4 addresses reveals one.
@@ -101,14 +126,23 @@ export class IpKeys {
     this.secretDay = Math.floor(clock() / DAY_MS);
   }
 
-  key(ip: string, now: number): string {
+  private ensureFresh(now: number): void {
     const day = Math.floor(now / DAY_MS);
     if (day !== this.secretDay) {
       this.secret = crypto.randomBytes(32);
       this.secretDay = day;
       this.onRotate();
     }
+  }
+
+  key(ip: string, now: number): string {
+    this.ensureFresh(now);
     return `ip:${crypto.createHmac('sha256', this.secret).update(networkOf(ip)).digest('hex')}`;
+  }
+
+  coarseKey(ip: string, now: number): string {
+    this.ensureFresh(now);
+    return `ip48:${crypto.createHmac('sha256', this.secret).update(coarseNetworkOf(ip)).digest('hex')}`;
   }
 }
 
@@ -127,12 +161,38 @@ export class Throttle {
     return this.ipKeys.key(ip, this.clock());
   }
 
+  /** Coarser /24 (IPv4) or /48 (IPv6) key to bound subnet-wide bursts. */
+  coarseIpKey(ip: string): string {
+    return this.ipKeys.coarseKey(ip, this.clock());
+  }
+
   /** The seconds until all keys may send again, or 0 if they may, in which case it is counted. */
   check(keys: Array<[string, WindowLimit]>): number {
     const wait = this.peek(keys);
     if (wait > 0) return wait;
     this.record(keys.map(([key]) => key));
     return 0;
+  }
+
+  /**
+   * Synchronously checks and records all keys before an async check (e.g. scrypt) so parallel
+   * requests cannot bypass the limit. Call `release()` if the attempt succeeds and should stay free.
+   */
+  reserve(keys: Array<[string, WindowLimit]>): { wait: number; release: () => void } {
+    const wait = this.peek(keys);
+    if (wait > 0) return { wait, release: () => undefined };
+    const now = this.clock();
+    const names = keys.map(([key]) => key);
+    for (const key of names) this.windows.record(key, now);
+    let released = false;
+    return {
+      wait: 0,
+      release: () => {
+        if (released) return;
+        released = true;
+        for (const key of names) this.windows.unrecord(key, now);
+      },
+    };
   }
 
   /** The seconds until all keys may send again, without counting. */

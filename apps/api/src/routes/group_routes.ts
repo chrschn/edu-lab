@@ -11,6 +11,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { reserveClassCode } from '../auth/class_code.js';
+import { verifyDummyPassword } from '../auth/password.js';
 import {
   hashPicturePassword,
   openPicturePassword,
@@ -506,8 +507,9 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
       [`member:${group.id}:${body.nickname.toLowerCase()}`, MEMBER_LOGIN_LIMIT],
       [`classlogin:${group.id}`, CLASS_LOGIN_LIMIT],
     ];
-    const wait = ctx.throttle.peek(keys);
-    if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
+    // Reserve before awaiting scrypt so parallel bursts cannot bypass the limit.
+    const reservation = ctx.throttle.reserve(keys);
+    if (reservation.wait > 0) return sendError(reply, 429, 'too_many_requests', reservation.wait);
     const [member] = await ctx.db
       .select()
       .from(users)
@@ -517,10 +519,15 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
           sql`lower(${users.account}) = lower(${body.nickname})`,
         ),
       );
-    if (!member || !(await verifyPicturePassword(body.pictures, member.passwordHash))) {
-      ctx.throttle.record(keys.map(([key]) => key));
+    if (!member) {
+      // Avoid timing side-channel attacks: spend the same time for non-exising users.
+      await verifyDummyPassword();
       return sendError(reply, 401, 'invalid_credentials');
     }
+    if (!(await verifyPicturePassword(body.pictures, member.passwordHash))) {
+      return sendError(reply, 401, 'invalid_credentials');
+    }
+    reservation.release();
     await startSession(ctx.db, reply, {
       userId: member.id,
       kind: 'group',

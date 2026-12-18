@@ -12,7 +12,7 @@ import {
 } from '@edulab/protocol';
 import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { hashPassword, verifyPassword } from '../auth/password.js';
+import { hashPassword, verifyDummyPassword, verifyPassword } from '../auth/password.js';
 import type { AuthUser } from '../auth/session.js';
 import {
   endAllSessions,
@@ -39,6 +39,7 @@ const MAX_CODE_ATTEMPTS = 5;
 /** Failed logins per account, and requests per IP; a whole class may share one address. */
 const LOGIN_ACCOUNT_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
 const LOGIN_IP_LIMIT: WindowLimit = { perMinute: 60, perHour: 600 };
+const LOGIN_NET_LIMIT: WindowLimit = { perMinute: 300, perHour: 2_000 };
 const SIGN_UP_IP_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
 const MAIL_ACCOUNT_LIMIT: WindowLimit = { perMinute: 2, perHour: 6 };
 const MAIL_IP_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
@@ -160,19 +161,24 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     const keys: Array<[string, WindowLimit]> = [
       [`login:${body.account.toLowerCase()}`, LOGIN_ACCOUNT_LIMIT],
       [`login:${ctx.throttle.ipKey(request.ip)}`, LOGIN_IP_LIMIT],
+      [`login:${ctx.throttle.coarseIpKey(request.ip)}`, LOGIN_NET_LIMIT],
     ];
-    const wait = ctx.throttle.peek(keys);
-    if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
+    // Reserve before awaiting scrypt so parallel bursts cannot bypass the limit.
+    const reservation = ctx.throttle.reserve(keys);
+    if (reservation.wait > 0) return sendError(reply, 429, 'too_many_requests', reservation.wait);
 
     const user = await findOwnAccount(ctx, body.account);
-    const verification = user
-      ? await verifyPassword(body.password, user.passwordHash, user.legacySaltHex)
-      : undefined;
-    if (!user || !verification?.valid) {
-      // Only failures count, so a class logging in at once isn't locked out.
-      ctx.throttle.record(keys.map(([key]) => key));
+    if (!user) {
+      // Avoid timing side-channel attacks: spend the same amount of time for non-exising users.
+      await verifyDummyPassword(body.password);
       return sendError(reply, 401, 'invalid_credentials');
     }
+    const verification = await verifyPassword(body.password, user.passwordHash, user.legacySaltHex);
+    if (!verification.valid) {
+      return sendError(reply, 401, 'invalid_credentials');
+    }
+    // Only failures stay counted, so a class logging in at once isn't locked out.
+    reservation.release();
     // Migrated `scrypt-over-sha1` accounts are upgraded to plain `scrypt`.
     if (verification.needsRehashUpgrade) {
       await ctx.db
@@ -333,39 +339,48 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
   app.post('/api/account/reset', async (request, reply) => {
     const body = ResetPasswordRequestSchema.parse(request.body);
     const now = new Date(ctx.clock());
-    const valid = and(
+    const unexpired = and(
       eq(accountTokens.purpose, 'reset_password'),
       gt(accountTokens.expiresAt, now),
-      lt(accountTokens.attempts, MAX_CODE_ATTEMPTS),
     );
 
     let userId: string | undefined;
     if ('token' in body) {
+      // The 256-bit link token is not invalidated by failed 6-digit code guesses.
       const [token] = await ctx.db
         .select()
         .from(accountTokens)
-        .where(and(valid, eq(accountTokens.tokenHash, hashToken(body.token))));
+        .where(and(unexpired, eq(accountTokens.tokenHash, hashToken(body.token))));
       userId = token?.userId;
     } else {
       const keys: Array<[string, WindowLimit]> = [
+        [`reset:${body.account.toLowerCase()}`, LOGIN_ACCOUNT_LIMIT],
         [`reset:${ctx.throttle.ipKey(request.ip)}`, LOGIN_IP_LIMIT],
+        [`reset:${ctx.throttle.coarseIpKey(request.ip)}`, LOGIN_NET_LIMIT],
       ];
       const limited = throttled(ctx, reply, keys);
       if (limited) return limited;
       const user = await findOwnAccount(ctx, body.account);
+      // Increment attempts atomically before comparing so parallel bursts cannot exceed the cap.
       const [token] = user
         ? await ctx.db
-            .select()
-            .from(accountTokens)
-            .where(and(valid, eq(accountTokens.userId, user.id)))
+            .update(accountTokens)
+            .set({ attempts: sql`${accountTokens.attempts} + 1` })
+            .where(
+              and(
+                unexpired,
+                eq(accountTokens.userId, user.id),
+                lt(accountTokens.attempts, MAX_CODE_ATTEMPTS),
+              ),
+            )
+            .returning()
         : [];
-      if (token && token.codeHash === hashToken(`${token.id}:${body.code}`)) {
-        userId = token.userId;
-      } else if (token) {
-        await ctx.db
-          .update(accountTokens)
-          .set({ attempts: token.attempts + 1 })
-          .where(eq(accountTokens.id, token.id));
+      if (token?.codeHash) {
+        const expected = Buffer.from(token.codeHash, 'utf8');
+        const actual = Buffer.from(hashToken(`${token.id}:${body.code}`), 'utf8');
+        if (expected.length === actual.length && crypto.timingSafeEqual(expected, actual)) {
+          userId = token.userId;
+        }
       }
     }
     if (!userId) return sendError(reply, 400, 'invalid_token');

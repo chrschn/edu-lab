@@ -630,4 +630,40 @@ describe('accounts, programs and groups', () => {
     await app.inject({ method: 'DELETE', url: `/api/groups/${group.id}`, headers: { cookie } });
     expect(await conn.db.select().from(users).where(eq(users.account, 'Mia'))).toHaveLength(0);
   });
+
+  it('blocks parallel login bursts and parallel reset-code bursts (HIGH-12)', async () => {
+    await teacher();
+    // 10 parallel wrong logins must hit the 5/min per-account cap immediately.
+    const loginResults = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        post('/api/account/login', { account: 'teacher', password: 'wrongpassword' }),
+      ),
+    );
+    expect(loginResults.filter((r) => r.statusCode === 401)).toHaveLength(5);
+    expect(loginResults.filter((r) => r.statusCode === 429)).toHaveLength(5);
+
+    // Trigger a password reset so we have both the 6-digit code and the 256-bit link token.
+    await post('/api/account/forgot', { account: 'teacher' });
+    const linkToken = tokenFromMail('reset');
+    expect(linkToken).toBeTruthy();
+
+    // 10 parallel wrong code attempts must be capped at 5 by the per-account throttle / atomic SQL.
+    const resetResults = await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        post('/api/account/reset', {
+          account: 'teacher',
+          code: String(i).padStart(6, '0'),
+          password: 'newpassword1',
+        }),
+      ),
+    );
+    expect(resetResults.filter((r) => r.statusCode === 429).length).toBeGreaterThanOrEqual(5);
+
+    // Even after 5 bad codes, the 256-bit email link token still works.
+    const viaLink = await post('/api/account/reset', {
+      token: linkToken,
+      password: 'newpassword1',
+    });
+    expect(viaLink.statusCode).toBe(200);
+  });
 });
