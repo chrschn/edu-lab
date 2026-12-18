@@ -534,6 +534,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
       persistent: false,
       now: ctx.clock(),
       secure: ctx.secureCookies,
+      previousSessionHash: request.user?.sessionHash,
     });
     return {
       rc: 'ok',

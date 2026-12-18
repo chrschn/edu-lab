@@ -9,6 +9,12 @@ import type { AppDatabase } from '../db/client.js';
 import { accountTokens, sessions, userGroups, users } from '../db/schema.js';
 
 export const SESSION_COOKIE = 'edu_session';
+export const HOST_SESSION_COOKIE = '__Host-edu_session';
+
+/** Cookie name for the current security mode: `__Host-` requires `Secure` and `Path=/`. */
+export function sessionCookieName(secure: boolean): string {
+  return secure ? HOST_SESSION_COOKIE : SESSION_COOKIE;
+}
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -55,12 +61,22 @@ export function randomToken(): string {
   return crypto.randomBytes(32).toString('base64url');
 }
 
-/** Starts a session for `userId` and sets its cookie. */
+/** Starts a session for `userId` and sets its cookie, ending any prior session first. */
 export async function startSession(
   db: AppDatabase,
   reply: FastifyReply,
-  options: { userId: string; kind: SessionKind; persistent: boolean; now: number; secure: boolean },
+  options: {
+    userId: string;
+    kind: SessionKind;
+    persistent: boolean;
+    now: number;
+    secure: boolean;
+    previousSessionHash?: string;
+  },
 ): Promise<void> {
+  if (options.previousSessionHash) {
+    await db.delete(sessions).where(eq(sessions.tokenHash, options.previousSessionHash));
+  }
   const token = randomToken();
   const persistent = options.kind === 'account' && options.persistent;
   const lifetime = persistent
@@ -89,7 +105,7 @@ function setSessionCookie(
   persistent: boolean,
   secure: boolean,
 ): void {
-  reply.setCookie(SESSION_COOKIE, token, {
+  reply.setCookie(sessionCookieName(secure), token, {
     httpOnly: true,
     secure,
     sameSite: 'lax',
@@ -104,11 +120,17 @@ export async function endSession(
   db: AppDatabase,
   request: FastifyRequest,
   reply: FastifyReply,
+  secure = true,
 ): Promise<void> {
   if (request.user) {
     await db.delete(sessions).where(eq(sessions.tokenHash, request.user.sessionHash));
   }
-  reply.clearCookie(SESSION_COOKIE, { path: '/' });
+  reply.clearCookie(sessionCookieName(secure), {
+    path: '/',
+    secure,
+    httpOnly: true,
+    sameSite: 'lax',
+  });
 }
 
 /** Ends all sessions of a user, except the one with `keepHash`. */
@@ -191,7 +213,8 @@ export async function registerSessions(
       }
     }
 
-    const token = request.cookies[SESSION_COOKIE];
+    const cookieName = sessionCookieName(options.secureCookies);
+    const token = request.cookies[cookieName];
     if (!token) return;
     const tokenHash = hashToken(token);
     const now = clock();
@@ -203,7 +226,12 @@ export async function registerSessions(
       .where(eq(sessions.tokenHash, tokenHash));
     if (!row || row.session.expiresAt.getTime() <= now) {
       if (row) await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
-      reply.clearCookie(SESSION_COOKIE, { path: '/' });
+      reply.clearCookie(cookieName, {
+        path: '/',
+        secure: options.secureCookies,
+        httpOnly: true,
+        sameSite: 'lax',
+      });
       return;
     }
 

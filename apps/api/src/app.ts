@@ -69,6 +69,13 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
   };
   const app = Fastify(serverOptions);
   await app.register(cors, { origin: true });
+  // Prevent caches from storing personalized API replies (such as login cards and drafts).
+  app.addHook('onSend', async (request, reply, payload) => {
+    if (request.url.startsWith('/api/') && !reply.getHeader('cache-control')) {
+      reply.header('Cache-Control', 'no-store');
+    }
+    return payload;
+  });
   app.setErrorHandler((error, _request, reply) => {
     // Malformed request bodies and queries are the client's fault.
     if (error instanceof z.ZodError) {

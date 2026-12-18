@@ -137,7 +137,7 @@ describe('accounts, programs and groups', () => {
     const remembered = await login(true);
     const browser = await login(false);
     const maxAge = (res: LightMyRequestResponse) =>
-      res.cookies.find((c) => c.name === 'edu_session')?.maxAge;
+      res.cookies.find((c) => c.name === '__Host-edu_session' || c.name === 'edu_session')?.maxAge;
     expect(maxAge(remembered)).toBe(SESSION_LIFETIME_MS.persistent / 1000);
     expect(maxAge(browser)).toBeUndefined();
 

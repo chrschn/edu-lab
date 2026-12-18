@@ -141,6 +141,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       persistent: true,
       now: ctx.clock(),
       secure: ctx.secureCookies,
+      previousSessionHash: request.user?.sessionHash,
     });
     return {
       rc: 'ok',
@@ -196,6 +197,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       persistent: body.remember,
       now: ctx.clock(),
       secure: ctx.secureCookies,
+      previousSessionHash: request.user?.sessionHash,
     });
     return {
       rc: 'ok',
@@ -212,7 +214,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
   });
 
   app.post('/api/account/logout', async (request, reply) => {
-    await endSession(ctx.db, request, reply);
+    await endSession(ctx.db, request, reply, ctx.secureCookies);
     return { rc: 'ok' };
   });
 
