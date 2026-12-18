@@ -13,7 +13,7 @@ import {
 } from '../common_blocks.js';
 import { ISP_ATMEGA328PB, ISP_ATMEGA88 } from '../avr_targets.js';
 import { STATIONARY_BOARD_SVG_IDS } from '../svg_ids.js';
-import { TRANSPORTS, builtinComponent, standardPreset } from '../manifest_builders.js';
+import { builtinComponent, standardPreset } from '../manifest_builders.js';
 
 /**
  * BOB3 and ROB3RTA share most of the library and the ProgBob adapter. Both have two RGB LEDs and
@@ -179,7 +179,7 @@ function buildBob3Manifest(id: 'bob3' | 'rob3rta', displayName: string): RobotPl
     supportsMultiSim: false,
     kinematics: 'stationary',
     supportedExtensions: ['nn'],
-    transports: [progbob, TRANSPORTS.tokenDaemon],
+    transports: [progbob],
     customCategories: [],
     programmingBlocks: withColourPalette(
       withoutTextAndListBlocks(ALL_STANDARD_BLOCKS),

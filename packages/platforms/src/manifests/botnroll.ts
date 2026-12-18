@@ -7,7 +7,7 @@ import {
   withTimedMotors,
 } from '../common_blocks.js';
 import { builtinType, connectors, singleConnectorType } from '../hardware.js';
-import { TRANSPORTS, builtinComponent, standardPreset } from '../manifest_builders.js';
+import { builtinComponent, standardPreset } from '../manifest_builders.js';
 
 const BOTNROLL_SENSOR_PORTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
 
@@ -73,7 +73,6 @@ export const BOTNROLL_PLATFORMS: RobotPluginManifest[] = [
         baudRate: 57600,
         boardFqbn: 'arduino:avr:uno',
       },
-      TRANSPORTS.tokenDaemon,
     ],
     customCategories: [],
     hardware: BOTNROLL_HARDWARE,

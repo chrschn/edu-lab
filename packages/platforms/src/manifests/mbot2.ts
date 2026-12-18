@@ -13,12 +13,7 @@ import {
   onboardKeysType,
   singleConnectorType,
 } from '../hardware.js';
-import {
-  TRANSPORTS,
-  builtinComponent,
-  presetComponent,
-  standardPreset,
-} from '../manifest_builders.js';
+import { builtinComponent, presetComponent, standardPreset } from '../manifest_builders.js';
 
 /** The encoder motors sit on EM1 and EM2; mBuild modules are chained on the mBuild port. */
 const MBOT2_HARDWARE: HardwareCatalogue = {
@@ -103,7 +98,6 @@ export const MBOT2_PLATFORMS: RobotPluginManifest[] = [
         baudRate: 115200,
         usbFilters: [{ vendorId: 0x1a86, productId: 0x7523 }],
       },
-      TRANSPORTS.tokenDaemon,
     ],
     customCategories: [],
     hardware: MBOT2_HARDWARE,

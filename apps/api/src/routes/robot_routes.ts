@@ -22,7 +22,7 @@ export function registerRobotRoutes(app: FastifyInstance, ctx: RouteContext): vo
     if (!isLoadableRobot(robot)) {
       return reply.status(404).send(unknownRobotReply(robot));
     }
-    const result = ctx.communicator.approveToken(token, robot);
+    const result = ctx.communicator.approveToken(token, robot, request.cookies[ROBOT_LINK_COOKIE]);
     if (result.ok) {
       reply.setCookie(ROBOT_LINK_COOKIE, result.linkSecret, {
         httpOnly: true,
@@ -45,9 +45,11 @@ export function registerRobotRoutes(app: FastifyInstance, ctx: RouteContext): vo
       [`robot_status:${ctx.throttle.ipKey(request.ip)}`, ROBOT_STATUS_LIMIT],
     ]);
     if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
-    const { token } = RobotTokenRequestSchema.parse(request.query);
+    const headerToken = request.headers['x-robot-token'];
+    const rawToken = typeof headerToken === 'string' ? { token: headerToken } : request.query;
+    const { token } = RobotTokenRequestSchema.parse(rawToken);
     if (!ctx.communicator.verifyLinkSecret(token, request.cookies[ROBOT_LINK_COOKIE])) {
-      return { state: 'disconnected' as const };
+      return reply.status(403).send({ state: 'disconnected' as const });
     }
     return ctx.communicator.getStatus(token);
   });

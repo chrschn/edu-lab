@@ -9,14 +9,14 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`, th
 | **Mbed**    | `calliopev3`                                                   | `calliope`     | `py` / `hex`    | `mbed-hex-merge` | `new-visual`  | Yes (+ `callibot2.svg`) | `webusb-daplink`, `file-download`         | Yes                     |
 | **Mbed**    | `microbit`, `microbitv2`                                       | `microbit*`    | `py` / `hex`    | `mbed-hex-merge` | `new-visual`  | Yes                     | `webusb-daplink`, `file-download`         | Yes                     |
 | **Mbed**    | `joycar`                                                       | `joycar`       | `py` / `hex`    | `mbed-hex-merge` | `new-visual`  | Yes (multisim)          | `webusb-daplink`, `file-download`         | Yes                     |
-| **Arduino** | `uno`, `nano`, `mega`                                          | `arduino`      | `cpp` / `hex`   | `avr`            | `new-visual`  | No                      | `webserial-stk500`, `token-daemon`        | Yes                     |
-| **Arduino** | `nano33ble`                                                    | `nano33ble`    | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-bossa`, `token-daemon`         | Yes                     |
-| **Arduino** | `mbot`                                                         | `mbot`         | `cpp` / `hex`   | `avr`            | `port-blocks` | Yes (multisim)          | `webserial-stk500`, `token-daemon`        | Yes                     |
-| **Arduino** | `botnroll`                                                     | `botnroll`     | `cpp` / `hex`   | `avr`            | `port-blocks` | No                      | `webserial-stk500`, `token-daemon`        | Yes                     |
-| **Arduino** | `bob3`                                                         | `bob3`         | `cpp` / `hex`   | `avr`            | `fixed`       | No                      | `webserial-progbob`, `token-daemon`       | Yes                     |
-| **Arduino** | `rob3rta`                                                      | `rob3rta`      | `cpp` / `hex`   | `avr`            | `fixed`       | Yes                     | `webserial-progbob`, `token-daemon`       | Yes                     |
-| **Festo**   | `festobionic`, `festobionicflower`                             | `festobionic*` | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       | Yes                     |
-| **Festo**   | `festobionicv2` _(NEW: Issue #1753)_                           | `festobionic`  | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`, `token-daemon`       | Yes                     |
+| **Arduino** | `uno`, `nano`, `mega`                                          | `arduino`      | `cpp` / `hex`   | `avr`            | `new-visual`  | No                      | `webserial-stk500`                        | Yes                     |
+| **Arduino** | `nano33ble`                                                    | `nano33ble`    | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-bossa`                         | Yes                     |
+| **Arduino** | `mbot`                                                         | `mbot`         | `cpp` / `hex`   | `avr`            | `port-blocks` | Yes (multisim)          | `webserial-stk500`                        | Yes                     |
+| **Arduino** | `botnroll`                                                     | `botnroll`     | `cpp` / `hex`   | `avr`            | `port-blocks` | No                      | `webserial-stk500`                        | Yes                     |
+| **Arduino** | `bob3`                                                         | `bob3`         | `cpp` / `hex`   | `avr`            | `fixed`       | No                      | `webserial-progbob`                       | Yes                     |
+| **Arduino** | `rob3rta`                                                      | `rob3rta`      | `cpp` / `hex`   | `avr`            | `fixed`       | Yes                     | `webserial-progbob`                       | Yes                     |
+| **Festo**   | `festobionic`, `festobionicflower`                             | `festobionic*` | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`                       | Yes                     |
+| **Festo**   | `festobionicv2` _(NEW: Issue #1753)_                           | `festobionic`  | `cpp` / `bin`   | `arm-esp32`      | `new-visual`  | No                      | `webserial-esptool`                       | Yes                     |
 | **EV3**     | `xNN` _(hidden)_                                               | `xNN`          | `py` / `py`     | `none`           | `port-blocks` | Yes (multisim)          | `sim-only`                                | Built in                |
 | **EV3**     | `ev3dev`                                                       | `ev3`          | `py` / `py`     | `none`           | `port-blocks` | Yes (multisim)          | `token-daemon`                            | Yes                     |
 | **EV3**     | `ev3pybricks`                                                  | `ev3`          | `py` / `mpy`    | `python-mpy`     | `port-blocks` | Yes (multisim)          | `webserial-pybricks`                      | Yes                     |
@@ -24,7 +24,7 @@ _(Retired platforms dropped from scope: `nao`, `sensebox`, `nxt`, `ev3c4ev3`, th
 | **Spike**   | `spike` _(SPIKE 3 firmware)_                                   | `spike`        | `py` / `py`     | `none`           | `new-visual`  | Yes (multisim)          | `webserial-repl` (raw REPL)               | Yes                     |
 | **Spike**   | `rcj`                                                          | `rcj`          | `json` / `json` | `none`           | `new-visual`  | Yes (multisim)          | `sim-only`                                | Yes                     |
 | **Boost**   | `movePybricks`                                                 | `move`         | `py` / `mpy`    | `python-mpy`     | `new-visual`  | Yes (multisim)          | `webble-pybricks`                         | `linear`, whole numbers |
-| **Other**   | `mbot2`                                                        | `mbot2`        | `py` / `py`     | `none`           | `new-visual`  | No                      | `webserial-repl`, `token-daemon`          | Yes                     |
+| **Other**   | `mbot2`                                                        | `mbot2`        | `py` / `py`     | `none`           | `new-visual`  | No                      | `webserial-repl`                          | Yes                     |
 | **Other**   | `edisonv2`, `edisonv3`                                         | `edison`       | `py` / `wav`    | `none`           | `fixed`       | Yes (multisim)          | `webaudio-edison` (+ `webusb-daplink` v3) | `linear`, whole numbers |
 | **Other**   | `txt4`                                                         | `txt4`         | `py` / `ft`     | `python-zip`     | `new-visual`  | Yes (multisim)          | `token-daemon`                            | Yes                     |
 | **Other**   | `robotino`                                                     | `robotino`     | `py` / `py`     | `none`           | `new-visual`  | Yes (omnidrive)         | `token-daemon`                            | Yes                     |
@@ -42,8 +42,8 @@ of every robot. On hardware, it shows the output of these links:
 - **DAPLink** (Calliope mini, micro:bit, Joy-Car): the firmware's UART bridge at 115200 baud.
   Firmware without it is reported once in the monitor.
 
-The others send no output to the lab: the token-daemon robots (ev3dev, TXT 4.0, Robotino and the
-daemon fallback of the boards above), and Bob3, Rob3rta, Festo, Nano 33 BLE, Edison and WeDo.
+The others send no output to the lab: the token-daemon robots (ev3dev, TXT 4.0, Robotino), and
+Bob3, Rob3rta, Festo, Nano 33 BLE, Edison and WeDo.
 
 ## ROB3RTA
 

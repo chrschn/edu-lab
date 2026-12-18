@@ -6,12 +6,7 @@ import type {
 } from '@edulab/protocol';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import { builtinType, connectors, onboardConnectors, singleConnectorType } from '../hardware.js';
-import {
-  TRANSPORTS,
-  builtinComponent,
-  presetComponent,
-  standardPreset,
-} from '../manifest_builders.js';
+import { builtinComponent, presetComponent, standardPreset } from '../manifest_builders.js';
 
 /** The Bionics4Education kit has a built-in LED and servo ports 1 to 4. */
 const FESTO_V1_HARDWARE: HardwareCatalogue = {
@@ -154,7 +149,6 @@ function buildFestoManifest(id: FestoId, displayName: string): RobotPluginManife
         baudRate: 921600,
         boardFqbn: 'esp32:esp32:esp32',
       },
-      TRANSPORTS.tokenDaemon,
     ],
     customCategories: [],
     programmingBlocks: ALL_STANDARD_BLOCKS,

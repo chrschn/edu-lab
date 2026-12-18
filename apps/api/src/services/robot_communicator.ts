@@ -91,9 +91,7 @@ export type ApproveResult = ApproveSuccess | ApproveFailure;
 
 /** Whether the daemon runs the firmware of the platform the user selected. */
 export function robotMatchesPlatform(robot: string, daemon: DaemonIdentity): boolean {
-  // Arduino-based plugins share one daemon.
-  const client = robot === 'botnroll' || robot === 'arduino' ? 'ardu' : robot;
-  return daemon.robot === client || daemon.firmwareName === client;
+  return daemon.robot === robot || daemon.firmwareName === robot;
 }
 
 /** Sessions of robot daemons that poll `/rest/pushcmd` and `/rest/download`. */
@@ -122,9 +120,13 @@ export class RobotCommunicator {
   }
 
   /** Approves the token the user entered for the selected robot platform. */
-  approveToken(token: string, robot: string): ApproveResult {
+  approveToken(token: string, robot: string, existingSecret?: string): ApproveResult {
     const session = this.sessions.get(token);
     if (!session || session.state === 'aborted') {
+      return { ok: false, code: 'NO_ROBOT_WAITING' };
+    }
+    // Once paired, another browser cannot overwrite `linkSecret` with a previously seen code.
+    if (session.state !== 'waiting' && !this.verifyLinkSecret(token, existingSecret)) {
       return { ok: false, code: 'NO_ROBOT_WAITING' };
     }
     // The robot keeps waiting, so the user can switch platforms and enter the code again.
@@ -135,7 +137,7 @@ export class RobotCommunicator {
       session.state = 'connected';
       this.settle(session, 'repeat');
     }
-    const linkSecret = crypto.randomBytes(32).toString('base64url');
+    const linkSecret = session.linkSecret ?? crypto.randomBytes(32).toString('base64url');
     session.linkSecret = linkSecret;
     return { ok: true, status: this.getStatus(token), linkSecret };
   }

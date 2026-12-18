@@ -195,7 +195,16 @@ async function poll(): Promise<void> {
   const token = useLabStore.getState().robotLink.token;
   if (!token) return;
   try {
-    const response = await fetch(`/api/robot/status?token=${encodeURIComponent(token)}`);
+    const response = await fetch('/api/robot/status', {
+      headers: { 'X-Robot-Token': token },
+    });
+    if (response.status === 401 || response.status === 403 || response.status === 404) {
+      if (useLabStore.getState().robotLink.token === token) {
+        storeLink(null);
+        applyStatus(token, { state: 'disconnected' });
+      }
+      return;
+    }
     const status = RobotStatusSchema.safeParse(await response.json());
     // The link may have ended or changed while the request was under way.
     if (status.success && useLabStore.getState().robotLink.token === token) {

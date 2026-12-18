@@ -12,12 +12,7 @@ import type {
 import { ATMEGABOOT_ATMEGA328P, OPTIBOOT_ATMEGA328P } from '../avr_targets.js';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES } from '../common_blocks.js';
 import { builtinType } from '../hardware.js';
-import {
-  TRANSPORTS,
-  builtinComponent,
-  presetComponent,
-  standardPreset,
-} from '../manifest_builders.js';
+import { builtinComponent, presetComponent, standardPreset } from '../manifest_builders.js';
 
 type ArduinoBoard = 'uno' | 'nano' | 'mega' | 'nano33ble';
 
@@ -257,7 +252,7 @@ function buildArduinoAvrManifest(
     supportsMultiSim: false,
     kinematics: 'none',
     supportedExtensions: ['nn'],
-    transports: [stk500, TRANSPORTS.tokenDaemon],
+    transports: [stk500],
     customCategories: [],
     hardware: arduinoHardware(id),
     programmingBlocks: ALL_STANDARD_BLOCKS,
@@ -298,7 +293,6 @@ export const ARDUINO_PLATFORMS: RobotPluginManifest[] = [
         baudRate: 115200,
         boardFqbn: 'arduino:mbed_nano:nano33ble',
       },
-      TRANSPORTS.tokenDaemon,
     ],
     customCategories: [],
     hardware: arduinoHardware('nano33ble'),

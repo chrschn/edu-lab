@@ -221,7 +221,7 @@ const CONNECTIONS: Readonly<Record<TransportKind, string>> = {
   'webble-uart': 'Bluetooth',
   'webaudio-edison': 'audio cable from the headphone socket',
   'token-daemon':
-    'Wi-Fi or USB through the connector program, which shows a token to type into the lab',
+    'Wi-Fi or USB network connection to the robot, which shows a token to type into the lab',
   'file-download': 'downloading the program file and copying it onto the robot',
   'sim-only': 'none, it runs only in the simulation',
 };

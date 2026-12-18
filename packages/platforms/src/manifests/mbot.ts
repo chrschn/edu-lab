@@ -3,12 +3,7 @@ import { OPTIBOOT_ATMEGA328P } from '../avr_targets.js';
 import { ALL_STANDARD_BLOCKS, DATA_TYPES, withTimedMotors } from '../common_blocks.js';
 import { MBOT_SVG_IDS } from '../svg_ids.js';
 import { builtinType, connectors, onboardConnectors, singleConnectorType } from '../hardware.js';
-import {
-  TRANSPORTS,
-  builtinComponent,
-  presetComponent,
-  standardPreset,
-} from '../manifest_builders.js';
+import { builtinComponent, presetComponent, standardPreset } from '../manifest_builders.js';
 
 /**
  * Ports 1 to 4 take every mBot module, motor ports M1 and M2 only motors. The mCore board has a
@@ -95,7 +90,6 @@ export const MBOT_PLATFORMS: RobotPluginManifest[] = [
         usbFilters: [{ vendorId: 0x1a86 }],
         stk500: [OPTIBOOT_ATMEGA328P],
       },
-      TRANSPORTS.tokenDaemon,
     ],
     chassis: { file: 'mbot.svg', ids: MBOT_SVG_IDS },
     robotView: {

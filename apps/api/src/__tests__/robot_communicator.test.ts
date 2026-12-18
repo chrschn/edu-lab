@@ -151,20 +151,21 @@ describe('RobotCommunicator', () => {
     expect(communicator.getStatus(TOKEN).state).toBe('disconnected');
   });
 
-  it('matches robot types like the legacy lab', () => {
+  it('matches robot types against daemon robot or firmwareName', () => {
     const ev3dev = { robot: '', firmwareName: 'ev3dev' };
     expect(robotMatchesPlatform('ev3dev', ev3dev)).toBe(true);
     expect(robotMatchesPlatform('ev3pybricks', ev3dev)).toBe(false);
-    const arduino = { robot: 'ardu', firmwareName: 'arduino' };
-    expect(robotMatchesPlatform('botnroll', arduino)).toBe(true);
-    expect(robotMatchesPlatform('arduino', arduino)).toBe(true);
+    expect(robotMatchesPlatform('ardu', { robot: 'ardu', firmwareName: 'arduino' })).toBe(true);
+    expect(robotMatchesPlatform('botnroll', { robot: 'ardu', firmwareName: 'arduino' })).toBe(
+      false,
+    );
   });
 });
 
 describe('robot routes', () => {
   it('approves tokens, queues programs and serves them to the daemon', async () => {
     const conn = await createDatabaseClient('memory://');
-    const communicator = new RobotCommunicator(SHORT_TIMINGS);
+    const communicator = new RobotCommunicator({ ...SHORT_TIMINGS, disconnectAfterMs: 1_000 });
     const app = await buildFastifyApp({ db: conn.db, robotCommunicator: communicator });
     const ORIGIN = 'http://localhost:80';
     try {
@@ -224,11 +225,22 @@ describe('robot routes', () => {
       const linkCookie = `edu_robot_link=${linkCookieEntry?.value ?? ''}`;
       expect((await registered).json()).toEqual({ cmd: 'repeat' });
 
-      // Another browser without the link cookie cannot control or inspect the paired robot (MED-16).
+      // Another browser without the link cookie cannot hijack, control, or inspect the paired robot.
+      const hijackAttempt = await app.inject({
+        method: 'POST',
+        url: '/api/robot/token',
+        headers: { origin: ORIGIN },
+        payload: { token: TOKEN, robot: 'ev3dev' },
+      });
+      expect(hijackAttempt.statusCode).toBe(404);
+      expect(hijackAttempt.json<RobotApproveErrorResponse>().code).toBe('NO_ROBOT_WAITING');
+
       const foreignStatus = await app.inject({
         method: 'GET',
-        url: `/api/robot/status?token=${TOKEN}`,
+        url: '/api/robot/status',
+        headers: { 'x-robot-token': TOKEN },
       });
+      expect(foreignStatus.statusCode).toBe(403);
       expect(foreignStatus.json<RobotStatus>().state).toBe('disconnected');
       const foreignRun = await app.inject({
         method: 'POST',
@@ -292,8 +304,8 @@ describe('robot routes', () => {
 
       const status = await app.inject({
         method: 'GET',
-        url: `/api/robot/status?token=${TOKEN}`,
-        headers: { cookie: linkCookie },
+        url: '/api/robot/status',
+        headers: { cookie: linkCookie, 'x-robot-token': TOKEN },
       });
       expect(status.json<RobotStatus>().state).toBe('busy');
 
@@ -306,8 +318,8 @@ describe('robot routes', () => {
       expect(disconnected.statusCode).toBe(204);
       const after = await app.inject({
         method: 'GET',
-        url: `/api/robot/status?token=${TOKEN}`,
-        headers: { cookie: linkCookie },
+        url: '/api/robot/status',
+        headers: { cookie: linkCookie, 'x-robot-token': TOKEN },
       });
       expect(after.json<RobotStatus>().state).toBe('disconnected');
     } finally {
