@@ -366,13 +366,15 @@ export type BlockPlacement = z.infer<typeof BlockPlacementSchema>;
 
 /** A component of a robot configuration. */
 export const ConfigComponentInstanceSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
+  id: z.string().min(1).max(64),
+  name: z.string().min(1).max(80),
   /** Not a `ComponentType`: legacy XML may contain unknown types, which are kept and reported. */
-  componentType: z.string().min(1),
+  componentType: z.string().min(1).max(64),
   isBuiltin: z.boolean().default(false),
-  connections: z.partialRecord(ConnectionKeySchema, z.string()).default({}),
-  properties: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
+  connections: z.partialRecord(ConnectionKeySchema, z.string().max(64)).default({}),
+  properties: z
+    .record(z.string().max(64), z.union([z.string().max(120), z.number(), z.boolean()]))
+    .default({}),
   position: z.object({ x: z.number(), y: z.number() }).optional(),
 });
 export type ConfigComponentInstance = z.infer<typeof ConfigComponentInstanceSchema>;
@@ -380,11 +382,13 @@ export type ConfigComponentInstance = z.infer<typeof ConfigComponentInstanceSche
 /** The hardware configuration of a robot. */
 export const ConfigurationModelSchema = z.object({
   robot: z.enum(ROBOT_IDS),
-  presetId: z.string().optional(),
+  presetId: z.string().max(64).optional(),
   wheelDiameterCm: z.number().positive().optional(),
   trackWidthCm: z.number().positive().optional(),
-  components: z.record(z.string(), ConfigComponentInstanceSchema),
-  customData: z.record(z.string(), z.unknown()).optional(),
+  components: z
+    .record(z.string().max(64), ConfigComponentInstanceSchema)
+    .refine((components) => Object.keys(components).length <= 64, 'Too many components'),
+  customData: z.record(z.string().max(64), z.unknown()).optional(),
 });
 export type ConfigurationModel = z.infer<typeof ConfigurationModelSchema>;
 

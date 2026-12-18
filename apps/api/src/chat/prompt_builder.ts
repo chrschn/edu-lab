@@ -108,12 +108,18 @@ function programWorkspace(request: ChatRequest, context: DslContext): BlocklyWor
 }
 
 function configurationSummary(configuration: ConfigurationModel): string {
-  const lines = Object.values(configuration.components).map((c) => {
-    const connections = Object.entries(c.connections)
-      .map(([key, port]) => `${key} ${port}`)
-      .join(', ');
-    return `- ${JSON.stringify(cut(c.name, MAX_NAME))}: ${c.componentType}${connections ? ` (${connections})` : ''}`;
-  });
+  const lines = Object.values(configuration.components)
+    .slice(0, 64)
+    .map((c) => {
+      const connections = Object.entries(c.connections)
+        .slice(0, 16)
+        .map(
+          ([key, port]) =>
+            `${JSON.stringify(cut(key, MAX_NAME))} ${JSON.stringify(cut(port, MAX_NAME))}`,
+        )
+        .join(', ');
+      return `- ${JSON.stringify(cut(c.name, MAX_NAME))}: ${JSON.stringify(cut(c.componentType, MAX_NAME))}${connections ? ` (${connections})` : ''}`;
+    });
   return lines.length > 0 ? lines.join('\n') : '(no components)';
 }
 

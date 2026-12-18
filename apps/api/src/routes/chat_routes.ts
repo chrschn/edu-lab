@@ -2,26 +2,44 @@ import { getPlatformManifest } from '@edulab/platforms';
 import type { ChatResponse } from '@edulab/protocol';
 import { ChatDebugFeedbackSchema, ChatFeedbackSchema, ChatRequestSchema } from '@edulab/protocol';
 import type { FastifyInstance } from 'fastify';
+import { sendError } from '../auth/session.js';
+import type { Throttle, WindowLimit } from '../auth/throttle.js';
 import type { ChatService } from '../chat/chat_service.js';
 
 /** The largest chat request: the program and the history. */
 const CHAT_BODY_LIMIT = 512 * 1024;
+const CHAT_FEEDBACK_IP_LIMIT: WindowLimit = { perMinute: 12, perHour: 120 };
 
 const DISABLED: ChatResponse = { kind: 'error', code: 'disabled' };
 
 /** The chat buddy (`/api/chat`); without a service, the chat is disabled. */
-export function registerChatRoutes(app: FastifyInstance, chat: ChatService | undefined): void {
+export function registerChatRoutes(
+  app: FastifyInstance,
+  chat: ChatService | undefined,
+  throttle?: Throttle,
+): void {
   app.post('/api/chat', { bodyLimit: CHAT_BODY_LIMIT }, async (request, reply) => {
     if (!chat) return DISABLED;
     const parsed = ChatRequestSchema.safeParse(request.body);
     if (!parsed.success || !getPlatformManifest(parsed.data.configuration.robot)) {
       return reply.status(400).send({ rc: 'error', message: 'Invalid chat request' });
     }
-    return chat.answer(parsed.data, request.ip, request.user?.kind ?? null);
+    return chat.answer(
+      parsed.data,
+      request.ip,
+      request.user?.kind ?? null,
+      request.user?.sessionHash,
+    );
   });
 
   app.post('/api/chat/feedback', async (request, reply) => {
     if (!chat) return reply.status(404).send();
+    if (throttle) {
+      const wait = throttle.check([
+        [`chat_fb:${throttle.ipKey(request.ip)}`, CHAT_FEEDBACK_IP_LIMIT],
+      ]);
+      if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
+    }
     await chat.rate(ChatFeedbackSchema.parse(request.body));
     return reply.status(204).send();
   });

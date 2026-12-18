@@ -66,13 +66,14 @@ export class ChatService {
     request: ChatRequest,
     ip: string,
     user: SessionKind | null = null,
+    serverSessionKey?: string,
   ): Promise<ChatResponse> {
     const started = this.clock();
     const entry: Omit<ChatRequestLogEntry, 'outcome'> = {
       event: 'chat_request',
       model: this.options.model.name,
       promptVersion: CHAT_PROMPT_VERSION,
-      session: sessionHash(request.sessionId),
+      session: sessionHash(serverSessionKey ?? request.sessionId),
       inputTokens: 0,
       cachedInputTokens: 0,
       outputTokens: 0,
@@ -90,7 +91,7 @@ export class ChatService {
     if (this.options.config.access === 'login' && !user) {
       return done('login_required', { kind: 'error', code: 'login_required' });
     }
-    const wait = this.limiter.check(request.sessionId, ip);
+    const wait = this.limiter.check(serverSessionKey ?? request.sessionId, ip);
     if (wait > 0) return done('rate_limited', { kind: 'rate_limited', retryAfterSeconds: wait });
     const resting = await this.budget.exhausted();
     if (resting) return done('resting', { kind: 'resting', until: resting });
