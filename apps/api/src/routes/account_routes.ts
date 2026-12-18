@@ -233,20 +233,28 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     const limited = throttled(ctx, reply, [
       [`mail:${user.id}`, MAIL_ACCOUNT_LIMIT],
       [`mail:${ctx.throttle.ipKey(request.ip)}`, MAIL_IP_LIMIT],
+      [`password:${user.id}`, SENSITIVE_ACCOUNT_LIMIT],
     ]);
     if (limited) return limited;
+    const [row] = await ctx.db.select().from(users).where(eq(users.id, user.id));
+    if (
+      !row ||
+      !(await verifyPassword(body.currentPassword, row.passwordHash, row.legacySaltHex)).valid
+    ) {
+      return sendError(reply, 401, 'invalid_credentials');
+    }
     // The confirmation only ever turns on, and from then on the address is the user's own.
     const ageConfirmed16 = user.ageConfirmed16 || body.ageConfirmed16 === true;
-    // A changed address is unverified until its link is followed; an unchanged, verified one
-    // stays verified, even when it turns from the parents' into the user's own.
-    const changed = body.email !== user.email || !user.emailVerified;
-    if (changed || ageConfirmed16 !== user.ageConfirmed16) {
+    // Turning an under-16 parents' address into a 16+ own address must be re-verified.
+    const ageChanged = ageConfirmed16 !== user.ageConfirmed16;
+    const changed = body.email !== user.email || !user.emailVerified || ageChanged;
+    if (changed) {
       await ctx.db
         .update(users)
-        .set({ email: body.email, ageConfirmed16, ...(changed ? { emailVerifiedAt: null } : {}) })
+        .set({ email: body.email, ageConfirmed16, emailVerifiedAt: null })
         .where(eq(users.id, user.id));
+      await sendVerificationMail(ctx, request, { ...user, ageConfirmed16 }, body.email);
     }
-    if (changed) await sendVerificationMail(ctx, request, { ...user, ageConfirmed16 }, body.email);
     return { rc: 'ok' };
   });
 

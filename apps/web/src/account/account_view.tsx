@@ -139,6 +139,7 @@ function EmailCard(): ReactElement | null {
   const verified = useLabStore((s) => s.sessionUser?.emailVerified ?? false);
   const confirmed = useLabStore((s) => s.sessionUser?.ageConfirmed16 ?? false);
   const [value, setValue] = useState(email ?? '');
+  const [currentPassword, setCurrentPassword] = useState('');
   // Ticked by a user under 16 who now confirms their age; sent along with their own address.
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -155,14 +156,16 @@ function EmailCard(): ReactElement | null {
     e.preventDefault();
     setError(null);
     setDone(null);
-    // A verified address that stays the same keeps its confirmation, so no link is sent.
-    const kept = verified && value.trim() === email;
+    // A verified address that stays the same (without an age-confirmation change) stays verified.
+    const kept = verified && value.trim() === email && !confirming;
     apiRequest(OkResponseSchema, 'POST', '/api/account/email', {
       email: value.trim(),
+      currentPassword,
       ...(confirming ? { ageConfirmed16: true } : {}),
     })
       .then(() => {
         setConfirming(false);
+        setCurrentPassword('');
         setDone(t(kept ? 'ACCOUNT_EMAIL_KEPT' : 'ACCOUNT_EMAIL_SENT', undefined, locale));
         void refreshSession();
       })
@@ -212,8 +215,21 @@ function EmailCard(): ReactElement | null {
           onChange={(e) => setValue(e.target.value)}
         />
       </label>
+      <label className="edu-account-field">
+        {t('ACCOUNT_PASSWORD_CURRENT', undefined, locale)}
+        <input
+          type="password"
+          value={currentPassword}
+          autoComplete="current-password"
+          onChange={(e) => setCurrentPassword(e.target.value)}
+        />
+      </label>
       <div className="edu-account-actions">
-        <button type="submit" className="edu-modal-btn primary" disabled={!value.trim()}>
+        <button
+          type="submit"
+          className="edu-modal-btn primary"
+          disabled={!value.trim() || !currentPassword}
+        >
           {t(
             email === value.trim() && !verified && !confirming
               ? 'ACCOUNT_EMAIL_RESEND'

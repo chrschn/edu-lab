@@ -123,6 +123,7 @@ export type OkResponse = z.infer<typeof OkResponseSchema>;
 
 export const ChangeEmailRequestSchema = z.object({
   email: z.email(),
+  currentPassword: z.string().min(1).max(200),
   /** Confirms, once and for good, that the user is 16 or older and `email` is their own. */
   ageConfirmed16: z.literal(true).optional(),
 });

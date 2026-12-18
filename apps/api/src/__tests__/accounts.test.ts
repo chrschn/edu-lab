@@ -296,11 +296,27 @@ describe('accounts, programs and groups', () => {
     const denied = await post('/api/groups', { name: '5b', members: ['Mia'] }, cookie);
     expect(denied.json()).toMatchObject({ code: 'forbidden' });
 
-    // Confirming the age with the same, verified address keeps it verified and sends nothing.
+    // Confirming age 16+ requires currentPassword and re-verification even with the same address.
+    const wrongPw = {
+      email: 'parents@example.org',
+      currentPassword: 'wrong password',
+      ageConfirmed16: true,
+    };
+    expect((await post('/api/account/email', wrongPw, cookie)).statusCode).toBe(401);
+
     const before = mailer.sent.length;
-    const confirm = { email: 'parents@example.org', ageConfirmed16: true };
+    const confirm = {
+      email: 'parents@example.org',
+      currentPassword: 'a good password',
+      ageConfirmed16: true,
+    };
     expect((await post('/api/account/email', confirm, cookie)).statusCode).toBe(200);
-    expect(mailer.sent.length).toBe(before);
+    expect(mailer.sent.length).toBe(before + 1);
+    expect(await me(cookie)).toMatchObject({ emailVerified: false, ageConfirmed16: true });
+    expect(
+      (await post('/api/groups', { name: '5b', members: ['Mia'] }, cookie)).json(),
+    ).toMatchObject({ code: 'email_not_verified' });
+    await post('/api/account/verify', { token: tokenFromMail('verify') });
     expect(await me(cookie)).toMatchObject({ emailVerified: true, ageConfirmed16: true });
     expect((await post('/api/groups', { name: '5b', members: ['Mia'] }, cookie)).statusCode).toBe(
       200,
@@ -314,7 +330,11 @@ describe('accounts, programs and groups', () => {
         ageConfirmed16: false,
       }),
     );
-    const own = { email: 'kid2@example.org', ageConfirmed16: true };
+    const own = {
+      email: 'kid2@example.org',
+      currentPassword: 'a good password',
+      ageConfirmed16: true,
+    };
     expect((await post('/api/account/email', own, other)).statusCode).toBe(200);
     expect(mailer.sent.at(-1)).toMatchObject({ to: 'kid2@example.org' });
     expect(mailer.sent.at(-1)?.text).toMatch(/^Hello kid2,/);
