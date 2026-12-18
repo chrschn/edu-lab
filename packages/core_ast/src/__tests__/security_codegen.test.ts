@@ -137,6 +137,208 @@ describe('CRIT-02: AST-to-Python/C++ code injection prevention', () => {
     expect(cpp).not.toContain('evil()');
     expect(cpp).toContain('(0x27, 16, 2)');
   });
+
+  it('sanitizes buzzer/servo component names, xNN global neurons, TCS3472 settings and drive ports', () => {
+    const toneWs: BlocklyWorkspaceState = {
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 'start',
+            next: {
+              block: {
+                type: 'mbedActions_play_tone',
+                id: 'tone1',
+                fields: { ACTORPORT: 'B); evil(); //' },
+                inputs: {
+                  FREQUENCE: { block: { type: 'math_number', id: 'f1', fields: { NUM: 440 } } },
+                  DURATION: { block: { type: 'math_number', id: 'd1', fields: { NUM: 100 } } },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+    const unoManifest = getRequiredPlatformManifest('uno');
+    const buzzerConfig: ConfigurationModel = {
+      robot: 'uno',
+      components: {
+        BZ: {
+          id: 'BZ',
+          name: 'BZ, 0); asm(".incbin \\"/etc/passwd\\""); //',
+          componentType: 'BUZZER',
+          isBuiltin: false,
+          connections: { PORT: '8; evil()' },
+          properties: {},
+        },
+      },
+    };
+    const buzzerCpp = generateTargetSourceCode(
+      parseBlocklyWorkspaceToAst(toneWs, 'uno'),
+      buzzerConfig,
+      unoManifest,
+    );
+    expect(buzzerCpp).not.toContain('.incbin');
+    expect(buzzerCpp).not.toContain('evil()');
+
+    const festoManifest = getRequiredPlatformManifest('festobionicv2');
+    const festoConfig: ConfigurationModel = {
+      robot: 'festobionicv2',
+      components: {
+        S1: {
+          id: 'S1',
+          name: 'S1; evil(); //',
+          componentType: 'SERVO',
+          isBuiltin: false,
+          connections: { PORT: '1); evil(); //' },
+          properties: {},
+        },
+      },
+    };
+    const festoCpp = generateTargetSourceCode(
+      parseBlocklyWorkspaceToAst(
+        { blocks: { languageVersion: 0, blocks: [{ type: 'robControls_start', id: 's' }] } },
+        'festobionicv2',
+      ),
+      festoConfig,
+      festoManifest,
+    );
+    expect(festoCpp).not.toContain('evil()');
+
+    const ev3Manifest = getRequiredPlatformManifest('ev3dev');
+    const ev3Config = getPresetConfiguration('ev3dev').configuration;
+    const nnAst = parseBlocklyWorkspaceToAst(
+      {
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: 'robControls_start',
+              id: 's',
+              next: { block: { type: 'robActions_nnstep', id: 'nn1' } },
+            },
+          ],
+        },
+      },
+      'ev3dev',
+      {
+        learningRate: 0.03,
+        regularizationRate: 0,
+        noise: 0,
+        batchSize: 10,
+        discretize: false,
+        percTrainData: 50,
+        activationKey: 'linear',
+        activation: 'linear',
+        regularization: null,
+        numHiddenLayers: 0,
+        networkShape: [],
+        weights: [[[1]]],
+        biases: [[], [0]],
+        precision: '2',
+        weightArcMaxSize: 8,
+        weightSuppressMultOp: true,
+        inputs: ['in1'],
+        outputs: ['out1\n    import os; os.system("id")'],
+        hiddenNeurons: [],
+      },
+    );
+    const nnPy = generateTargetSourceCode(nnAst, ev3Config, ev3Manifest);
+    expect(nnPy).not.toContain('os.system');
+
+    const calliopeManifest = getRequiredPlatformManifest('calliope2017NoBlue');
+    const tcsConfig: ConfigurationModel = {
+      ...getPresetConfiguration('calliope2017NoBlue').configuration,
+      components: {
+        ...getPresetConfiguration('calliope2017NoBlue').configuration.components,
+        TCS: {
+          id: 'TCS',
+          name: 'F',
+          componentType: 'TCS3472',
+          isBuiltin: false,
+          connections: { PORT: 'A0' },
+          properties: { GAIN: '1X); evil(); //', I_TIME: '2_4MS); evil(); //' },
+        },
+      },
+    };
+    const tcsWs: BlocklyWorkspaceState = {
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 's',
+            next: {
+              block: {
+                type: 'mbedActions_display_text',
+                id: 'd',
+                fields: { TYPE: 'TEXT' },
+                inputs: {
+                  OUT: {
+                    block: {
+                      type: 'robSensors_colourtcs3472_getSample',
+                      id: 'c1',
+                      fields: { MODE: 'LIGHT', SENSORPORT: 'F' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+    const tcsCpp = generateTargetSourceCode(
+      parseBlocklyWorkspaceToAst(tcsWs, 'calliope2017NoBlue'),
+      tcsConfig,
+      calliopeManifest,
+    );
+    expect(tcsCpp).not.toContain('evil()');
+
+    const spikeManifest = getRequiredPlatformManifest('spike');
+    const spikeConfig: ConfigurationModel = {
+      robot: 'spike',
+      components: {
+        D: {
+          id: 'D',
+          name: 'D',
+          componentType: 'DIFFERENTIALDRIVE',
+          isBuiltin: false,
+          connections: { MOTOR_L: 'A); import os #', MOTOR_R: 'B); import os #' },
+          properties: { BRICK_WHEEL_DIAMETER: 5.6, BRICK_TRACK_WIDTH: 11.5 },
+        },
+      },
+    };
+    const spikeWs: BlocklyWorkspaceState = {
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: 'robControls_start',
+            id: 's',
+            next: {
+              block: {
+                type: 'actions_motorDiff_on',
+                id: 'm1',
+                fields: { DIRECTION: 'FOREWARD' },
+                inputs: {
+                  POWER: { block: { type: 'math_number', id: 'p1', fields: { NUM: 50 } } },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+    const spikePy = generateTargetSourceCode(
+      parseBlocklyWorkspaceToAst(spikeWs, 'spike'),
+      spikeConfig,
+      spikeManifest,
+    );
+    expect(spikePy).not.toContain('import os');
+  });
 });
 
 /** Strips properly-escaped single- and double-quoted string literals from generated code. */

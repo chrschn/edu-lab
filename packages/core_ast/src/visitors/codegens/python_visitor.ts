@@ -266,7 +266,7 @@ export function generatePythonSource(
     }
     lines.push('');
     lines.push('def ____nnStep():');
-    lines.push(`    global ${units.map((u) => `____${u.neuron}`).join(', ')}`);
+    lines.push(`    global ${units.map((u) => `____${safeIdentifier(u.neuron)}`).join(', ')}`);
     lines.push(...steps);
     lines.push('');
   }

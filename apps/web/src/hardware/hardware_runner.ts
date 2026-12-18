@@ -25,36 +25,33 @@ export function simulationOnlyTransport(
     : undefined;
 }
 
+/** Reports any configuration/block errors that prevent running or downloading the program. */
+function reportBlockingRobotDiagnostics(): boolean {
+  const { configuration, diagnostics, locale, manifest, showToast } = useLabStore.getState();
+  if (!diagnostics.some(blocksRobotRun)) return false;
+  const { message, options } = runError(
+    configuration,
+    manifest,
+    locale,
+    blocksRobotRun,
+    diagnostics,
+  );
+  showToast('error', message, options);
+  useLabStore.setState({ diagnosticsReveal: revealDiagnostics(diagnostics, blocksRobotRun) });
+  return true;
+}
+
 /** Runs the program on the robot, connecting it first if needed, or downloads it. */
 export function runProgramOnRobot(): void {
-  const {
-    configuration,
-    diagnostics,
-    locale,
-    manifest,
-    nativeCodeOverride,
-    generatedSourceCode,
-    showToast,
-    setTransportProblem,
-  } = useLabStore.getState();
+  const { manifest, nativeCodeOverride, generatedSourceCode, setTransportProblem } =
+    useLabStore.getState();
 
   // The dialog explains it and offers robots to convert the program to.
   if (simulationOnlyTransport(manifest)) {
     setTransportProblem('SIMULATION_ONLY');
     return;
   }
-  if (diagnostics.some(blocksRobotRun)) {
-    const { message, options } = runError(
-      configuration,
-      manifest,
-      locale,
-      blocksRobotRun,
-      diagnostics,
-    );
-    showToast('error', message, options);
-    useLabStore.setState({ diagnosticsReveal: revealDiagnostics(diagnostics, blocksRobotRun) });
-    return;
-  }
+  if (reportBlockingRobotDiagnostics()) return;
 
   recordVersion('run_robot');
   // Code edited by hand in the CODE drawer takes precedence.
@@ -78,6 +75,7 @@ export function runProgramOnRobot(): void {
 
 /** Downloads the program as a file, for the user to copy to the robot. */
 export function downloadProgram(): void {
+  if (reportBlockingRobotDiagnostics()) return;
   const { manifest, nativeCodeOverride, generatedSourceCode } = useLabStore.getState();
   const sourceCode = nativeCodeOverride ?? generatedSourceCode;
   // Only compiled programs wait for the compiler.

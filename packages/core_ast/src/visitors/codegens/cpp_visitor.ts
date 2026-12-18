@@ -559,7 +559,7 @@ export function generateCppSource(
     }
     for (const comp of Object.values(config.components)) {
       if (isOfType(comp, ['SERVO', 'MOTOR'])) {
-        lines.push(`Servo _servo_${comp.name};`);
+        lines.push(`Servo _servo_${safeIdentifier(comp.name)};`);
       }
     }
   } else if (isNibo) {
@@ -678,10 +678,11 @@ export function generateCppSource(
       default: {
         const buzzers = Object.values(config.components).filter((c) => isOfType(c, ['BUZZER']));
         const buzzer = buzzers.find((c) => c.name === port) ?? buzzers[0];
-        const name = buzzer?.name ?? port ?? 'B';
+        const name = safeIdentifier(buzzer?.name ?? port ?? 'B');
         // The Arduino's prefix declares all its parts.
         if (buzzer && !isArduino) {
-          declarations.add(`int _buzzer_${name} = ${buzzer.connections.PORT ?? ''};`);
+          const pin = safePinToken(buzzer.connections.PORT ?? '', '0');
+          declarations.add(`int _buzzer_${name} = ${pin};`);
         }
         return `tone(_buzzer_${name}, ${frequency}, ${duration}); delay(${duration});`;
       }
@@ -1768,7 +1769,11 @@ export function generateCppSource(
       for (const comp of Object.values(config.components)) {
         if (isOfType(comp, ['SERVO', 'MOTOR'])) {
           const pin = comp.connections.PORT || codegen.defaultServoPin || comp.name;
-          lines.push(`    _servo_${comp.name}.attach(${codegen.servoPins?.[pin] ?? pin});`);
+          const mappedPin =
+            codegen.servoPins && Object.hasOwn(codegen.servoPins, pin)
+              ? codegen.servoPins[pin]
+              : safePinToken(pin, '0');
+          lines.push(`    _servo_${safeIdentifier(comp.name)}.attach(${mappedPin});`);
         }
       }
     }

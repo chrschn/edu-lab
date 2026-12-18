@@ -60,8 +60,23 @@ export function motionKitPinConflict(config: ConfigurationModel): string | undef
   )?.name;
 }
 
+const TCS3472_GAINS: ReadonlySet<string> = new Set(['1X', '4X', '16X', '60X']);
+const TCS3472_TIMES: ReadonlySet<string> = new Set([
+  '2_4MS',
+  '24MS',
+  '50MS',
+  '101MS',
+  '154MS',
+  '700MS',
+]);
+
 /** The gain and integration time of the configured TCS3472, as `[gain, time]`. */
 export function tcs3472Settings(config: ConfigurationModel): [string, string] {
   const sensor = Object.values(config.components).find((c) => isOfType(c, ['TCS3472']));
-  return [String(sensor?.properties.GAIN ?? '1X'), String(sensor?.properties.I_TIME ?? '2_4MS')];
+  const rawGain = String(sensor?.properties.GAIN ?? '1X');
+  const rawTime = String(sensor?.properties.I_TIME ?? '2_4MS');
+  return [
+    TCS3472_GAINS.has(rawGain) ? rawGain : '1X',
+    TCS3472_TIMES.has(rawTime) ? rawTime : '2_4MS',
+  ];
 }

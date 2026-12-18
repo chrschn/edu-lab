@@ -165,7 +165,9 @@ export class SpikeHubHardware<H extends string> extends HelperSet<H> {
     // The drive names the ports of its motors, which the configuration validator checks.
     const left = drive?.connections.MOTOR_L;
     const right = drive?.connections.MOTOR_R;
-    return left && right ? { left, right } : undefined;
+    return left && right
+      ? { left: safePinToken(left, 'A'), right: safePinToken(right, 'B') }
+      : undefined;
   }
 
   /** The wheel diameter in cm, for distances driven by a motor. */
