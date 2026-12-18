@@ -38,7 +38,8 @@ const RESET_LIFETIME_MS = HOUR_MS;
 const MAX_CODE_ATTEMPTS = 5;
 
 /** Failed logins per account, and requests per IP; a whole class may share one address. */
-const LOGIN_ACCOUNT_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
+const LOGIN_ACCOUNT_IP_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
+const LOGIN_ACCOUNT_GLOBAL_LIMIT: WindowLimit = { perMinute: 30, perHour: 150 };
 const LOGIN_IP_LIMIT: WindowLimit = { perMinute: 60, perHour: 600 };
 const LOGIN_NET_LIMIT: WindowLimit = { perMinute: 300, perHour: 2_000 };
 const SIGN_UP_IP_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
@@ -176,9 +177,12 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
 
   app.post('/api/account/login', async (request, reply) => {
     const body = LoginRequestSchema.parse(request.body);
+    const ipKey = ctx.throttle.ipKey(request.ip);
+    const lowerAccount = body.account.toLowerCase();
     const keys: Array<[string, WindowLimit]> = [
-      [`login:${body.account.toLowerCase()}`, LOGIN_ACCOUNT_LIMIT],
-      [`login:${ctx.throttle.ipKey(request.ip)}`, LOGIN_IP_LIMIT],
+      [`login:${lowerAccount}:${ipKey}`, LOGIN_ACCOUNT_IP_LIMIT],
+      [`login_global:${lowerAccount}`, LOGIN_ACCOUNT_GLOBAL_LIMIT],
+      [`login:${ipKey}`, LOGIN_IP_LIMIT],
       [`login:${ctx.throttle.coarseIpKey(request.ip)}`, LOGIN_NET_LIMIT],
     ];
     // Reserve before awaiting scrypt so parallel bursts cannot bypass the limit.
@@ -391,7 +395,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       userId = token?.userId;
     } else {
       const keys: Array<[string, WindowLimit]> = [
-        [`reset:${body.account.toLowerCase()}`, LOGIN_ACCOUNT_LIMIT],
+        [`reset:${body.account.toLowerCase()}`, LOGIN_ACCOUNT_IP_LIMIT],
         [`reset:${ctx.throttle.ipKey(request.ip)}`, LOGIN_IP_LIMIT],
         [`reset:${ctx.throttle.coarseIpKey(request.ip)}`, LOGIN_NET_LIMIT],
       ];

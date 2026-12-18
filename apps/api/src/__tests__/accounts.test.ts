@@ -739,4 +739,76 @@ describe('accounts, programs and groups', () => {
     clock += HOUR_MS + 1;
     expect(throttle.checkBytes('write_bytes:u1', 500, 1000)).toBe(0);
   });
+
+  it('prevents an outside IP from locking out a teacher or group member on another IP', async () => {
+    const cookie = await teacher();
+    const created = (await post('/api/groups', { name: '5b', members: ['Mia'] }, cookie)).json<{
+      group: { classCode: string };
+      cards: Array<{ pictures: string[] }>;
+    }>();
+
+    for (let i = 0; i < 5; i++) {
+      await app.inject({
+        method: 'POST',
+        url: '/api/account/login',
+        remoteAddress: '203.0.113.9',
+        payload: { account: 'teacher', password: 'wrongpassword' },
+      });
+    }
+    const attackerLocked = await app.inject({
+      method: 'POST',
+      url: '/api/account/login',
+      remoteAddress: '203.0.113.9',
+      payload: { account: 'teacher', password: 'a good password' },
+    });
+    expect(attackerLocked.statusCode).toBe(429);
+
+    const teacherFromSchool = await app.inject({
+      method: 'POST',
+      url: '/api/account/login',
+      remoteAddress: '198.51.100.10',
+      payload: { account: 'teacher', password: 'a good password' },
+    });
+    expect(teacherFromSchool.statusCode).toBe(200);
+
+    const wrongPictures =
+      created.cards[0]?.pictures[0] === 'fox'
+        ? ['owl', 'owl', 'owl', 'owl']
+        : ['fox', 'fox', 'fox', 'fox'];
+    for (let i = 0; i < 5; i++) {
+      await app.inject({
+        method: 'POST',
+        url: '/api/class/login',
+        remoteAddress: '203.0.113.9',
+        payload: {
+          classCode: created.group.classCode,
+          nickname: 'Mia',
+          pictures: wrongPictures,
+        },
+      });
+    }
+    const attackerMemberLocked = await app.inject({
+      method: 'POST',
+      url: '/api/class/login',
+      remoteAddress: '203.0.113.9',
+      payload: {
+        classCode: created.group.classCode,
+        nickname: 'Mia',
+        pictures: created.cards[0]?.pictures,
+      },
+    });
+    expect(attackerMemberLocked.statusCode).toBe(429);
+
+    const miaFromSchool = await app.inject({
+      method: 'POST',
+      url: '/api/class/login',
+      remoteAddress: '198.51.100.10',
+      payload: {
+        classCode: created.group.classCode,
+        nickname: 'Mia',
+        pictures: created.cards[0]?.pictures,
+      },
+    });
+    expect(miaFromSchool.statusCode).toBe(200);
+  });
 });

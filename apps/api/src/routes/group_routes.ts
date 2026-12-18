@@ -40,8 +40,9 @@ import {
 import type { Queryable } from '../storage/content_store.js';
 import type { RouteContext } from './route_context.js';
 
-/** Wrong pictures per member, and attempts per class and IP; a class logs in at once. */
-const MEMBER_LOGIN_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
+/** Wrong pictures per member+IP, global distributed cap per member, and attempts per class/IP. */
+const MEMBER_LOGIN_IP_LIMIT: WindowLimit = { perMinute: 5, perHour: 20 };
+const MEMBER_LOGIN_GLOBAL_LIMIT: WindowLimit = { perMinute: 15, perHour: 60 };
 const CLASS_LOGIN_LIMIT: WindowLimit = { perMinute: 60, perHour: 600 };
 const LOOKUP_IP_LIMIT: WindowLimit = { perMinute: 120, perHour: 1000 };
 const GROUP_WRITE_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
@@ -526,8 +527,10 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
       await verifyDummyPassword();
       return sendError(reply, 401, 'invalid_credentials');
     }
+    const lowerNickname = body.nickname.toLowerCase();
     const keys: Array<[string, WindowLimit]> = [
-      [`member:${group.id}:${body.nickname.toLowerCase()}`, MEMBER_LOGIN_LIMIT],
+      [`member:${group.id}:${lowerNickname}:${ipKey}`, MEMBER_LOGIN_IP_LIMIT],
+      [`member_global:${group.id}:${lowerNickname}`, MEMBER_LOGIN_GLOBAL_LIMIT],
       [`classlogin:${group.id}:${ipKey}`, CLASS_LOGIN_LIMIT],
     ];
     // Reserve before awaiting scrypt so parallel bursts cannot bypass the limit.
