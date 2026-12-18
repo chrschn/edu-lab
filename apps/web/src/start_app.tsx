@@ -24,8 +24,14 @@ function standalonePage(): ReactElement | null {
   const { pathname, search } = window.location;
   const token = new URLSearchParams(search).get('token') ?? '';
   if (pathname === '/privacy') return <PrivacyPage />;
-  if (pathname === '/verify') return <VerifyPage token={token} />;
-  if (pathname === '/reset') return <ResetPage token={token} />;
+  if (pathname === '/verify') {
+    if (search) window.history.replaceState(window.history.state, '', pathname);
+    return <VerifyPage token={token} />;
+  }
+  if (pathname === '/reset') {
+    if (search) window.history.replaceState(window.history.state, '', pathname);
+    return <ResetPage token={token} />;
+  }
   return null;
 }
 

@@ -1255,6 +1255,7 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   RESET_TITLE: 'Neues Passwort',
   RESET_DONE: 'Dein Passwort ist geändert. Melde dich in deinem EDU-Lab-Tab neu an.',
   VERIFY_TITLE: 'E-Mail bestätigen',
+  VERIFY_CONFIRM: 'E-Mail-Adresse bestätigen',
   VERIFY_DONE: 'Die E-Mail-Adresse ist bestätigt.',
   PAGE_TO_LAB: 'Zum EDU Lab',
   GROUP_CODE_TITLE: 'Mit deiner Gruppe anmelden',

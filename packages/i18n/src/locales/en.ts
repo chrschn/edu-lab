@@ -1222,6 +1222,7 @@ export const EN_MESSAGES = {
   RESET_TITLE: 'New password',
   RESET_DONE: 'Your password is changed. Log in again in your EDU Lab tab.',
   VERIFY_TITLE: 'Confirm your email',
+  VERIFY_CONFIRM: 'Confirm email address',
   VERIFY_DONE: 'The email address is confirmed.',
   PAGE_TO_LAB: 'To EDU Lab',
   GROUP_CODE_TITLE: 'Log in with your group',

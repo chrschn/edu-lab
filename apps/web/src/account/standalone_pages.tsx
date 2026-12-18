@@ -1,6 +1,6 @@
 import { t } from '@edulab/i18n';
 import { OkResponseSchema } from '@edulab/protocol';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent, ReactElement, ReactNode } from 'react';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
 import { useLabStore } from '../store/use_lab_store.js';
@@ -46,21 +46,22 @@ export function PrivacyPage(): ReactElement {
   );
 }
 
-/** Confirms an email address with the token from the link in the mail. */
+/** Confirms an email address with the token from the link in the mail after a user click. */
 export function VerifyPage({ token }: { token: string }): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const [verified, setVerified] = useState(false);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Once only: the token is single use, and StrictMode runs effects twice.
-  const sent = useRef(false);
 
-  useEffect(() => {
-    if (sent.current) return;
-    sent.current = true;
+  const confirm = () => {
+    if (pending || verified) return;
+    setPending(true);
+    setError(null);
     apiRequest(OkResponseSchema, 'POST', '/api/account/verify', { token })
       .then(() => setVerified(true))
-      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
-  }, [token, locale]);
+      .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)))
+      .finally(() => setPending(false));
+  };
 
   return (
     <StandalonePage>
@@ -70,7 +71,16 @@ export function VerifyPage({ token }: { token: string }): ReactElement {
       ) : verified ? (
         <p className="edu-verified">{t('VERIFY_DONE', undefined, locale)}</p>
       ) : (
-        <p>{t('LOADING', undefined, locale)}</p>
+        <div className="edu-account-actions">
+          <button
+            type="button"
+            className="edu-modal-btn primary"
+            onClick={confirm}
+            disabled={pending || !token}
+          >
+            {t(pending ? 'LOADING' : 'VERIFY_CONFIRM', undefined, locale)}
+          </button>
+        </div>
       )}
     </StandalonePage>
   );
