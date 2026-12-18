@@ -430,6 +430,13 @@ describe('test data as CSV', () => {
       ['-1,5', '0'],
     ]);
   });
+
+  it('quotes non-numeric commas and formula prefixes and rejects oversized CSV imports', () => {
+    const csv = nnCsv(['a,=cmd|x', '=SUM(1,2)'], [['1', '2']]);
+    expect(csv).toBe('"a,=cmd|x";"\'=SUM(1,2)"\n1;2\n');
+    const tooManyRows = `${'1;2\n'.repeat(10_001)}`;
+    expect(parseNnCsv(tooManyRows, 2)).toBeUndefined();
+  });
 });
 
 describe('training', () => {

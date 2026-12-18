@@ -5,6 +5,8 @@ import { useRef } from 'react';
 import type { ChangeEvent, ReactElement } from 'react';
 import { useLabStore } from '../../store/use_lab_store.js';
 
+const MAX_NN_CSV_BYTES = 1024 * 1024;
+
 /** Saves `text` as a file in the browser's downloads. */
 function saveTextFile(name: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
@@ -60,7 +62,8 @@ export function NnDataTable({
     event.target.value = '';
     if (!file) return;
     const { showToast } = useLabStore.getState();
-    const loaded = parseNnCsv(await file.text(), columns.length);
+    const loaded =
+      file.size <= MAX_NN_CSV_BYTES ? parseNnCsv(await file.text(), columns.length) : undefined;
     if (!loaded) {
       const names = columns.join('; ');
       showToast('error', t('NN_INVALID_CSV', { count: String(columns.length), names }, locale));
