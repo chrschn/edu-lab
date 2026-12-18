@@ -2,7 +2,12 @@
 **/dist
 **/.turbo
 **/.git
+**/.jj
 **/.cache
+**/.local-data
 **/.env*
-.claude
+**/*.key
+**/*.log
+**/.claude
+**/.agents
 .playwright-mcp
