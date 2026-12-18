@@ -501,11 +501,23 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
 
   app.post('/api/class/login', async (request, reply) => {
     const body = GroupLoginRequestSchema.parse(request.body);
+    const ipKey = ctx.throttle.ipKey(request.ip);
+    const ipReservation = ctx.throttle.reserve([
+      [`classlogin:${ipKey}`, CLASS_LOGIN_LIMIT],
+      [`classlogin:${ctx.throttle.coarseIpKey(request.ip)}`, { perMinute: 300, perHour: 2_000 }],
+    ]);
+    if (ipReservation.wait > 0) {
+      return sendError(reply, 429, 'too_many_requests', ipReservation.wait);
+    }
+
     const group = await groupByCode(body.classCode);
-    if (!group) return sendError(reply, 401, 'invalid_credentials');
+    if (!group) {
+      await verifyDummyPassword();
+      return sendError(reply, 401, 'invalid_credentials');
+    }
     const keys: Array<[string, WindowLimit]> = [
       [`member:${group.id}:${body.nickname.toLowerCase()}`, MEMBER_LOGIN_LIMIT],
-      [`classlogin:${group.id}`, CLASS_LOGIN_LIMIT],
+      [`classlogin:${group.id}:${ipKey}`, CLASS_LOGIN_LIMIT],
     ];
     // Reserve before awaiting scrypt so parallel bursts cannot bypass the limit.
     const reservation = ctx.throttle.reserve(keys);
@@ -520,13 +532,14 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
         ),
       );
     if (!member) {
-      // Avoid timing side-channel attacks: spend the same time for non-exising users.
+      // Avoid timing side-channel attacks: spend the same time for non-existing users.
       await verifyDummyPassword();
       return sendError(reply, 401, 'invalid_credentials');
     }
     if (!(await verifyPicturePassword(body.pictures, member.passwordHash))) {
       return sendError(reply, 401, 'invalid_credentials');
     }
+    ipReservation.release();
     reservation.release();
     await startSession(ctx.db, reply, {
       userId: member.id,
