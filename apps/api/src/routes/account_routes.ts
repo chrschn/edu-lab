@@ -41,6 +41,7 @@ const LOGIN_ACCOUNT_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
 const LOGIN_IP_LIMIT: WindowLimit = { perMinute: 60, perHour: 600 };
 const LOGIN_NET_LIMIT: WindowLimit = { perMinute: 300, perHour: 2_000 };
 const SIGN_UP_IP_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
+const SIGN_UP_NET_LIMIT: WindowLimit = { perMinute: 30, perHour: 200 };
 const MAIL_ACCOUNT_LIMIT: WindowLimit = { perMinute: 2, perHour: 6 };
 const MAIL_IP_LIMIT: WindowLimit = { perMinute: 10, perHour: 60 };
 const SENSITIVE_ACCOUNT_LIMIT: WindowLimit = { perMinute: 5, perHour: 30 };
@@ -132,6 +133,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     const body = SignUpRequestSchema.parse(request.body);
     const limited = throttled(ctx, reply, [
       [`signup:${ctx.throttle.ipKey(request.ip)}`, SIGN_UP_IP_LIMIT],
+      [`signup:${ctx.throttle.coarseIpKey(request.ip)}`, SIGN_UP_NET_LIMIT],
     ]);
     if (limited) return limited;
     if (await findOwnAccount(ctx, body.account)) {
