@@ -169,7 +169,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
 
     const user = await findOwnAccount(ctx, body.account);
     if (!user) {
-      // Avoid timing side-channel attacks: spend the same amount of time for non-exising users.
+      // Avoid timing side-channel attacks: spend the same time for non-existing users.
       await verifyDummyPassword(body.password);
       return sendError(reply, 401, 'invalid_credentials');
     }
