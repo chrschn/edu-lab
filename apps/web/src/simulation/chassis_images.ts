@@ -14,6 +14,10 @@ export interface ChassisMatrixFills {
   fills: ReadonlyArray<string | undefined>;
 }
 
+/** Maximum rendered chassis bitmaps kept in memory (LRU-evicted). */
+const MAX_CHASSIS_IMAGE_CACHE = 128;
+const MAX_LAST_SHOWN_CACHE = 32;
+
 /** Chassis images by SVG file and element states; `undefined` while the SVG is being fetched. */
 const images = new Map<string, HTMLImageElement | undefined>();
 
@@ -61,12 +65,21 @@ function loadedImage(
   // Each combination is loaded as an image once, so the renderer only has to draw it.
   const matrixKey = matrix ? Array.from(matrix.fills, (fill) => fill ?? '').join(',') : '';
   const key = `${file}#${hiddenElementIds.join(',')}#${fillKey}#${matrixKey}`;
-  if (!images.has(key)) {
+  if (images.has(key)) {
+    const existing = images.get(key);
+    images.delete(key);
+    images.set(key, existing);
+  } else {
+    while (images.size >= MAX_CHASSIS_IMAGE_CACHE) {
+      const oldest = images.keys().next().value;
+      if (oldest === undefined) break;
+      images.delete(oldest);
+    }
     images.set(key, undefined);
     void CHASSIS_SVG_LOADERS.get(file)?.().then((source) => {
       const image = new Image();
       image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(styledSvg(source, hiddenElementIds, fills, matrix))}`;
-      images.set(key, image);
+      if (images.has(key)) images.set(key, image);
     });
   }
   const image = images.get(key);
@@ -83,6 +96,11 @@ export function getChassisImage(
   const baseKey = `${file}#${hiddenElementIds.join(',')}`;
   const image = loadedImage(file, hiddenElementIds, fills, matrix);
   if (image) {
+    lastShown.delete(baseKey);
+    if (lastShown.size >= MAX_LAST_SHOWN_CACHE) {
+      const oldest = lastShown.keys().next().value;
+      if (oldest !== undefined) lastShown.delete(oldest);
+    }
     lastShown.set(baseKey, image);
     return image;
   }

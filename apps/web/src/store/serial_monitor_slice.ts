@@ -14,6 +14,8 @@ export interface SerialLine {
 
 /** The serial monitor keeps this many lines; older ones are dropped. */
 export const SERIAL_LINE_LIMIT = 1000;
+/** Maximum characters kept per pending or committed serial line. */
+export const SERIAL_MAX_LINE_LENGTH = 4_096;
 
 export interface SerialMonitorSlice {
   serialLines: SerialLine[];
@@ -46,10 +48,33 @@ export const createSerialMonitorSlice: LabSlice<SerialMonitorSlice> = (set) => (
     set((state) => {
       const parts = (state.serialPending[source] + text).split(/\r?\n/);
       // The text after the last line break is unfinished, an empty string if there is none.
-      const pending = parts.pop() ?? '';
-      const added = parts.map(
-        (line): SerialLine => ({ id: nextLineId++, source, kind: 'line', text: line }),
-      );
+      let pending = parts.pop() ?? '';
+      const added: SerialLine[] = [];
+      for (const part of parts) {
+        added.push({
+          id: nextLineId++,
+          source,
+          kind: 'line',
+          text: part.slice(0, SERIAL_MAX_LINE_LENGTH),
+        });
+      }
+      // Flush oversized unterminated chunks so `serialPending` cannot grow without bound.
+      if (pending.length > SERIAL_MAX_LINE_LENGTH) {
+        const overflow = pending.slice(-SERIAL_MAX_LINE_LENGTH * SERIAL_LINE_LIMIT);
+        for (
+          let i = 0;
+          i + SERIAL_MAX_LINE_LENGTH <= overflow.length;
+          i += SERIAL_MAX_LINE_LENGTH
+        ) {
+          added.push({
+            id: nextLineId++,
+            source,
+            kind: 'line',
+            text: overflow.slice(i, i + SERIAL_MAX_LINE_LENGTH),
+          });
+        }
+        pending = overflow.slice(overflow.length - (overflow.length % SERIAL_MAX_LINE_LENGTH));
+      }
       return {
         serialLines:
           added.length > 0 ? capped([...state.serialLines, ...added]) : state.serialLines,

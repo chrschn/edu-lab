@@ -37,6 +37,9 @@ export interface HubCapabilities {
 
 /** Decodes the hub capabilities characteristic. */
 export function parseHubCapabilities(view: DataView): HubCapabilities {
+  if (view.byteLength < 10) {
+    throw new Error(`Hub capabilities payload too short (${view.byteLength} bytes).`);
+  }
   return {
     maxWriteSize: view.getUint16(0, true),
     featureFlags: view.getUint32(2, true),

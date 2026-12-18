@@ -44,11 +44,15 @@ export interface Stk500v2Message {
 
 /** Collects bytes from the wire into messages, skipping bytes that start none. */
 export class Stk500v2Decoder {
+  private static readonly MAX_BUFFER_BYTES = 131_072;
   private buffer: number[] = [];
 
   /** The messages that `bytes` complete. */
   push(bytes: Iterable<number>): Stk500v2Message[] {
-    this.buffer.push(...bytes);
+    for (const byte of bytes) this.buffer.push(byte);
+    if (this.buffer.length > Stk500v2Decoder.MAX_BUFFER_BYTES) {
+      this.buffer.splice(0, this.buffer.length - Stk500v2Decoder.MAX_BUFFER_BYTES);
+    }
     const messages: Stk500v2Message[] = [];
     for (;;) {
       const start = this.buffer.indexOf(MESSAGE_START);

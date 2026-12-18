@@ -45,6 +45,7 @@ describe('the Pybricks protocol', () => {
     expect(batteryLevel(1 << 6)).toBe('ok');
     expect(batteryLevel(0b01)).toBe('low');
     expect(batteryLevel(0b11)).toBe('critical');
+    expect(() => parseHubCapabilities(new DataView(new ArrayBuffer(4)))).toThrow(/too short/);
   });
 });
 describe('PybricksProgramRunner', () => {

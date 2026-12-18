@@ -242,6 +242,10 @@ function littleEndian(value: number): number[] {
 }
 
 function wordsOf(bytes: Uint8Array, offset: number, count: number): Uint32Array {
-  const view = new DataView(bytes.buffer, bytes.byteOffset + offset);
+  const byteLength = count * 4;
+  if (offset < 0 || count < 0 || offset + byteLength > bytes.byteLength) {
+    throw new HardwareError('COMMUNICATION', 'Short SWD transfer response.');
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset + offset, byteLength);
   return Uint32Array.from({ length: count }, (_, i) => view.getUint32(4 * i, true));
 }

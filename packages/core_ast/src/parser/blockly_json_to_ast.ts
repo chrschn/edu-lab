@@ -108,6 +108,12 @@ function parseContextAt(depth: number): ParseContext {
   };
 }
 
+function isBlockState(value: unknown): value is BlocklyBlockState {
+  return (
+    typeof value === 'object' && value !== null && 'type' in value && typeof value.type === 'string'
+  );
+}
+
 export function parseExprBlock(
   block: BlocklyBlockState | NepoExpr | undefined,
   depth = 0,
@@ -117,6 +123,9 @@ export function parseExprBlock(
   }
   if ('kind' in block) {
     return block;
+  }
+  if (!isBlockState(block)) {
+    return defaultNumConst(0);
   }
   const parser = findParser(EXPRESSION_PARSERS, block.type);
   const meta = extractMeta(block);
@@ -129,8 +138,8 @@ export function parseStatementChain(
 ): NepoStmt[] {
   if (depth > MAX_TREE_DEPTH) return [];
   const stmts: NepoStmt[] = [];
-  let current = firstBlock;
-  while (current) {
+  let current: unknown = firstBlock;
+  while (isBlockState(current)) {
     const parsed = isBlockDisabled(current) ? null : parseSingleStatement(current, depth);
     if (parsed) stmts.push(parsed);
     current = current.next?.block;
@@ -146,8 +155,8 @@ function parseSingleStatement(block: BlocklyBlockState, depth: number): NepoStmt
 
 function parseGlobalDeclarations(firstBlock: BlocklyBlockState | undefined): NepoVarDecl[] {
   const vars: NepoVarDecl[] = [];
-  let current = firstBlock;
-  while (current) {
+  let current: unknown = firstBlock;
+  while (isBlockState(current)) {
     if (current.type === 'robGlobalVariables_declare' && !isBlockDisabled(current)) {
       vars.push({
         meta: extractMeta(current),
@@ -212,7 +221,10 @@ export function parseBlocklyWorkspaceToAst(
   defaultRobot: RobotId = DEFAULT_ROBOT_ID,
   neuralNetwork?: NeuralNetwork,
 ): NepoProgram {
-  const topBlocks = workspace.blocks?.blocks ?? [];
+  const rawTopBlocks: unknown[] = Array.isArray(workspace?.blocks?.blocks)
+    ? workspace.blocks.blocks
+    : [];
+  const topBlocks = rawTopBlocks.filter(isBlockState);
   const enabledStarts = topBlocks.filter(
     (b) => START_BLOCK_TYPES.has(b.type) && !isBlockDisabled(b),
   );

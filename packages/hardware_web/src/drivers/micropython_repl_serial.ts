@@ -224,6 +224,7 @@ export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
   }
 
   private async readLoop(reader: ReadableStreamDefaultReader<Uint8Array>): Promise<void> {
+    const maxIdleBuffer = 65_536;
     try {
       for (;;) {
         const { value, done } = await reader.read();
@@ -231,6 +232,9 @@ export class MicroPythonReplSerialDriver implements HardwareTransportDriver {
         const text = this.decoder.decode(value, { stream: true });
         if (this.phase === 'idle') {
           this.buffer += text;
+          if (this.buffer.length > maxIdleBuffer) {
+            this.buffer = this.buffer.slice(-maxIdleBuffer);
+          }
           this.bufferChanged?.();
         } else {
           this.onProgramOutput(text);

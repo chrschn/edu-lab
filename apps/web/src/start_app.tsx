@@ -39,8 +39,14 @@ function standalonePage(): ReactElement | null {
 function openJoinLink(): void {
   const match = /^\/join\/([^/]+)\/?$/.exec(window.location.pathname);
   if (!match?.[1]) return;
-  const classCode = normalizeClassCode(decodeURIComponent(match[1]));
   window.history.replaceState(window.history.state, '', '/');
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(match[1]);
+  } catch {
+    return;
+  }
+  const classCode = normalizeClassCode(decoded);
   if (!classCode) return;
   useLabStore.setState({ accountDialog: 'login', loginClassCode: classCode });
 }

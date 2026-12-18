@@ -670,5 +670,13 @@ describe('HIGH-10: fuzz all block fields and C++ trigraphs across all robots', (
     );
     expect(cppCode).not.toContain('evil()');
     expect(cppCode).not.toContain('native code');
+
+    const malformed = {
+      blocks: {
+        languageVersion: 0,
+        blocks: [null, {}, { type: 'robControls_start', id: 's1', next: { block: {} } }],
+      },
+    } as unknown as BlocklyWorkspaceState;
+    expect(() => parseBlocklyWorkspaceToAst(malformed, 'ev3dev')).not.toThrow();
   });
 });

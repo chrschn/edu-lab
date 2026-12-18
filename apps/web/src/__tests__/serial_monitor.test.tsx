@@ -97,6 +97,13 @@ describe('serial output of the simulation', () => {
     publishSerialOutput();
     expect(texts()).toEqual(['hi']);
   });
+
+  it('caps pending and committed serial lines when output omits line breaks', () => {
+    useLabStore.getState().appendSerialText('robot', 'x'.repeat(10_000));
+    const state = useLabStore.getState();
+    expect(state.serialPending.robot.length).toBeLessThanOrEqual(4_096);
+    expect(state.serialLines.every((line) => line.text.length <= 4_096)).toBe(true);
+  });
 });
 
 describe('serial monitor drawer', () => {

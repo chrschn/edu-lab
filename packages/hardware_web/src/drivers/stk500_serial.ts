@@ -282,11 +282,15 @@ export class Stk500SerialDriver implements HardwareTransportDriver {
   }
 
   private async readLoop(reader: ReadableStreamDefaultReader<Uint8Array>): Promise<void> {
+    const maxReceived = 65_536;
     try {
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
-        this.received.push(...value);
+        for (let i = 0; i < value.length; i++) this.received.push(value[i]);
+        if (this.received.length > maxReceived) {
+          this.received.splice(0, this.received.length - maxReceived);
+        }
         this.receivedChanged?.();
       }
     } catch {
