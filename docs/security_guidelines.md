@@ -39,7 +39,7 @@ The API server and browser tabs run in fixed memory; every in-memory structure a
 
 - **Every `Map`, queue, and cache needs a size cap and a TTL in all states**:
   - Do not leave terminal or active states exempt from expiry (e.g. `'busy'` robot sessions or unconsumed binary buffers when a device powers off).
-  - Clean up waiting state (`register` holds, compiler queue slots) immediately when the client socket closes (`request.raw.on('close')` / `AbortSignal`).
+  - Clean up waiting state (`register` holds, compiler queue slots) immediately when the client socket closes (`reply.raw.on('close')` / `response.on('close')` / `AbortSignal`).
   - Prune sliding-window rate-limit Maps on a periodic `.unref()` timer rather than scanning all keys (`O(N)`) on every request, and evict oldest keys at a hard `MAX_KEYS` ceiling.
   - Bound browser caches and stream buffers (simulator SVG `HTMLImageElement` caches, single-line serial monitor buffers without `\n`).
 - **Throttle before work, and don't let outsiders lock out legitimate groups**:

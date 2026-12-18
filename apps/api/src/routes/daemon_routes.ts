@@ -31,11 +31,12 @@ export function registerDaemonRoutes(app: FastifyInstance, ctx: RouteContext): v
     const onClose = () => {
       if (!reply.raw.writableEnded) controller.abort();
     };
-    request.raw.on('close', onClose);
+    reply.raw.on('close', onClose);
+    if (reply.raw.destroyed) controller.abort();
     try {
       return await ctx.communicator.handlePushCmd(req, controller.signal);
     } finally {
-      request.raw.off('close', onClose);
+      reply.raw.off('close', onClose);
     }
   });
 

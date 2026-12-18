@@ -131,7 +131,8 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
     const onClose = () => {
       if (!reply.raw.writableEnded) controller.abort();
     };
-    request.raw.on('close', onClose);
+    reply.raw.on('close', onClose);
+    if (reply.raw.destroyed) controller.abort();
     try {
       if (req.workflow === 'compilenative' || req.workflow === 'runnative') {
         return {
@@ -184,7 +185,7 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
         diagnostics: validation.diagnostics,
       };
     } finally {
-      request.raw.off('close', onClose);
+      reply.raw.off('close', onClose);
     }
   });
 }

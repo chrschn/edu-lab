@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import type { RobotId } from '@edulab/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compileCalliopeCpp } from '../calliope_cpp.js';
+import { queuedBuild } from '../cpp_build.js';
 import { CloudHttpCompilerRunner, LocalProcessCompilerRunner } from '../index.js';
 import { parseHexSegments } from '../intel_hex.js';
 import { createWorkerServer } from '../worker_server.js';
@@ -102,15 +103,37 @@ describe('compiling C++ for the Calliope', () => {
 describe('compiler worker', () => {
   it('compiles the jobs of the server and rejects other requests', async () => {
     const compiled: string[] = [];
-    const server = createWorkerServer((robot, sourceCode) => {
-      compiled.push(`${robot}: ${sourceCode}`);
-      return Promise.resolve({
-        success: true,
-        compiledBase64: 'AA==',
-        binaryExtension: 'hex',
-        compilerOutput: 'ok',
-      });
+    let workerAborted = false;
+    let notifyHoldStarted: (() => void) | undefined;
+    const holdStarted = new Promise<void>((resolve) => {
+      notifyHoldStarted = resolve;
     });
+    const server = createWorkerServer((robot, sourceCode, signal) =>
+      queuedBuild(async () => {
+        if (sourceCode === 'hold') {
+          notifyHoldStarted?.();
+          await new Promise<void>((resolve) => {
+            signal?.addEventListener('abort', () => {
+              workerAborted = true;
+              resolve();
+            });
+          });
+          return {
+            success: false,
+            binaryExtension: 'hex',
+            error: 'TIMEOUT',
+            compilerOutput: 'Compilation cancelled.',
+          };
+        }
+        compiled.push(`${robot}: ${sourceCode}`);
+        return {
+          success: true,
+          compiledBase64: 'AA==',
+          binaryExtension: 'hex',
+          compilerOutput: 'ok',
+        };
+      }, signal),
+    );
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const address = server.address();
     const url = `http://127.0.0.1:${typeof address === 'object' ? address?.port : ''}`;
@@ -118,6 +141,13 @@ describe('compiler worker', () => {
       const runner = new CloudHttpCompilerRunner(`${url}/`);
       expect(await runner.compile(job('calliope2016', 'int x;'))).toMatchObject({ success: true });
       expect(compiled).toEqual(['calliope2016: int x;']);
+
+      const disconnect = new AbortController();
+      const pending = runner.compile(job('calliope2016', 'hold'), disconnect.signal);
+      await holdStarted;
+      disconnect.abort();
+      await pending;
+      await vi.waitFor(() => expect(workerAborted).toBe(true));
 
       expect((await fetch(`${url}/health`)).status).toBe(200);
       expect((await fetch(`${url}/other`)).status).toBe(404);

@@ -36,7 +36,8 @@ export function createWorkerServer(
     const onClose = () => {
       if (!response.writableEnded) controller.abort();
     };
-    request.on('close', onClose);
+    response.on('close', onClose);
+    if (response.destroyed) controller.abort();
     handle(request, compile, secret, controller.signal)
       .then(
         ({ status, body, destroySocket }) => {
@@ -50,7 +51,7 @@ export function createWorkerServer(
           if (!response.writableEnded) reply(response, 500, { message: 'Internal error' });
         },
       )
-      .finally(() => request.off('close', onClose));
+      .finally(() => response.off('close', onClose));
   });
   server.headersTimeout = HEADERS_TIMEOUT_MS;
   server.requestTimeout = REQUEST_TIMEOUT_MS;
