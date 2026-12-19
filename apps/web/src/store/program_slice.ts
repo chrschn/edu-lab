@@ -12,7 +12,6 @@ import {
   withNeuronRenamedInBlocks,
 } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
-import { requireDevicePrompt } from '../hardware/direct_link.js';
 import {
   getDefaultPlatformId,
   getPlatformManifest,
@@ -210,7 +209,6 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
     },
 
     loadSharedProgram: (shared) => {
-      requireDevicePrompt();
       get().setRobotPlatform(shared.robot, shared.preset);
       const { manifest } = get();
       // A configuration of another robot, e.g. from an edited link, is ignored.

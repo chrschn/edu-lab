@@ -83,7 +83,6 @@ Concurrent HTTP/2 requests arrive in the same millisecond and interleave across 
   - Use `__Host-edu_session` (`HttpOnly; Secure; SameSite=Lax; Path=/`) over HTTPS and delete any replaced `sessions` row when logging in on a shared browser.
   - Validate `Origin` **including scheme** (`https:`) on mutating requests, reject `Sec-Fetch-Site: cross-site`, and require `Origin` or `Referer` on mutating `/api/*` calls.
   - Configure `TRUST_PROXY` with the exact reverse-proxy IP/CIDR (or integer hop count), never blindly `false` (global single-bucket lockout behind a proxy) or `true` when the proxy appends untrusted `X-Forwarded-For` values.
-- **Require explicit user intent before flashing hardware**: on fresh page loads, `#share=` programs, or when `nativeCodeOverride` is active, require a browser device-picker confirmation and clearly indicate when hand-edited source code overrides the visible blocks.
 
 ## 9. Isolate Compilers and Subprocesses
 

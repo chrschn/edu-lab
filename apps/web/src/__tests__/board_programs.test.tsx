@@ -14,6 +14,7 @@ import { downloadProgram, runProgramOnRobot } from '../hardware/hardware_runner.
 import { disconnectRobot } from '../hardware/robot_link.js';
 import { RobotLinkIndicator } from '../hardware/robot_link_indicator.js';
 import { TransportUnsupportedDialog } from '../hardware/transport_unsupported_dialog.js';
+import { currentSharedProgram } from '../share/share_link.js';
 import { useLabStore } from '../store/use_lab_store.js';
 
 // Tells React that `act` drives the rendering.
@@ -187,7 +188,7 @@ describe('running on a board with DAPLink', () => {
     });
   });
 
-  it('asks for the board after the user disconnected one, until they select one', async () => {
+  it('asks for the board after the user disconnected one, and reuses it across loaded programs', async () => {
     await run();
     board.finish?.();
     await settle();
@@ -202,11 +203,12 @@ describe('running on a board with DAPLink', () => {
     await run();
     board.connectError = null;
     await run();
-    // A lost board isn't asked for.
+    // A lost board or newly loaded program reuses the granted board without forcing a chooser.
     board.finish?.();
     board.connected = false;
     act(() => board.events.emit({ kind: 'disconnected' }));
     await settle();
+    act(() => state().loadSharedProgram(currentSharedProgram()));
     await run();
     expect(board.askedUser).toEqual([true, true, false]);
   });
