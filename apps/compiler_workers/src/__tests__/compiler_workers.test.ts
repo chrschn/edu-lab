@@ -1,9 +1,10 @@
 import * as http from 'node:http';
 import { describe, expect, it } from 'vitest';
-import { queuedBuild, resolveToolCredentials, shouldApplyToolLimits } from '../cpp_build.js';
+import { queuedBuild, shouldApplyToolLimits } from '../cpp_build.js';
 import { CloudHttpCompilerRunner, LocalProcessCompilerRunner } from '../index.js';
 import { bytesToIntelHex, parseHexSegments } from '../intel_hex.js';
 import { buildMicroPythonHex } from '../micropython_hex.js';
+import { wrapWithPrlimit } from '../run_tool.js';
 import { createWorkerServer, validateWorkerStartupConfig } from '../worker_server.js';
 
 describe('@edulab/compiler-workers', () => {
@@ -152,65 +153,53 @@ describe('MicroPython HEX images', () => {
     expect(secondStarted).toBe(true);
   });
 
-  it('validates COMPILER_TOOL_UID and COMPILER_TOOL_GID', () => {
-    expect(resolveToolCredentials({})).toBeUndefined();
-    expect(
-      resolveToolCredentials({ COMPILER_TOOL_UID: '1000', COMPILER_TOOL_GID: '1000' }),
-    ).toEqual({ uid: 1000, gid: 1000 });
-    expect(() => resolveToolCredentials({ COMPILER_TOOL_UID: '1000' })).toThrow();
-    expect(() =>
-      resolveToolCredentials({ COMPILER_TOOL_UID: '0', COMPILER_TOOL_GID: '1000' }),
-    ).toThrow();
-    expect(() =>
-      resolveToolCredentials({ COMPILER_TOOL_UID: 'node', COMPILER_TOOL_GID: '1000' }),
-    ).toThrow();
-  });
-
-  it('fails closed on missing worker secret or tool UIDs unless --dev is passed', () => {
+  it('fails closed on missing worker secret or root UID unless --dev is passed', () => {
     const secret = 's'.repeat(32);
-    const creds = { uid: 10000, gid: 10000 };
-    expect(() => validateWorkerStartupConfig({}, ['node', 'worker.mjs'], 0, creds)).toThrow(
+    expect(() => validateWorkerStartupConfig({}, ['node', 'worker.mjs'], 1000)).toThrow(
       'COMPILER_WORKER_SECRET',
     );
     expect(() =>
       validateWorkerStartupConfig(
         { COMPILER_WORKER_SECRET: 'too-short' },
         ['node', 'worker.mjs'],
-        0,
-        creds,
+        1000,
       ),
     ).toThrow('COMPILER_WORKER_SECRET');
     expect(() =>
-      validateWorkerStartupConfig(
-        { COMPILER_WORKER_SECRET: secret },
-        ['node', 'worker.mjs'],
-        0,
-        undefined,
-      ),
-    ).toThrow('COMPILER_TOOL_UID');
-    expect(() =>
-      validateWorkerStartupConfig(
-        { COMPILER_WORKER_SECRET: secret },
-        ['node', 'worker.mjs'],
-        10000,
-        creds,
-      ),
-    ).toThrow('differ');
+      validateWorkerStartupConfig({ COMPILER_WORKER_SECRET: secret }, ['node', 'worker.mjs'], 0),
+    ).toThrow('non-root');
     expect(
-      validateWorkerStartupConfig(
-        { COMPILER_WORKER_SECRET: secret },
-        ['node', 'worker.mjs'],
-        0,
-        creds,
-      ),
+      validateWorkerStartupConfig({ COMPILER_WORKER_SECRET: secret }, ['node', 'worker.mjs'], 1000),
     ).toEqual({ host: '127.0.0.1', port: 8080, secret });
-    expect(
-      validateWorkerStartupConfig({}, ['node', 'worker.mjs', '--dev'], 1000, undefined),
-    ).toEqual({ host: '127.0.0.1', port: 8080, secret: undefined });
+    expect(validateWorkerStartupConfig({}, ['node', 'worker.mjs', '--dev'], 0)).toEqual({
+      host: '127.0.0.1',
+      port: 8080,
+      secret: undefined,
+    });
 
     expect(shouldApplyToolLimits({}, 'linux')).toBe(true);
     expect(shouldApplyToolLimits({ COMPILER_TOOL_LIMITS: 'false' }, 'linux')).toBe(false);
     expect(shouldApplyToolLimits({}, 'darwin')).toBe(false);
+    expect(
+      wrapWithPrlimit('/opt/gcc/bin/arm-none-eabi-g++', ['-c', 'program.cpp'], {
+        asBytes: 512 * 1024 * 1024,
+        fsizeBytes: 32 * 1024 * 1024,
+        cpuSeconds: 10,
+        coreBytes: 0,
+      }),
+    ).toEqual([
+      'prlimit',
+      [
+        '--as=536870912',
+        '--fsize=33554432',
+        '--cpu=10',
+        '--core=0',
+        '--',
+        '/opt/gcc/bin/arm-none-eabi-g++',
+        '-c',
+        'program.cpp',
+      ],
+    ]);
   });
 
   it('enforces constant-time bearer secret authentication on POST /compile', async () => {

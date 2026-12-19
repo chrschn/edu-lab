@@ -48,9 +48,9 @@ RUN bash /repo/apps/compiler_workers/scripts/pack_calliope_sdk.sh /opt/gcc/bin &
     bash /repo/apps/compiler_workers/scripts/pack_avr_sdk.sh all /opt/avr-gcc/bin
 
 FROM ${BASE_IMAGE}
-# Compilers drop privileges to UID/GID 1000 (node) so they cannot read /proc/<worker>/environ.
+# The entire worker runs rootlessly as UID/GID 1000 (`node`) with `--cap-drop ALL`.
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080 ARM_GCC_BIN_DIR=/opt/gcc/bin AVR_GCC_BIN_DIR=/opt/avr-gcc/bin \
-    COMPILER_TOOL_UID=1000 COMPILER_TOOL_GID=1000 COMPILER_TOOL_LIMITS=true
+    COMPILER_TOOL_LIMITS=true
 # Debian security fixes newer than the base image plus tini to reap orphaned compiler grandchildren;
 # the worker never runs npm, so its bundled packages go.
 RUN apt-get update && apt-get upgrade -y && \
@@ -63,7 +63,8 @@ COPY --from=toolchain --chown=root:root /opt/avr-gcc /opt/avr-gcc
 COPY --from=build --chown=root:root /repo/apps/compiler_workers/dist/worker.mjs dist/worker.mjs
 COPY --from=toolchain --chown=root:root /repo/apps/compiler_workers/resources/calliope resources/calliope
 COPY --from=toolchain --chown=root:root /repo/apps/compiler_workers/resources/avr resources/avr
-RUN node dist/worker.mjs --unpack && chown -R root:root /app && chmod -R go-w /app /opt/gcc /opt/avr-gcc
+RUN node dist/worker.mjs --unpack && chown -R root:root /app && chmod -R a+rX,go-w /app /opt/gcc /opt/avr-gcc
+USER 1000:1000
 EXPOSE 8080
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "dist/worker.mjs"]

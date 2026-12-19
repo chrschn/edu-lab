@@ -25,7 +25,6 @@ export function validateWorkerStartupConfig(
   env: NodeJS.ProcessEnv = process.env,
   argv: readonly string[] = process.argv,
   workerUid: number | undefined = process.getuid?.(),
-  creds?: { uid: number; gid: number },
 ): ValidatedWorkerConfig {
   const dev = argv.includes('--dev');
   const secret = env.COMPILER_WORKER_SECRET?.trim() || undefined;
@@ -35,14 +34,11 @@ export function validateWorkerStartupConfig(
         `COMPILER_WORKER_SECRET must be set to at least ${MIN_WORKER_SECRET_LENGTH} characters unless --dev is passed.`,
       );
     }
-    if (!creds) {
+    if (workerUid === 0) {
       throw new Error(
-        'COMPILER_TOOL_UID and COMPILER_TOOL_GID must be set unless --dev is passed.',
+        'The compiler worker must run as an unprivileged non-root user unless --dev is passed.',
       );
     }
-  }
-  if (creds && workerUid !== undefined && workerUid === creds.uid) {
-    throw new Error('COMPILER_TOOL_UID must differ from the worker process UID.');
   }
   const host = env.HOST?.trim() || '127.0.0.1';
   const port = Number(env.PORT ?? 8080);

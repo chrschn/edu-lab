@@ -7,6 +7,8 @@ export interface ToolLimits {
   fsizeBytes?: number;
   /** Max CPU time in seconds (`RLIMIT_CPU`). */
   cpuSeconds?: number;
+  /** Max core dump size in bytes (`RLIMIT_CORE`). */
+  coreBytes?: number;
 }
 
 export interface ToolOptions {
@@ -15,8 +17,6 @@ export interface ToolOptions {
   env: Record<string, string>;
   timeoutMs: number;
   signal?: AbortSignal;
-  uid?: number;
-  gid?: number;
   limits?: ToolLimits;
 }
 
@@ -41,8 +41,6 @@ export function runTool(file: string, args: string[], options: ToolOptions): Pro
       env: options.env,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
-      ...(options.uid !== undefined ? { uid: options.uid } : {}),
-      ...(options.gid !== undefined ? { gid: options.gid } : {}),
     });
     let output = '';
     let timedOut = false;
@@ -92,7 +90,7 @@ export function runTool(file: string, args: string[], options: ToolOptions): Pro
   });
 }
 
-function wrapWithPrlimit(
+export function wrapWithPrlimit(
   file: string,
   args: string[],
   limits: ToolLimits | undefined,
@@ -102,6 +100,7 @@ function wrapWithPrlimit(
   if (limits.asBytes !== undefined) flags.push(`--as=${limits.asBytes}`);
   if (limits.fsizeBytes !== undefined) flags.push(`--fsize=${limits.fsizeBytes}`);
   if (limits.cpuSeconds !== undefined) flags.push(`--cpu=${limits.cpuSeconds}`);
+  if (limits.coreBytes !== undefined) flags.push(`--core=${limits.coreBytes}`);
   if (flags.length === 0) return [file, args];
   return ['prlimit', [...flags, '--', file, ...args]];
 }

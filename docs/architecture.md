@@ -281,18 +281,17 @@ them itself. With `COMPILER_WORKER_URL` the API sends them to a compiler worker
 in-process only when started with `--dev` or `EDU_LAB_ALLOW_LOCAL_CPP=true`. Programs that
 only get embedded into a runtime image stay in the API.
 
-The worker (`worker_server.ts`: `POST /compile`, `GET /health`) runs in a container with the
-toolchain and the libraries, but without secrets. It compiles one program at a time (run multiple
-replicas for concurrency), each for at most 10 s total, and drops privileges to UID/GID 1000
-(`node`) when spawning compiler tools so they cannot read the worker's `/proc/<pid>/environ`:
+The worker (`worker_server.ts`: `POST /compile`, `GET /health`) runs rootlessly (`USER 1000:1000`,
+all capabilities dropped) in a read-only container with the toolchain and the libraries, without
+user data or database secrets. It compiles one program at a time (run multiple replicas for
+concurrency), each for at most 10 s total:
 
 ```bash
 podman build -f apps/compiler_workers/docker/Dockerfile -t edu-lab-compiler .
 podman network create --internal edu-lab-compiler
 podman run -d --name edu-lab-compiler --network edu-lab-compiler --init --read-only \
-  -e COMPILER_WORKER_SECRET="<random-32+-char-secret>" \
+  --user 1000:1000 -e COMPILER_WORKER_SECRET="<random-32+-char-secret>" \
   --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m --cpus 2 --cap-drop ALL \
-  --cap-add SETUID --cap-add SETGID --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add KILL \
   --security-opt no-new-privileges --memory 1g --pids-limit 128 edu-lab-compiler
 ```
 
