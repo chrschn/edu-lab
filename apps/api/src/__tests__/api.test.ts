@@ -15,6 +15,7 @@ import {
   validateServerStartupConfig,
 } from '../index.js';
 import { eq } from 'drizzle-orm';
+import { MAX_CONCURRENT_COMPILES_PER_IP } from '../routes/workflow_routes.js';
 import { sessionCookie } from './test_session.js';
 
 describe('@edulab/api (Fastify + Drizzle PGlite + Legacy HSQLDB Migration)', () => {
@@ -337,24 +338,31 @@ describe('project workflow', () => {
     }
   });
 
-  it('caps concurrent in-flight compile jobs per client IP', async () => {
+  it('caps concurrent in-flight C++ compile jobs per client IP without gating non-C++ targets', async () => {
     const conn = await createDatabaseClient('memory://');
     try {
       const releases: Array<() => void> = [];
       const app = await buildFastifyApp({
         db: conn.db,
         compilerRunner: {
-          compile: () =>
-            new Promise((resolve) => {
-              releases.push(() =>
-                resolve({
+          compile: (job: CompileRequest) =>
+            job.robot === 'ev3dev'
+              ? Promise.resolve({
                   success: true,
                   compiledBase64: 'AA==',
-                  binaryExtension: 'hex',
+                  binaryExtension: 'py',
                   compilerOutput: 'ok',
+                })
+              : new Promise((resolve) => {
+                  releases.push(() =>
+                    resolve({
+                      success: true,
+                      compiledBase64: 'AA==',
+                      binaryExtension: 'hex',
+                      compilerOutput: 'ok',
+                    }),
+                  );
                 }),
-              );
-            }),
         },
       });
       const payload = {
@@ -363,7 +371,7 @@ describe('project workflow', () => {
         configuration: getPresetConfiguration('calliope2016').configuration,
         sourceCode: 'int main() {}',
       };
-      const pending = Array.from({ length: 4 }, () =>
+      const pending = Array.from({ length: MAX_CONCURRENT_COMPILES_PER_IP + 1 }, () =>
         app.inject({
           method: 'POST',
           url: '/api/projectWorkflow',
@@ -371,12 +379,29 @@ describe('project workflow', () => {
           payload,
         }),
       );
-      while (releases.length < 3) {
+      while (releases.length < MAX_CONCURRENT_COMPILES_PER_IP) {
         await new Promise((r) => setTimeout(r, 5));
       }
+      // Non-C++ workflows (such as ev3dev packaging) still succeed while C++ slots are full.
+      const nonCpp = await app.inject({
+        method: 'POST',
+        url: '/api/projectWorkflow',
+        headers: { origin: 'http://localhost:80' },
+        payload: {
+          workflow: 'compilenative',
+          robot: 'ev3dev',
+          configuration: getPresetConfiguration('ev3dev').configuration,
+          sourceCode: 'print(1)',
+        },
+      });
+      expect(nonCpp.statusCode).toBe(200);
+
       for (const release of releases) release();
       const responses = await Promise.all(pending);
-      expect(responses.map((r) => r.statusCode).sort()).toEqual([200, 200, 200, 429]);
+      expect(responses.filter((r) => r.statusCode === 200)).toHaveLength(
+        MAX_CONCURRENT_COMPILES_PER_IP,
+      );
+      expect(responses.filter((r) => r.statusCode === 429)).toHaveLength(1);
     } finally {
       await conn.close();
     }

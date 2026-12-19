@@ -1,3 +1,4 @@
+import { compilesCpp } from '@edulab/compiler-workers';
 import type { BlocklyWorkspaceState } from '@edulab/core-ast';
 import {
   generateStackMachineBytecode,
@@ -22,10 +23,13 @@ const WORKFLOW_USER_COMPILE_LIMIT: WindowLimit = { perMinute: 20, perHour: 240 }
 const WORKFLOW_USER_NATIVE_COMPILE_LIMIT: WindowLimit = { perMinute: 10, perHour: 120 };
 const WORKFLOW_IP_AST_LIMIT: WindowLimit = { perMinute: 600, perHour: 10_000 };
 const WORKFLOW_IP_COMPILE_LIMIT: WindowLimit = { perMinute: 120, perHour: 1500 };
-const WORKFLOW_IP_NATIVE_COMPILE_LIMIT: WindowLimit = { perMinute: 30, perHour: 300 };
+const WORKFLOW_IP_NATIVE_COMPILE_LIMIT: WindowLimit = { perMinute: 60, perHour: 600 };
 
-/** Bounds how many compiler-worker slots a single IP or user can occupy simultaneously. */
-const MAX_CONCURRENT_COMPILES_PER_IP = 3;
+/**
+ * Bounds how many C++ compiler-worker slots a single IP or user can occupy simultaneously.
+ * Sized for a classroom behind one school NAT while staying below the worker queue (`32`).
+ */
+export const MAX_CONCURRENT_COMPILES_PER_IP = 20;
 const MAX_CONCURRENT_COMPILES_PER_USER = 1;
 const MAX_INFLIGHT_KEYS = 10_000;
 
@@ -161,7 +165,7 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
 
     let acquiredIp = false;
     let acquiredUserId: string | undefined;
-    if (isCompile) {
+    if (isCompile && compilesCpp(manifest.id)) {
       if (!tryAcquireSlot(inflightByIp, ipKey, MAX_CONCURRENT_COMPILES_PER_IP)) {
         return sendError(reply, 429, 'too_many_requests', 2);
       }

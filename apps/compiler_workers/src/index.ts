@@ -2,6 +2,7 @@ import { getRequiredPlatformManifest } from '@edulab/platforms';
 import { CompileResultSchema } from '@edulab/protocol';
 import type { CompileError, CompileRequest, CompileResult, RobotId } from '@edulab/protocol';
 import { compileCpp, compilesCpp } from './cpp_compilers.js';
+export { compilesCpp };
 import type { MicroPythonRuntime } from './micropython_hex.js';
 import { ProgramTooLargeError, buildMicroPythonHex } from './micropython_hex.js';
 
