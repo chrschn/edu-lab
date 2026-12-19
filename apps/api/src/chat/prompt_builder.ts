@@ -28,7 +28,6 @@ import {
   CHAT_HISTORY_MAX_TURNS,
   CHAT_MAX_TREE_DEPTH,
   ChatUiIdSchema,
-  redactPersonalData,
 } from '@edulab/protocol';
 import { CHAT_UI_DESCRIPTIONS } from './ui_elements.js';
 
@@ -72,9 +71,8 @@ export function estimateTokens(text: string): number {
 }
 
 const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);
-const sanitizePromptText = (text: string, max: number) => cut(redactPersonalData(text), max);
-const sanitizeInlineToken = (text: string, max: number) =>
-  cut(redactPersonalData(text).replace(/[\r\n]+/g, ' '), max);
+const sanitizePromptText = (text: string, max: number) => cut(text, max);
+const sanitizeInlineToken = (text: string, max: number) => cut(text.replace(/[\r\n]+/g, ' '), max);
 
 const ALLOWED_EXTRA_STATE_KEYS: ReadonlySet<string> = new Set([
   'itemCount',
@@ -333,12 +331,8 @@ const MAX_NN_WEIGHTS = 60;
 
 /** The network for the prompt; names that break the naming rules are quoted and cut. */
 function neuralNetworkSummary(nn: NeuralNetwork): string {
-  const name = (n: string) => {
-    const clean = redactPersonalData(n);
-    return isNeuronName(clean) && clean.length <= MAX_NAME
-      ? clean
-      : JSON.stringify(cut(clean, MAX_NAME));
-  };
+  const name = (n: string) =>
+    isNeuronName(n) && n.length <= MAX_NAME ? n : JSON.stringify(cut(n, MAX_NAME));
   const value = (v: number) => String(Math.round(v * 1000) / 1000);
   const layers = neuralNetworkLayers(nn);
   const lines = layers.map((layer, l) => {

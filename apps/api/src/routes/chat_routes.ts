@@ -9,7 +9,7 @@ import type { ChatService } from '../chat/chat_service.js';
 /** The largest chat request: the program and the history. */
 const CHAT_BODY_LIMIT = 512 * 1024;
 /** Pre-parse HTTP backstop sized for school NATs so malformed bursts cannot spin Zod parsing. */
-const CHAT_HTTP_IP_LIMIT: WindowLimit = { perMinute: 120, perHour: 1200 };
+const CHAT_HTTP_IP_LIMIT: WindowLimit = { perMinute: 240, perHour: 2400 };
 const CHAT_FEEDBACK_IP_LIMIT: WindowLimit = { perMinute: 12, perHour: 120 };
 
 const DISABLED: ChatResponse = { kind: 'error', code: 'disabled' };

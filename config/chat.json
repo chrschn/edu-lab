@@ -90,7 +90,7 @@
   "historyTokenBudget": 2000,
   "limits": {
     "session": { "perMinute": 6, "perHour": 40 },
-    "ip": { "perMinute": 30, "perHour": 300 }
+    "ip": { "perMinute": 120, "perHour": 1200 }
   },
   "budget": { "dailyTokens": 30000000, "monthlyTokens": 400000000 }
 }

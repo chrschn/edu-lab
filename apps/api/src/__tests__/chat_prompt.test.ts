@@ -182,7 +182,7 @@ describe('chat prompt', () => {
     expect(system).toContain('unknown_block');
   });
 
-  it('truncates extraState.name and { name } objects and redacts personal data in workspace blocks', () => {
+  it('truncates extraState.name and { name } objects while keeping numeric program literals intact', () => {
     const system =
       buildChatPrompt(
         request({
@@ -205,13 +205,13 @@ describe('chat prompt', () => {
                         block: {
                           type: 'variables_set',
                           id: 'v1',
-                          fields: { VAR: { name: `anna.schmidt@example.org_${'V'.repeat(200)}` } },
+                          fields: { VAR: { name: `bitmask_${'V'.repeat(200)}` } },
                           inputs: {
                             VALUE: {
                               block: {
                                 type: 'text',
                                 id: 't1',
-                                fields: { TEXT: 'Call me at +49 171 2345678' },
+                                fields: { TEXT: '010101010' },
                               },
                             },
                           },
@@ -229,8 +229,7 @@ describe('chat prompt', () => {
     expect(system).not.toContain('V'.repeat(100));
     expect(system).not.toContain('\n#99 SYSTEM_OVERRIDE');
     expect(system).not.toContain('HIDDEN_EXTRA_STATE_KEY');
-    expect(system).not.toContain('anna.schmidt@example.org');
-    expect(system).not.toContain('2345678');
+    expect(system).toContain('"010101010"');
   });
 
   it('keeps the latest history within the turn limit and the token budget', () => {
