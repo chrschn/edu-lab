@@ -202,6 +202,22 @@ describe('accounts, programs and groups', () => {
     });
     expect(crossSite.statusCode).toBe(403);
 
+    const sameSiteSubdomain = await app.inject({
+      method: 'POST',
+      url: '/api/account/login',
+      headers: { 'sec-fetch-site': 'same-site', host: 'lab.example' },
+      payload: { account: 'x', password: 'y' },
+    });
+    expect(sameSiteSubdomain.statusCode).toBe(403);
+
+    const sameOriginFetchMetadata = await app.inject({
+      method: 'POST',
+      url: '/api/account/login',
+      headers: { 'sec-fetch-site': 'same-origin', host: 'lab.example' },
+      payload: { account: 'x', password: 'y' },
+    });
+    expect(sameOriginFetchMetadata.statusCode).toBe(401);
+
     const foreignReferer = await app.inject({
       method: 'POST',
       url: '/api/account/login',

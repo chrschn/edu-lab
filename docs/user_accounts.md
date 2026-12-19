@@ -286,7 +286,7 @@ Errors are `{rc: 'error', code}` with an `AccountErrorCode` from the protocol.
   client's address, proxy `/rest/*` with `proxy_read_timeout` above 300 s, allow 3 MiB bodies on
   `/api/*`, and send `Content-Security-Policy` (including `'wasm-unsafe-eval'` for Pybricks WASM and
   `frame-ancestors 'none'`), `Strict-Transport-Security`, `X-Frame-Options: DENY`,
-  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `Permissions-Policy`.
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, and `Permissions-Policy`.
 - **SPA paths**: `/privacy`, `/verify`, `/reset` and `/join/<class code>` are pages of the web app,
   read once at startup in `start_app.tsx`; the web server must answer them with `index.html`.
   `/privacy`, `/verify` and `/reset` are small standalone pages that don't load the lab.

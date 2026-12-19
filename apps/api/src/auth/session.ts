@@ -204,7 +204,8 @@ export async function registerSessions(
   app.addHook('onRequest', async (request, reply) => {
     // Reject cross-site mutating requests via `Sec-Fetch-Site`, `Origin`, or `Referer` (CSRF).
     if (!SAFE_METHODS.has(request.method)) {
-      if (request.headers['sec-fetch-site'] === 'cross-site') {
+      const fetchSite = request.headers['sec-fetch-site'];
+      if (fetchSite === 'cross-site' || fetchSite === 'same-site') {
         return reply.status(403).send({ rc: 'error', code: 'forbidden' });
       }
       const source = request.headers.origin ?? request.headers.referer;
@@ -213,7 +214,7 @@ export async function registerSessions(
         request.url.startsWith('/api/') ||
         request.url.startsWith('/api?');
       if (
-        (isApiRoute && !source) ||
+        (isApiRoute && !source && fetchSite !== 'same-origin') ||
         (source && !sameOrigin(source, request.host, options.secureCookies))
       ) {
         return reply.status(403).send({ rc: 'error', code: 'forbidden' });

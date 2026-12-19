@@ -76,12 +76,12 @@ Concurrent HTTP/2 requests arrive in the same millisecond and interleave across 
 - **Authorize sub-resources independently**: read access to a shared group template (`GET /api/programs/:id`) must not automatically grant access to its private `program_versions` history (which leaks a teacher's earlier reference solution).
 - **Re-verify on consent or privilege transitions**: changing an account's recovery email requires the current password; upgrading a `<16` account (verified by a parent for resets only) to `16+` (`canOwnGroups`) must clear `emailVerifiedAt` and verify the user's own email afresh.
 - **Keep secrets out of URLs, history, referrers, and caches**:
-  - Scrub `/verify?token=` and `/reset?token=` from the address bar immediately on load with `window.history.replaceState`, ship `Referrer-Policy: no-referrer`, and pass polling tokens (such as `/api/robot/status`) in headers or `POST` bodies rather than query strings that land in proxy access logs.
+  - Scrub `/verify?token=` and `/reset?token=` from the address bar immediately on load with `window.history.replaceState`, ship `Referrer-Policy: same-origin` (so external origins receive no referrer while same-origin API writes keep a `Referer` fallback), and pass polling tokens (such as `/api/robot/status`) in headers or `POST` bodies rather than query strings that land in proxy access logs.
   - State-changing email links (`/verify`, especially GDPR Art. 8 parental consent) must require an explicit button click—never auto-POST on `GET` mount where headless mail security scanners detonate links.
   - Send `Cache-Control: no-store` on authenticated API responses (especially `GET /api/groups/:id/cards` returning decrypted picture passwords).
 - **Harden cookies, CSRF, and `TRUST_PROXY`**:
   - Use `__Host-edu_session` (`HttpOnly; Secure; SameSite=Lax; Path=/`) over HTTPS and delete any replaced `sessions` row when logging in on a shared browser.
-  - Validate `Origin` **including scheme** (`https:`) on mutating requests, reject `Sec-Fetch-Site: cross-site`, and require `Origin` or `Referer` on mutating `/api/*` calls.
+  - Validate `Origin` **including scheme** (`https:`) on mutating requests, reject `Sec-Fetch-Site: cross-site` and `same-site`, and require `Origin`, `Referer`, or `Sec-Fetch-Site: same-origin` on mutating `/api/*` calls.
   - Configure `TRUST_PROXY` with the exact reverse-proxy IP/CIDR (or integer hop count), never blindly `false` (global single-bucket lockout behind a proxy) or `true` when the proxy appends untrusted `X-Forwarded-For` values.
 
 ## 9. Isolate Compilers and Subprocesses
