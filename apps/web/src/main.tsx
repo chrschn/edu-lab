@@ -1,20 +1,19 @@
-/** Browser entry point: loads the global styles and the platform configuration, then the app. */
+/** Browser entry point: loads global styles, starts config fetch and app bundle in parallel. */
 // Imported before the app, so the component stylesheets come later in the cascade.
 import './assets/fonts/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/primitives.css';
-import { setPlatformAvailability } from '@edulab/platforms';
 import { applyCategoryColourTokens } from './blockly/category_colours.js';
-import { loadPlatformConfig } from './platform_config.js';
+import { fetchRawPlatformConfig } from './platform_config_fetch.js';
 
 applyCategoryColourTokens();
 
-loadPlatformConfig()
-  .then(async (config) => {
-    setPlatformAvailability(config);
-    // Imported only now, as the store picks the initial robot when its module loads.
-    const { startApp } = await import('./start_app.js');
+// Kick off `/platforms.json` before `start_app` parses so both download in parallel.
+void fetchRawPlatformConfig();
+
+import('./start_app.js')
+  .then(async ({ startApp }) => {
     await startApp();
   })
   .catch((error: unknown) => {

@@ -73,6 +73,8 @@ export default defineConfig({
   ],
   build: {
     outDir,
+    // Matches `tsconfig.base.json` and allows top-level await for parallel config loading.
+    target: 'es2022',
   },
   server: {
     host: process.env.HOST || '127.0.0.1',

@@ -1,4 +1,6 @@
 /** Mounts the {@link App} or a standalone page once its initial language is loaded. */
+// Must run before any store module loads, as the store picks the initial robot on load.
+import './platform_config_init.js';
 import { loadLocale } from '@edulab/i18n';
 import { normalizeClassCode } from '@edulab/protocol';
 import { StrictMode } from 'react';
