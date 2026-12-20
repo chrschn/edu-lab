@@ -68,6 +68,8 @@ Directories and source/asset files (`.ts`, `.tsx`, `.css`, `.svg`) are named in 
 
 ## Getting Started
 
+### Prerequisites
+
 Building and running a dev instance requires **pnpm 12** and a current release of **Node.js 22, 24, or 26** (at least 22.24.0, 24.24.0, or 26.15.0). Install the system packages for your distribution:
 
 ```bash
@@ -96,14 +98,25 @@ sudo corepack enable
 sudo npm install -g pnpm@12.21.0
 ```
 
-Check the versions, then install the dependencies and start the dev servers:
+Check the versions:
 
 ```bash
 node --version   # see above
 pnpm --version   # 12.21.0
+```
+
+### Running in Development Mode
+
+Install the dependencies and start the dev servers:
+
+```bash
 pnpm install
 pnpm run dev     # Web UI on http://localhost:1999, API on http://localhost:3000
 ```
+
+The block editor, 2D simulation, and browser-side builds (such as Pybricks) work out of the box without any extra toolchains or a compiler worker.
+
+### Hardware Access and Local Toolchains
 
 To run programs on real robots from the browser, use a Chromium-based browser (Chromium, Google Chrome, Microsoft Edge): Firefox doesn't support WebUSB, WebHID, WebSerial, or WebBluetooth. On Linux, your user also needs access to the USB and serial devices, usually by membership in the `dialout` group (`uucp` on Arch): `sudo usermod -aG dialout $USER`, then log in again. Flashing the Calliope mini 1.x and V3, micro:bit, and Joy-Car over WebUSB and WebHID needs udev rules. For the SPIKE hub with the LEGO firmware, a rule can replace the group membership. Reconnect the device afterwards:
 
@@ -118,7 +131,7 @@ EOF
 sudo udevadm control --reload
 ```
 
-To compile C++ programs for the Calliope mini 1.x and 2.x, the server needs the Arm GNU Toolchain 9-2019-q4 (x86-64 Linux) and the Calliope library packs. It is the compiler the prebuilt Calliope libraries were built with; newer ones, such as those of most distributions, fail to link them. Unpack the toolchain where the server looks for it (or set `ARM_GCC_BIN_DIR` to its `bin` folder), then fetch and pack the Calliope libraries:
+To compile C++ programs locally (or run `test:compiler`) for the Calliope mini 1.x and 2.x, the server needs the Arm GNU Toolchain 9-2019-q4 (x86-64 Linux) and the Calliope library packs. It is the compiler the prebuilt Calliope libraries were built with; newer ones, such as those of most distributions, fail to link them. Unpack the toolchain where the server looks for it (or set `ARM_GCC_BIN_DIR` to its `bin` folder), then fetch and pack the Calliope libraries:
 
 ```bash
 mkdir -p apps/compiler_workers/.cache/toolchain && cd apps/compiler_workers/.cache/toolchain
@@ -140,7 +153,52 @@ cd -
 ./apps/compiler_workers/scripts/pack_avr_sdk.sh all
 ```
 
-Without the toolchains and library packs, C++ programs can't be compiled (the compiler worker's `Dockerfile` installs both during the image build). `pnpm --filter @edulab/compiler-workers run test:compiler` runs the tests that use the compilers. Public servers compile C++ in a [compiler worker](docs/architecture.md#compiler-worker).
+Without the local toolchains and library packs (or a [compiler worker](#compiler-worker)), C++ programs can't be compiled. `pnpm --filter @edulab/compiler-workers run test:compiler` runs the tests that use the local compilers.
+
+### Compiler Worker
+
+Instead of installing the C++ toolchains locally—and always on public servers—you can run them in the isolated [compiler worker](docs/architecture.md#compiler-worker) container defined in `apps/compiler_workers/docker/Dockerfile`. The commands below use `podman`; `docker` takes the same options.
+
+Build the image from the repository root (this installs both the Arm and AVR toolchains and library packs):
+
+```bash
+podman build -f apps/compiler_workers/docker/Dockerfile -t edu-lab-compiler .
+```
+
+Generate a shared secret of at least 32 characters (without `--dev`, the worker refuses to start with a shorter secret or as root) and start the container bound to loopback for a host-run dev API:
+
+```bash
+SECRET=$(openssl rand -hex 24)
+podman run -d --name edu-lab-compiler --read-only \
+  -p 127.0.0.1:8080:8080 \
+  --user 1000:1000 -e COMPILER_WORKER_SECRET="$SECRET" \
+  --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m --cpus 2 --cap-drop ALL \
+  --security-opt no-new-privileges --memory 1g --pids-limit 128 edu-lab-compiler
+```
+
+For production or containerized API setups, omit `-p`, attach both containers to `podman network create --internal edu-lab-compiler`, and set `COMPILER_WORKER_URL=http://edu-lab-compiler:8080` on the API container.
+
+Verify the worker is up, then start the dev servers pointing at it:
+
+```bash
+curl http://127.0.0.1:8080/health
+COMPILER_WORKER_URL=http://127.0.0.1:8080 COMPILER_WORKER_SECRET="$SECRET" pnpm run dev
+```
+
+You can also test C++ compilation directly against the worker:
+
+```bash
+curl -X POST http://127.0.0.1:8080/compile \
+  -H "Authorization: Bearer $SECRET" \
+  -H "Content-Type: application/json" \
+  -d '{"robot":"uno","programName":"test","sourceCode":"#include <Arduino.h>\nvoid setup() {}\nvoid loop() {}\n"}'
+```
+
+To stop and remove the container when you are done:
+
+```bash
+podman rm -f edu-lab-compiler
+```
 
 ## Quick Start Commands
 

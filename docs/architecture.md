@@ -289,7 +289,7 @@ concurrency), each for at most 10 s total:
 ```bash
 podman build -f apps/compiler_workers/docker/Dockerfile -t edu-lab-compiler .
 podman network create --internal edu-lab-compiler
-podman run -d --name edu-lab-compiler --network edu-lab-compiler --init --read-only \
+podman run -d --name edu-lab-compiler --network edu-lab-compiler --read-only \
   --user 1000:1000 -e COMPILER_WORKER_SECRET="<random-32+-char-secret>" \
   --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m --cpus 2 --cap-drop ALL \
   --security-opt no-new-privileges --memory 1g --pids-limit 128 edu-lab-compiler
