@@ -75,6 +75,25 @@ export default defineConfig({
     outDir,
     // Matches `tsconfig.base.json` and allows top-level await for parallel config loading.
     target: 'es2022',
+    rollupOptions: {
+      output: {
+        // Keep large, rarely changing libraries in separate chunks for better caching.
+        manualChunks(id) {
+          if (id.includes('/node_modules/blockly/msg/')) return undefined;
+          if (id.includes('/node_modules/blockly/') || id.includes('/node_modules/@blockly/')) {
+            return 'blockly';
+          }
+          if (
+            id.includes('/node_modules/react/') ||
+            id.includes('/node_modules/react-dom/') ||
+            id.includes('/node_modules/scheduler/')
+          ) {
+            return 'react';
+          }
+          return undefined;
+        },
+      },
+    },
   },
   server: {
     host: process.env.HOST || '127.0.0.1',
