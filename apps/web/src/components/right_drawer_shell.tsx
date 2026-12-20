@@ -1,5 +1,5 @@
 import { t } from '@edulab/i18n';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { KeyboardEvent, PointerEvent, ReactElement, TransitionEvent } from 'react';
 import { setDeletePanel } from '../blockly/delete_panel.js';
@@ -166,7 +166,9 @@ export function RightDrawerShell(): ReactElement {
                 onKeyDown={handleKeyDown}
               />
             )}
-            <div className="edu-drawer-body">{ShownDrawer && <ShownDrawer />}</div>
+            <div className="edu-drawer-body">
+              <Suspense fallback={null}>{ShownDrawer && <ShownDrawer />}</Suspense>
+            </div>
           </aside>
         )}
       </div>

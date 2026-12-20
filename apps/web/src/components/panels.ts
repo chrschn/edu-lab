@@ -2,26 +2,50 @@
 import type { MessageKey } from '@edulab/i18n';
 import { lazy } from 'react';
 import type { ComponentType } from 'react';
-import { ChatDrawer } from '../chat/chat_drawer.js';
-import { SourceCodeDrawer } from '../code/source_code_drawer.js';
-import { ConfigurationTab } from '../configuration/configuration_tab.js';
-import { NeuralNetworkTab } from '../extensions/neural_network/nn_tab.js';
-import { PxtExtensionDrawer } from '../extensions/pxt_extension_drawer.js';
 import type { IconName } from '../icons/icons.js';
-import { SerialMonitorDrawer } from '../serial/serial_monitor_drawer.js';
-import { SimulationDrawer } from '../simulation/simulation_drawer.js';
 import { registerLocaleLoader } from '../store/locale_slice.js';
 import type { DrawerId, LabState, TabId } from '../store/use_lab_store.js';
 import { useLabStore } from '../store/use_lab_store.js';
 
-const BlocklyWorkspacePane = lazy(async () => {
-  const [{ BlocklyWorkspacePane: Pane }, { loadLabLocale }] = await Promise.all([
-    import('../blockly/blockly_workspace_pane.js'),
-    import('../blockly/blockly_locale.js'),
-  ]);
+/** Loads Blockly's locale module once and keeps it synchronized with future locale switches. */
+export async function ensureBlocklyLocaleLoaded(): Promise<void> {
+  const { loadLabLocale } = await import('../blockly/blockly_locale.js');
   registerLocaleLoader(loadLabLocale);
   await loadLabLocale(useLabStore.getState().locale);
+}
+
+const BlocklyWorkspacePane = lazy(async () => {
+  const [{ BlocklyWorkspacePane: Pane }] = await Promise.all([
+    import('../blockly/blockly_workspace_pane.js'),
+    ensureBlocklyLocaleLoaded(),
+  ]);
   return { default: Pane };
+});
+
+const ConfigurationTab = lazy(() =>
+  import('../configuration/configuration_tab.js').then((m) => ({ default: m.ConfigurationTab })),
+);
+const NeuralNetworkTab = lazy(() =>
+  import('../extensions/neural_network/nn_tab.js').then((m) => ({ default: m.NeuralNetworkTab })),
+);
+const SimulationDrawer = lazy(() =>
+  import('../simulation/simulation_drawer.js').then((m) => ({ default: m.SimulationDrawer })),
+);
+const SourceCodeDrawer = lazy(() =>
+  import('../code/source_code_drawer.js').then((m) => ({ default: m.SourceCodeDrawer })),
+);
+const SerialMonitorDrawer = lazy(() =>
+  import('../serial/serial_monitor_drawer.js').then((m) => ({ default: m.SerialMonitorDrawer })),
+);
+const PxtExtensionDrawer = lazy(() =>
+  import('../extensions/pxt_extension_drawer.js').then((m) => ({ default: m.PxtExtensionDrawer })),
+);
+const ChatDrawer = lazy(async () => {
+  const [{ ChatDrawer: Drawer }] = await Promise.all([
+    import('../chat/chat_drawer.js'),
+    ensureBlocklyLocaleLoaded(),
+  ]);
+  return { default: Drawer };
 });
 
 /** A view of the main area, chosen by the tabs below the top bar. */
