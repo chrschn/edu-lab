@@ -1,33 +1,17 @@
 /** A panel beside the program workspace that deletes the blocks dropped on it, like the toolbox. */
 import * as Blockly from 'blockly';
+import { getDeletePanel } from './delete_panel.js';
+
+export { isOverDeletePanel, setDeletePanel } from './delete_panel.js';
 
 /** The root element's class while something is dragged, which keeps it visible over the drawers. */
 const DRAGGING_CLASS = 'edu-block-dragging';
-
-let deletePanel: HTMLElement | null = null;
-
-/** Sets the panel that deletes the blocks dropped on it, or `null` once it is gone. */
-export function setDeletePanel(panel: HTMLElement | null): void {
-  deletePanel = panel;
-}
-
-/** Whether a pointer event is over the delete panel. */
-export function isOverDeletePanel(e: PointerEvent): boolean {
-  const rect = deletePanel?.getBoundingClientRect();
-  return (
-    !!rect &&
-    e.clientX >= rect.left &&
-    e.clientX <= rect.right &&
-    e.clientY >= rect.top &&
-    e.clientY <= rect.bottom
-  );
-}
 
 class PanelDeleteArea extends Blockly.DeleteArea {
   override id = 'eduPanelDeleteArea';
 
   override getClientRect(): Blockly.utils.Rect | null {
-    const rect = deletePanel?.getBoundingClientRect();
+    const rect = getDeletePanel()?.getBoundingClientRect();
     if (!rect || rect.width === 0) return null;
     return new Blockly.utils.Rect(rect.top, rect.bottom, rect.left, rect.right);
   }

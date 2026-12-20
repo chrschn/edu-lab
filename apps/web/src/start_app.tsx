@@ -1,13 +1,11 @@
-/** Mounts the {@link App} once its initial language is loaded. */
+/** Mounts the {@link App} or a standalone page once its initial language is loaded. */
+import { loadLocale } from '@edulab/i18n';
 import { normalizeClassCode } from '@edulab/protocol';
 import { StrictMode } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './app.js';
-import { PrivacyPage, ResetPage, VerifyPage } from './account/standalone_pages.js';
 import { initCloudPrograms, refreshSession } from './api/cloud_programs.js';
 import { fetchChatAvailable } from './chat/chat_api.js';
-import { loadLabLocale } from './blockly/blockly_locale.js';
 import { initRobotLink } from './hardware/robot_link.js';
 import { initLeaveGuard } from './leave_guard.js';
 import { loadSharedProgramFromUrl } from './share/share_link.js';
@@ -20,19 +18,18 @@ function mount(page: ReactElement): void {
 }
 
 /** The page a path outside the lab shows, e.g. from a link in a mail; null for the lab. */
-function standalonePage(): ReactElement | null {
+async function standalonePage(): Promise<ReactElement | null> {
   const { pathname, search } = window.location;
   const token = new URLSearchParams(search).get('token') ?? '';
+  if (pathname !== '/privacy' && pathname !== '/verify' && pathname !== '/reset') return null;
+  const { PrivacyPage, ResetPage, VerifyPage } = await import('./account/standalone_pages.js');
   if (pathname === '/privacy') return <PrivacyPage />;
   if (pathname === '/verify') {
     if (search) window.history.replaceState(window.history.state, '', pathname);
     return <VerifyPage token={token} />;
   }
-  if (pathname === '/reset') {
-    if (search) window.history.replaceState(window.history.state, '', pathname);
-    return <ResetPage token={token} />;
-  }
-  return null;
+  if (search) window.history.replaceState(window.history.state, '', pathname);
+  return <ResetPage token={token} />;
 }
 
 /** A card's QR code opens `/join/<class code>`: the lab, with the group's login. */
@@ -53,13 +50,13 @@ function openJoinLink(): void {
 
 export async function startApp(): Promise<void> {
   try {
-    await loadLabLocale(useLabStore.getState().locale);
+    await loadLocale(useLabStore.getState().locale);
   } catch (error: unknown) {
     console.error(error);
     // English is bundled.
     useLabStore.setState({ locale: 'en' });
   }
-  const page = standalonePage();
+  const page = await standalonePage();
   if (page) {
     mount(page);
     return;
@@ -75,5 +72,6 @@ export async function startApp(): Promise<void> {
     useLabStore.setState({ chatNeedsLogin: access === 'login' });
     useLabStore.getState().setChatAvailable(access !== null);
   });
+  const { App } = await import('./app.js');
   mount(<App />);
 }

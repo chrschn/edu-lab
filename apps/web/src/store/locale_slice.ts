@@ -1,8 +1,16 @@
 /** The UI language. */
 import type { LocaleCode } from '@edulab/i18n';
-import { findSupportedLocale, localeInfo, t } from '@edulab/i18n';
-import { loadLabLocale } from '../blockly/blockly_locale.js';
+import { findSupportedLocale, loadLocale, localeInfo, t } from '@edulab/i18n';
 import type { LabSlice } from './lab_state.js';
+
+type LocaleLoader = (locale: LocaleCode) => Promise<void>;
+const extraLocaleLoaders = new Set<LocaleLoader>();
+
+/** Registers an additional loader called alongside `loadLocale` when switching languages. */
+export function registerLocaleLoader(loader: LocaleLoader): () => void {
+  extraLocaleLoaders.add(loader);
+  return () => extraLocaleLoaders.delete(loader);
+}
 
 export interface LocaleSlice {
   locale: LocaleCode;
@@ -38,7 +46,10 @@ export const createLocaleSlice: LabSlice<LocaleSlice> = (set, get) => {
       requestedLocale = locale;
       try {
         // Switched only once loaded, so that all texts change at once.
-        await loadLabLocale(locale);
+        await Promise.all([
+          loadLocale(locale),
+          ...[...extraLocaleLoaders].map((loader) => loader(locale)),
+        ]);
         if (requestedLocale !== locale) return;
         set({ locale });
         // The generated code speaks in the UI language.

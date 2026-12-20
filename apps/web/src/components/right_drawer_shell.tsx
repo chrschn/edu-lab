@@ -2,7 +2,7 @@ import { t } from '@edulab/i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { KeyboardEvent, PointerEvent, ReactElement, TransitionEvent } from 'react';
-import { setDeletePanel } from '../blockly/panel_delete_area.js';
+import { setDeletePanel } from '../blockly/delete_panel.js';
 import { Icon } from '../icons/icon.js';
 import type { DrawerId } from '../store/use_lab_store.js';
 import { useLabStore } from '../store/use_lab_store.js';

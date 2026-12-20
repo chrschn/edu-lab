@@ -1,7 +1,7 @@
 /** The tabs of the main area and the drawers on the right; a new panel is one entry here. */
 import type { MessageKey } from '@edulab/i18n';
+import { lazy } from 'react';
 import type { ComponentType } from 'react';
-import { BlocklyWorkspacePane } from '../blockly/blockly_workspace_pane.js';
 import { ChatDrawer } from '../chat/chat_drawer.js';
 import { SourceCodeDrawer } from '../code/source_code_drawer.js';
 import { ConfigurationTab } from '../configuration/configuration_tab.js';
@@ -10,7 +10,19 @@ import { PxtExtensionDrawer } from '../extensions/pxt_extension_drawer.js';
 import type { IconName } from '../icons/icons.js';
 import { SerialMonitorDrawer } from '../serial/serial_monitor_drawer.js';
 import { SimulationDrawer } from '../simulation/simulation_drawer.js';
+import { registerLocaleLoader } from '../store/locale_slice.js';
 import type { DrawerId, LabState, TabId } from '../store/use_lab_store.js';
+import { useLabStore } from '../store/use_lab_store.js';
+
+const BlocklyWorkspacePane = lazy(async () => {
+  const [{ BlocklyWorkspacePane: Pane }, { loadLabLocale }] = await Promise.all([
+    import('../blockly/blockly_workspace_pane.js'),
+    import('../blockly/blockly_locale.js'),
+  ]);
+  registerLocaleLoader(loadLabLocale);
+  await loadLabLocale(useLabStore.getState().locale);
+  return { default: Pane };
+});
 
 /** A view of the main area, chosen by the tabs below the top bar. */
 export interface TabPanel {
