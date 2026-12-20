@@ -1,0 +1,125 @@
+# EDU Lab production stack (compatible with `podman compose` and `docker compose`).
+#
+# Copy `.env.example` to `.env`, fill in generated secrets, and run:
+#   podman compose up -d --build
+#
+# See docs/deployment.md for TLS termination, scaling, backups, and config overrides.
+
+name: edulab
+
+services:
+  compiler:
+    build:
+      context: .
+      dockerfile: apps/compiler_workers/docker/Dockerfile
+    image: edu-lab-compiler:local
+    restart: unless-stopped
+    read_only: true
+    user: '1000:1000'
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    cpus: '2'
+    mem_limit: 1g
+    pids_limit: 128
+    environment:
+      COMPILER_WORKER_SECRET: ${COMPILER_WORKER_SECRET:?Set COMPILER_WORKER_SECRET in .env (>= 32 chars)}
+    networks:
+      - compiler
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8080/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  db:
+    image: docker.io/library/postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-edulab}
+      POSTGRES_USER: ${POSTGRES_USER:-edulab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - app
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "${POSTGRES_USER:-edulab}" -d "${POSTGRES_DB:-edulab}"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/docker/Dockerfile
+    image: edu-lab-api:local
+    restart: unless-stopped
+    read_only: true
+    user: '1000:1000'
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m
+    depends_on:
+      db:
+        condition: service_healthy
+      compiler:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '3000'
+      DATABASE_URL: postgres://${POSTGRES_USER:-edulab}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-edulab}
+      COMPILER_WORKER_URL: http://compiler:8080
+      COMPILER_WORKER_SECRET: ${COMPILER_WORKER_SECRET}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      EDU_LAB_PICTURE_KEY: ${EDU_LAB_PICTURE_KEY:?Set EDU_LAB_PICTURE_KEY in .env (64 hex chars)}
+      EDU_LAB_PUBLIC_BASE_URL: ${EDU_LAB_PUBLIC_BASE_URL:-http://localhost:8080}
+      EDU_LAB_DISABLE_MAIL: ${EDU_LAB_DISABLE_MAIL:-true}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      # Uncomment to enable HTTP request logging:
+      # DEBUG: "1"
+    networks:
+      - app
+      - compiler
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/docker/Dockerfile
+    image: edu-lab-web:local
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      - api
+    ports:
+      - '${EDU_LAB_BIND_ADDR:-127.0.0.1}:${EDU_LAB_HTTP_PORT:-8080}:8080'
+    networks:
+      - app
+
+networks:
+  # Connects web, api, and db.
+  app:
+  # Isolates the compiler worker: no outbound internet, only reachable by api.
+  compiler:
+    internal: true
+
+volumes:
+  pgdata:
