@@ -40,6 +40,6 @@ RUN pnpm --filter @edulab/web run build
 
 FROM ${NGINX_IMAGE}
 COPY apps/web/docker/nginx.conf /etc/nginx/conf.d/default.conf
-COPY config/nginx_security_headers.example.conf /etc/nginx/snippets/edu-lab-security-headers.conf
+COPY apps/web/docker/nginx_security_headers.conf /etc/nginx/snippets/edu-lab-security-headers.conf
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
 EXPOSE 8080

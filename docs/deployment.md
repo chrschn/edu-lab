@@ -83,11 +83,12 @@ The `api` container automatically applies pending Drizzle SQL migrations to Post
 ## 3. Configure the Host TLS Proxy
 
 Point your host reverse proxy (for `lab.example.org`) at `http://127.0.0.1:8080` and preserve
-standard forwarding headers. Reference rules for Nginx (rate limits, security headers, and the
-320 s timeout / disabled buffering on `/rest/`) live in:
+standard forwarding headers (`Host`, `X-Forwarded-For`, `X-Forwarded-Proto`). Reference rules for
+the container Nginx (rate limits, security headers, and the 320 s timeout / disabled buffering on
+`/rest/`) live in:
 
-- [config/nginx.example.conf](../config/nginx.example.conf)
-- [config/nginx_security_headers.example.conf](../config/nginx_security_headers.example.conf)
+- [apps/web/docker/nginx.conf](../apps/web/docker/nginx.conf)
+- [apps/web/docker/nginx_security_headers.conf](../apps/web/docker/nginx_security_headers.conf)
 
 Notice that `/rest/pushcmd` holds long-polling connections open for up to 300 s, so the outer proxy
 must also allow at least `320s` read timeout on `/rest/`.
