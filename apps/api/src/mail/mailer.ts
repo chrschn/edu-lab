@@ -15,6 +15,8 @@ const DEV_PUBLIC_BASE_URL = 'http://localhost:1999';
 export const MailConfigSchema = z.object({
   host: z.string().min(1),
   port: z.number().int().positive(),
+  /** Hostname for TLS SNI and certificate verification when `host` is an IP or internal alias. */
+  tlsServername: z.string().min(1).optional(),
   /** TLS from the start (port 465); otherwise STARTTLS is required by default. */
   secure: z.boolean().default(false),
   /** Require STARTTLS upgrade when `secure` is false (default true). */
@@ -64,6 +66,7 @@ class SmtpMailer implements Mailer {
       port: config.port,
       secure: config.secure,
       ...(!config.secure ? { requireTLS: config.requireTLS } : {}),
+      ...(config.tlsServername ? { tls: { servername: config.tlsServername } } : {}),
       ...(config.user ? { auth: { user: config.user, pass: password ?? '' } } : {}),
     });
     this.publicBaseUrl = config.publicBaseUrl.replace(/\/$/, '');
