@@ -130,6 +130,26 @@ Put the corresponding secrets (`EDU_LAB_SMTP_PASSWORD`, matching `passwordEnv` i
 
 Note that `config/platforms.json` is served directly by `web` and read by `api` at startup.
 
+### Mail server on the same host
+
+Under rootless Podman with `pasta`, connecting to the host's public IP loops back into the
+container's own network namespace (`ECONNREFUSED`). Instead, point `mail.json` at Podman's built-in
+host alias and set `tlsServername` so TLS certificate verification still checks the real mail
+hostname:
+
+```json
+{
+  "host": "host.containers.internal",
+  "tlsServername": "mail.example.org",
+  "port": 587
+}
+```
+
+Do not use `extra_hosts` with the public hostname for this: Nodemailer resolves normal DNS names
+with `dns.resolve4`/`dns.resolve6`, which bypass `/etc/hosts`. Because `host.containers.internal`
+has no public DNS record, Nodemailer falls back to `dns.lookup` and reads `/etc/hosts`. If
+`tlsServername` is omitted, Nodemailer verifies the certificate against `host`.
+
 ## 5. Operations
 
 ### Updating
@@ -193,6 +213,7 @@ WantedBy=timers.target
 Enable the timer and allow user services to run when logged out:
 
 ```bash
+export XDG_RUNTIME_DIR=/run/user/$(id -u)
 systemctl --user daemon-reload
 systemctl --user enable --now edulab-backup.timer
 loginctl enable-linger "$USER"
@@ -248,7 +269,12 @@ The repository includes two GitHub Actions workflows and a forced-command SSH de
    ```bash
    sudo useradd -m -s /bin/bash edulab-deploy
    sudo loginctl enable-linger edulab-deploy
+   sudo -u edulab-deploy XDG_RUNTIME_DIR=/run/user/$(id -u edulab-deploy) \
+     systemctl --user enable --now podman.socket podman-restart.service
    ```
+
+   `podman.socket` is required when `podman compose` delegates to `docker-compose`, and
+   `podman-restart.service` starts all `restart: always` containers automatically after a reboot.
 
 2. **Install the forced-command deploy script** (root-owned so the deploy user cannot modify it):
 
@@ -292,8 +318,14 @@ The repository includes two GitHub Actions workflows and a forced-command SSH de
    read-only GitHub PAT with `read:packages`:
 
    ```bash
-   sudo -u edulab-deploy podman login ghcr.io -u <github-username>
+   sudo -u edulab-deploy sh -c 'mkdir -p ~/.docker && chmod 700 ~/.docker && \
+     podman login --authfile ~/.docker/config.json ghcr.io -u <github-username> && \
+     chmod 600 ~/.docker/config.json'
    ```
+
+   Writing to `~/.docker/config.json` persists across reboots and ensures `docker-compose` sends
+   the token when pulling through the Podman socket. (Fine-grained PATs do not support GHCR yet;
+   use a classic PAT with only `read:packages`, or make the packages public.)
 
 5. **Generate a dedicated SSH deploy key** (no passphrase) and restrict it in
    `~edulab-deploy/.ssh/authorized_keys`:
