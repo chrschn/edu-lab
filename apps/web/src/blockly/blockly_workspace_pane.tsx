@@ -104,6 +104,38 @@ function scrollToProgram(ws: Blockly.WorkspaceSvg): void {
   );
 }
 
+/** Moves detached top-level block groups to the end of `canvas` so they paint above active ones. */
+function raiseDetachedStacks(canvas: Element | null): void {
+  if (!canvas) return;
+  let seenDetached = false;
+  let needsReorder = false;
+  const detached: Element[] = [];
+  for (const child of canvas.children) {
+    if (child.classList.contains(DETACHED_CLASS)) {
+      seenDetached = true;
+      detached.push(child);
+    } else if (seenDetached) {
+      needsReorder = true;
+    }
+  }
+  if (!needsReorder) return;
+  for (const child of detached) {
+    canvas.appendChild(child);
+  }
+}
+
+/** Keeps detached stacks above active stacks whenever Blockly reorders blocks on the canvas. */
+function watchDetachedStackOrder(ws: Blockly.WorkspaceSvg): () => void {
+  const canvas = ws.getBlockCanvas();
+  if (!canvas) return () => undefined;
+  const observer = new MutationObserver(() => {
+    raiseDetachedStacks(canvas);
+    observer.takeRecords();
+  });
+  observer.observe(canvas, { childList: true });
+  return () => observer.disconnect();
+}
+
 /** Assigns the `DETACHED_CLASS` to block stacks that are not part of the program. */
 function markDetachedStacks(ws: Blockly.WorkspaceSvg): void {
   for (const block of ws.getAllBlocks(false)) {
@@ -116,6 +148,7 @@ function markDetachedStacks(ws: Blockly.WorkspaceSvg): void {
       Blockly.utils.dom.removeClass(root, DETACHED_CLASS);
     }
   }
+  raiseDetachedStacks(ws.getBlockCanvas());
 }
 
 /** Shows the search results for `query` in the toolbox flyout. */
@@ -247,6 +280,7 @@ export function BlocklyWorkspacePane(): ReactElement {
       updateWorkspaceState(saveWorkspaceState(ws));
     };
     ws.addChangeListener(listener);
+    const stopDetachedOrder = watchDetachedStackOrder(ws);
     const stopTypeHints = watchTypeHints(ws);
     warningRevealsRef.current = watchWarningReveals(ws);
     // A refusal from before the workspace was mounted is not revealed again.
@@ -275,6 +309,7 @@ export function BlocklyWorkspacePane(): ReactElement {
     return () => {
       resizeObserver.disconnect();
       ws.removeChangeListener(listener);
+      stopDetachedOrder();
       stopTypeHints();
       warningRevealsRef.current?.stop();
       warningRevealsRef.current = null;
