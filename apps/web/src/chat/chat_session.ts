@@ -5,7 +5,7 @@ const ACCEPTED_KEY = 'edu-chat-accepted';
 const AVATAR_KEY = 'edu-chat-avatar';
 
 /** The pets the user can pick as avatar; emoji, drawn by the system's own font. */
-export const CHAT_AVATARS = ['🐶', '🐱', '🐰', '🦊', '🐼', '🐸'] as const;
+export const CHAT_AVATARS = ['🐶', '🐱', '🐰', '🦊', '🐼', '🐸', '🦄', '🐨', '🦁'] as const;
 export type ChatAvatar = (typeof CHAT_AVATARS)[number];
 
 const isAvatar = (value: string | null): value is ChatAvatar =>
