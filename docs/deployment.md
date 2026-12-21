@@ -251,14 +251,12 @@ The repository includes two GitHub Actions workflows and a forced-command SSH de
    sudo install -o root -g root -m 0755 deploy/edulab_deploy.sh /usr/local/bin/edulab-deploy
    ```
 
-3. **Create the two stack directories**, copy `compose.yaml` into each, and create separate `.env`
-   files with distinct secrets:
+3. **Create the two stack directories** and create separate `.env` files with distinct secrets
+   (`compose.yaml` is synced automatically on every deploy from the matching commit):
 
    ```bash
    sudo mkdir -p /srv/edulab-dev /srv/edulab-prod
    sudo chown edulab-deploy:edulab-deploy /srv/edulab-dev /srv/edulab-prod
-   cp compose.yaml /srv/edulab-dev/compose.yaml
-   cp compose.yaml /srv/edulab-prod/compose.yaml
    ```
 
    In `/srv/edulab-dev/.env`:

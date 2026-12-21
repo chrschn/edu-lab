@@ -8,8 +8,8 @@
 #   command="/usr/local/bin/edulab-deploy",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA...
 #
 # Accepted commands (via SSH_ORIGINAL_COMMAND):
-#   dev sha-<hex>     Deploy that image tag to /srv/edulab-dev
-#   prod sha-<hex>    Deploy that image tag to /srv/edulab-prod
+#   dev sha-<hex>     Deploy that image tag to /srv/edulab-dev (optional compose.yaml on stdin)
+#   prod sha-<hex>    Deploy that image tag to /srv/edulab-prod (optional compose.yaml on stdin)
 #   current-dev       Print the image tag currently deployed to dev
 set -euo pipefail
 
@@ -47,12 +47,38 @@ case "${ACTION:-}" in
       STACK_DIR="$PROD_DIR"
       PROJECT="edulab-prod"
     fi
-    if [[ ! -f "${STACK_DIR}/compose.yaml" || ! -f "${STACK_DIR}/.env" ]]; then
-      echo "Missing compose.yaml or .env in ${STACK_DIR}" >&2
+    if [[ ! -f "${STACK_DIR}/.env" ]]; then
+      echo "Missing .env in ${STACK_DIR}" >&2
       exit 1
     fi
     exec 9>"$LOCK_FILE"
     flock -w 300 9
+    # If compose.yaml is piped over stdin, validate and atomically replace it before deploying.
+    if [[ ! -t 0 ]]; then
+      TMP_COMPOSE=$(mktemp "${STACK_DIR}/.compose.yaml.XXXXXX")
+      trap 'rm -f "$TMP_COMPOSE"' EXIT
+      head -c 65537 > "$TMP_COMPOSE"
+      if [[ -s "$TMP_COMPOSE" ]]; then
+        if [[ $(wc -c < "$TMP_COMPOSE") -gt 65536 ]]; then
+          echo "Rejected compose.yaml: exceeds 64 KiB limit" >&2
+          exit 2
+        fi
+        if ! grep -q '^services:' "$TMP_COMPOSE"; then
+          echo "Rejected compose.yaml: missing top-level services block" >&2
+          exit 2
+        fi
+        chmod 0644 "$TMP_COMPOSE"
+        mv "$TMP_COMPOSE" "${STACK_DIR}/compose.yaml"
+        trap - EXIT
+      else
+        rm -f "$TMP_COMPOSE"
+        trap - EXIT
+      fi
+    fi
+    if [[ ! -f "${STACK_DIR}/compose.yaml" ]]; then
+      echo "Missing compose.yaml in ${STACK_DIR}" >&2
+      exit 1
+    fi
     echo "Deploying ${PROJECT} with EDULAB_IMAGE_TAG=${TAG}..."
     EDULAB_IMAGE_TAG="$TAG" COMPOSE_PROJECT_NAME="$PROJECT" \
       podman compose -f "${STACK_DIR}/compose.yaml" --env-file "${STACK_DIR}/.env" \

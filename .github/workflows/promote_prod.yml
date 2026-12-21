@@ -28,6 +28,11 @@ jobs:
       url: ${{ vars.APP_URL }}
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Configure SSH
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -95,7 +100,9 @@ jobs:
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
-          ssh -i ~/.ssh/deploy_key -p "${DEPLOY_PORT:-22}" \
-            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            "${DEPLOY_USER}@${DEPLOY_HOST}" "prod ${TAG}"
+          COMMIT="${TAG#sha-}"
+          git show "${COMMIT}:compose.yaml" | \
+            ssh -i ~/.ssh/deploy_key -p "${DEPLOY_PORT:-22}" \
+              -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              "${DEPLOY_USER}@${DEPLOY_HOST}" "prod ${TAG}"
           rm -f ~/.ssh/deploy_key
