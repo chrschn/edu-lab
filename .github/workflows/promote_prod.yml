@@ -1,0 +1,97 @@
+name: Promote to Prod
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Image tag to promote (e.g. sha-abc123def456). Leave empty to promote the running dev tag.'
+        required: false
+        type: string
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    # Configure "Required reviewers" on the `prod` environment in GitHub repository settings.
+    environment:
+      name: prod
+      url: ${{ vars.PROD_URL }}
+
+    steps:
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Resolve tag to promote
+        id: meta
+        env:
+          OWNER: ${{ github.repository_owner }}
+          INPUT_TAG: ${{ inputs.tag }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          set -euo pipefail
+          OWNER_LOWER=$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')
+          if [[ -n "$INPUT_TAG" ]]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG=$(ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              "${DEPLOY_USER}@${DEPLOY_HOST}" "current-dev" | tr -d '[:space:]')
+          fi
+          if [[ ! "$TAG" =~ ^sha-[0-9a-f]{7,40}$ ]]; then
+            echo "Invalid image tag: ${TAG}" >&2
+            exit 1
+          fi
+          echo "registry=${REGISTRY}/${OWNER_LOWER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Promoting ${TAG} to prod"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Retag promoted images as prod
+        env:
+          REG: ${{ steps.meta.outputs.registry }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          for name in edu-lab-api edu-lab-web edu-lab-compiler; do
+            docker buildx imagetools create \
+              --tag "${REG}/${name}:prod" \
+              "${REG}/${name}:${TAG}"
+          done
+
+      - name: Deploy to prod via forced-command SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" "prod ${TAG}"
+          rm -f ~/.ssh/deploy_key

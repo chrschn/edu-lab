@@ -213,3 +213,104 @@ token-daemon pairing), so keep `api` at **1 replica**.
 podman compose down        # keeps the pgdata volume
 podman compose down -v     # removes volumes too (destroys database data!)
 ```
+
+## 6. CI/CD: Dev and Prod Instances (GitHub Actions)
+
+The repository includes two GitHub Actions workflows and a forced-command SSH deploy script:
+
+- [`.github/workflows/deploy_dev.yml`](../.github/workflows/deploy_dev.yml) — on every push to
+  `main`, builds `api`, `web`, and (when its inputs change) `compiler`, tags them with
+  `sha-<short>` and `dev`, pushes them to GitHub Container Registry (GHCR), and deploys to the dev
+  instance.
+- [`.github/workflows/promote_prod.yml`](../.github/workflows/promote_prod.yml) — manual
+  `workflow_dispatch` (gated by the `prod` GitHub Environment). Retags the currently running dev
+  `sha-<short>` images as `prod` in GHCR (no rebuild) and deploys them to the prod instance.
+- [`deploy/edulab_deploy.sh`](../deploy/edulab_deploy.sh) — installed as a root-owned forced SSH
+  command so GitHub can only trigger `dev <sha>`, `prod <sha>`, or `current-dev`.
+
+### One-time Debian Trixie host setup
+
+1. **Create an unprivileged deploy user** (no sudo, no root) and enable lingering so rootless Podman
+   stays running after logout/reboot:
+
+   ```bash
+   sudo useradd -m -s /bin/bash edulab-deploy
+   sudo loginctl enable-linger edulab-deploy
+   ```
+
+2. **Install the forced-command deploy script** (root-owned so the deploy user cannot modify it):
+
+   ```bash
+   sudo install -o root -g root -m 0755 deploy/edulab_deploy.sh /usr/local/bin/edulab-deploy
+   ```
+
+3. **Create the two stack directories**, copy `compose.yaml` into each, and create separate `.env`
+   files with distinct secrets:
+
+   ```bash
+   sudo mkdir -p /srv/edulab-dev /srv/edulab-prod
+   sudo chown edulab-deploy:edulab-deploy /srv/edulab-dev /srv/edulab-prod
+   cp compose.yaml /srv/edulab-dev/compose.yaml
+   cp compose.yaml /srv/edulab-prod/compose.yaml
+   ```
+
+   In `/srv/edulab-dev/.env`:
+
+   ```env
+   COMPOSE_PROJECT_NAME=edulab-dev
+   EDULAB_IMAGE_REGISTRY=ghcr.io/<owner>
+   EDU_LAB_PUBLIC_BASE_URL=https://dev.example.org
+   EDU_LAB_HTTP_PORT=8081
+   TRUST_PROXY=2
+   # + freshly generated POSTGRES_PASSWORD, COMPILER_WORKER_SECRET, EDU_LAB_PICTURE_KEY
+   ```
+
+   In `/srv/edulab-prod/.env`:
+
+   ```env
+   COMPOSE_PROJECT_NAME=edulab-prod
+   EDULAB_IMAGE_REGISTRY=ghcr.io/<owner>
+   EDU_LAB_PUBLIC_BASE_URL=https://lab.example.org
+   EDU_LAB_HTTP_PORT=8080
+   TRUST_PROXY=2
+   # + freshly generated POSTGRES_PASSWORD, COMPILER_WORKER_SECRET, EDU_LAB_PICTURE_KEY
+   ```
+
+4. **Log in to GHCR** (only needed if the GHCR packages are private) as `edulab-deploy` using a
+   read-only GitHub PAT with `read:packages`:
+
+   ```bash
+   sudo -u edulab-deploy podman login ghcr.io -u <github-username>
+   ```
+
+5. **Generate a dedicated SSH deploy key** (no passphrase) and restrict it in
+   `~edulab-deploy/.ssh/authorized_keys`:
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C "github-actions-edulab" -f /tmp/edulab_deploy_key
+   sudo install -o edulab-deploy -g edulab-deploy -m 700 -d /home/edulab-deploy/.ssh
+   echo 'command="/usr/local/bin/edulab-deploy",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty '"$(cat /tmp/edulab_deploy_key.pub)" \
+     | sudo tee -a /home/edulab-deploy/.ssh/authorized_keys
+   sudo chown edulab-deploy:edulab-deploy /home/edulab-deploy/.ssh/authorized_keys
+   sudo chmod 600 /home/edulab-deploy/.ssh/authorized_keys
+   ```
+
+6. **Configure GitHub Repository Secrets, Variables & Environments:**
+   - Secrets (**Settings → Secrets and variables → Actions → Secrets**):
+     - `DEPLOY_HOST`: server hostname or IP
+     - `DEPLOY_USER`: `edulab-deploy`
+     - `DEPLOY_SSH_KEY`: contents of `/tmp/edulab_deploy_key` (then delete `/tmp/edulab_deploy_key`)
+     - `DEPLOY_KNOWN_HOSTS`: output of `ssh-keyscan -t ed25519 <server>`
+   - Variables (**Settings → Secrets and variables → Actions → Variables**, or per environment):
+     - `DEV_URL`: public URL of the dev instance (e.g. `https://dev.example.org`)
+     - `PROD_URL`: public URL of the prod instance (e.g. `https://lab.example.org`)
+   - Environments: create `dev` and `prod` under **Settings → Environments**, and enable
+     **Required reviewers** on `prod`.
+
+7. **Configure the host TLS proxy** to forward your dev hostname → `http://127.0.0.1:8081` and
+   your prod hostname → `http://127.0.0.1:8080`, preserving `Host` (`$http_host`), `X-Forwarded-For`,
+   `X-Forwarded-Proto https`, and `proxy_read_timeout 320s; proxy_buffering off;` on `/rest/`.
+
+> **Migrating to AWS or GCE later:** Keep both build/promote workflows unchanged; swap `ghcr.io`
+> for ECR or Artifact Registry if desired, and replace the final SSH deploy step with OIDC-backed
+> `aws ecs` or `gcloud run`/`gcloud compute` calls.
