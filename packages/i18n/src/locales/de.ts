@@ -1332,6 +1332,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   ACCOUNT_ERROR_too_many_requests: 'Zu viele Versuche. Warte kurz und versuche es erneut.',
   ACCOUNT_ERROR_conflict: 'Es wurde inzwischen woanders geändert.',
   ACCOUNT_ERROR_network: 'Der Server ist nicht erreichbar.',
+  ACCOUNT_ERROR_server_error:
+    'Etwas ist schiefgelaufen. Bitte versuche es später erneut oder wende dich an den Support.',
   PRIVACY_TITLE: 'Datenschutz',
   PRIVACY_CONTROLLER: 'Verantwortliche Stelle',
   PRIVACY_DATA: 'Was gespeichert wird',

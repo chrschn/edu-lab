@@ -1296,6 +1296,7 @@ export const EN_MESSAGES = {
   ACCOUNT_ERROR_too_many_requests: 'Too many attempts. Wait a moment and try again.',
   ACCOUNT_ERROR_conflict: 'It was changed elsewhere in the meantime.',
   ACCOUNT_ERROR_network: "The server can't be reached.",
+  ACCOUNT_ERROR_server_error: 'Something went wrong. Please try again later or contact support.',
   PRIVACY_TITLE: 'Privacy',
   PRIVACY_CONTROLLER: 'Who is responsible',
   PRIVACY_DATA: 'What is stored',

@@ -9,7 +9,7 @@ export class ApiError extends Error {
   constructor(
     /** The HTTP status, or 0 if the server wasn't reached. */
     readonly status: number,
-    readonly code: AccountErrorCode | 'network',
+    readonly code: AccountErrorCode | 'network' | 'server_error',
     /** For 429: the seconds the server asks to wait. */
     readonly retryAfter?: number,
   ) {
@@ -50,7 +50,7 @@ export async function apiRequest<S extends z.ZodType>(
     const retryHeader = Number(response.headers.get('Retry-After'));
     throw new ApiError(
       response.status,
-      error.success ? error.data.code : 'invalid_request',
+      error.success ? error.data.code : response.status >= 500 ? 'server_error' : 'invalid_request',
       error.success && error.data.retryAfter !== undefined
         ? error.data.retryAfter
         : Number.isFinite(retryHeader) && retryHeader > 0
@@ -59,7 +59,7 @@ export async function apiRequest<S extends z.ZodType>(
     );
   }
   const parsed = schema.safeParse(json);
-  if (!parsed.success) throw new ApiError(response.status, 'invalid_request');
+  if (!parsed.success) throw new ApiError(response.status, 'server_error');
   return parsed.data;
 }
 
