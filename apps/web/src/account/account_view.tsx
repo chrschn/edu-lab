@@ -150,28 +150,30 @@ function EmailCard(): ReactElement | null {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const own = confirmed || confirming;
+  const trimmed = value.trim();
+  const needsPassword = Boolean(trimmed) && (trimmed !== (email ?? '') || !verified || confirming);
 
   const confirmAge = (checked: boolean) => {
     setConfirming(checked);
     // The parents' address isn't taken over as the user's own unless typed again.
     setValue(checked ? '' : (email ?? ''));
+    if (!checked) setCurrentPassword('');
   };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (!needsPassword || !currentPassword) return;
     setError(null);
     setDone(null);
-    // A verified address that stays the same (without an age-confirmation change) stays verified.
-    const kept = verified && value.trim() === email && !confirming;
     apiRequest(OkResponseSchema, 'POST', '/api/account/email', {
-      email: value.trim(),
+      email: trimmed,
       currentPassword,
       ...(confirming ? { ageConfirmed16: true } : {}),
     })
       .then(() => {
         setConfirming(false);
         setCurrentPassword('');
-        setDone(t(kept ? 'ACCOUNT_EMAIL_KEPT' : 'ACCOUNT_EMAIL_SENT', undefined, locale));
+        setDone(t('ACCOUNT_EMAIL_SENT', undefined, locale));
         void refreshSession();
       })
       .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
@@ -220,23 +222,25 @@ function EmailCard(): ReactElement | null {
           onChange={(e) => setValue(e.target.value)}
         />
       </label>
-      <label className="edu-account-field">
-        {t('ACCOUNT_PASSWORD_CURRENT', undefined, locale)}
-        <input
-          type="password"
-          value={currentPassword}
-          autoComplete="current-password"
-          onChange={(e) => setCurrentPassword(e.target.value)}
-        />
-      </label>
+      {needsPassword && (
+        <label className="edu-account-field">
+          {t('ACCOUNT_PASSWORD_CURRENT', undefined, locale)}
+          <input
+            type="password"
+            value={currentPassword}
+            autoComplete="current-password"
+            onChange={(e) => setCurrentPassword(e.target.value)}
+          />
+        </label>
+      )}
       <div className="edu-account-actions">
         <button
           type="submit"
           className="edu-modal-btn primary"
-          disabled={!value.trim() || !currentPassword}
+          disabled={!needsPassword || !currentPassword}
         >
           {t(
-            email === value.trim() && !verified && !confirming
+            email === trimmed && !verified && !confirming
               ? 'ACCOUNT_EMAIL_RESEND'
               : 'ACCOUNT_EMAIL_SAVE',
             undefined,
@@ -253,11 +257,17 @@ function PasswordCard(): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
+  const [nextRepeat, setNextRepeat] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const passwordMismatch = Boolean(nextRepeat) && next !== nextRepeat;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (next !== nextRepeat) {
+      setError(t('PASSWORD_MISMATCH', undefined, locale));
+      return;
+    }
     setError(null);
     setDone(null);
     apiRequest(OkResponseSchema, 'POST', '/api/account/password', {
@@ -267,6 +277,7 @@ function PasswordCard(): ReactElement {
       .then(() => {
         setCurrent('');
         setNext('');
+        setNextRepeat('');
         setDone(t('ACCOUNT_PASSWORD_CHANGED', undefined, locale));
       })
       .catch((err: unknown) => setError(t(apiErrorKey(err), undefined, locale)));
@@ -274,9 +285,9 @@ function PasswordCard(): ReactElement {
 
   return (
     <form className="edu-card edu-account-form" onSubmit={submit}>
-      <h2>{t('ACCOUNT_PASSWORD', undefined, locale)}</h2>
+      <h2>{t('ACCOUNT_PASSWORD_CHANGE', undefined, locale)}</h2>
       <label className="edu-account-field">
-        {t('PASSWORD', undefined, locale)}
+        {t('ACCOUNT_PASSWORD_CURRENT', undefined, locale)}
         <input
           type="password"
           value={current}
@@ -294,17 +305,30 @@ function PasswordCard(): ReactElement {
           onChange={(e) => setNext(e.target.value)}
         />
       </label>
+      <label className="edu-account-field">
+        {t('PASSWORD_REPEAT', undefined, locale)}
+        <input
+          type="password"
+          value={nextRepeat}
+          minLength={8}
+          autoComplete="new-password"
+          onChange={(e) => setNextRepeat(e.target.value)}
+        />
+      </label>
       <p className="edu-account-hint">{t('PASSWORD_MIN_LENGTH', undefined, locale)}</p>
       <div className="edu-account-actions">
         <button
           type="submit"
           className="edu-modal-btn primary"
-          disabled={!current || next.length < 8}
+          disabled={!current || next.length < 8 || next !== nextRepeat}
         >
           {t('ACCOUNT_PASSWORD_CHANGE', undefined, locale)}
         </button>
       </div>
-      <Feedback error={error} done={done} />
+      <Feedback
+        error={error ?? (passwordMismatch ? t('PASSWORD_MISMATCH', undefined, locale) : null)}
+        done={done}
+      />
     </form>
   );
 }

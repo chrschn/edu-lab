@@ -133,6 +133,7 @@ function AccountTab(props: { initialMode: AccountMode; onDone: () => void }): Re
   const [mode, setMode] = useState<AccountMode>(props.initialMode);
   const [account, setAccount] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordRepeat, setPasswordRepeat] = useState('');
   const [remember, setRemember] = useState(true);
   const [adult, setAdult] = useState(false);
   const [email, setEmail] = useState('');
@@ -155,6 +156,7 @@ function AccountTab(props: { initialMode: AccountMode; onDone: () => void }): Re
 
   const switchTo = (next: AccountMode) => {
     setMode(next);
+    setPasswordRepeat('');
     setError(null);
     setNotice(null);
   };
@@ -166,8 +168,15 @@ function AccountTab(props: { initialMode: AccountMode; onDone: () => void }): Re
     setMode('code');
   };
 
+  const passwordMismatch =
+    mode === 'signup' && Boolean(passwordRepeat) && password !== passwordRepeat;
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (mode === 'signup' && password !== passwordRepeat) {
+      setError(t('PASSWORD_MISMATCH', undefined, locale));
+      return;
+    }
     void run(async () => {
       if (mode === 'login') {
         const { user } = await apiRequest(SessionResponseSchema, 'POST', '/api/account/login', {
@@ -258,6 +267,15 @@ function AccountTab(props: { initialMode: AccountMode; onDone: () => void }): Re
           }
         />
       )}
+      {mode === 'signup' && (
+        <Field
+          label={t('PASSWORD_REPEAT', undefined, locale)}
+          value={passwordRepeat}
+          onChange={setPasswordRepeat}
+          type="password"
+          autoComplete="new-password"
+        />
+      )}
       {mode === 'login' && (
         <label className="edu-account-check">
           <input
@@ -296,15 +314,20 @@ function AccountTab(props: { initialMode: AccountMode; onDone: () => void }): Re
           </p>
         </>
       )}
-      {error && (
+      {(error || passwordMismatch) && (
         <p className="edu-account-error" role="alert">
-          {error}
+          {error ?? t('PASSWORD_MISMATCH', undefined, locale)}
         </p>
       )}
       <button
         type="submit"
         className="edu-modal-btn primary edu-account-submit"
-        disabled={busy || !account.trim() || (mode !== 'forgot' && !password)}
+        disabled={
+          busy ||
+          !account.trim() ||
+          (mode !== 'forgot' && !password) ||
+          (mode === 'signup' && password !== passwordRepeat)
+        }
       >
         {t(
           {
