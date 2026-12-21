@@ -296,10 +296,10 @@ Errors are `{rc: 'error', code}` with an `AccountErrorCode` from the protocol.
 - **Plain HTTP test deployments**: `COOKIE_SECURE=false` drops `Secure` from the cookie. Browsers
   treat `http://localhost` as secure, so development needs no setting.
 - **Mail**: `config/mail.json` (see `config/mail.example.json`; override the path with
-  `EDU_LAB_MAIL_CONFIG`) sets the SMTP server, the from address, the environment variable holding the
-  password, and `publicBaseUrl`, which mail links point to. Without it, the server logs mails; the
-  dev server also appends them to `apps/api/.local-data/dev_mail.log`. The texts are the `MAIL_*`
-  messages in the language of the request's `Accept-Language`.
+  `EDU_LAB_MAIL_CONFIG`) sets the SMTP server, the from address, and the environment variable
+  holding the password; mail links point to `EDU_LAB_PUBLIC_BASE_URL`. Without it, the server logs
+  mails; the dev server also appends them to `apps/api/.local-data/dev_mail.log`. The texts are the
+  `MAIL_*` messages in the language of the request's `Accept-Language`.
 - **Chat buddy**: `access: "login"` in `config/chat.json` offers the chat to logged-in users only,
   own accounts and group members alike.
 

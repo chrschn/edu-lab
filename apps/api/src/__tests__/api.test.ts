@@ -412,6 +412,7 @@ describe('project workflow', () => {
       DATABASE_URL: 'postgresql://user:pass@127.0.0.1:5432/edulab',
       TRUST_PROXY: '127.0.0.1',
       EDU_LAB_PICTURE_KEY: Buffer.alloc(32, 7).toString('base64'),
+      EDU_LAB_PUBLIC_BASE_URL: 'https://lab.example.org',
     };
     const mail = {
       host: 'smtp.example.org',
@@ -419,7 +420,6 @@ describe('project workflow', () => {
       secure: false,
       requireTLS: true,
       from: 'noreply@example.org',
-      publicBaseUrl: 'https://lab.example.org',
     };
     expect(() => validateServerStartupConfig({}, ['node', 'server.ts'], mail)).toThrow(
       'DATABASE_URL',
@@ -441,6 +441,13 @@ describe('project workflow', () => {
     expect(() => validateServerStartupConfig(baseEnv, ['node', 'server.ts'], undefined)).toThrow(
       'mail.json',
     );
+    expect(() =>
+      validateServerStartupConfig(
+        { ...baseEnv, EDU_LAB_PUBLIC_BASE_URL: undefined },
+        ['node', 'server.ts'],
+        mail,
+      ),
+    ).toThrow('EDU_LAB_PUBLIC_BASE_URL');
     expect(validateServerStartupConfig(baseEnv, ['node', 'server.ts'], mail)).toMatchObject({
       dev: false,
       trustProxy: ['127.0.0.1'],

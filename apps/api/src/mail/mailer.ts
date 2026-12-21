@@ -25,8 +25,6 @@ export const MailConfigSchema = z.object({
   /** The environment variable holding the SMTP password. */
   passwordEnv: z.string().optional(),
   from: z.string().min(1),
-  /** The address of the web app, which mail links point to. */
-  publicBaseUrl: z.url(),
 });
 export type MailConfig = z.infer<typeof MailConfigSchema>;
 
@@ -57,9 +55,11 @@ export function loadMailConfig(
 /** Sends mails with SMTP. */
 class SmtpMailer implements Mailer {
   private readonly transport: Transporter;
-  readonly publicBaseUrl: string;
 
-  constructor(private readonly config: MailConfig) {
+  constructor(
+    private readonly config: MailConfig,
+    readonly publicBaseUrl: string,
+  ) {
     const password = config.passwordEnv ? process.env[config.passwordEnv] : undefined;
     this.transport = nodemailer.createTransport({
       host: config.host,
@@ -69,7 +69,6 @@ class SmtpMailer implements Mailer {
       ...(config.tlsServername ? { tls: { servername: config.tlsServername } } : {}),
       ...(config.user ? { auth: { user: config.user, pass: password ?? '' } } : {}),
     });
-    this.publicBaseUrl = config.publicBaseUrl.replace(/\/$/, '');
   }
 
   async send(message: MailMessage): Promise<void> {
@@ -127,12 +126,13 @@ export function createMailer(
   config: MailConfig | undefined,
   options: CreateMailerOptions = {},
 ): Mailer {
-  if (config) return new SmtpMailer(config);
+  const publicBaseUrl = (options.publicBaseUrl ?? DEV_PUBLIC_BASE_URL).replace(/\/$/, '');
+  if (config) return new SmtpMailer(config, publicBaseUrl);
   if (options.dev) {
     console.warn('⚠️ No mail configuration: account mails are written to the dev log.');
-    return new LogMailer(options.publicBaseUrl ?? DEV_PUBLIC_BASE_URL, options.outbox);
+    return new LogMailer(publicBaseUrl, options.outbox);
   }
-  return new NoopMailer(options.publicBaseUrl ?? DEV_PUBLIC_BASE_URL);
+  return new NoopMailer(publicBaseUrl);
 }
 
 /** Whom an account mail goes to: the user, or the parents of a user under 16. */

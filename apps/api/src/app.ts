@@ -111,6 +111,9 @@ export function validateServerStartupConfig(
       'config/mail.json (or EDU_LAB_MAIL_CONFIG) is required outside --dev unless EDU_LAB_DISABLE_MAIL=true.',
     );
   }
+  if (mailConfig && !env.EDU_LAB_PUBLIC_BASE_URL?.trim()) {
+    throw new Error('EDU_LAB_PUBLIC_BASE_URL is required outside --dev when mail is configured.');
+  }
   return { dev, trustProxy, pictureKeyFile };
 }
 
