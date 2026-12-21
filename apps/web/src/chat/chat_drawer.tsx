@@ -51,9 +51,15 @@ function BotAvatar(): ReactElement {
 }
 
 /** The disclaimer to accept, then the choice of an avatar; both kept for the browser tab. */
-function ChatOnboarding({ onDone }: { onDone: (avatar: ChatAvatar) => void }): ReactElement {
+function ChatOnboarding({
+  initialAccepted,
+  onDone,
+}: {
+  initialAccepted: boolean;
+  onDone: (avatar: ChatAvatar) => void;
+}): ReactElement {
   const locale = useLabStore((s) => s.locale);
-  const [accepted, setAccepted] = useState(chatDisclaimerAccepted);
+  const [accepted, setAccepted] = useState(initialAccepted);
   const [checked, setChecked] = useState(false);
 
   if (!accepted) {
@@ -536,7 +542,13 @@ function UserMessage({
   );
 }
 
-function ChatView({ avatar }: { avatar: ChatAvatar }): ReactElement {
+function ChatView({
+  avatar,
+  onChangeAvatar,
+}: {
+  avatar: ChatAvatar;
+  onChangeAvatar: () => void;
+}): ReactElement {
   const locale = useLabStore((s) => s.locale);
   const entries = useLabStore((s) => s.chatEntries);
   const pending = useLabStore((s) => s.chatPending);
@@ -577,7 +589,15 @@ function ChatView({ avatar }: { avatar: ChatAvatar }): ReactElement {
   return (
     <div className="edu-chat">
       <div className="edu-chat-header">
-        <BotAvatar />
+        <button
+          type="button"
+          className="edu-chat-avatar-btn"
+          title={t('CHAT_AVATAR_TITLE', undefined, locale)}
+          aria-label={t('CHAT_AVATAR_TITLE', undefined, locale)}
+          onClick={onChangeAvatar}
+        >
+          <BotAvatar />
+        </button>
         <strong>{CHAT_BOT_NAME}</strong>
         <button
           className="edu-icon-btn edu-chat-new"
@@ -669,6 +689,21 @@ function ChatView({ avatar }: { avatar: ChatAvatar }): ReactElement {
 
 /** "Chat" drawer: the AI buddy, after the disclaimer and the choice of an avatar. */
 export function ChatDrawer(): ReactElement {
-  const [avatar, setAvatar] = useState(() => (chatDisclaimerAccepted() ? chatAvatar() : undefined));
-  return avatar ? <ChatView avatar={avatar} /> : <ChatOnboarding onDone={setAvatar} />;
+  const [accepted, setAccepted] = useState(chatDisclaimerAccepted);
+  const [avatar, setAvatar] = useState(() => (accepted ? chatAvatar() : undefined));
+  const [pickingAvatar, setPickingAvatar] = useState(false);
+
+  if (!accepted || !avatar || pickingAvatar) {
+    return (
+      <ChatOnboarding
+        initialAccepted={accepted}
+        onDone={(next) => {
+          setAccepted(true);
+          setAvatar(next);
+          setPickingAvatar(false);
+        }}
+      />
+    );
+  }
+  return <ChatView avatar={avatar} onChangeAvatar={() => setPickingAvatar(true)} />;
 }

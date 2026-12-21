@@ -363,4 +363,21 @@ describe('chat drawer', () => {
     expect(requests).toHaveLength(2);
     expect(requests[1]?.history[1]?.text).toHaveLength(CHAT_TURN_MAX_LENGTH);
   });
+
+  it('lets the user change their avatar by clicking the header icon', async () => {
+    await onboard();
+    answers.push({ kind: 'answer', raw: 'Hi', droppedSnippet: false, segments: [] });
+    await type('Hello');
+    expect(container.querySelector('.edu-chat-row-user .edu-chat-avatar')?.textContent).toBe('🐶');
+
+    const changeBtn = container.querySelector<HTMLButtonElement>('.edu-chat-avatar-btn');
+    if (!changeBtn) throw new Error('No avatar button');
+    await click(changeBtn);
+    expect(container.textContent).toContain('Pick your avatar');
+    await click(button('🦄'));
+
+    expect(container.querySelector('.edu-chat-row-user .edu-chat-avatar')?.textContent).toBe('🦄');
+    expect(container.textContent).toContain('Hello');
+    expect(sessionStorage.getItem('edu-chat-avatar')).toBe('🦄');
+  });
 });

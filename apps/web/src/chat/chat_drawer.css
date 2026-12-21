@@ -52,6 +52,14 @@
   border-bottom: 1px solid var(--edu-border-light);
 }
 
+.edu-chat-avatar-btn {
+  display: inline-flex;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
 .edu-chat-new {
   margin-left: auto;
 }
