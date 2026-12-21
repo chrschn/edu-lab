@@ -41,5 +41,6 @@ RUN pnpm --filter @edulab/web run build
 FROM ${NGINX_IMAGE}
 COPY apps/web/docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY apps/web/docker/nginx_security_headers.conf /etc/nginx/snippets/edu-lab-security-headers.conf
+COPY --chmod=0755 apps/web/docker/15-edulab-realip.sh /docker-entrypoint.d/15-edulab-realip.sh
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
 EXPOSE 8080

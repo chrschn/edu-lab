@@ -109,6 +109,8 @@ services:
       - no-new-privileges:true
     depends_on:
       - api
+    environment:
+      EDULAB_REAL_IP_FROM: ${EDULAB_REAL_IP_FROM:-}
     ports:
       - '${EDU_LAB_BIND_ADDR:-127.0.0.1}:${EDU_LAB_HTTP_PORT:-8080}:8080'
     networks:

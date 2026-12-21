@@ -25,7 +25,7 @@ jobs:
     # Configure "Required reviewers" on the `prod` environment in GitHub repository settings.
     environment:
       name: prod
-      url: ${{ vars.PROD_URL }}
+      url: ${{ vars.APP_URL }}
 
     steps:
       - name: Configure SSH
@@ -45,6 +45,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           INPUT_TAG: ${{ inputs.tag }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
           set -euo pipefail
@@ -52,7 +53,8 @@ jobs:
           if [[ -n "$INPUT_TAG" ]]; then
             TAG="$INPUT_TAG"
           else
-            TAG=$(ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            TAG=$(ssh -i ~/.ssh/deploy_key -p "${DEPLOY_PORT:-22}" \
+              -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
               "${DEPLOY_USER}@${DEPLOY_HOST}" "current-dev" | tr -d '[:space:]')
           fi
           if [[ ! "$TAG" =~ ^sha-[0-9a-f]{7,40}$ ]]; then
@@ -88,10 +90,12 @@ jobs:
       - name: Deploy to prod via forced-command SSH
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
-          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+          ssh -i ~/.ssh/deploy_key -p "${DEPLOY_PORT:-22}" \
+            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             "${DEPLOY_USER}@${DEPLOY_HOST}" "prod ${TAG}"
           rm -f ~/.ssh/deploy_key

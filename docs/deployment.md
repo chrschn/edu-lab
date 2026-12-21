@@ -49,9 +49,16 @@ sed -e "s@^\(POSTGRES_PASSWORD\)=.*\$@\1=$(openssl rand -hex 24)@" \
 Review the remaining variables in `.env`:
 
 - `EDU_LAB_PUBLIC_BASE_URL`: external HTTPS URL (e.g. `https://lab.example.org`).
-- `TRUST_PROXY`: set to `1` when only the `web` container proxies requests to `api`, or `2` (or
-  the proxy IP/CIDR list) when a host TLS proxy sits in front of `web`. Do **not** set
-  `TRUST_PROXY=true` behind a proxy that appends to `X-Forwarded-For`.
+- `TRUST_PROXY`: keep `1` when using the `web` container (`web` rewrites `$remote_addr` via
+  `ngx_http_realip_module` when `EDULAB_REAL_IP_FROM` is set, so `api` only ever trusts 1 hop). Do
+  **not** set `TRUST_PROXY=true` behind a proxy that appends to `X-Forwarded-For`.
+- `EDULAB_REAL_IP_FROM`: comma- or space-separated IP/CIDR list of the outer TLS reverse proxy
+  (e.g. host Apache/Nginx/Caddy) whose `X-Forwarded-For` header the `web` container should trust.
+  When unset, `web` ignores incoming `X-Forwarded-For` headers (fail-closed). To find the exact
+  source IP that `web` sees, send one request through your outer proxy and inspect
+  `podman compose logs web` (or narrow from the `app` network gateway reported by
+  `podman network inspect <project>_app --format '{{range .Subnets}}{{.Gateway}} {{end}}'`).
+  Prefer that single IP over a wide CIDR.
 - `COOKIE_SECURE`: keep `true` in production over HTTPS. Set `false` only for plain-HTTP testing
   on a non-`localhost` host.
 - `EDU_LAB_DISABLE_MAIL`: defaults to `true` so the stack starts without SMTP. To enable email
@@ -228,7 +235,7 @@ The repository includes two GitHub Actions workflows and a forced-command SSH de
 - [`deploy/edulab_deploy.sh`](../deploy/edulab_deploy.sh) — installed as a root-owned forced SSH
   command so GitHub can only trigger `dev <sha>`, `prod <sha>`, or `current-dev`.
 
-### One-time Debian Trixie host setup
+### One-time Linux host setup
 
 1. **Create an unprivileged deploy user** (no sudo, no root) and enable lingering so rootless Podman
    stays running after logout/reboot:
@@ -261,7 +268,8 @@ The repository includes two GitHub Actions workflows and a forced-command SSH de
    EDULAB_IMAGE_REGISTRY=ghcr.io/<owner>
    EDU_LAB_PUBLIC_BASE_URL=https://dev.example.org
    EDU_LAB_HTTP_PORT=8081
-   TRUST_PROXY=2
+   TRUST_PROXY=1
+   EDULAB_REAL_IP_FROM=10.89.0.0/16
    # + freshly generated POSTGRES_PASSWORD, COMPILER_WORKER_SECRET, EDU_LAB_PICTURE_KEY
    ```
 
@@ -272,7 +280,8 @@ The repository includes two GitHub Actions workflows and a forced-command SSH de
    EDULAB_IMAGE_REGISTRY=ghcr.io/<owner>
    EDU_LAB_PUBLIC_BASE_URL=https://lab.example.org
    EDU_LAB_HTTP_PORT=8080
-   TRUST_PROXY=2
+   TRUST_PROXY=1
+   EDULAB_REAL_IP_FROM=10.89.0.0/16
    # + freshly generated POSTGRES_PASSWORD, COMPILER_WORKER_SECRET, EDU_LAB_PICTURE_KEY
    ```
 
@@ -295,22 +304,24 @@ The repository includes two GitHub Actions workflows and a forced-command SSH de
    sudo chmod 600 /home/edulab-deploy/.ssh/authorized_keys
    ```
 
-6. **Configure GitHub Repository Secrets, Variables & Environments:**
-   - Secrets (**Settings → Secrets and variables → Actions → Secrets**):
+6. **Configure GitHub Environments, Secrets & Variables:**
+   - Under **Settings → Environments**, create `dev` and `prod` (and enable **Required reviewers**
+     on `prod`).
+   - Store the deploy secrets in **each environment** (GitHub resolves environment secrets before
+     repository secrets, so `dev` and `prod` can use completely different hosts or keys, if
+     required):
      - `DEPLOY_HOST`: server hostname or IP
+     - `DEPLOY_PORT`: optional SSH port (defaults to `22` if unset)
      - `DEPLOY_USER`: `edulab-deploy`
      - `DEPLOY_SSH_KEY`: contents of `/tmp/edulab_deploy_key` (then delete `/tmp/edulab_deploy_key`)
-     - `DEPLOY_KNOWN_HOSTS`: output of `ssh-keyscan -t ed25519 <server>`
-   - Variables (**Settings → Secrets and variables → Actions → Variables**, or per environment):
-     - `DEV_URL`: public URL of the dev instance (e.g. `https://dev.example.org`)
-     - `PROD_URL`: public URL of the prod instance (e.g. `https://lab.example.org`)
-   - Environments: create `dev` and `prod` under **Settings → Environments**, and enable
-     **Required reviewers** on `prod`.
+     - `DEPLOY_KNOWN_HOSTS`: output of `ssh-keyscan -p <port> -t ed25519 <server>`
+     - _(Note: if `dev` and `prod` run on separate hosts with different SSH keys, pass the `tag`
+       input explicitly to `promote_prod.yml`, since `current-dev` runs inside the `prod`
+       environment job.)_
+   - Variable (under each environment):
+     - `APP_URL`: public URL of that environment (e.g. `https://dev.example.org` for `dev`,
+       `https://lab.example.org` for `prod`)
 
 7. **Configure the host TLS proxy** to forward your dev hostname → `http://127.0.0.1:8081` and
    your prod hostname → `http://127.0.0.1:8080`, preserving `Host` (`$http_host`), `X-Forwarded-For`,
    `X-Forwarded-Proto https`, and `proxy_read_timeout 320s; proxy_buffering off;` on `/rest/`.
-
-> **Migrating to AWS or GCE later:** Keep both build/promote workflows unchanged; swap `ghcr.io`
-> for ECR or Artifact Registry if desired, and replace the final SSH deploy step with OIDC-backed
-> `aws ecs` or `gcloud run`/`gcloud compute` calls.
