@@ -10,7 +10,7 @@ import type {
 } from '@edulab/protocol';
 import * as Blockly from 'blockly';
 import { useLabStore } from '../store/use_lab_store.js';
-import { loadWorkspaceState } from './blockly_typing.js';
+import { loadWorkspaceState, lockArduinoLoopBlock } from './blockly_typing.js';
 import { setBlocklyLocale } from './blockly_locale.js';
 import { registerNepoBlocks } from './nepo_blocks.js';
 import { setBlocklyNeuralNetworkSource } from './neuron_fields.js';
@@ -79,6 +79,7 @@ export function showProgramPreview(
   Blockly.Events.disable();
   try {
     loadWorkspaceState(restoreBlockIds(draft.program), ws);
+    lockArduinoLoopBlock(ws, manifest.codegen.runtime);
   } catch (error) {
     ws.dispose();
     throw error;

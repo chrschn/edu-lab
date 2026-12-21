@@ -11,7 +11,12 @@ import {
   stackMachineRobotOnly,
 } from '../stack_machine_visitor.js';
 import type { CodegenOptions } from './codegen_options.js';
-import { CPP_UNSUPPORTED_KINDS, cppSupports, generateCppSource } from './cpp_visitor.js';
+import {
+  CPP_UNSUPPORTED_KINDS,
+  cppSupports,
+  generateCppSource,
+  usesArduinoLoop,
+} from './cpp_visitor.js';
 import { pythonColours, pythonSupports } from './python_robots.js';
 import { generatePythonSource, PYTHON_UNSUPPORTED_KINDS } from './python_visitor.js';
 
@@ -75,5 +80,5 @@ export function generateTargetSourceCode(
   }
 }
 
-export { generatePythonSource, generateCppSource };
+export { generatePythonSource, generateCppSource, usesArduinoLoop };
 export type { CodegenOptions } from './codegen_options.js';

@@ -485,6 +485,11 @@ function boardMotorPorts(config: ConfigurationModel): string[] {
   return ['A', 'B'].filter((port) => motors.some((c) => c.connections.PORT === port));
 }
 
+/** Whether the runtime runs a `loop()` function represented by the start block's forever loop. */
+export function usesArduinoLoop(runtime: CodegenRuntime): boolean {
+  return runtime === 'arduino' || runtime === 'nibo';
+}
+
 /** Generates C++ source code for the Calliope, Arduino, mBot, BOB3, and similar robots. */
 export function generateCppSource(
   program: NepoProgram,
@@ -1795,11 +1800,25 @@ export function generateCppSource(
         lines.push(`    ___${safeIdentifier(gv.name)} = ${emitExpr(gv.value)};`);
       }
     }
-    program.mainStatements.forEach((s) => emitStmt(s, '    '));
+    const bodyInLoop = usesArduinoLoop(runtime);
+    if (!bodyInLoop) {
+      program.mainStatements.forEach((s) => emitStmt(s, '    '));
+    }
     lines.push('}');
     lines.push('');
     lines.push('void loop()');
     lines.push('{');
+    if (bodyInLoop) {
+      // A single forever loop attached to `start` represents `loop()` itself.
+      const first = program.mainStatements[0];
+      const loopBody =
+        program.mainStatements.length === 1 &&
+        first.kind === 'RepeatStmt' &&
+        first.mode === 'FOREVER'
+          ? first.statements
+          : program.mainStatements;
+      loopBody.forEach((s) => emitStmt(s, '    '));
+    }
     if (program.arduinoLoopStatements && program.arduinoLoopStatements.length > 0) {
       program.arduinoLoopStatements.forEach((s) => emitStmt(s, '    '));
     }

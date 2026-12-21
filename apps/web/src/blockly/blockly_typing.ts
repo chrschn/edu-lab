@@ -1,5 +1,7 @@
 /** Typed access to Blockly APIs whose typings use `any` or don't match the runtime. */
 import type { BlocklyBlockState, BlocklyWorkspaceState } from '@edulab/core-ast';
+import { usesArduinoLoop } from '@edulab/core-ast';
+import type { CodegenRuntime } from '@edulab/protocol';
 import * as Blockly from 'blockly';
 import { placeUnplacedStacks } from './stack_layout.js';
 import type { IconName } from '../icons/icons.js';
@@ -27,6 +29,18 @@ export function saveBlockState(block: Blockly.Block, addInputBlocks: boolean): B
 export function loadWorkspaceState(state: BlocklyWorkspaceState, ws: Blockly.Workspace): void {
   Blockly.serialization.workspaces.load({ ...state }, ws);
   placeUnplacedStacks(state, ws);
+}
+
+/** Locks the loop block attached to `start` on platforms whose `loop()` it represents. */
+export function lockArduinoLoopBlock(ws: Blockly.Workspace, runtime: CodegenRuntime): void {
+  if (!usesArduinoLoop(runtime)) return;
+  const start = ws.getTopBlocks(false).find((b) => b.type === 'robControls_start');
+  const next = start?.getNextBlock();
+  if (next?.type === 'robControls_loopForever') {
+    next.setDeletable(false);
+    next.setMovable(false);
+    if (!next.getNextBlock()) next.setNextStatement(false);
+  }
 }
 
 /** A toolbox category with static `contents` or a `custom` flyout callback key. */

@@ -191,4 +191,65 @@ describe('the Arduino C++ code', () => {
     const code = generateTargetSourceCode(program, configuration, manifest);
     expect(code).toContain('#define IR_USE_AVR_TIMER1\n#include <IRremote.hpp>');
   });
+
+  it('emits start block statements in loop() and setup/globals in setup()', () => {
+    const withBody: NepoProgram = {
+      ...program,
+      globalVariables: [
+        {
+          meta: { blockId: 'gv', blockType: 'robGlobalVariables_declare' },
+          name: 'count',
+          varType: 'NUMBER',
+          value: { kind: 'NumConst', meta: { blockId: 'n', blockType: 'math_number' }, value: 0 },
+        },
+      ],
+      mainStatements: [
+        {
+          kind: 'SerialWriteActionStmt',
+          meta: { blockId: 'p', blockType: 'robActions_serial_print' },
+          value: {
+            kind: 'StringConst',
+            meta: { blockId: 's', blockType: 'text' },
+            value: 'hello',
+          },
+        },
+      ],
+    };
+    const configuration: ConfigurationModel = { robot: 'uno', components: {} };
+    const code = generateTargetSourceCode(withBody, configuration, manifest);
+    const setupBody = code.slice(code.indexOf('void setup()'), code.indexOf('void loop()'));
+    const loopBody = code.slice(code.indexOf('void loop()'));
+    expect(setupBody).toContain('Serial.begin(9600);');
+    expect(setupBody).toContain('___count = 0;');
+    expect(setupBody).not.toContain('Serial.println(String("hello"));');
+    expect(loopBody).toContain('    Serial.println(String("hello"));');
+  });
+
+  it('unwraps a top-level forever loop into loop() without an extra while', () => {
+    const printHello: NepoProgram['mainStatements'][number] = {
+      kind: 'SerialWriteActionStmt',
+      meta: { blockId: 'p', blockType: 'robActions_serial_print' },
+      value: {
+        kind: 'StringConst',
+        meta: { blockId: 's', blockType: 'text' },
+        value: 'hello',
+      },
+    };
+    const withLoop: NepoProgram = {
+      ...program,
+      mainStatements: [
+        {
+          kind: 'RepeatStmt',
+          meta: { blockId: 'loop', blockType: 'robControls_loopForever' },
+          mode: 'FOREVER',
+          statements: [printHello],
+        },
+      ],
+    };
+    const configuration: ConfigurationModel = { robot: 'uno', components: {} };
+    const code = generateTargetSourceCode(withLoop, configuration, manifest);
+    const loopBody = code.slice(code.indexOf('void loop()'));
+    expect(loopBody).toContain('    Serial.println(String("hello"));');
+    expect(loopBody).not.toContain('while ( true )');
+  });
 });

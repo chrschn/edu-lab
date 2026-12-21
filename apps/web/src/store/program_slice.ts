@@ -7,6 +7,7 @@ import {
   generateTargetSourceCode,
   parseBlocklyWorkspaceToAst,
   restoreBlockIds,
+  usesArduinoLoop,
   validateProgramAgainstConfiguration,
   withNeuronRenamed,
   withNeuronRenamedInBlocks,
@@ -39,18 +40,30 @@ export const DEFAULT_START_POSITION = {
   y: 70,
 } as const;
 
-const DEFAULT_START_WORKSPACE: BlocklyWorkspaceState = {
-  blocks: {
-    languageVersion: 0,
-    blocks: [
-      {
-        type: 'robControls_start',
-        id: 'start_root',
-        ...DEFAULT_START_POSITION,
-      },
-    ],
-  },
-};
+function defaultStartWorkspace(manifest: RobotPluginManifest): BlocklyWorkspaceState {
+  return {
+    blocks: {
+      languageVersion: 0,
+      blocks: [
+        {
+          type: 'robControls_start',
+          id: 'start_root',
+          ...DEFAULT_START_POSITION,
+          ...(usesArduinoLoop(manifest.codegen.runtime)
+            ? {
+                next: {
+                  block: {
+                    type: 'robControls_loopForever',
+                    id: 'loop_root',
+                  },
+                },
+              }
+            : {}),
+        },
+      ],
+    },
+  };
+}
 
 /** A configuration saved under a name: in the cloud when logged in, else for this session. */
 export interface SavedConfiguration {
@@ -155,18 +168,19 @@ function getInitialRobotAndPresetFromUrl(): {
 
 export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
   const initial = getInitialRobotAndPresetFromUrl();
+  const initialWorkspace = defaultStartWorkspace(initial.manifest);
   return {
     robotId: initial.manifest.id,
     manifest: initial.manifest,
     programName: null,
-    workspaceState: DEFAULT_START_WORKSPACE,
+    workspaceState: initialWorkspace,
     workspaceRevision: 0,
     configuration: initial.configuration,
     neuralNetwork: defaultNeuralNetwork(),
     savedConfigurations: [],
     nativeCodeOverride: null,
     labChanged: false,
-    ...computeArtifacts(DEFAULT_START_WORKSPACE, initial.configuration, initial.manifest, {
+    ...computeArtifacts(initialWorkspace, initial.configuration, initial.manifest, {
       neuralNetwork: defaultNeuralNetwork(),
     }),
 
@@ -176,7 +190,7 @@ export const createProgramSlice: LabSlice<ProgramSlice> = (set, get) => {
         getPlatformManifest(robotId) ?? getRequiredPlatformManifest(getDefaultPlatformId());
       const preset = getPresetConfiguration(manifest.id, presetName);
       const configuration = structuredClone(preset.configuration);
-      const workspaceState = structuredClone(DEFAULT_START_WORKSPACE);
+      const workspaceState = defaultStartWorkspace(manifest);
       const neuralNetwork = defaultNeuralNetwork();
       const programName = null;
       const artifacts = computeArtifacts(workspaceState, configuration, manifest, {

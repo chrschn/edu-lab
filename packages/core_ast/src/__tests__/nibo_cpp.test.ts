@@ -157,4 +157,34 @@ describe('C++ of the BOB3', () => {
     );
     expect(code).toContain('    rob.setLed(LED_4, ON);');
   });
+
+  it.each(NIBO_ROBOTS)('emits start block statements in loop() for %s', (robot) => {
+    const red: NepoExpr = { kind: 'ColorConst', meta: meta('c'), hexValue: '#ff0000' };
+    const code = cpp(
+      [{ kind: 'LedOnActionStmt', meta: meta('on'), port: 'LED_3', color: red }],
+      robot,
+    );
+    const setupBody = code.slice(code.indexOf('void setup()'), code.indexOf('void loop()'));
+    const loopBody = code.slice(code.indexOf('void loop()'));
+    expect(setupBody).not.toContain('rob.setLed(LED_3, ON);');
+    expect(loopBody).toContain('    rob.setLed(LED_3, ON);');
+  });
+
+  it.each(NIBO_ROBOTS)('unwraps a top-level forever loop into loop() for %s', (robot) => {
+    const red: NepoExpr = { kind: 'ColorConst', meta: meta('c'), hexValue: '#ff0000' };
+    const code = cpp(
+      [
+        {
+          kind: 'RepeatStmt',
+          meta: meta('loop'),
+          mode: 'FOREVER',
+          statements: [{ kind: 'LedOnActionStmt', meta: meta('on'), port: 'LED_3', color: red }],
+        },
+      ],
+      robot,
+    );
+    const loopBody = code.slice(code.indexOf('void loop()'));
+    expect(loopBody).toContain('    rob.setLed(LED_3, ON);');
+    expect(loopBody).not.toContain('while ( true )');
+  });
 });

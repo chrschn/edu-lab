@@ -22,7 +22,12 @@ import { buildDynamicBlocklyToolbox } from './toolbox_builder.js';
 import { FUNCTIONS_CATEGORY, functionsFlyout } from './procedure_blocks.js';
 import { updateToolboxKeepingSelection } from './toolbox_category.js';
 import { VARIABLES_CATEGORY, variablesFlyout } from './variable_blocks.js';
-import { flyoutLabel, loadWorkspaceState, saveWorkspaceState } from './blockly_typing.js';
+import {
+  flyoutLabel,
+  loadWorkspaceState,
+  lockArduinoLoopBlock,
+  saveWorkspaceState,
+} from './blockly_typing.js';
 import { setBlocklyLocale } from './blockly_locale.js';
 import { searchToolbox } from './toolbox_search.js';
 import { setLabWorkspace } from './lab_workspace.js';
@@ -64,6 +69,7 @@ const DETACHED_CLASS = 'edu-block-detached';
 function safeLoadWorkspace(ws: Blockly.WorkspaceSvg, state: BlocklyWorkspaceState): boolean {
   try {
     loadWorkspaceState(state, ws);
+    lockArduinoLoopBlock(ws, useLabStore.getState().manifest.codegen.runtime);
     return true;
   } catch {
     ws.clear();
