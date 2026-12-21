@@ -13,7 +13,7 @@ services:
       context: .
       dockerfile: apps/compiler_workers/docker/Dockerfile
     image: ${EDULAB_IMAGE_REGISTRY:+${EDULAB_IMAGE_REGISTRY}/}edu-lab-compiler:${EDULAB_COMPILER_IMAGE_TAG:-${EDULAB_IMAGE_TAG:-local}}
-    restart: unless-stopped
+    restart: always
     read_only: true
     user: '1000:1000'
     cap_drop:
@@ -44,7 +44,7 @@ services:
 
   db:
     image: docker.io/library/postgres:17
-    restart: unless-stopped
+    restart: always
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-edulab}
       POSTGRES_USER: ${POSTGRES_USER:-edulab}
@@ -65,7 +65,7 @@ services:
       context: .
       dockerfile: apps/api/docker/Dockerfile
     image: ${EDULAB_IMAGE_REGISTRY:+${EDULAB_IMAGE_REGISTRY}/}edu-lab-api:${EDULAB_IMAGE_TAG:-local}
-    restart: unless-stopped
+    restart: always
     read_only: true
     user: '1000:1000'
     cap_drop:
@@ -104,7 +104,7 @@ services:
       context: .
       dockerfile: apps/web/docker/Dockerfile
     image: ${EDULAB_IMAGE_REGISTRY:+${EDULAB_IMAGE_REGISTRY}/}edu-lab-web:${EDULAB_IMAGE_TAG:-local}
-    restart: unless-stopped
+    restart: always
     cap_drop:
       - ALL
     security_opt:
