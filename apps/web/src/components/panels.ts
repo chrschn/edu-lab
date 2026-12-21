@@ -80,7 +80,12 @@ export const TAB_PANELS: Readonly<Record<TabId, TabPanel>> = {
 
 /** The drawers, in their order on the strip. */
 export const DRAWER_PANELS: Readonly<Record<DrawerId, DrawerPanel>> = {
-  sim: { labelKey: 'DRAWER_SIM', icon: 'route', component: SimulationDrawer },
+  sim: {
+    labelKey: 'DRAWER_SIM',
+    icon: 'route',
+    component: SimulationDrawer,
+    isAvailable: (state) => state.manifest.hasSimulation,
+  },
   code: { labelKey: 'DRAWER_CODE', icon: 'codeBlocks', component: SourceCodeDrawer },
   serial: {
     labelKey: 'DRAWER_SERIAL',
