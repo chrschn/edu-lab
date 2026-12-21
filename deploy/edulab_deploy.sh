@@ -79,13 +79,16 @@ case "${ACTION:-}" in
       echo "Missing compose.yaml in ${STACK_DIR}" >&2
       exit 1
     fi
+    COMPOSE_ARGS=(-f "${STACK_DIR}/compose.yaml")
+    if [[ -f "${STACK_DIR}/compose.override.yaml" ]]; then
+      COMPOSE_ARGS+=(-f "${STACK_DIR}/compose.override.yaml")
+    fi
+    COMPOSE_ARGS+=(--env-file "${STACK_DIR}/.env")
     echo "Deploying ${PROJECT} with EDULAB_IMAGE_TAG=${TAG}..."
     EDULAB_IMAGE_TAG="$TAG" COMPOSE_PROJECT_NAME="$PROJECT" \
-      podman compose -f "${STACK_DIR}/compose.yaml" --env-file "${STACK_DIR}/.env" \
-      pull
+      podman compose "${COMPOSE_ARGS[@]}" pull
     EDULAB_IMAGE_TAG="$TAG" COMPOSE_PROJECT_NAME="$PROJECT" \
-      podman compose -f "${STACK_DIR}/compose.yaml" --env-file "${STACK_DIR}/.env" \
-      up -d --no-build --remove-orphans
+      podman compose "${COMPOSE_ARGS[@]}" up -d --no-build --remove-orphans
     printf '%s\n' "$TAG" > "${STACK_DIR}/.deployed_tag"
     echo "Deployed ${PROJECT} (${TAG})"
     ;;

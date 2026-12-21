@@ -90,6 +90,8 @@ services:
       EDU_LAB_PICTURE_KEY: ${EDU_LAB_PICTURE_KEY:?Set EDU_LAB_PICTURE_KEY in .env (32 bytes base64)}
       EDU_LAB_PUBLIC_BASE_URL: ${EDU_LAB_PUBLIC_BASE_URL:-http://localhost:8080}
       EDU_LAB_DISABLE_MAIL: ${EDU_LAB_DISABLE_MAIL:-true}
+      EDU_LAB_SMTP_PASSWORD: ${EDU_LAB_SMTP_PASSWORD:-}
+      EDU_LAB_MELIOUS_API_KEY: ${EDU_LAB_MELIOUS_API_KEY:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       # Uncomment to enable HTTP request logging:
       # DEBUG: "1"

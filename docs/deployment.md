@@ -107,7 +107,8 @@ must also allow at least `320s` read timeout on `/rest/`.
 ## 4. Customizing Deployment Configs
 
 To override `config/platforms.json`, `config/chat.json`, or `config/mail.json` without rebuilding
-images, mount them read-only in `compose.yaml` (or a `compose.override.yaml`):
+images, mount them read-only in a `compose.override.yaml` next to `compose.yaml` (preserved across
+CI/CD deploys and loaded automatically by `edulab-deploy`):
 
 ```yaml
 services:
@@ -122,6 +123,10 @@ services:
     volumes:
       - ./config/platforms.json:/usr/share/nginx/html/platforms.json:ro,Z
 ```
+
+Put the corresponding secrets (`EDU_LAB_SMTP_PASSWORD`, matching `passwordEnv` in
+`config/mail.example.json`, and `EDU_LAB_MELIOUS_API_KEY` for the AI chat buddy) in `.env`;
+`compose.yaml` forwards both into the `api` container.
 
 Note that `config/platforms.json` is served directly by `web` and read by `api` at startup.
 
