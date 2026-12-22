@@ -1309,6 +1309,8 @@ export const EN_MESSAGES = {
     'One cookie, edu_session, set only when you log in, which keeps you logged in. There are no tracking cookies.',
   PRIVACY_DATA_BROWSER:
     'Only in your browser: the codes of the last 5 groups logged in with on this device, to pick them again. The × next to a code removes it.',
+  PRIVACY_DATA_STATISTICS:
+    'Anonymous daily totals (no IP addresses, visitor IDs, or message contents): robot platforms, compiles, chat counts and ratings, and country, browser family, and OS family derived from request headers.',
   PRIVACY_RETENTION: 'How long it is kept',
   PRIVACY_RIGHTS: 'Your rights and contact',
   PRIVACY_TODO: 'To be completed by the operator of this site.',

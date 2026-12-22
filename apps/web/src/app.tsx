@@ -1,5 +1,6 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import type { ReactElement } from 'react';
+import { ensureChatAvailabilityLoaded } from './chat/chat_api.js';
 import { RightDrawerShell } from './components/right_drawer_shell.js';
 import { ToastRegion } from './components/toast_region.js';
 import { SubheaderTabBar } from './components/subheader_tab_bar.js';
@@ -74,6 +75,10 @@ export function App(): ReactElement {
   const simValuesOpen = useLabStore((state) => state.activeDrawer === 'sim' && state.simValuesOpen);
   // Here rather than in the SIM drawer, so the scene is kept while the drawer is closed.
   useSimulationEngine();
+  // Defer `/api/init` until the user enters the lab so Referer reflects the chosen platform.
+  useEffect(() => {
+    if (!showLanding) ensureChatAvailabilityLoaded();
+  }, [showLanding]);
 
   return (
     <div className="edu-shell">

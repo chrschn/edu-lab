@@ -7,7 +7,6 @@ import { StrictMode } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initCloudPrograms, refreshSession } from './api/cloud_programs.js';
-import { fetchChatAvailable } from './chat/chat_api.js';
 import { initRobotLink } from './hardware/robot_link.js';
 import { initLeaveGuard } from './leave_guard.js';
 import { loadSharedProgramFromUrl } from './share/share_link.js';
@@ -69,11 +68,6 @@ export async function startApp(): Promise<void> {
   initLeaveGuard();
   initCloudPrograms();
   void refreshSession();
-  // The chat drawer appears once the server says it offers the chat.
-  void fetchChatAvailable().then((access) => {
-    useLabStore.setState({ chatNeedsLogin: access === 'login' });
-    useLabStore.getState().setChatAvailable(access !== null);
-  });
   const { App } = await import('./app.js');
   mount(<App />);
 }

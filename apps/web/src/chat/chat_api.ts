@@ -2,6 +2,7 @@
 import type { ChatDebugFeedback, ChatFeedback, ChatRequest, ChatResponse } from '@edulab/protocol';
 import { ChatResponseSchema } from '@edulab/protocol';
 import { postJson } from '../hardware/lab_server.js';
+import { useLabStore } from '../store/use_lab_store.js';
 
 const UNAVAILABLE: ChatResponse = { kind: 'error', code: 'unavailable' };
 
@@ -58,10 +59,24 @@ export async function fetchChatAvailable(): Promise<ChatAccess | null> {
   }
 }
 
+let chatAvailabilityStarted = false;
+
+/** Loads chat availability from `/api/init` at most once (on first entry into the lab). */
+export function ensureChatAvailabilityLoaded(): void {
+  if (chatAvailabilityStarted) return;
+  chatAvailabilityStarted = true;
+  void fetchChatAvailable().then((access) => {
+    useLabStore.setState({ chatNeedsLogin: access === 'login' });
+    useLabStore.getState().setChatAvailable(access !== null);
+  });
+}
+
 async function fetchChatAvailableOnce(): Promise<ChatAccess | null | 'unreachable'> {
   let response: Response;
   try {
-    response = await fetch('/api/init');
+    response = await fetch('/api/init', {
+      headers: { 'Accept-Language': useLabStore.getState().locale },
+    });
   } catch {
     return 'unreachable';
   }

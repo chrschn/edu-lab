@@ -30,14 +30,16 @@ and suggest blocks. The buddy never changes the program itself.
 
 **What is stored**
 
-| Where                    | What                                                                                   | How long                                                                |
-| ------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Browser `sessionStorage` | Session ID, disclaimer accepted, chosen avatar                                         | Until the tab closes                                                    |
-| Browser memory           | The conversation                                                                       | Until reload or "New chat"                                              |
-| Server memory            | Request times per session ID and per HMAC of the IP (rate limits)                      | At most 1 hour; the HMAC secret changes daily and is never written down |
-| Database `chat_usage`    | Tokens and requests per day                                                            | **To decide** (aggregates only, no personal data)                       |
-| Database `chat_feedback` | Thumbs up/down counts per day, model and prompt version                                | **To decide** (aggregates only)                                         |
-| Server log               | Per request: outcome, model, prompt version, a hash of the session ID, tokens, latency | **To decide**; never message content or IPs                             |
+| Where                         | What                                                                                                                             | How long                                                                        |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Browser `sessionStorage`      | Session ID, disclaimer accepted, chosen avatar                                                                                   | Until the tab closes                                                            |
+| Browser memory                | The conversation                                                                                                                 | Until reload or "New chat"                                                      |
+| Server memory                 | Request times per session ID and per HMAC of the IP (rate limits); ephemeral `answerId` map (5-min TTL, no user/IP/session/text) | At most 1 hour (rate limits), 5 min (pending rating); HMAC secret changes daily |
+| Database `chat_usage`         | Daily tokens, requests, block/block-ref counts, and re-ask/dropped counters per model, prompt version and robot                  | **To decide** (aggregates only, no personal data)                               |
+| Database `chat_dsl_errors`    | Daily DSL parser error counts per model, prompt version, robot, phase (`initial`/`reask`) and error kind                         | **To decide** (aggregates only, no personal data)                               |
+| Database `chat_feedback`      | Thumbs up/down counts per day, model, prompt version, robot, block state (`none`/`shown`/`dropped`) and block-ref flag           | **To decide** (aggregates only)                                                 |
+| Database `chat_feedback_refs` | Daily marginal thumbs up/down counts per model, prompt version, robot, and referenced UI element or toolbox category             | **To decide** (aggregates only)                                                 |
+| Server log                    | Per request: outcome, model, prompt version, a hash of the session ID, tokens, latency                                           | **To decide**; never message content or IPs                                     |
 
 The server keeps no conversations. Each request carries the history it needs.
 

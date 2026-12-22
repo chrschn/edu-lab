@@ -1346,6 +1346,8 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
     'Ein Cookie, edu_session, nur bei der Anmeldung gesetzt, damit du angemeldet bleibst. Es gibt keine Tracking-Cookies.',
   PRIVACY_DATA_BROWSER:
     'Nur in deinem Browser: die Codes der letzten 5 Gruppen, mit denen auf diesem Gerät angemeldet wurde, um sie wieder auszuwählen. Das × neben einem Code entfernt ihn.',
+  PRIVACY_DATA_STATISTICS:
+    'Anonyme Tagessummen (ohne IP-Adressen, Besucher-IDs oder Nachrichteninhalte): Roboterplattformen, Kompilierungen, Chat-Anzahlen und -Bewertungen sowie Land, Browser- und Betriebssystemfamilie aus den Anfrage-Headern.',
   PRIVACY_RETENTION: 'Wie lange es gespeichert wird',
   PRIVACY_RIGHTS: 'Deine Rechte und Kontakt',
   PRIVACY_TODO: 'Wird vom Betreiber dieser Seite ergänzt.',

@@ -11,10 +11,10 @@ import './platform_card.css';
 export function openPlatform(robotId: RobotId): void {
   const { setRobotPlatform, setShowLanding } = useLabStore.getState();
   setRobotPlatform(robotId);
-  setShowLanding(false);
   const url = new URL(window.location.href);
   setRobotParams(url, robotId, useLabStore.getState().configuration.presetId);
   window.history.replaceState(window.history.state, '', url);
+  setShowLanding(false);
 }
 
 interface PlatformCardProps {
