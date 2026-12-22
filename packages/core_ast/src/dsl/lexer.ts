@@ -1,4 +1,5 @@
 /** Splits DSL text into indented lines of tokens. */
+import type { DslErrorKind } from '@edulab/protocol';
 
 export type TokenKind = 'word' | 'variable' | 'number' | 'string' | 'colour' | 'symbol' | 'end';
 
@@ -20,6 +21,7 @@ export interface DslLine {
 export interface DslError {
   line: number;
   column: number;
+  kind: DslErrorKind;
   message: string;
 }
 
@@ -28,12 +30,13 @@ export class DslSyntaxError extends Error {
     readonly line: number,
     readonly column: number,
     message: string,
+    readonly kind: DslErrorKind = 'syntax',
   ) {
     super(message);
   }
 
   toDslError(): DslError {
-    return { line: this.line, column: this.column, message: this.message };
+    return { line: this.line, column: this.column, kind: this.kind, message: this.message };
   }
 }
 

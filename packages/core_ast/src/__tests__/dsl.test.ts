@@ -402,25 +402,46 @@ describe('DSL snippets', () => {
   });
 
   it.each([
-    ['unknown blocks', 'fly_away()', 'Unknown block "fly_away"'],
-    ['blocks the robot never offers', 'robot_explode()', 'Unknown block'],
-    ['unknown dropdown values', 'motorDiff_on(DIRECTION: UP)', 'DIRECTION takes one of'],
-    ['values used as statements', 'logic_negate(BOOL: true)', 'is a value'],
-    ['undeclared variables', '$x = 1', '$x is not declared'],
-    ['unknown functions', 'call dance()', 'Unknown function "dance"'],
+    ['unknown blocks', 'fly_away()', 'unknown_block', 'Unknown block "fly_away"'],
+    ['blocks the robot never offers', 'robot_explode()', 'unknown_block', 'Unknown block'],
+    ['unknown parameters', 'motorDiff_on(FOO: 1)', 'unknown_parameter', 'has no FOO'],
+    [
+      'unknown dropdown values',
+      'motorDiff_on(DIRECTION: UP)',
+      'invalid_value',
+      'DIRECTION takes one of',
+    ],
+    [
+      'values used as statements',
+      'logic_negate(BOOL: true)',
+      'statement_value_mismatch',
+      'is a value',
+    ],
+    ['undeclared variables', '$x = 1', 'undeclared_variable', '$x is not declared'],
+    ['unknown functions', 'call dance()', 'unknown_function', 'Unknown function "dance"'],
+    ['function mismatches', 'return_if(true)', 'function_mismatch', 'inside a function'],
     [
       'unlabeled bodies of several',
       'controls_if(IF0: true, IF1: false)\n  motorDiff_stop',
+      'structure',
       'Label each body',
     ],
-    ['type conflicts', 'var $n: Number = 0\nvar $n: String = ""', 'already a variable'],
+    [
+      'type conflicts',
+      'var $n: Number = 0\nvar $n: String = ""',
+      'type_mismatch',
+      'already a variable',
+    ],
     [
       'bad indentation',
       'controls_loopForever\n    motorDiff_stop\n  motorDiff_stop',
+      'structure',
       'indentation',
     ],
-  ])('reports %s', (_name, text, message) => {
+    ['syntax errors', 'motorDiff_on(POWER: )', 'syntax', 'Unexpected ")"'],
+  ] as const)('reports %s', (_name, text, kind, message) => {
     const { errors } = parseDsl(text, ev3);
+    expect(errors.map((e) => e.kind)).toContain(kind);
     expect(errors.map((e) => e.message).join(' | ')).toContain(message);
   });
 

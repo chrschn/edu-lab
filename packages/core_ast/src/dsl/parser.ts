@@ -20,6 +20,7 @@ import {
   START_TYPE,
   UNARY_MINUS_PRECEDENCE,
 } from './dsl_syntax.js';
+import type { DslErrorKind } from '@edulab/protocol';
 import type { DslError, DslLine, Token } from './lexer.js';
 import { DslSyntaxError, lexDsl } from './lexer.js';
 import { resolveMessagesDeep } from './messages.js';
@@ -105,7 +106,12 @@ function lineTree(lines: readonly DslLine[]): LineNode[] {
       while (open.length > 1 && line.indent < (open[open.length - 1]?.indent ?? 0)) open.pop();
       level = open[open.length - 1];
       if (!level || level.indent !== line.indent) {
-        throw new DslSyntaxError(line.lineNumber, 1, 'The indentation matches no line above.');
+        throw new DslSyntaxError(
+          line.lineNumber,
+          1,
+          'The indentation matches no line above.',
+          'structure',
+        );
       }
     }
     open[open.length - 1]?.children.push(node);
@@ -160,8 +166,12 @@ class TokenStream {
     if (this.peek().kind !== 'end') throw this.error(`Unexpected "${this.peek().text}".`);
   }
 
-  error(message: string, token: Token = this.peek()): DslSyntaxError {
-    return new DslSyntaxError(this.line.lineNumber, token.column, message);
+  error(
+    message: string,
+    token: Token = this.peek(),
+    kind: DslErrorKind = 'syntax',
+  ): DslSyntaxError {
+    return new DslSyntaxError(this.line.lineNumber, token.column, message, kind);
   }
 }
 
@@ -289,6 +299,7 @@ class DslParser {
       this.errors.push({
         line: ref.line,
         column: ref.column,
+        kind: 'undeclared_variable',
         message: `$${ref.name} is not declared; add a line "var $${ref.name}: <type> = <value>".`,
       });
     }
@@ -331,7 +342,11 @@ class DslParser {
     const { name, type } = this.typedVariable(tokens);
     const known = this.variables.get(name);
     if (known !== undefined && known !== type) {
-      throw tokens.error(`$${name} is already a variable of type ${known}.`);
+      throw tokens.error(
+        `$${name} is already a variable of type ${known}.`,
+        undefined,
+        'type_mismatch',
+      );
     }
     this.variables.set(name, type);
     this.declared.push({ name, type });
@@ -365,6 +380,7 @@ class DslParser {
       throw tokens.error(
         `Unknown type "${typeToken.text}"; use one of ${this.context.dataTypes.join(', ')}.`,
         typeToken,
+        'type_mismatch',
       );
     }
     return { name: token.text, type };
@@ -387,7 +403,9 @@ class DslParser {
       returnType = this.context.dataTypes.find(
         (t) => t.toLowerCase() === typeToken.text.toLowerCase(),
       );
-      if (!returnType) throw tokens.error(`Unknown type "${typeToken.text}".`, typeToken);
+      if (!returnType) {
+        throw tokens.error(`Unknown type "${typeToken.text}".`, typeToken, 'type_mismatch');
+      }
     }
     tokens.expectEnd();
     return { name: name.text, params, ...(returnType && { returnType }) };
@@ -416,7 +434,11 @@ class DslParser {
         const tokens = new TokenStream(last.line);
         tokens.next();
         if (!signature.returnType) {
-          throw tokens.error('Only a function with "-> Type" returns a value.');
+          throw tokens.error(
+            'Only a function with "-> Type" returns a value.',
+            undefined,
+            'function_mismatch',
+          );
         }
         inputs.RETURN = this.place(type, 'RETURN', this.expression(tokens));
         tokens.expectEnd();
@@ -456,6 +478,8 @@ class DslParser {
         head.text === 'return'
           ? '"return" may only be the last line of a function with a return value.'
           : `"${head.text}" is only allowed at the top, not inside other blocks.`,
+        undefined,
+        'structure',
       );
     } else {
       block = this.blockCall(tokens, node.line, 'statement');
@@ -474,19 +498,32 @@ class DslParser {
       child?.lineNumber ?? node.line.lineNumber,
       1,
       'This line is indented, but the block above has no body.',
+      'structure',
     );
   }
 
   private ifReturn(tokens: TokenStream): DslBlockState {
     tokens.next();
-    if (!this.currentDef) throw tokens.error('"return_if" is only allowed inside a function.');
+    if (!this.currentDef) {
+      throw tokens.error(
+        '"return_if" is only allowed inside a function.',
+        undefined,
+        'function_mismatch',
+      );
+    }
     tokens.expect('(');
     const inputs: Record<string, DslInput> = {
       CONDITION: this.place(IF_RETURN, 'CONDITION', this.expression(tokens)),
     };
     const returns = this.currentDef.returnType !== undefined;
     if (tokens.accept(',')) {
-      if (!returns) throw tokens.error('A function without "-> Type" returns no value.');
+      if (!returns) {
+        throw tokens.error(
+          'A function without "-> Type" returns no value.',
+          undefined,
+          'function_mismatch',
+        );
+      }
       inputs.VALUE = this.place(IF_RETURN, 'VALUE', this.expression(tokens));
     }
     tokens.expect(')');
@@ -503,16 +540,22 @@ class DslParser {
       throw tokens.error(
         `Unknown function "${name.text}"${known.length > 0 ? `; known: ${known.join(', ')}` : ''}.`,
         name,
+        'unknown_function',
       );
     }
     if (asValue && !signature.returnType) {
       throw tokens.error(
         `${signature.name} returns no value, so it can only be a statement.`,
         name,
+        'function_mismatch',
       );
     }
     if (!asValue && signature.returnType) {
-      throw tokens.error(`${signature.name} returns a value; use it inside another block.`, name);
+      throw tokens.error(
+        `${signature.name} returns a value; use it inside another block.`,
+        name,
+        'function_mismatch',
+      );
     }
     tokens.expect('(');
     const inputs: Record<string, DslInput> = {};
@@ -528,6 +571,7 @@ class DslParser {
         line.lineNumber,
         name.column,
         `${signature.name} takes ${signature.params.length} argument(s), not ${index}.`,
+        'function_mismatch',
       );
     }
     return {
@@ -546,7 +590,11 @@ class DslParser {
     const type = KEYWORDS.has(token.text) ? undefined : this.context.names.typeOf(token.text);
     const spec = type ? this.context.specs.get(type) : undefined;
     if (!type || !spec || !this.context.available.has(type)) {
-      throw tokens.error(`Unknown block "${token.text}"; use the blocks of the block list.`, token);
+      throw tokens.error(
+        `Unknown block "${token.text}"; use the blocks of the block list.`,
+        token,
+        'unknown_block',
+      );
     }
     return { type, spec };
   }
@@ -580,13 +628,22 @@ class DslParser {
             ? `${token.text} is a statement only with MODE: REMOVE.`
             : `${token.text} with MODE: REMOVE is a statement.`,
           token,
+          'statement_value_mismatch',
         );
       }
       if (statement) block.extraState = { statement: true };
     } else if (use === 'statement' && !statement) {
-      throw tokens.error(`${token.text} is a value; use it inside another block.`, token);
+      throw tokens.error(
+        `${token.text} is a value; use it inside another block.`,
+        token,
+        'statement_value_mismatch',
+      );
     } else if (use === 'value' && spec.output === undefined) {
-      throw tokens.error(`${token.text} is a statement, not a value.`, token);
+      throw tokens.error(
+        `${token.text} is a statement, not a value.`,
+        token,
+        'statement_value_mismatch',
+      );
     }
     this.applyDefaults(type, spec, fields, inputs, tokens, token, itemsGiven);
     if (spec.mutator === 'list_items') {
@@ -626,10 +683,18 @@ class DslParser {
         tokens.next();
       } else {
         const param = params[position++];
-        if (!param) throw tokens.error(`Too many arguments; ${this.paramList(spec)}.`);
+        if (!param) {
+          throw tokens.error(
+            `Too many arguments; ${this.paramList(spec)}.`,
+            undefined,
+            'unknown_parameter',
+          );
+        }
         name = param;
       }
-      if (given.has(name)) throw tokens.error(`${name} is given twice.`);
+      if (given.has(name)) {
+        throw tokens.error(`${name} is given twice.`, undefined, 'unknown_parameter');
+      }
       given.add(name);
       this.arg(tokens, line, spec, name, fields, inputs);
       if (!tokens.isSymbol(')')) tokens.expect(',');
@@ -676,6 +741,8 @@ class DslParser {
     if (!isInput) {
       throw tokens.error(
         `${this.context.names.nameOf(spec.type)} has no ${name}; ${this.paramList(spec)}.`,
+        undefined,
+        'unknown_parameter',
       );
     }
     const value = this.optionalExpression(tokens);
@@ -690,22 +757,30 @@ class DslParser {
     const text = negative ? `-${value.text}` : value.text;
     switch (field.kind) {
       case 'number':
-        if (value.kind !== 'number') throw tokens.error(`${field.name} takes a number.`, value);
+        if (value.kind !== 'number') {
+          throw tokens.error(`${field.name} takes a number.`, value, 'invalid_value');
+        }
         return Number(text);
       case 'variable':
-        if (value.kind !== 'variable')
-          throw tokens.error(`${field.name} takes a variable like $x.`, value);
+        if (value.kind !== 'variable') {
+          throw tokens.error(`${field.name} takes a variable like $x.`, value, 'invalid_value');
+        }
         this.reference(value, line);
         return value.text;
       case 'checkbox':
         if (/^(true|false)$/i.test(text)) return text.toUpperCase();
-        throw tokens.error(`${field.name} takes TRUE or FALSE.`, value);
+        throw tokens.error(`${field.name} takes TRUE or FALSE.`, value, 'invalid_value');
       case 'colour':
         if (field.options && !field.options.includes(text.toLowerCase())) {
-          throw tokens.error(`${field.name} takes one of ${field.options.join(', ')}.`, value);
+          throw tokens.error(
+            `${field.name} takes one of ${field.options.join(', ')}.`,
+            value,
+            'invalid_value',
+          );
         }
-        if (value.kind !== 'colour')
-          throw tokens.error(`${field.name} takes a colour like #ff0000.`, value);
+        if (value.kind !== 'colour') {
+          throw tokens.error(`${field.name} takes a colour like #ff0000.`, value, 'invalid_value');
+        }
         return text.toLowerCase();
       case 'dropdown': {
         const option =
@@ -716,6 +791,7 @@ class DslParser {
           throw tokens.error(
             `${field.name} takes one of ${(field.options ?? []).join(', ')}.`,
             value,
+            'invalid_value',
           );
         }
         return option;
@@ -724,8 +800,9 @@ class DslParser {
         if (field.name === 'VAR') this.loopVariables.add(text);
         return text;
       default:
-        if (value.kind === 'end' || value.kind === 'symbol')
-          throw tokens.error(`${field.name} needs a value.`, value);
+        if (value.kind === 'end' || value.kind === 'symbol') {
+          throw tokens.error(`${field.name} needs a value.`, value, 'invalid_value');
+        }
         return text;
     }
   }
@@ -744,18 +821,23 @@ class DslParser {
     while (!tokens.accept(')')) {
       const token = tokens.next();
       if (token.kind !== 'string' || token.text.length !== columns || row >= rows) {
-        throw tokens.error(`An image takes ${shape}.`, token);
+        throw tokens.error(`An image takes ${shape}.`, token, 'invalid_value');
       }
       [...token.text].forEach((c, column) => {
         const pixel = c === '.' || c === ' ' ? '' : normalizePixel(c);
-        if (pixel === null)
-          throw tokens.error(`"${c}" is no pixel; use ".", "1" to "9" or "#".`, token);
+        if (pixel === null) {
+          throw tokens.error(
+            `"${c}" is no pixel; use ".", "1" to "9" or "#".`,
+            token,
+            'invalid_value',
+          );
+        }
         fields[pixelFieldName(column, row)] = pixel;
       });
       row++;
       if (!tokens.isSymbol(')')) tokens.expect(',');
     }
-    if (row !== rows) throw tokens.error(`An image takes ${shape}.`);
+    if (row !== rows) throw tokens.error(`An image takes ${shape}.`, undefined, 'invalid_value');
     return fields;
   }
 
@@ -774,7 +856,11 @@ class DslParser {
       if (field.name in fields || field.optional) continue;
       const fallback = placement?.defaultFields?.[field.name] ?? field.defaultValue;
       if (field.kind === 'variable') {
-        throw tokens.error(`${token.text} needs a variable, e.g. ${token.text}($x, …).`, token);
+        throw tokens.error(
+          `${token.text} needs a variable, e.g. ${token.text}($x, …).`,
+          token,
+          'invalid_value',
+        );
       }
       if (fallback !== undefined)
         fields[field.name] =
@@ -844,6 +930,7 @@ class DslParser {
             labels.has(label)
               ? `${label} is given twice.`
               : `Unknown body "${label}"; use ${names.join(', ')}.`,
+            'structure',
           );
         }
         labels.add(label);
@@ -860,6 +947,7 @@ class DslParser {
       node.line.lineNumber,
       1,
       `Label each body of this block with a line like "${names[0] ?? 'DO0'}:".`,
+      'structure',
     );
   }
 

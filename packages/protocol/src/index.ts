@@ -11,3 +11,4 @@ export * from './locale.js';
 export * from './accounts.js';
 export * from './program_name.js';
 export * from './neural_network.js';
+export * from './telemetry.js';
