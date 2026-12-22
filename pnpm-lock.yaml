@@ -251,6 +251,9 @@ importers:
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
+      mmdb-lib:
+        specifier: ^3.0.5
+        version: 3.0.5
       nodemailer:
         specifier: ^10.6.0
         version: 10.6.0
@@ -2239,6 +2242,10 @@ packages:
 
   minimatch@3.1.5:
     resolution: {integrity: sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==}
+
+  mmdb-lib@3.0.5:
+    resolution: {integrity: sha512-fBhq5SQHKXwL4dPwF4/Xesw6Ai5nsPlft7RWQwBOm5fhfrQs0r1dR7FbLCaaKH9pkub2s4BKrHAeZUjq+KrX7g==}
+    engines: {node: '>=10', npm: '>=6'}
 
   mnemonist@0.40.0:
     resolution: {integrity: sha512-kdd8AFNig2AD5Rkih7EPCXhu/iMvwevQFX/uEiGhZyPZi7fHqOoF4V4kHLpCfysxXMgQ4B52kdPMCwARshKvEg==}
@@ -4440,6 +4447,8 @@ snapshots:
   minimatch@3.1.5:
     dependencies:
       brace-expansion: 1.1.21
+
+  mmdb-lib@3.0.5: {}
 
   mnemonist@0.40.0:
     dependencies:

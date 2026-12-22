@@ -325,3 +325,17 @@ Christian Schneider, under the Apache License 2.0 like the rest of the lab:
 - `ev3pybricks_screen.png`: a screen of an EV3 running Pybricks, from the author's own photos
 - `ev3pybricks.jpg`: `ev3dev.jpg` (from the Open Roberta Lab, see above) combined with
   `ev3pybricks_screen.png`
+
+## Offline IP-to-country database (fetched on build)
+
+- **Source:** `user-country.mmdb` from `sapics/ip-location-db` GitHub Releases
+  (https://github.com/sapics/ip-location-db/releases/tag/latest), verified against its published
+  SHA-256 checksum; combines public geofeeds, RIR/NRO delegated statistics, Route Views, and
+  RIPE RIS into a unified IPv4 + IPv6 MMDB file
+- **License:** Public Domain Dedication and License v1.0 (PDDL) for the packaged database; the
+  underlying NRO statistics data is licensed under Creative Commons Attribution 4.0 International
+  (CC BY 4.0), Copyright Holder: Number Resource Organization (NRO), attribution: https://nro.net
+- **Used in:** `@edulab/api` (`apps/api/src/telemetry/geoip.ts`) only, server-side, to turn an
+  incoming request IP into a 2-letter country code without retaining the IP address; fetched by
+  `apps/api/scripts/fetch_geoip_db.sh` and `apps/api/docker/Dockerfile`
+- **Changes:** none.

@@ -6,6 +6,12 @@
 # pipelines to pin the exact base-image manifest digest.
 ARG BASE_IMAGE=docker.io/library/node:24-trixie-slim
 
+FROM ${BASE_IMAGE} AS geoip
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && \
+    rm -rf /var/lib/apt/lists/*
+COPY apps/api/scripts/fetch_geoip_db.sh /tmp/fetch_geoip_db.sh
+RUN bash /tmp/fetch_geoip_db.sh /tmp/user-country.mmdb
+
 FROM ${BASE_IMAGE}
 # Debian security fixes newer than the base image plus tini to reap child processes cleanly.
 RUN apt-get update && apt-get upgrade -y && \
@@ -35,11 +41,14 @@ COPY packages/platforms packages/platforms
 COPY apps/compiler_workers/src apps/compiler_workers/src
 COPY apps/compiler_workers/resources/micropython apps/compiler_workers/resources/micropython
 COPY apps/api apps/api
+COPY --from=geoip /tmp/user-country.mmdb apps/api/resources/geoip/user-country.mmdb
 COPY config/platforms.json config/chat.json config/
 
 # Remove npm/npx since the runtime container only executes the API server.
+# Pre-create /data/geoip owned by UID 1000 so the mounted named volume is writable rootlessly.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx && \
-    chown -R root:root /repo && chmod -R a+rX,go-w /repo
+    chown -R root:root /repo && chmod -R a+rX,go-w /repo && \
+    mkdir -p /data/geoip && chown 1000:1000 /data/geoip
 
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 UV_THREADPOOL_SIZE=8
 WORKDIR /repo/apps/api

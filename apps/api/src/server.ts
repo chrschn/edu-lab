@@ -8,6 +8,7 @@ import { createDatabaseClient } from './db/client.js';
 import { createMailer, loadMailConfig } from './mail/mailer.js';
 import { loadPlatformAvailabilityConfig } from './platform_config.js';
 import { scheduleDailySweep } from './daily_sweep.js';
+import { scheduleGeoipRefresh } from './telemetry/geoip.js';
 import { loadPictureKey } from './auth/picture_password.js';
 
 const port = Number(process.env.PORT ?? 3000);
@@ -82,6 +83,7 @@ const app = await buildFastifyApp({
   pictureKey: loadPictureKey(pictureKeyFile, dev),
 });
 scheduleDailySweep(conn.db);
+scheduleGeoipRefresh();
 
 await app.listen({ port, host });
 console.log(`EDU Lab API listening on http://${fqdn}:${port}`);

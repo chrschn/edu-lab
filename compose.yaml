@@ -93,8 +93,11 @@ services:
       EDU_LAB_SMTP_PASSWORD: ${EDU_LAB_SMTP_PASSWORD:-}
       EDU_LAB_MELIOUS_API_KEY: ${EDU_LAB_MELIOUS_API_KEY:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      EDU_LAB_GEOIP_MMDB: /data/geoip/user-country.mmdb
       # Uncomment to enable HTTP request logging:
       # DEBUG: "1"
+    volumes:
+      - geoip:/data/geoip
     networks:
       - app
       - compiler
@@ -127,3 +130,4 @@ networks:
 
 volumes:
   pgdata:
+  geoip:

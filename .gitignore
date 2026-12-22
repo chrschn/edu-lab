@@ -40,6 +40,7 @@ packages/i18n/src/locales/generated/
 apps/compiler_workers/.cache/
 apps/compiler_workers/resources/avr/*.tar.zst
 apps/compiler_workers/resources/calliope/*.tar.zst
+apps/api/resources/geoip/*.mmdb
 edu-compile-*/
 __pycache__/
 *.py[cod]

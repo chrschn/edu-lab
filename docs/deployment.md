@@ -64,6 +64,10 @@ Review the remaining variables in `.env`:
 - `EDU_LAB_DISABLE_MAIL`: defaults to `true` so the stack starts without SMTP. To enable email
   verification and password resets, set `EDU_LAB_DISABLE_MAIL=false` and mount `config/mail.json`
   (see `config/mail.example.json`) into the `api` container.
+- `EDU_LAB_GEOIP_MMDB`: defaults to `/data/geoip/user-country.mmdb` in `compose.yaml` (backed by
+  the small writable `geoip` volume). The `api` container ships a build-time seed database and
+  refreshes it weekly in-process from `sapics/ip-location-db` GitHub Releases with SHA-256
+  verification, atomically replacing the file only on success.
 - `EDU_LAB_BIND_ADDR` / `EDU_LAB_HTTP_PORT`: defaults to `127.0.0.1:8080`. Keep loopback binding
   when a host TLS proxy sits in front of `web`.
 

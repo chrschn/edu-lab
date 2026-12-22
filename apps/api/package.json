@@ -14,7 +14,8 @@
     "migrate:legacy": "tsx src/cli/migrate_legacy_db.ts",
     "chat:prompt": "tsx src/cli/chat_prompt.ts",
     "chat:eval": "node --use-env-proxy --env-file-if-exists=$HOME/.config/edu-lab/agent.env --env-file-if-exists=$HOME/.config/edu-lab/api.env --import tsx src/cli/chat_eval.ts",
-    "chat:feedback": "node --import tsx src/cli/chat_feedback.ts"
+    "chat:feedback": "node --import tsx src/cli/chat_feedback.ts",
+    "geoip:fetch": "bash scripts/fetch_geoip_db.sh"
   },
   "dependencies": {
     "@edulab/compiler-workers": "workspace:*",
@@ -28,6 +29,7 @@
     "blockly": "^11.2.0",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
+    "mmdb-lib": "^3.0.5",
     "nodemailer": "^10.6.0",
     "pg": "^8.13.1",
     "zod": "^4.6.7"
