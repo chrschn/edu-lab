@@ -8,7 +8,12 @@ import {
 } from '@edulab/core-ast';
 import { getDefaultPlatformId, getPlatformManifest, getVisiblePlatforms } from '@edulab/platforms';
 import { ProjectWorkflowRequestSchema } from '@edulab/protocol';
-import type { ProjectWorkflowRequest, RobotPluginManifest } from '@edulab/protocol';
+import type {
+  CompileTelemetryOutcome,
+  CompileTelemetryWorkflow,
+  ProjectWorkflowRequest,
+  RobotPluginManifest,
+} from '@edulab/protocol';
 import type { FastifyInstance } from 'fastify';
 import { sendError } from '../auth/session.js';
 import type { WindowLimit } from '../auth/throttle.js';
@@ -66,6 +71,7 @@ async function compileAndQueue(
   );
   if (req.token && result.compiledBase64) {
     const queued = ctx.communicator.queueProgramForToken(req.token, {
+      robot: manifest.id,
       programName: req.programName,
       binaryExtension: result.binaryExtension,
       binaryBuffer: Buffer.from(result.compiledBase64, 'base64'),
@@ -95,7 +101,11 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
   const inflightByIp = new Map<string, number>();
   const inflightByUser = new Map<string, number>();
 
-  app.get('/api/init', async () => {
+  app.get('/api/init', async (request) => {
+    const initWait = ctx.throttle.check([
+      [`init_tel:${ctx.throttle.ipKey(request.ip)}`, WORKFLOW_IP_AST_LIMIT],
+    ]);
+    if (initWait === 0) await ctx.telemetry.recordLabLoad(request);
     return {
       version: '1.0.0-edu',
       serverTime: new Date().toISOString(),
@@ -185,10 +195,40 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
     };
     reply.raw.on('close', onClose);
     if (reply.raw.destroyed) controller.abort();
+    const sessionKind = request.user?.kind ?? 'anonymous';
+    const recordCompileOutcome = async (
+      workflow: CompileTelemetryWorkflow,
+      outcome: CompileTelemetryOutcome,
+      durationMs: number,
+    ) => {
+      await ctx.telemetry.recordCompile({
+        robot: manifest.id,
+        workflow,
+        outcome,
+        sessionKind,
+        durationMs,
+        configuration: req.configuration,
+      });
+    };
+    const startedAt = ctx.clock();
     try {
       if (req.workflow === 'compilenative' || req.workflow === 'runnative') {
+        const compiled = await compileAndQueue(
+          ctx,
+          manifest,
+          req,
+          req.sourceCode ?? '',
+          controller.signal,
+        );
+        const outcome: CompileTelemetryOutcome =
+          compiled.rc === 'ok'
+            ? 'ok'
+            : compiled.message === 'ROBOT_NOT_CONNECTED'
+              ? 'robot_not_connected'
+              : ((compiled.compileError?.toLowerCase() ?? 'failed') as CompileTelemetryOutcome);
+        await recordCompileOutcome(req.workflow, outcome, ctx.clock() - startedAt);
         return {
-          ...(await compileAndQueue(ctx, manifest, req, req.sourceCode ?? '', controller.signal)),
+          ...compiled,
           diagnostics: [],
         };
       }
@@ -225,6 +265,7 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
 
       // `compile` or `run`: abort on validation errors
       if (!validation.valid) {
+        await recordCompileOutcome(req.workflow, 'validation_error', ctx.clock() - startedAt);
         return {
           rc: 'error',
           message: 'Program contains hardware configuration mismatches.',
@@ -232,8 +273,16 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
           diagnostics: validation.diagnostics,
         };
       }
+      const compiled = await compileAndQueue(ctx, manifest, req, sourceCode, controller.signal);
+      const outcome: CompileTelemetryOutcome =
+        compiled.rc === 'ok'
+          ? 'ok'
+          : compiled.message === 'ROBOT_NOT_CONNECTED'
+            ? 'robot_not_connected'
+            : ((compiled.compileError?.toLowerCase() ?? 'failed') as CompileTelemetryOutcome);
+      await recordCompileOutcome(req.workflow, outcome, ctx.clock() - startedAt);
       return {
-        ...(await compileAndQueue(ctx, manifest, req, sourceCode, controller.signal)),
+        ...compiled,
         diagnostics: validation.diagnostics,
       };
     } finally {

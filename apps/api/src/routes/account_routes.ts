@@ -117,12 +117,20 @@ function throttled(
   return wait > 0 ? sendError(reply, 429, 'too_many_requests', wait) : undefined;
 }
 
+const BOOT_TELEMETRY_IP_LIMIT: WindowLimit = { perMinute: 600, perHour: 10_000 };
+
 /** Sign-up, login, email verification, password reset and account deletion (`/api/account`). */
 export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): void {
-  app.get('/api/account/me', async (request) => ({
-    rc: 'ok',
-    user: request.user ? sessionUser(request.user) : null,
-  }));
+  app.get('/api/account/me', async (request) => {
+    const bootWait = ctx.throttle.check([
+      [`boot_tel:${ctx.throttle.ipKey(request.ip)}`, BOOT_TELEMETRY_IP_LIMIT],
+    ]);
+    if (bootWait === 0) await ctx.telemetry.recordBoot(request);
+    return {
+      rc: 'ok',
+      user: request.user ? sessionUser(request.user) : null,
+    };
+  });
 
   app.post('/api/account/signup', async (request, reply) => {
     const body = SignUpRequestSchema.parse(request.body);
@@ -168,6 +176,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       secure: ctx.secureCookies,
       previousSessionHash: request.user?.sessionHash,
     });
+    await ctx.telemetry.recordEvent(created.ageConfirmed16 ? 'signup_16plus' : 'signup_under16');
     return {
       rc: 'ok',
       user: {
@@ -200,10 +209,12 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     if (!user) {
       // Avoid timing side-channel attacks: spend the same time for non-existing users.
       await verifyDummyPassword(body.password);
+      await ctx.telemetry.recordEvent('login_account_failed');
       return sendError(reply, 401, 'invalid_credentials');
     }
     const verification = await verifyPassword(body.password, user.passwordHash, user.legacySaltHex);
     if (!verification.valid) {
+      await ctx.telemetry.recordEvent('login_account_failed');
       return sendError(reply, 401, 'invalid_credentials');
     }
     // Only failures stay counted, so a class logging in at once isn't locked out.
@@ -227,6 +238,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       secure: ctx.secureCookies,
       previousSessionHash: request.user?.sessionHash,
     });
+    await ctx.telemetry.recordEvent('login_account_ok');
     return {
       rc: 'ok',
       user: {
@@ -317,6 +329,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       .where(and(eq(users.id, token.userId), eq(users.email, token.email ?? '')))
       .returning({ id: users.id });
     if (verified.length === 0) return sendError(reply, 400, 'invalid_token');
+    await ctx.telemetry.recordEvent('email_verified');
     return { rc: 'ok' };
   });
 
@@ -492,6 +505,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
         secure: ctx.secureCookies,
       });
     }
+    await ctx.telemetry.recordEvent('password_reset_ok');
     return { rc: 'ok' };
   });
 
@@ -509,6 +523,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     // Sessions, programs, configurations, groups and their members go with it.
     await ctx.db.delete(users).where(eq(users.id, user.id));
     await endSession(ctx.db, request, reply);
+    await ctx.telemetry.recordEvent('account_deleted');
     return { rc: 'ok' };
   });
 }

@@ -1,10 +1,11 @@
+import { getPlatformManifest } from '@edulab/platforms';
 import { RobotApproveRequestSchema, RobotTokenRequestSchema } from '@edulab/protocol';
 import type { RobotApproveErrorResponse } from '@edulab/protocol';
 import type { FastifyInstance } from 'fastify';
 import { sendError } from '../auth/session.js';
 import type { WindowLimit } from '../auth/throttle.js';
 import type { RouteContext } from './route_context.js';
-import { isLoadableRobot, unknownRobotReply } from './route_context.js';
+import { unknownRobotReply } from './route_context.js';
 
 export const ROBOT_LINK_COOKIE = 'edu_robot_link';
 
@@ -19,11 +20,13 @@ export function registerRobotRoutes(app: FastifyInstance, ctx: RouteContext): vo
     ]);
     if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     const { token, robot } = RobotApproveRequestSchema.parse(request.body);
-    if (!isLoadableRobot(robot)) {
+    const manifest = getPlatformManifest(robot);
+    if (!manifest) {
       return reply.status(404).send(unknownRobotReply(robot));
     }
     const result = ctx.communicator.approveToken(token, robot, request.cookies[ROBOT_LINK_COOKIE]);
     if (result.ok) {
+      await ctx.telemetry.recordRobotLink(manifest.id, 'token_approved');
       reply.setCookie(ROBOT_LINK_COOKIE, result.linkSecret, {
         httpOnly: true,
         secure: ctx.secureCookies,
@@ -32,6 +35,10 @@ export function registerRobotRoutes(app: FastifyInstance, ctx: RouteContext): vo
       });
       return result.status;
     }
+    await ctx.telemetry.recordRobotLink(
+      manifest.id,
+      result.code === 'NO_ROBOT_WAITING' ? 'token_no_robot' : 'token_wrong_robot',
+    );
     const body: RobotApproveErrorResponse = {
       rc: 'error',
       code: result.code,

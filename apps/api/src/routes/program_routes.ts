@@ -17,6 +17,7 @@ import {
   numberedProgramName,
   RenameProgramRequestSchema,
   SaveDraftRequestSchema,
+  toRobotId,
 } from '@edulab/protocol';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply } from 'fastify';
@@ -311,6 +312,7 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
     });
     if (outcome.kind === 'name_taken') return sendError(reply, 409, 'name_taken');
     if (outcome.kind === 'quota') return sendError(reply, 403, 'forbidden');
+    await ctx.telemetry.recordEvent('program_created', toRobotId(outcome.created.robot) ?? '');
     return { rc: 'ok', program: summary(outcome.created, 0), draft: body.draft };
   });
 
@@ -328,6 +330,7 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
       .select({ account: users.account })
       .from(users)
       .where(eq(users.id, program.ownerId));
+    await ctx.telemetry.recordEvent('program_opened', toRobotId(program.robot) ?? '');
     return {
       rc: 'ok',
       program: summary(
@@ -447,6 +450,10 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
       return { kind: 'ok' as const, created, hasVersion: Boolean(latest) };
     });
     if (outcome.kind === 'quota') return sendError(reply, 403, 'forbidden');
+    await ctx.telemetry.recordEvent(
+      program.ownerId === user.id ? 'program_copied_own' : 'program_copied_shared',
+      toRobotId(outcome.created.robot) ?? '',
+    );
     return { rc: 'ok', program: summary(outcome.created, outcome.hasVersion ? 1 : 0), draft };
   });
 
@@ -458,6 +465,7 @@ export function registerProgramRoutes(app: FastifyInstance, ctx: RouteContext): 
     if (!program) return reply;
     // Its versions go too; contents no one refers to any more are swept later.
     await ctx.db.delete(programs).where(eq(programs.id, id));
+    await ctx.telemetry.recordEvent('program_deleted', toRobotId(program.robot) ?? '');
     return { rc: 'ok' };
   });
 

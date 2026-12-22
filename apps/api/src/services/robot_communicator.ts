@@ -1,15 +1,17 @@
 import * as crypto from 'node:crypto';
-import { BatteryTypeSchema } from '@edulab/protocol';
 import type {
   BatteryType,
   PushCmdRequest,
   PushCmdResponse,
+  RobotId,
   RobotLinkState,
   RobotStatus,
   RobotTokenError,
 } from '@edulab/protocol';
+import { BatteryTypeSchema, toRobotId } from '@edulab/protocol';
 
 export interface QueuedRobotArtifact {
+  robot?: RobotId;
   programName: string;
   binaryExtension: string;
   binaryBuffer: Buffer;
@@ -61,6 +63,7 @@ export interface DaemonIdentity {
 interface RobotSession extends DaemonIdentity {
   token: string;
   state: 'waiting' | 'connected' | 'busy' | 'aborted';
+  approvedRobot?: RobotId;
   brickName?: string;
   battery?: string;
   batteryType?: BatteryType;
@@ -94,6 +97,15 @@ export function robotMatchesPlatform(robot: string, daemon: DaemonIdentity): boo
   return daemon.robot === robot || daemon.firmwareName === robot;
 }
 
+export interface PushCmdResult {
+  response: PushCmdResponse;
+  /** Set when a daemon registered or reported the exit status of a finished run. */
+  event?: {
+    robot: RobotId | 'unknown';
+    kind: 'daemon_register' | 'run_exit_ok' | 'run_exit_stopped' | 'run_exit_failed';
+  };
+}
+
 /** Sessions of robot daemons that poll `/rest/pushcmd` and `/rest/download`. */
 export class RobotCommunicator {
   private readonly sessions = new Map<string, RobotSession>();
@@ -113,10 +125,32 @@ export class RobotCommunicator {
 
   /** Answers a `register` or `push` of a daemon, possibly after holding the request. */
   async handlePushCmd(req: PushCmdRequest, signal?: AbortSignal): Promise<PushCmdResponse> {
+    return (await this.handlePushCmdWithEvent(req, signal)).response;
+  }
+
+  /** Like `handlePushCmd`, also returning optional lifecycle telemetry metadata. */
+  async handlePushCmdWithEvent(req: PushCmdRequest, signal?: AbortSignal): Promise<PushCmdResult> {
     this.pruneExpiredSessions();
-    const cmd =
-      req.cmd === 'register' ? await this.register(req, signal) : await this.push(req, signal);
-    return { cmd };
+    if (req.cmd === 'register') {
+      const cmd = await this.register(req, signal);
+      const robot = toRobotId(req.robot || req.firmwarename || req.pluginname || '') ?? 'unknown';
+      return { response: { cmd }, event: { robot, kind: 'daemon_register' } };
+    }
+    const previous = this.sessions.get(req.token);
+    const wasBusy = previous?.state === 'busy';
+    const exitRobot = previous?.approvedRobot ?? 'unknown';
+    const cmd = await this.push(req, signal);
+    if (wasBusy) {
+      const exitValue = req.nepoexitvalue ?? 0;
+      const kind =
+        exitValue === 0
+          ? 'run_exit_ok'
+          : exitValue === 143
+            ? 'run_exit_stopped'
+            : 'run_exit_failed';
+      return { response: { cmd }, event: { robot: exitRobot, kind } };
+    }
+    return { response: { cmd } };
   }
 
   /** Approves the token the user entered for the selected robot platform. */
@@ -137,6 +171,7 @@ export class RobotCommunicator {
       session.state = 'connected';
       this.settle(session, 'repeat');
     }
+    session.approvedRobot = toRobotId(robot) ?? undefined;
     const linkSecret = session.linkSecret ?? crypto.randomBytes(32).toString('base64url');
     session.linkSecret = linkSecret;
     return { ok: true, status: this.getStatus(token), linkSecret };

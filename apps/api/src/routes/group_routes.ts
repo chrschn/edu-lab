@@ -6,6 +6,7 @@ import {
   GroupLoginRequestSchema,
   RenameGroupRequestSchema,
   normalizeClassCode,
+  toRobotId,
 } from '@edulab/protocol';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply } from 'fastify';
@@ -216,6 +217,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
         const cards = await insertMembers(tx, group.id, prepared);
         return { group: summary(group, cards.length), cards };
       });
+      await ctx.telemetry.recordEvent('group_created', toRobotId(body.robot ?? '') ?? '');
       return { rc: 'ok', ...result };
     } catch (error) {
       if (isUniqueViolation(error)) return sendError(reply, 409, 'name_taken');
@@ -361,6 +363,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
       if (pictures) cards.push({ memberId: row.id, nickname: row.nickname, pictures });
       else missing.push(row.nickname);
     }
+    await ctx.telemetry.recordEvent('group_cards_fetched');
     return { rc: 'ok', group: summary(group, rows.length), cards, missing };
   });
 
@@ -382,6 +385,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
       })
       .where(eq(users.id, memberId));
     await endAllSessions(ctx.db, memberId);
+    await ctx.telemetry.recordEvent('group_member_reset');
     const [group] = await ctx.db
       .select({ group: userGroups, members: memberCount })
       .from(userGroups)
@@ -452,6 +456,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
       .insert(userGroupPrograms)
       .values({ userGroupId: id, programId })
       .onConflictDoNothing();
+    await ctx.telemetry.recordEvent('template_shared_program', toRobotId(program.robot) ?? '');
     return { rc: 'ok' };
   });
 
@@ -486,6 +491,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
       .insert(userGroupConfigurations)
       .values({ userGroupId: id, configurationId })
       .onConflictDoNothing();
+    await ctx.telemetry.recordEvent('template_shared_config', toRobotId(configuration.robot) ?? '');
     return { rc: 'ok' };
   });
 
@@ -551,7 +557,11 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     ]);
     if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
     const group = await groupByCode(code);
-    if (!group) return sendError(reply, 404, 'not_found');
+    if (!group) {
+      await ctx.telemetry.recordEvent('class_lookup_not_found');
+      return sendError(reply, 404, 'not_found');
+    }
+    await ctx.telemetry.recordEvent('class_lookup_ok');
     const members = await ctx.db
       .select({ nickname: users.account })
       .from(users)
@@ -581,6 +591,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     const group = await groupByCode(body.classCode);
     if (!group) {
       await verifyDummyPassword();
+      await ctx.telemetry.recordEvent('login_group_failed');
       return sendError(reply, 401, 'invalid_credentials');
     }
     const keys: Array<[string, WindowLimit]> = [
@@ -602,9 +613,11 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
     if (!member) {
       // Avoid timing side-channel attacks: spend the same time for non-existing users.
       await verifyDummyPassword();
+      await ctx.telemetry.recordEvent('login_group_failed');
       return sendError(reply, 401, 'invalid_credentials');
     }
     if (!(await verifyPicturePassword(body.pictures, member.passwordHash))) {
+      await ctx.telemetry.recordEvent('login_group_failed');
       return sendError(reply, 401, 'invalid_credentials');
     }
     ipReservation.release();
@@ -617,6 +630,7 @@ export function registerGroupRoutes(app: FastifyInstance, ctx: RouteContext): vo
       secure: ctx.secureCookies,
       previousSessionHash: request.user?.sessionHash,
     });
+    await ctx.telemetry.recordEvent('login_group_ok');
     return {
       rc: 'ok',
       user: {

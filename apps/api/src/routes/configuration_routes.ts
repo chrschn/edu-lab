@@ -4,6 +4,7 @@ import {
   ProgramListQuerySchema,
   RenameConfigurationRequestSchema,
   SaveConfigurationRequestSchema,
+  toRobotId,
 } from '@edulab/protocol';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -135,9 +136,12 @@ export function registerConfigurationRoutes(app: FastifyInstance, ctx: RouteCont
             set: { contentHash, updatedAt: now },
           })
           .returning();
-        return { kind: 'ok' as const, row };
+        return { kind: 'ok' as const, row, created: !existing };
       });
       if (outcome.kind === 'quota') return sendError(reply, 403, 'forbidden');
+      if (outcome.created) {
+        await ctx.telemetry.recordEvent('config_saved', toRobotId(outcome.row.robot) ?? '');
+      }
       return {
         rc: 'ok',
         configuration: {

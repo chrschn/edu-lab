@@ -27,6 +27,7 @@ import type { RouteContext } from './routes/route_context.js';
 import { registerRobotRoutes } from './routes/robot_routes.js';
 import { registerWorkflowRoutes } from './routes/workflow_routes.js';
 import { RobotCommunicator } from './services/robot_communicator.js';
+import { TelemetryService } from './telemetry/telemetry_service.js';
 
 export interface BuildAppOptions {
   db: AppDatabase;
@@ -47,6 +48,8 @@ export interface BuildAppOptions {
   pictureKey?: Buffer;
   /** The time, for tests. */
   clock?: () => number;
+  /** Optional IP-to-country override, for tests. */
+  lookupCountry?: (ip: string) => string;
 }
 
 /** Parses `TRUST_PROXY`: `true`, a hop count (`1`), or a comma-separated list of proxy IPs/CIDRs. */
@@ -180,6 +183,7 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
     chatAccess: options.chat?.access,
     compiler: options.compilerRunner ?? new LocalProcessCompilerRunner(),
     communicator: options.robotCommunicator ?? new RobotCommunicator(),
+    telemetry: new TelemetryService(options.db, clock, options.lookupCountry),
   };
   registerWorkflowRoutes(app, ctx);
   registerAccountRoutes(app, ctx);

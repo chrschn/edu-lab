@@ -22,6 +22,7 @@ export function registerLegacyRoutes(app: FastifyInstance, ctx: RouteContext): v
       const body = LegacyImportRequestSchema.parse(request.body);
       const robot = getPlatformManifest(body.robot ?? '')?.id ?? getDefaultPlatformId();
       const migrated = migrateLegacyXml(body.xml, robot);
+      await ctx.telemetry.recordEvent('legacy_xml_migrated', robot);
       return {
         rc: 'ok',
         ...migrated,

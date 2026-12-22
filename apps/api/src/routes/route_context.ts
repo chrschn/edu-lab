@@ -7,12 +7,14 @@ import type { Throttle } from '../auth/throttle.js';
 import type { AppDatabase } from '../db/client.js';
 import type { Mailer } from '../mail/mailer.js';
 import type { RobotCommunicator } from '../services/robot_communicator.js';
+import type { TelemetryService } from '../telemetry/telemetry_service.js';
 
 /** The services that the route handlers use. */
 export interface RouteContext {
   db: AppDatabase;
   compiler: CompilerSandboxRunner;
   communicator: RobotCommunicator;
+  telemetry: TelemetryService;
   /** Who may use the chat buddy, or undefined if it is disabled. */
   chatAccess?: 'anonymous' | 'login';
   mailer: Mailer;

@@ -34,7 +34,12 @@ export function registerDaemonRoutes(app: FastifyInstance, ctx: RouteContext): v
     reply.raw.on('close', onClose);
     if (reply.raw.destroyed) controller.abort();
     try {
-      return await ctx.communicator.handlePushCmd(req, controller.signal);
+      const { response, event } = await ctx.communicator.handlePushCmdWithEvent(
+        req,
+        controller.signal,
+      );
+      if (event) await ctx.telemetry.recordRobotLink(event.robot, event.kind);
+      return response;
     } finally {
       reply.raw.off('close', onClose);
     }
@@ -50,6 +55,7 @@ export function registerDaemonRoutes(app: FastifyInstance, ctx: RouteContext): v
     if (!artifact) {
       return reply.status(404).send({ rc: 'error', message: 'No artifact queued for token' });
     }
+    await ctx.telemetry.recordRobotLink(artifact.robot ?? 'unknown', 'artifact_downloaded');
     const fileName = `${safeDownloadBaseName(artifact.programName)}.${artifact.binaryExtension}`;
     reply.header('pragma', 'public');
     reply.header('Filename', fileName);
