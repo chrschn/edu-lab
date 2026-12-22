@@ -118,7 +118,9 @@ export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
     set((state) => ({
       chatEntries: state.chatEntries.map((e) => (e.id === id ? { ...e, rating } : e)),
     }));
-    void postChatFeedback({ sessionId: chatSessionId(), rating });
+    if (entry.response?.kind === 'answer') {
+      void postChatFeedback({ answerId: entry.response.answerId, rating });
+    }
   },
 
   sendChatDebugRating: async (id, rating, comment) => {
@@ -141,7 +143,9 @@ export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
     set((state) => ({
       chatEntries: state.chatEntries.map((e) => (e.id === id ? rated : e)),
     }));
-    void postChatFeedback({ sessionId: chatSessionId(), rating });
+    if (entry.response?.kind === 'answer') {
+      void postChatFeedback({ answerId: entry.response.answerId, rating });
+    }
     return true;
   },
 });

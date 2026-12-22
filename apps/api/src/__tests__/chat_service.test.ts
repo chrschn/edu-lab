@@ -13,7 +13,9 @@ import {
 } from '../chat/chat_config.js';
 import {
   buildFastifyApp,
+  chatDslErrors,
   chatFeedback,
+  chatFeedbackRefs,
   ChatModelError,
   ChatService,
   chatUsage,
@@ -435,8 +437,21 @@ describe('chat service', () => {
       (e) => log.push(e),
       () => Date.UTC(2026, 10, 26, 12),
     );
-    await budget.record(500, 100);
-    await Promise.all([budget.record(500, 100), budget.record(500, 100)]);
+    const record = (robot: 'ev3dev' | 'mbot') =>
+      budget.record({
+        model: 'test-model',
+        promptVersion: CHAT_PROMPT_VERSION,
+        robot,
+        inputTokens: 500,
+        cachedInputTokens: 0,
+        outputTokens: 100,
+        hasBlocks: false,
+        hasBlockRef: false,
+        reasked: false,
+        droppedSnippet: false,
+      });
+    await record('ev3dev');
+    await Promise.all([record('ev3dev'), record('mbot')]);
     expect(log).toEqual([
       { event: 'chat_budget', share: 0.5, monthTokens: 1200 },
       { event: 'chat_budget', share: 0.8, monthTokens: 1800 },
@@ -459,15 +474,105 @@ describe('chat service', () => {
     await conn.close();
   });
 
-  it('counts ratings per day, model and prompt version', async () => {
-    const { chat, conn } = await service(new StubModel(['Ok!']));
-    await chat.rate({ sessionId: 'session-1', rating: 'up' });
-    await chat.rate({ sessionId: 'session-1', rating: 'up' });
-    await chat.rate({ sessionId: 'session-1', rating: 'down' });
-    const rows = await conn.db.select().from(chatFeedback);
-    expect(rows).toEqual([
-      expect.objectContaining({ day: '2026-11-26', model: 'test-model', up: 2, down: 1 }),
+  it('tracks per-platform usage, DSL errors, and one-time answer ratings with refs', async () => {
+    const model = new StubModel([
+      '```blocks\nfly_away()\n```',
+      'See [[ui:share_program]] [[ui:tab_configuration]] [[cat:ACTION/DRIVE]] [[block:1]]\n```blocks\nmotorDiff_on(POWER: 30)\n```',
+      '```blocks\nfly_away()\n```',
+      '```blocks\n$missing = 1\n```',
     ]);
+    const { chat, conn } = await service(model, {
+      ...CONFIG,
+      limits: {
+        session: { perMinute: 10, perHour: 20 },
+        ip: { perMinute: 20, perHour: 40 },
+      },
+    });
+    const first = await chat.answer(request(), '192.0.2.1');
+    const second = await chat.answer({ ...request(), sessionId: 'session-2' }, '192.0.2.2');
+    if (first.kind !== 'answer' || second.kind !== 'answer') {
+      throw new Error('Expected answer responses');
+    }
+
+    // Usage row includes both answers for ev3dev with structural flags.
+    const usage = await conn.db.select().from(chatUsage);
+    expect(usage).toEqual([
+      expect.objectContaining({
+        day: '2026-11-26',
+        model: 'test-model',
+        promptVersion: CHAT_PROMPT_VERSION,
+        robot: 'ev3dev',
+        requests: 2,
+        answersWithBlocks: 1,
+        answersWithBlockRef: 1,
+        reasked: 2,
+        droppedSnippets: 1,
+      }),
+    ]);
+
+    // DSL errors recorded per phase and kind without storing text or variable names.
+    const dslErrors = await conn.db.select().from(chatDslErrors);
+    expect(dslErrors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          robot: 'ev3dev',
+          phase: 'initial',
+          errorKind: 'unknown_block',
+          answers: 2,
+          occurrences: 2,
+        }),
+        expect.objectContaining({
+          robot: 'ev3dev',
+          phase: 'reask',
+          errorKind: 'undeclared_variable',
+          answers: 1,
+          occurrences: 1,
+        }),
+      ]),
+    );
+
+    // Rate first answer up (shown blocks + block ref + ui/category refs) and replay is ignored.
+    await chat.rate({ answerId: first.answerId, rating: 'up' });
+    await chat.rate({ answerId: first.answerId, rating: 'down' });
+    // Rate second answer down (dropped snippet).
+    await chat.rate({ answerId: second.answerId, rating: 'down' });
+    // Unknown UUID is ignored.
+    await chat.rate({ answerId: '00000000-0000-4000-8000-000000000000', rating: 'up' });
+
+    expect(await conn.db.select().from(chatFeedback)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          day: '2026-11-26',
+          model: 'test-model',
+          robot: 'ev3dev',
+          blocks: 'shown',
+          hasBlockRef: true,
+          up: 1,
+          down: 0,
+        }),
+        expect.objectContaining({
+          day: '2026-11-26',
+          model: 'test-model',
+          robot: 'ev3dev',
+          blocks: 'dropped',
+          hasBlockRef: false,
+          up: 0,
+          down: 1,
+        }),
+      ]),
+    );
+    expect(await conn.db.select().from(chatFeedbackRefs)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ robot: 'ev3dev', kind: 'ui', target: 'share_program', up: 1 }),
+        expect.objectContaining({
+          robot: 'ev3dev',
+          kind: 'ui',
+          target: 'tab_configuration',
+          up: 1,
+        }),
+        expect.objectContaining({ robot: 'ev3dev', kind: 'category', target: 'ACTION', up: 1 }),
+      ]),
+    );
     await conn.close();
   });
 

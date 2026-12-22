@@ -274,6 +274,8 @@ export type ChatSegment = z.infer<typeof ChatSegmentSchema>;
 export const ChatResponseSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('answer'),
+    /** One-time identifier for rating this answer server-side. */
+    answerId: z.uuid(),
     segments: z.array(ChatSegmentSchema),
     /** The answer as the model wrote it, to send back as history. */
     raw: z.string(),
@@ -293,7 +295,7 @@ export const ChatResponseSchema = z.discriminatedUnion('kind', [
 export type ChatResponse = z.infer<typeof ChatResponseSchema>;
 
 export const ChatFeedbackSchema = z.object({
-  sessionId: z.string().min(8).max(64),
+  answerId: z.uuid(),
   rating: z.enum(['up', 'down']),
 });
 export type ChatFeedback = z.infer<typeof ChatFeedbackSchema>;

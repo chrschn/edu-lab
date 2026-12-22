@@ -1,10 +1,22 @@
 /** Database schema; after changing it, run `pnpm run db:generate` and commit `apps/api/drizzle/`. */
 import {
   ACCOUNT_TOKEN_PURPOSES,
+  BROWSER_FAMILIES,
+  CHAT_BLOCKS_STATES,
+  CHAT_FEEDBACK_REF_KINDS,
+  COMPILE_TELEMETRY_OUTCOMES,
+  COMPILE_TELEMETRY_WORKFLOWS,
   CONTENT_KINDS,
+  DSL_ERROR_KINDS,
+  DSL_ERROR_PHASES,
   GROUP_ACCESS_RIGHTS,
+  OS_FAMILIES,
+  ROBOT_LINK_TELEMETRY_EVENTS,
   SESSION_KINDS,
   SHARE_RELATIONS,
+  TELEMETRY_ENTRY_KINDS,
+  TELEMETRY_EVENTS,
+  TELEMETRY_SESSION_KINDS,
   USER_ROLES,
   VERSION_TRIGGERS,
 } from '@edulab/protocol';
@@ -49,6 +61,28 @@ export const sessionKind = pgEnum('session_kind', SESSION_KINDS);
 export const contentKind = pgEnum('content_kind', CONTENT_KINDS);
 export const versionTrigger = pgEnum('version_trigger', VERSION_TRIGGERS);
 export const accountTokenPurpose = pgEnum('account_token_purpose', ACCOUNT_TOKEN_PURPOSES);
+export const telemetrySessionKind = pgEnum('telemetry_session_kind', TELEMETRY_SESSION_KINDS);
+export const telemetryEntryKind = pgEnum('telemetry_entry_kind', TELEMETRY_ENTRY_KINDS);
+export const browserFamily = pgEnum('browser_family', BROWSER_FAMILIES);
+export const osFamily = pgEnum('os_family', OS_FAMILIES);
+export const telemetryTier = pgEnum('telemetry_tier', ['beginner', 'expert'] as const);
+export const compileTelemetryWorkflow = pgEnum(
+  'compile_telemetry_workflow',
+  COMPILE_TELEMETRY_WORKFLOWS,
+);
+export const compileTelemetryOutcome = pgEnum(
+  'compile_telemetry_outcome',
+  COMPILE_TELEMETRY_OUTCOMES,
+);
+export const robotLinkTelemetryEvent = pgEnum(
+  'robot_link_telemetry_event',
+  ROBOT_LINK_TELEMETRY_EVENTS,
+);
+export const telemetryEvent = pgEnum('telemetry_event', TELEMETRY_EVENTS);
+export const chatBlocksState = pgEnum('chat_blocks_state', CHAT_BLOCKS_STATES);
+export const chatFeedbackRefKind = pgEnum('chat_feedback_ref_kind', CHAT_FEEDBACK_REF_KINDS);
+export const dslErrorPhase = pgEnum('dsl_error_phase', DSL_ERROR_PHASES);
+export const dslErrorKind = pgEnum('dsl_error_kind', DSL_ERROR_KINDS);
 
 /** Accounts: own ones (no group), and members of a teacher's group. */
 export const users = pgTable(
@@ -293,24 +327,176 @@ export const userGroupConfigurations = pgTable(
   (t) => [primaryKey({ columns: [t.userGroupId, t.configurationId] })],
 );
 
-/** Chat buddy tokens and requests per day, for the budget; no content and no users. */
-export const chatUsage = pgTable('chat_usage', {
-  /** `YYYY-MM-DD` in UTC. */
-  day: text('day').primaryKey(),
-  inputTokens: integer('input_tokens').default(0).notNull(),
-  outputTokens: integer('output_tokens').default(0).notNull(),
-  requests: integer('requests').default(0).notNull(),
-});
+/** Daily SPA entry counts from `/api/account/me`. */
+export const telemetryEntries = pgTable(
+  'telemetry_entries',
+  {
+    day: text('day').notNull(),
+    entryKind: telemetryEntryKind('entry_kind').notNull(),
+    locale: text('locale').notNull(),
+    sessionKind: telemetrySessionKind('session_kind').notNull(),
+    isBot: boolean('is_bot').notNull(),
+    loads: integer('loads').default(0).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.entryKind, t.locale, t.sessionKind, t.isBot] })],
+);
 
-/** Chat buddy ratings per day, model and prompt version; only counts. */
+/** Daily client environment counts derived from IP (discarded) and User-Agent (discarded). */
+export const telemetryClientEnv = pgTable(
+  'telemetry_client_env',
+  {
+    day: text('day').notNull(),
+    country: text('country').notNull(),
+    browser: browserFamily('browser').notNull(),
+    os: osFamily('os').notNull(),
+    isBot: boolean('is_bot').notNull(),
+    loads: integer('loads').default(0).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.country, t.browser, t.os, t.isBot] })],
+);
+
+/** Daily lab platform loads from `/api/init`. */
+export const telemetryLabLoads = pgTable(
+  'telemetry_lab_loads',
+  {
+    day: text('day').notNull(),
+    robot: text('robot').notNull(),
+    preset: text('preset').notNull(),
+    tier: telemetryTier('tier').notNull(),
+    locale: text('locale').notNull(),
+    sessionKind: telemetrySessionKind('session_kind').notNull(),
+    isBot: boolean('is_bot').notNull(),
+    loads: integer('loads').default(0).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.day, t.robot, t.preset, t.tier, t.locale, t.sessionKind, t.isBot] }),
+  ],
+);
+
+/** Daily server compile attempts, outcomes, and durations per platform and workflow. */
+export const telemetryCompiles = pgTable(
+  'telemetry_compiles',
+  {
+    day: text('day').notNull(),
+    robot: text('robot').notNull(),
+    workflow: compileTelemetryWorkflow('workflow').notNull(),
+    outcome: compileTelemetryOutcome('outcome').notNull(),
+    sessionKind: telemetrySessionKind('session_kind').notNull(),
+    attempts: integer('attempts').default(0).notNull(),
+    totalDurationMs: integer('total_duration_ms').default(0).notNull(),
+    maxDurationMs: integer('max_duration_ms').default(0).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.robot, t.workflow, t.outcome, t.sessionKind] })],
+);
+
+/** Daily configured hardware component counts across server compiles. */
+export const telemetryCompileComponents = pgTable(
+  'telemetry_compile_components',
+  {
+    day: text('day').notNull(),
+    robot: text('robot').notNull(),
+    componentType: text('component_type').notNull(),
+    compiles: integer('compiles').default(0).notNull(),
+    instances: integer('instances').default(0).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.robot, t.componentType] })],
+);
+
+/** Daily token-daemon pairing, download, and exit-status counts. */
+export const telemetryRobotLinks = pgTable(
+  'telemetry_robot_links',
+  {
+    day: text('day').notNull(),
+    robot: text('robot').notNull(),
+    event: robotLinkTelemetryEvent('event').notNull(),
+    occurrences: integer('occurrences').default(0).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.robot, t.event] })],
+);
+
+/** Daily account, classroom, cloud program, configuration, and XML migration event counts. */
+export const telemetryEvents = pgTable(
+  'telemetry_events',
+  {
+    day: text('day').notNull(),
+    event: telemetryEvent('event').notNull(),
+    robot: text('robot').notNull(),
+    occurrences: integer('occurrences').default(0).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.event, t.robot] })],
+);
+
+/** Chat buddy tokens, requests, and structural answer counters per day, model, prompt, and robot. */
+export const chatUsage = pgTable(
+  'chat_usage',
+  {
+    /** `YYYY-MM-DD` in UTC. */
+    day: text('day').notNull(),
+    model: text('model').notNull(),
+    promptVersion: text('prompt_version').notNull(),
+    robot: text('robot').notNull(),
+    requests: integer('requests').default(0).notNull(),
+    inputTokens: integer('input_tokens').default(0).notNull(),
+    cachedInputTokens: integer('cached_input_tokens').default(0).notNull(),
+    outputTokens: integer('output_tokens').default(0).notNull(),
+    answersWithBlocks: integer('answers_with_blocks').default(0).notNull(),
+    answersWithBlockRef: integer('answers_with_block_ref').default(0).notNull(),
+    reasked: integer('reasked').default(0).notNull(),
+    droppedSnippets: integer('dropped_snippets').default(0).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.model, t.promptVersion, t.robot] })],
+);
+
+/** Daily DSL parser error counts per platform, model, prompt version, phase, and error kind. */
+export const chatDslErrors = pgTable(
+  'chat_dsl_errors',
+  {
+    day: text('day').notNull(),
+    model: text('model').notNull(),
+    promptVersion: text('prompt_version').notNull(),
+    robot: text('robot').notNull(),
+    phase: dslErrorPhase('phase').notNull(),
+    errorKind: dslErrorKind('error_kind').notNull(),
+    answers: integer('answers').default(0).notNull(),
+    occurrences: integer('occurrences').default(0).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.day, t.model, t.promptVersion, t.robot, t.phase, t.errorKind] }),
+  ],
+);
+
+/** Chat buddy ratings per day, model, prompt version, robot, block state, and block-ref flag. */
 export const chatFeedback = pgTable(
   'chat_feedback',
   {
     day: text('day').notNull(),
     model: text('model').notNull(),
     promptVersion: text('prompt_version').notNull(),
+    robot: text('robot').notNull(),
+    blocks: chatBlocksState('blocks').notNull(),
+    hasBlockRef: boolean('has_block_ref').notNull(),
     up: integer('up').default(0).notNull(),
     down: integer('down').default(0).notNull(),
   },
-  (table) => [primaryKey({ columns: [table.day, table.model, table.promptVersion] })],
+  (t) => [
+    primaryKey({
+      columns: [t.day, t.model, t.promptVersion, t.robot, t.blocks, t.hasBlockRef],
+    }),
+  ],
+);
+
+/** Daily marginal rating counts per UI element or toolbox category referenced in rated answers. */
+export const chatFeedbackRefs = pgTable(
+  'chat_feedback_refs',
+  {
+    day: text('day').notNull(),
+    model: text('model').notNull(),
+    promptVersion: text('prompt_version').notNull(),
+    robot: text('robot').notNull(),
+    kind: chatFeedbackRefKind('kind').notNull(),
+    target: text('target').notNull(),
+    up: integer('up').default(0).notNull(),
+    down: integer('down').default(0).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.model, t.promptVersion, t.robot, t.kind, t.target] })],
 );

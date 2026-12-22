@@ -1,16 +1,24 @@
 /** Answers chat requests: limits, prompt, model, block snippets and the budget. */
 import * as crypto from 'node:crypto';
 import type {
+  ChatBlocksState,
   ChatDebugFeedback,
   ChatFeedback,
   ChatRequest,
   ChatResponse,
+  ChatSegment,
+  ChatUiId,
+  DslErrorKind,
+  DslErrorPhase,
+  RobotId,
   SessionKind,
 } from '@edulab/protocol';
-import { redactPersonalData } from '@edulab/protocol';
+import { getPlatformManifest } from '@edulab/platforms';
+import { StandardCategorySchema, redactPersonalData } from '@edulab/protocol';
 import { sql } from 'drizzle-orm';
 import type { AppDatabase } from '../db/client.js';
-import { chatFeedback } from '../db/schema.js';
+import { chatDslErrors, chatFeedback, chatFeedbackRefs } from '../db/schema.js';
+import type { InvalidSnippet } from './answer_parser.js';
 import { parseAnswer, reaskMessage } from './answer_parser.js';
 import { ChatBudget } from './budget.js';
 import type { ChatConfig, TokenUsage } from './chat_config.js';
@@ -20,6 +28,7 @@ import type { ChatLog, ChatRequestLogEntry } from './chat_log.js';
 import { consoleChatLog } from './chat_log.js';
 import type { ChatModel } from './llm_client.js';
 import { ChatModelError } from './llm_client.js';
+import { PendingFeedbackStore } from './pending_feedback.js';
 import { buildChatPrompt } from './prompt_builder.js';
 import { CHAT_PROMPT_VERSION } from './prompt_version.js';
 import { ChatRateLimiter } from './rate_limiter.js';
@@ -40,6 +49,7 @@ const sessionHash = (sessionId: string) =>
 export class ChatService {
   private readonly limiter: ChatRateLimiter;
   private readonly budget: ChatBudget;
+  private readonly pendingFeedback = new PendingFeedbackStore();
   private readonly log: ChatLog;
   private readonly clock: () => number;
   private readonly debugStore: ChatDebugStore | undefined;
@@ -119,6 +129,8 @@ export class ChatService {
       locale: request.locale,
     };
     let messages = prompt.messages;
+    const robot = request.configuration.robot;
+    const manifest = getPlatformManifest(robot);
     try {
       let completion = await this.options.model.complete(messages);
       entry.inputTokens += completion.inputTokens;
@@ -126,6 +138,7 @@ export class ChatService {
       entry.outputTokens += completion.outputTokens;
       let parsed = parseAnswer(completion.text, answerContext);
       if (parsed.invalid.length > 0) {
+        await this.recordDslErrors(robot, 'initial', parsed.invalid);
         // One more try with the parser's errors; snippets still unreadable then are dropped.
         entry.reasked = true;
         messages = [
@@ -138,9 +151,46 @@ export class ChatService {
         entry.cachedInputTokens += completion.cachedInputTokens ?? 0;
         entry.outputTokens += completion.outputTokens;
         parsed = parseAnswer(completion.text, answerContext);
-        entry.droppedSnippet = parsed.invalid.length > 0;
+        if (parsed.invalid.length > 0) {
+          await this.recordDslErrors(robot, 'reask', parsed.invalid);
+          entry.droppedSnippet = true;
+        }
       }
-      await this.budget.record(entry.inputTokens, entry.outputTokens);
+      const hasBlocks = parsed.segments.some((s) => s.kind === 'blocks');
+      const hasBlockRef = parsed.segments.some((s) => s.kind === 'block_ref');
+      const blocks: ChatBlocksState = entry.droppedSnippet
+        ? 'dropped'
+        : hasBlocks
+          ? 'shown'
+          : 'none';
+      const uiRefs = extractUiRefs(parsed.segments);
+      const customCategories = new Set(manifest?.customCategories.map((c) => c.id) ?? []);
+      const categoryRefs = extractCategoryRefs(parsed.segments, customCategories);
+
+      await this.budget.record({
+        model: entry.model,
+        promptVersion: entry.promptVersion,
+        robot,
+        inputTokens: entry.inputTokens,
+        cachedInputTokens: entry.cachedInputTokens,
+        outputTokens: entry.outputTokens,
+        hasBlocks,
+        hasBlockRef,
+        reasked: entry.reasked,
+        droppedSnippet: entry.droppedSnippet,
+      });
+      const answerId = this.pendingFeedback.remember(
+        {
+          model: entry.model,
+          promptVersion: entry.promptVersion,
+          robot,
+          blocks,
+          hasBlockRef,
+          uiRefs,
+          categoryRefs,
+        },
+        this.clock(),
+      );
       // Dev only: keep the exchange and append the prompt and the tokens.
       const { event: _event, ...metadata } = entry;
       const exchangeId = await this.debugStore?.record({
@@ -155,6 +205,7 @@ export class ChatService {
       });
       return done('answer', {
         kind: 'answer',
+        answerId,
         segments: parsed.segments,
         raw: completion.text,
         droppedSnippet: entry.droppedSnippet,
@@ -178,9 +229,63 @@ export class ChatService {
       this.log({ event: 'chat_error', message: error.message });
       // Only a re-ask that failed after a first answer used tokens.
       if (entry.inputTokens + entry.outputTokens > 0) {
-        await this.budget.record(entry.inputTokens, entry.outputTokens);
+        await this.budget.record({
+          model: entry.model,
+          promptVersion: entry.promptVersion,
+          robot,
+          inputTokens: entry.inputTokens,
+          cachedInputTokens: entry.cachedInputTokens,
+          outputTokens: entry.outputTokens,
+          hasBlocks: false,
+          hasBlockRef: false,
+          reasked: entry.reasked,
+          droppedSnippet: entry.droppedSnippet,
+        });
       }
       return done('unavailable', { kind: 'error', code: 'unavailable' });
+    }
+  }
+
+  /** Counts DSL parser errors per kind and phase for the given platform. */
+  private async recordDslErrors(
+    robot: RobotId,
+    phase: DslErrorPhase,
+    invalid: readonly InvalidSnippet[],
+  ): Promise<void> {
+    const counts = new Map<DslErrorKind, number>();
+    for (const snippet of invalid) {
+      for (const error of snippet.errors) {
+        counts.set(error.kind, (counts.get(error.kind) ?? 0) + 1);
+      }
+    }
+    const day = new Date(this.clock()).toISOString().slice(0, 10);
+    for (const [errorKind, occurrences] of counts) {
+      await this.options.db
+        .insert(chatDslErrors)
+        .values({
+          day,
+          model: this.options.model.name,
+          promptVersion: CHAT_PROMPT_VERSION,
+          robot,
+          phase,
+          errorKind,
+          answers: 1,
+          occurrences,
+        })
+        .onConflictDoUpdate({
+          target: [
+            chatDslErrors.day,
+            chatDslErrors.model,
+            chatDslErrors.promptVersion,
+            chatDslErrors.robot,
+            chatDslErrors.phase,
+            chatDslErrors.errorKind,
+          ],
+          set: {
+            answers: sql`${chatDslErrors.answers} + 1`,
+            occurrences: sql`${chatDslErrors.occurrences} + ${occurrences}`,
+          },
+        });
     }
   }
 
@@ -189,29 +294,100 @@ export class ChatService {
     return tokenCost(this.options.model.price, usage);
   }
 
-  /** Counts a rating for today's model and prompt version; nothing else is stored. */
+  /** Counts a rating against its server-held metadata; unknown, expired, or duplicate IDs drop. */
   async rate(feedback: ChatFeedback): Promise<void> {
+    const meta = this.pendingFeedback.consume(feedback.answerId, this.clock());
+    if (!meta) return;
+    const day = new Date(this.clock()).toISOString().slice(0, 10);
     const up = feedback.rating === 'up' ? 1 : 0;
+    const down = 1 - up;
     await this.options.db
       .insert(chatFeedback)
       .values({
-        day: new Date(this.clock()).toISOString().slice(0, 10),
-        model: this.options.model.name,
-        promptVersion: CHAT_PROMPT_VERSION,
+        day,
+        model: meta.model,
+        promptVersion: meta.promptVersion,
+        robot: meta.robot,
+        blocks: meta.blocks,
+        hasBlockRef: meta.hasBlockRef,
         up,
-        down: 1 - up,
+        down,
       })
       .onConflictDoUpdate({
-        target: [chatFeedback.day, chatFeedback.model, chatFeedback.promptVersion],
+        target: [
+          chatFeedback.day,
+          chatFeedback.model,
+          chatFeedback.promptVersion,
+          chatFeedback.robot,
+          chatFeedback.blocks,
+          chatFeedback.hasBlockRef,
+        ],
         set: {
           up: sql`${chatFeedback.up} + ${up}`,
-          down: sql`${chatFeedback.down} + ${1 - up}`,
+          down: sql`${chatFeedback.down} + ${down}`,
         },
       });
+    const refs: Array<{ kind: 'ui' | 'category'; target: string }> = [
+      ...meta.uiRefs.map((target) => ({ kind: 'ui' as const, target })),
+      ...meta.categoryRefs.map((target) => ({ kind: 'category' as const, target })),
+    ];
+    for (const ref of refs) {
+      await this.options.db
+        .insert(chatFeedbackRefs)
+        .values({
+          day,
+          model: meta.model,
+          promptVersion: meta.promptVersion,
+          robot: meta.robot,
+          kind: ref.kind,
+          target: ref.target,
+          up,
+          down,
+        })
+        .onConflictDoUpdate({
+          target: [
+            chatFeedbackRefs.day,
+            chatFeedbackRefs.model,
+            chatFeedbackRefs.promptVersion,
+            chatFeedbackRefs.robot,
+            chatFeedbackRefs.kind,
+            chatFeedbackRefs.target,
+          ],
+          set: {
+            up: sql`${chatFeedbackRefs.up} + ${up}`,
+            down: sql`${chatFeedbackRefs.down} + ${down}`,
+          },
+        });
+    }
   }
 
   /** Adds a rating with its reason to a kept, unrated exchange (dev only); false if it can't. */
   async rateExchange(feedback: ChatDebugFeedback): Promise<boolean> {
     return (await this.debugStore?.rate(feedback, new Date(this.clock()))) ?? false;
   }
+}
+
+function extractUiRefs(segments: readonly ChatSegment[]): ChatUiId[] {
+  const seen = new Set<ChatUiId>();
+  for (const segment of segments) {
+    if (segment.kind === 'ui') seen.add(segment.id);
+  }
+  return [...seen];
+}
+
+function extractCategoryRefs(
+  segments: readonly ChatSegment[],
+  customCategories: ReadonlySet<string>,
+): string[] {
+  const seen = new Set<string>();
+  for (const segment of segments) {
+    if (segment.kind !== 'category') continue;
+    const category =
+      StandardCategorySchema.safeParse(segment.category).success ||
+      customCategories.has(segment.category)
+        ? segment.category
+        : 'PXT';
+    seen.add(category);
+  }
+  return [...seen];
 }

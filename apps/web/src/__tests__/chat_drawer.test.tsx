@@ -18,6 +18,7 @@ let requests: ChatRequest[];
 let answers: ChatResponse[];
 
 const EXCHANGE_ID = '0b7e4c3a-5d2f-4e1a-9c8b-7a6f5e4d3c2b';
+const ANSWER_ID = '11111111-2222-4333-8444-555555555555';
 
 function render(): void {
   act(() => root.render(<ChatDrawer />));
@@ -104,6 +105,7 @@ describe('chat drawer', () => {
     await onboard();
     answers.push({
       kind: 'answer',
+      answerId: ANSWER_ID,
       raw: 'Use **share**',
       droppedSnippet: false,
       segments: [
@@ -136,6 +138,7 @@ describe('chat drawer', () => {
     await onboard();
     answers.push({
       kind: 'answer',
+      answerId: ANSWER_ID,
       raw: 'Use [[ui:share_program]]',
       droppedSnippet: false,
       segments: [
@@ -187,6 +190,7 @@ describe('chat drawer', () => {
     await onboard();
     answers.push({
       kind: 'answer',
+      answerId: ANSWER_ID,
       raw: 'Hi',
       droppedSnippet: false,
       segments: [{ kind: 'text', text: 'Hi' }],
@@ -239,6 +243,7 @@ describe('chat drawer', () => {
     await click(thumb('Send the rating'));
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(posted.map((p) => p.url)).toEqual(['/api/chat/debug/feedback', '/api/chat/feedback']);
+    expect(posted[1]?.body).toEqual({ answerId: ANSWER_ID, rating: 'down' });
     expect(posted[0]?.body).toMatchObject({
       exchangeId: EXCHANGE_ID,
       rating: 'down',
@@ -259,6 +264,7 @@ describe('chat drawer', () => {
     await onboard();
     answers.push({
       kind: 'answer',
+      answerId: ANSWER_ID,
       raw: 'Press **[[ui:share_program]]**, see `[[block:2]]`',
       droppedSnippet: false,
       segments: [
@@ -282,6 +288,7 @@ describe('chat drawer', () => {
     await onboard();
     answers.push({
       kind: 'answer',
+      answerId: ANSWER_ID,
       raw: 'See [[cat:ACTION]] and [[cat:ACTION/DRIVE]]',
       droppedSnippet: false,
       segments: [
@@ -308,6 +315,7 @@ describe('chat drawer', () => {
     useLabStore.getState().setTier('beginner');
     answers.push({
       kind: 'answer',
+      answerId: ANSWER_ID,
       raw: 'Switch to [[ui:tier_expert]]',
       droppedSnippet: false,
       segments: [
@@ -334,7 +342,13 @@ describe('chat drawer', () => {
 
   it('starts a new chat on a robot switch and drops the answer still on its way', async () => {
     await onboard();
-    answers.push({ kind: 'answer', raw: 'Hi', droppedSnippet: false, segments: [] });
+    answers.push({
+      kind: 'answer',
+      answerId: ANSWER_ID,
+      raw: 'Hi',
+      droppedSnippet: false,
+      segments: [],
+    });
     await type('Hello');
     expect(useLabStore.getState().chatEntries).toHaveLength(2);
 
@@ -346,7 +360,13 @@ describe('chat drawer', () => {
     await type('And now?');
     expect(useLabStore.getState().chatPending).toBe(true);
     act(() => useLabStore.getState().setRobotPlatform('calliopev3'));
-    const late: ChatResponse = { kind: 'answer', raw: 'Late', droppedSnippet: false, segments: [] };
+    const late: ChatResponse = {
+      kind: 'answer',
+      answerId: ANSWER_ID,
+      raw: 'Late',
+      droppedSnippet: false,
+      segments: [],
+    };
     await act(async () => {
       resolveAnswer(new Response(JSON.stringify(late), { status: 200 }));
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -357,7 +377,13 @@ describe('chat drawer', () => {
 
   it('cuts long answers off in the history, so later requests stay valid', async () => {
     await onboard();
-    answers.push({ kind: 'answer', raw: 'x'.repeat(5000), droppedSnippet: false, segments: [] });
+    answers.push({
+      kind: 'answer',
+      answerId: ANSWER_ID,
+      raw: 'x'.repeat(5000),
+      droppedSnippet: false,
+      segments: [],
+    });
     await type('Tell me everything');
     await type('Thanks');
     expect(requests).toHaveLength(2);
@@ -366,7 +392,13 @@ describe('chat drawer', () => {
 
   it('lets the user change their avatar by clicking the header icon', async () => {
     await onboard();
-    answers.push({ kind: 'answer', raw: 'Hi', droppedSnippet: false, segments: [] });
+    answers.push({
+      kind: 'answer',
+      answerId: ANSWER_ID,
+      raw: 'Hi',
+      droppedSnippet: false,
+      segments: [],
+    });
     await type('Hello');
     expect(container.querySelector('.edu-chat-row-user .edu-chat-avatar')?.textContent).toBe('🐶');
 
