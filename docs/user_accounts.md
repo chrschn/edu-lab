@@ -356,4 +356,4 @@ Autosave adds write load, not storage: about one write every 20 s per active use
   parents' address, which the parents confirm; the "16 or older" box is a self-declaration.
 - Deleting an account, member or group removes its rows; the daily sweep removes the contents left
   without references.
-- The DPIA for accounts is still to be written; `docs/plans/ai_chat_buddy_dpia.md` is the template.
+- The DPIA for accounts is still to be written; `docs/legal/ai_chat_dpia.md` is the template.
