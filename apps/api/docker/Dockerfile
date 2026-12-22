@@ -7,15 +7,15 @@
 ARG BASE_IMAGE=docker.io/library/node:24-trixie-slim
 
 FROM ${BASE_IMAGE} AS geoip
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && \
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl && \
     rm -rf /var/lib/apt/lists/*
 COPY apps/api/scripts/fetch_geoip_db.sh /tmp/fetch_geoip_db.sh
 RUN bash /tmp/fetch_geoip_db.sh /tmp/user-country.mmdb
 
 FROM ${BASE_IMAGE}
 # Debian security fixes newer than the base image plus tini to reap child processes cleanly.
-RUN apt-get update && apt-get upgrade -y && \
-    apt-get install -y --no-install-recommends tini && \
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tini && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /repo
