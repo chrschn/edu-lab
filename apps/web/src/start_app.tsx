@@ -7,6 +7,7 @@ import { StrictMode } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initCloudPrograms, refreshSession } from './api/cloud_programs.js';
+import { loadFeaturesConfig, setFeaturesConfig } from './features_config.js';
 import { initRobotLink } from './hardware/robot_link.js';
 import { initLeaveGuard } from './leave_guard.js';
 import { loadSharedProgramFromUrl } from './share/share_link.js';
@@ -73,6 +74,7 @@ export async function startApp(): Promise<void> {
     return;
   }
   openJoinLink();
+  setFeaturesConfig(await loadFeaturesConfig());
   await loadSharedProgramFromUrl();
   initRobotLink();
   initLeaveGuard();

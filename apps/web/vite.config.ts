@@ -12,26 +12,33 @@ const repoRoot = path.resolve(import.meta.dirname, '../..');
 const outDir = path.resolve(import.meta.dirname, 'dist');
 const platformsConfigPath =
   process.env.EDU_LAB_PLATFORMS_CONFIG || path.join(repoRoot, 'config/platforms.json');
+const featuresConfigPath =
+  process.env.EDU_LAB_FEATURES_CONFIG || path.join(repoRoot, 'config/features.json');
 
-/** Serves the deployment's platform configuration to the app at `/platforms.json`. */
-function platformsConfig(): Plugin {
-  const read = (): string => fs.readFileSync(platformsConfigPath, 'utf-8');
+/** Serves a deployment JSON config file to the app, with a build-time fallback. */
+function deploymentJsonConfig(
+  name: string,
+  fileName: string,
+  configPath: string,
+  defineKey: string,
+): Plugin {
+  const read = (): string => fs.readFileSync(configPath, 'utf-8');
   return {
-    name: 'platforms-config',
-    // Built into the bundle as the fallback if fetching `/platforms.json` fails.
+    name,
+    // Built into the bundle as the fallback if fetching the file fails.
     config: () => ({
-      define: { EDU_BUILD_PLATFORMS_CONFIG: JSON.stringify(JSON.parse(read())) },
+      define: { [defineKey]: JSON.stringify(JSON.parse(read())) },
     }),
     // The dev server reads the file on each request.
     configureServer(server) {
-      server.middlewares.use('/platforms.json', (_req, res) => {
+      server.middlewares.use(`/${fileName}`, (_req, res) => {
         res.setHeader('Content-Type', 'application/json');
         res.end(read());
       });
     },
     // Copied into `dist/`, where a deployment can replace it without rebuilding.
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: 'platforms.json', source: read() });
+      this.emitFile({ type: 'asset', fileName, source: read() });
     },
   };
 }
@@ -60,7 +67,18 @@ function devLicensesFile(): Plugin {
 export default defineConfig({
   plugins: [
     react(),
-    platformsConfig(),
+    deploymentJsonConfig(
+      'platforms-config',
+      'platforms.json',
+      platformsConfigPath,
+      'EDU_BUILD_PLATFORMS_CONFIG',
+    ),
+    deploymentJsonConfig(
+      'features-config',
+      'features.json',
+      featuresConfigPath,
+      'EDU_BUILD_FEATURES_CONFIG',
+    ),
     devLicensesFile(),
     {
       ...license({

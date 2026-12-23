@@ -15,7 +15,7 @@ export const CHAT_UI_DESCRIPTIONS: Readonly<Record<ChatUiId, string>> = {
   drawer_serial:
     'Tab "Serial monitor" on the right edge, below "Code": opens a drawer that lists what the block "show on Serial Monitor" prints, from the simulation and from a connected robot, with buttons to clear and copy it. A simulated program keeps running while this drawer is open.',
   drawer_extensions:
-    'Tab "Extensions" on the right edge: opens a drawer to load MakeCode extensions.',
+    'Tab "Extensions" on the right edge (only shown when enabled in this deployment): opens a drawer to load MakeCode extensions.',
   section_lab:
     'Button "Lab" in the top bar: back to the lab with the program, or to the start page to choose a robot if none is open yet.',
   section_tutorials:

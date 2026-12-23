@@ -2,6 +2,7 @@
 import type { MessageKey } from '@edulab/i18n';
 import { lazy } from 'react';
 import type { ComponentType } from 'react';
+import { getFeaturesConfig } from '../features_config.js';
 import type { IconName } from '../icons/icons.js';
 import { registerLocaleLoader } from '../store/locale_slice.js';
 import type { DrawerId, LabState, TabId } from '../store/use_lab_store.js';
@@ -93,7 +94,12 @@ export const DRAWER_PANELS: Readonly<Record<DrawerId, DrawerPanel>> = {
     component: SerialMonitorDrawer,
     hasBadge: (state) => state.serialUnread,
   },
-  pxt: { labelKey: 'DRAWER_EXTENSIONS', icon: 'extension', component: PxtExtensionDrawer },
+  pxt: {
+    labelKey: 'DRAWER_EXTENSIONS',
+    icon: 'extension',
+    component: PxtExtensionDrawer,
+    isAvailable: () => getFeaturesConfig().extensionsDrawer,
+  },
   chat: {
     labelKey: 'DRAWER_CHAT',
     icon: 'chat',

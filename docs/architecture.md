@@ -11,6 +11,7 @@ edu-lab/
 ├── package.json                  # Root scripts (build, dev, test, typecheck, validate:svg, generate:svg, db:generate, migrate:legacy)
 ├── pnpm-workspace.yaml           # Workspace globs (apps/*, packages/*)
 ├── config/platforms.json         # Default per-deployment platform availability (visible / hidden / disabled)
+├── config/features.json          # Per-deployment feature flags (e.g. Extensions drawer visibility)
 ├── config/chat.json              # AI chat buddy: on/off, model endpoint, rate limits, token budgets
 ├── turbo.json                    # Turborepo task pipeline
 ├── tsconfig.base.json            # Strict TypeScript config (ES2022, Bundler, noImplicitOverride: true)

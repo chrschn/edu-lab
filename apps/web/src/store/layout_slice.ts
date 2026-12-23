@@ -3,6 +3,7 @@ import { validateConfiguration } from '@edulab/core-ast';
 import { t } from '@edulab/i18n';
 import type { Tier } from '@edulab/protocol';
 import { TierSchema } from '@edulab/protocol';
+import { getFeaturesConfig } from '../features_config.js';
 import { opensWithoutRobot } from '../share/share_params.js';
 import type { LabSlice } from './lab_state.js';
 import { CONFIGURATION_ERROR_TOAST } from './toast_slice.js';
@@ -88,12 +89,14 @@ export const createLayoutSlice: LabSlice<LayoutSlice> = (set, get) => ({
   },
   // Leaving the SIM drawer stops the simulated program, unless the serial monitor shows its
   // output; the next start runs it from the beginning.
-  setActiveDrawer: (activeDrawer) =>
+  setActiveDrawer: (activeDrawer) => {
+    if (activeDrawer === 'pxt' && !getFeaturesConfig().extensionsDrawer) return;
     set(
       activeDrawer === 'sim' || activeDrawer === 'serial'
         ? { activeDrawer, ...(activeDrawer === 'serial' && { serialUnread: false }) }
         : { activeDrawer, simRunning: false },
-    ),
+    );
+  },
   setDrawerWidthPx: (drawerWidthPx) => set({ drawerWidthPx }),
   setShowRobotModal: (showRobotModal) => set({ showRobotModal }),
   setShowLanding: (showLanding) => set({ showLanding }),

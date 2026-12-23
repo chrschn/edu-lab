@@ -4,6 +4,7 @@ export * from './api.js';
 export * from './robots.js';
 export * from './sounds.js';
 export * from './platform_availability.js';
+export * from './features.js';
 export * from './shared_program.js';
 export * from './connections.js';
 export * from './chat.js';
