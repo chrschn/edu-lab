@@ -47,8 +47,14 @@ const UNREACHABLE_STATUSES = new Set([502, 503, 504]);
 /** Who the server offers the chat buddy to: everyone, logged-in users, or no one (null). */
 export type ChatAccess = 'anonymous' | 'login';
 
+export interface ChatAvailability {
+  access: ChatAccess;
+  debug: boolean;
+  productionUrl?: string;
+}
+
 /** Who the server offers the chat buddy to, or null if it doesn't. */
-export async function fetchChatAvailable(): Promise<ChatAccess | null> {
+export async function fetchChatAvailable(): Promise<ChatAvailability | null> {
   for (let attempt = 0; ; attempt++) {
     const available = await fetchChatAvailableOnce();
     // Only an unreachable server is worth asking again; its answer counts at once.
@@ -65,13 +71,15 @@ let chatAvailabilityStarted = false;
 export function ensureChatAvailabilityLoaded(): void {
   if (chatAvailabilityStarted) return;
   chatAvailabilityStarted = true;
-  void fetchChatAvailable().then((access) => {
-    useLabStore.setState({ chatNeedsLogin: access === 'login' });
-    useLabStore.getState().setChatAvailable(access !== null);
+  void fetchChatAvailable().then((info) => {
+    const store = useLabStore.getState();
+    useLabStore.setState({ chatNeedsLogin: info?.access === 'login' });
+    if (info) store.setChatDebugConfig(info.debug, info.productionUrl);
+    store.setChatAvailable(info !== null);
   });
 }
 
-async function fetchChatAvailableOnce(): Promise<ChatAccess | null | 'unreachable'> {
+async function fetchChatAvailableOnce(): Promise<ChatAvailability | null | 'unreachable'> {
   let response: Response;
   try {
     response = await fetch('/api/init', {
@@ -94,7 +102,13 @@ async function fetchChatAvailableOnce(): Promise<ChatAccess | null | 'unreachabl
     ) {
       return null;
     }
-    return 'access' in chat && chat.access === 'login' ? 'login' : 'anonymous';
+    const access: ChatAccess = 'access' in chat && chat.access === 'login' ? 'login' : 'anonymous';
+    const debug = 'debug' in chat && chat.debug === true;
+    const productionUrl =
+      'productionUrl' in chat && typeof chat.productionUrl === 'string'
+        ? chat.productionUrl
+        : undefined;
+    return { access, debug, ...(productionUrl ? { productionUrl } : {}) };
   } catch {
     return null;
   }

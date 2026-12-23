@@ -2,6 +2,7 @@
 
 const SESSION_KEY = 'edu-chat-session';
 const ACCEPTED_KEY = 'edu-chat-accepted';
+const DEBUG_ACCEPTED_KEY = 'edu-chat-debug-accepted';
 const AVATAR_KEY = 'edu-chat-avatar';
 
 /** The pets the user can pick as avatar; emoji, drawn by the system's own font. */
@@ -54,6 +55,14 @@ export function chatDisclaimerAccepted(): boolean {
 
 export function acceptChatDisclaimer(): void {
   write(ACCEPTED_KEY, 'true');
+}
+
+export function chatDebugConsentAccepted(): boolean {
+  return read(DEBUG_ACCEPTED_KEY) === 'true';
+}
+
+export function acceptChatDebugConsent(): void {
+  write(DEBUG_ACCEPTED_KEY, 'true');
 }
 
 export function chatAvatar(): ChatAvatar | undefined {

@@ -1,10 +1,7 @@
-/** The chat's debug tools of the dev instance: the raw answers, the prompt and the token counts. */
+/** The chat's debug tools of test/dev instances: raw answers, prompt and token counts. */
 import type { ChatCurrency, ChatDebug, ChatResponse, Tier } from '@edulab/protocol';
 import { CHAT_BOT_NAME } from '@edulab/protocol';
 import type { ChatEntry } from '../store/use_lab_store.js';
-
-/** Whether the debug tools are shown: only in Vite's dev server. */
-export const CHAT_DEBUG = import.meta.env.DEV;
 
 export interface ChatDebugContext {
   robot: string;

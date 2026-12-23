@@ -25,10 +25,15 @@ export interface ChatSlice {
   chatAvailable: boolean;
   /** Whether it offers the chat only to logged-in users. */
   chatNeedsLogin: boolean;
+  /** Whether the server runs in chat debug mode (test instance). */
+  chatDebug: boolean;
+  /** Regular production EDU Lab URL linked from test-instance notices. */
+  productionUrl: string;
   chatEntries: ChatEntry[];
   /** Whether an answer is on its way. */
   chatPending: boolean;
   setChatAvailable: (available: boolean) => void;
+  setChatDebugConfig: (debug: boolean, productionUrl?: string) => void;
   sendChatMessage: (text: string) => Promise<void>;
   /** Clears the chat and drops any answer still on its way. */
   startNewChat: () => void;
@@ -58,15 +63,22 @@ function historyOf(entries: readonly ChatEntry[]): ChatTurn[] {
   return turns.slice(-CHAT_HISTORY_MAX_TURNS * 2);
 }
 
+const DEFAULT_PRODUCTION_URL = 'https://lab.example.org';
+
 export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
   chatAvailable: false,
   chatNeedsLogin: false,
+  chatDebug: false,
+  productionUrl: DEFAULT_PRODUCTION_URL,
   chatEntries: [],
   chatPending: false,
   setChatAvailable: (chatAvailable) => set({ chatAvailable }),
+  setChatDebugConfig: (chatDebug, productionUrl) =>
+    set((state) => ({ chatDebug, productionUrl: productionUrl ?? state.productionUrl })),
 
   sendChatMessage: async (text) => {
     const {
+      chatDebug,
       chatEntries,
       chatPending,
       configuration,
@@ -95,6 +107,7 @@ export const createChatSlice: LabSlice<ChatSlice> = (set, get) => ({
       locale,
       message: text,
       history,
+      ...(chatDebug && { debugConsent: true }),
     });
     if (generation !== chatGeneration) return;
     const rttMs = Math.round(performance.now() - sent);

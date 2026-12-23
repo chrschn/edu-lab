@@ -22,6 +22,30 @@
   display: flex;
   align-items: center;
   gap: var(--edu-space-2);
+  text-align: left;
+}
+
+.edu-chat-debug-consent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--edu-space-2);
+  padding: var(--edu-space-3);
+  border: 1px solid var(--edu-warning);
+  border-radius: var(--edu-radius-md);
+  background: var(--edu-warning-bubble);
+  color: var(--edu-warning-icon-mark);
+  font-size: 13px;
+  text-align: left;
+}
+
+.edu-chat-debug-consent p {
+  margin: 0;
+}
+
+.edu-chat-debug-consent a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
 }
 
 .edu-chat-avatar-choice {

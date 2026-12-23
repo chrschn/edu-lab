@@ -1189,6 +1189,13 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CHAT_DEBUG_REASON: 'Warum diese Bewertung? (optional)',
   CHAT_DEBUG_REASON_SEND: 'Bewertung senden',
   CHAT_DEBUG_REASON_FAILED: 'Der Server hat die Bewertung nicht gespeichert.',
+  CHAT_DEBUG_CONSENT_NOTICE:
+    'Testinstanz: Zur Auswertung und Verbesserung von {{name}} werden deine Fragen, aktive Blöcke/Konfiguration, erzeugte Prompts, Antworten und optionale Bewertungen/Begründungen gespeichert (erkannte Kontaktdaten werden geschwärzt). Unbewertete Einträge werden nach 30 Tagen, bewertete nach 90 Tagen gelöscht.',
+  CHAT_DEBUG_CONSENT_PROD_HINT: 'Unter 16 Jahre oder lieber ohne Speicherung chatten?',
+  CHAT_DEBUG_CONSENT_PROD_LINK: 'Zum regulären EDU Lab',
+  CHAT_DEBUG_PRIVACY_LINK: 'Datenschutzhinweise',
+  CHAT_DEBUG_CONSENT_ACCEPT:
+    'Ich bin mindestens 16 Jahre alt und stimme dieser Speicherung zur Auswertung zu',
 
   // Account emails
   MAIL_SIGNATURE: 'Dein EDU Lab',

@@ -3,8 +3,18 @@ import { fetchChatAvailable } from '../chat/chat_api.js';
 
 const fetchMock = vi.fn<typeof fetch>();
 
-function initResponse(enabled: boolean, access = 'anonymous'): Response {
-  return new Response(JSON.stringify({ chat: { enabled, access } }), { status: 200 });
+function initResponse(
+  enabled: boolean,
+  access = 'anonymous',
+  debug = false,
+  productionUrl?: string,
+): Response {
+  return new Response(
+    JSON.stringify({
+      chat: { enabled, access, debug, ...(productionUrl ? { productionUrl } : {}) },
+    }),
+    { status: 200 },
+  );
 }
 
 beforeEach(() => {
@@ -21,12 +31,18 @@ afterEach(() => {
 describe('fetchChatAvailable', () => {
   it('tells when the chat is only for logged-in users', async () => {
     fetchMock.mockResolvedValueOnce(initResponse(true, 'login'));
-    await expect(fetchChatAvailable()).resolves.toBe('login');
+    await expect(fetchChatAvailable()).resolves.toEqual({ access: 'login', debug: false });
   });
 
-  it('reads the chat flag from the server', async () => {
-    fetchMock.mockResolvedValueOnce(initResponse(true));
-    await expect(fetchChatAvailable()).resolves.toBe('anonymous');
+  it('reads the chat and debug flags from the server', async () => {
+    fetchMock.mockResolvedValueOnce(
+      initResponse(true, 'anonymous', true, 'https://prod.example.org'),
+    );
+    await expect(fetchChatAvailable()).resolves.toEqual({
+      access: 'anonymous',
+      debug: true,
+      productionUrl: 'https://prod.example.org',
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -37,7 +53,7 @@ describe('fetchChatAvailable', () => {
       .mockResolvedValueOnce(initResponse(true));
     const available = fetchChatAvailable();
     await vi.runAllTimersAsync();
-    await expect(available).resolves.toBe('anonymous');
+    await expect(available).resolves.toEqual({ access: 'anonymous', debug: false });
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 

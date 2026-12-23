@@ -14,7 +14,7 @@ import { Icon } from '../icons/icon.js';
 import type { ChatEntry } from '../store/use_lab_store.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import type { BlocksSegment } from './chat_blocks.js';
-import { CHAT_DEBUG, chatDebugOf, chatStats, chatTranscript, promptText } from './chat_debug.js';
+import { chatDebugOf, chatStats, chatTranscript, promptText } from './chat_debug.js';
 import {
   addSnippetToWorkspace,
   renderSnippetPreview,
@@ -23,9 +23,11 @@ import {
 } from './chat_blocks.js';
 import type { ChatAvatar } from './chat_session.js';
 import {
+  acceptChatDebugConsent,
   acceptChatDisclaimer,
   CHAT_AVATARS,
   chatAvatar,
+  chatDebugConsentAccepted,
   chatDisclaimerAccepted,
   setChatAvatar,
 } from './chat_session.js';
@@ -53,16 +55,21 @@ function BotAvatar(): ReactElement {
 /** The disclaimer to accept, then the choice of an avatar; both kept for the browser tab. */
 function ChatOnboarding({
   initialAccepted,
+  needsDebugConsent,
   onDone,
 }: {
   initialAccepted: boolean;
+  needsDebugConsent: boolean;
   onDone: (avatar: ChatAvatar) => void;
 }): ReactElement {
   const locale = useLabStore((s) => s.locale);
+  const productionUrl = useLabStore((s) => s.productionUrl);
   const [accepted, setAccepted] = useState(initialAccepted);
-  const [checked, setChecked] = useState(false);
+  const [checked, setChecked] = useState(chatDisclaimerAccepted);
+  const [debugChecked, setDebugChecked] = useState(false);
 
   if (!accepted) {
+    const canContinue = checked && (!needsDebugConsent || debugChecked);
     return (
       <div className="edu-chat-onboarding">
         <BotAvatar />
@@ -72,11 +79,36 @@ function ChatOnboarding({
           <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
           {t('CHAT_DISCLAIMER_ACCEPT', undefined, locale)}
         </label>
+        {needsDebugConsent && (
+          <div className="edu-chat-debug-consent">
+            <p>{t('CHAT_DEBUG_CONSENT_NOTICE', NAME, locale)}</p>
+            <p>
+              <a href="/privacy" target="_blank" rel="noopener">
+                {t('CHAT_DEBUG_PRIVACY_LINK', undefined, locale)}
+              </a>
+            </p>
+            <p>
+              {t('CHAT_DEBUG_CONSENT_PROD_HINT', undefined, locale)}{' '}
+              <a href={productionUrl} target="_blank" rel="noopener">
+                {t('CHAT_DEBUG_CONSENT_PROD_LINK', undefined, locale)}
+              </a>
+            </p>
+            <label className="edu-chat-accept">
+              <input
+                type="checkbox"
+                checked={debugChecked}
+                onChange={(e) => setDebugChecked(e.target.checked)}
+              />
+              {t('CHAT_DEBUG_CONSENT_ACCEPT', undefined, locale)}
+            </label>
+          </div>
+        )}
         <button
           className="edu-tier-btn active"
-          disabled={!checked}
+          disabled={!canContinue}
           onClick={() => {
             acceptChatDisclaimer();
+            if (needsDebugConsent) acceptChatDebugConsent();
             setAccepted(true);
           }}
         >
@@ -410,11 +442,13 @@ function RatingReason({
 /** The buddy's bubble: an answer, or why there is none. */
 function AssistantMessage({ entry }: { entry: ChatEntry }): ReactElement {
   const locale = useLabStore((s) => s.locale);
+  const chatDebug = useLabStore((s) => s.chatDebug);
   const [showRaw, setShowRaw] = useState(false);
-  // In the dev instance, a thumb only chooses the rating, which is sent with its reason.
+  // In debug mode, a thumb only chooses the rating, which is sent with its reason.
   const [chosen, setChosen] = useState<'up' | 'down'>();
   const [sending, setSending] = useState(false);
   const response = entry.response;
+  const showDebug = chatDebug || chatDebugOf(entry) !== undefined;
   let body: ReactNode;
   if (!response || response.kind === 'error') {
     const key =
@@ -435,7 +469,7 @@ function AssistantMessage({ entry }: { entry: ChatEntry }): ReactElement {
   } else {
     body = <AnswerSegments response={response} />;
   }
-  const withReason = CHAT_DEBUG && chatDebugOf(entry) !== undefined;
+  const withReason = showDebug && chatDebugOf(entry) !== undefined;
   const rating = entry.rating ?? chosen;
   const rate = (clicked: 'up' | 'down') => {
     // The same thumb again drops the choice.
@@ -447,9 +481,9 @@ function AssistantMessage({ entry }: { entry: ChatEntry }): ReactElement {
       <BotAvatar />
       <div className="edu-chat-bubble">
         {body}
-        {(CHAT_DEBUG || response?.kind === 'answer') && (
+        {(showDebug || response?.kind === 'answer') && (
           <div className="edu-chat-rating">
-            {CHAT_DEBUG && (
+            {showDebug && (
               <>
                 <span
                   className="edu-chat-debug-stats"
@@ -511,11 +545,12 @@ function UserMessage({
   debug: ChatDebug | undefined;
 }): ReactElement {
   const locale = useLabStore((s) => s.locale);
+  const chatDebug = useLabStore((s) => s.chatDebug);
   const [showPrompt, setShowPrompt] = useState(false);
   return (
     <>
       <div className="edu-chat-row edu-chat-row-user">
-        {CHAT_DEBUG && debug && (
+        {chatDebug && debug && (
           <div className="edu-chat-debug-tools">
             <DebugToggle
               title={t('CHAT_DEBUG_PROMPT', undefined, locale)}
@@ -689,7 +724,10 @@ function ChatView({
 
 /** "Chat" drawer: the AI buddy, after the disclaimer and the choice of an avatar. */
 export function ChatDrawer(): ReactElement {
-  const [accepted, setAccepted] = useState(chatDisclaimerAccepted);
+  const chatDebug = useLabStore((s) => s.chatDebug);
+  const [disclaimerAccepted, setDisclaimerAccepted] = useState(chatDisclaimerAccepted);
+  const [debugConsentAccepted, setDebugConsentAccepted] = useState(chatDebugConsentAccepted);
+  const accepted = disclaimerAccepted && (!chatDebug || debugConsentAccepted);
   const [avatar, setAvatar] = useState(() => (accepted ? chatAvatar() : undefined));
   const [pickingAvatar, setPickingAvatar] = useState(false);
 
@@ -697,8 +735,10 @@ export function ChatDrawer(): ReactElement {
     return (
       <ChatOnboarding
         initialAccepted={accepted}
+        needsDebugConsent={chatDebug && !debugConsentAccepted}
         onDone={(next) => {
-          setAccepted(true);
+          setDisclaimerAccepted(true);
+          if (chatDebug) setDebugConsentAccepted(true);
           setAvatar(next);
           setPickingAvatar(false);
         }}

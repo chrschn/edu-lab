@@ -60,9 +60,10 @@ export function assertSupportedRobot({ robot }: Pick<ProgramSummary, 'robot'>): 
 /** Asks the server who is logged in. */
 export async function refreshSession(): Promise<SessionUser | null> {
   try {
-    const { user } = await apiRequest(SessionResponseSchema, 'GET', '/api/account/me');
-    useLabStore.getState().setSessionUser(user);
-    return user;
+    const response = await apiRequest(SessionResponseSchema, 'GET', '/api/account/me');
+    useLabStore.getState().setSessionUser(response.user);
+    useLabStore.getState().setChatDebugConfig(Boolean(response.chatDebug), response.productionUrl);
+    return response.user;
   } catch {
     useLabStore.getState().setSessionUser(null);
     return null;

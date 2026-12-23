@@ -1161,6 +1161,12 @@ export const EN_MESSAGES = {
   CHAT_DEBUG_REASON: 'Why this rating? (optional)',
   CHAT_DEBUG_REASON_SEND: 'Send the rating',
   CHAT_DEBUG_REASON_FAILED: 'The server did not store the rating.',
+  CHAT_DEBUG_CONSENT_NOTICE:
+    'Test instance: to evaluate and improve {{name}}, your questions, active blocks/configuration, generated prompts, answers, and optional ratings/reasons are stored (obvious contact details are redacted). Unrated entries are deleted after 30 days, rated ones after 90 days.',
+  CHAT_DEBUG_CONSENT_PROD_HINT: 'Under 16 or prefer chatting without data storage?',
+  CHAT_DEBUG_CONSENT_PROD_LINK: 'Open regular EDU Lab',
+  CHAT_DEBUG_PRIVACY_LINK: 'Privacy notice',
+  CHAT_DEBUG_CONSENT_ACCEPT: 'I am 16 or older and agree to this storage for evaluation',
 
   // Account emails
   MAIL_SIGNATURE: 'Your EDU Lab',

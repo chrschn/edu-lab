@@ -52,12 +52,14 @@ async function type(text: string): Promise<void> {
   });
 }
 
-/** Passes the disclaimer and picks the first avatar. */
+/** Passes the disclaimer (and debug consent when enabled) and picks the first avatar. */
 async function onboard(): Promise<void> {
   render();
-  const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
-  if (!checkbox) throw new Error('No checkbox');
-  await click(checkbox);
+  const checkboxes = [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+  if (checkboxes.length === 0) throw new Error('No checkbox');
+  for (const checkbox of checkboxes) {
+    if (!checkbox.checked) await click(checkbox);
+  }
   await click(button('Continue'));
   await click(button('🐶'));
 }
@@ -69,7 +71,13 @@ beforeEach(() => {
   sessionStorage.clear();
   requests = [];
   answers = [];
-  useLabStore.setState({ chatEntries: [], chatPending: false, locale: 'en' });
+  useLabStore.setState({
+    chatEntries: [],
+    chatPending: false,
+    chatDebug: false,
+    productionUrl: 'https://lab.example.org',
+    locale: 'en',
+  });
   vi.stubGlobal(
     'fetch',
     vi.fn((_url: string, init?: RequestInit) => {
@@ -130,7 +138,32 @@ describe('chat drawer', () => {
     expect(container.textContent).toContain('I need a short break. Try again in 2 min!');
   });
 
+  it('requires 16+ evaluation consent with a prod link when chatDebug is enabled', async () => {
+    useLabStore.setState({ chatDebug: true, productionUrl: 'https://prod.example.org' });
+    render();
+    const checkboxes = [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    expect(checkboxes).toHaveLength(2);
+    const prodLink = container.querySelector<HTMLAnchorElement>(
+      '.edu-chat-debug-consent a[href="https://prod.example.org"]',
+    );
+    expect(prodLink?.textContent).toBe('Open regular EDU Lab');
+    const privacyLink = container.querySelector<HTMLAnchorElement>(
+      '.edu-chat-debug-consent a[href="/privacy"]',
+    );
+    expect(privacyLink).not.toBeNull();
+
+    await click(checkboxes[0]);
+    expect(button('Continue').disabled).toBe(true);
+    await click(checkboxes[1]);
+    expect(button('Continue').disabled).toBe(false);
+    await click(button('Continue'));
+    await click(button('🐶'));
+    await type('Hello');
+    expect(requests[0]?.debugConsent).toBe(true);
+  });
+
   it('shows the raw answer, the prompt and the token counts, and copies the chat', async () => {
+    useLabStore.setState({ chatDebug: true });
     const copied: string[] = [];
     vi.stubGlobal('navigator', {
       clipboard: { writeText: (text: string) => Promise.resolve(void copied.push(text)) },
@@ -187,6 +220,7 @@ describe('chat drawer', () => {
   });
 
   it('sends a chosen rating with its reason, then keeps it', async () => {
+    useLabStore.setState({ chatDebug: true });
     await onboard();
     answers.push({
       kind: 'answer',
