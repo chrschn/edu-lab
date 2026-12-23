@@ -6,13 +6,24 @@ one. None of this exists in production.
 
 ## Enabling
 
-- **API**: `pnpm run dev` starts the API with `--dev` (`apps/api/package.json`). `server.ts` then
-  passes `debug: true` to `ChatService` and logs that the chat debug tools are on. `tsx watch`
-  doesn't reread its command line on a reload, so after changing the dev script, restart
-  `pnpm run dev`.
-- **Web**: the debug UI shows only in Vite's dev server (`CHAT_DEBUG = import.meta.env.DEV` in
-  `apps/web/src/chat/chat_debug.ts`), and the rating flow below only for answers that carry
-  `debug`, which only a `--dev` API sends.
+- **API**: enabled when started with `--dev` (`pnpm run dev` via `apps/api/package.json`), when
+  `"debug": true` is set in `config/chat.json`, or when `EDU_LAB_CHAT_DEBUG=true` is set in the
+  environment (recommended for a deployed test instance so hardened production startup and compiler
+  isolation remain active). `server.ts` then passes `debug: true` to `ChatService`, logs that the
+  chat debug tools are on, and advertises `chatDebug: true` (plus `productionUrl`, defaulting to
+  `https://lab.example.org`, overridable via `EDU_LAB_PRODUCTION_URL` or `chat.json`) on
+  `GET /api/account/me` and `GET /api/init`. `tsx watch` doesn't reread its command line on a
+  reload, so after changing the dev script, restart `pnpm run dev`.
+- **Web**: driven at runtime by `chatDebug` from the API (so the same production build works on
+  both `dev` and `prod`). When `chatDebug` is `true`, the top bar displays a centered **Test
+  instance** warning badge opening an info modal, `/privacy` renders a test-instance addendum above
+  the policy, and chat onboarding requires a second unchecked 16+ consent checkbox (with a direct
+  link to the production Lab for users under 16 or declining data collection).
+- **Privacy & retention**: `POST /api/chat` rejects requests without `debugConsent: true` when
+  debug mode is on. Obvious email, phone, and street-address patterns are redacted in stored
+  `request.message`, `request.history`, `comment`, and `transcript`. The daily sweep deletes
+  unrated rows after **30 days** and rated rows after **90 days** (skipping databases where the
+  table does not exist).
 
 ## What the drawer shows
 
@@ -33,8 +44,9 @@ one. None of this exists in production.
 
 `chat_debug_feedback` is defined in `apps/api/src/chat/chat_debug_store.ts` (`ChatDebugStore`).
 It holds the users' messages, so it is **deliberately not in `apps/api/src/db/schema.ts` or the
-drizzle migrations**: only a `--dev` server creates it, with `CREATE TABLE IF NOT EXISTS` on first
-use, and a production database never has it. When you change a column, change both the
+drizzle migrations**: only a server with chat debug mode enabled creates it, with
+`CREATE TABLE IF NOT EXISTS` on first use, and a production database never has it. When you change a
+column, change both the
 `pgTable` definition and the `CREATE TABLE` statement in that file. For a new column, also add
 statements to `UPGRADE_TABLE` there that add it to an existing dev table with `ADD COLUMN IF NOT
 EXISTS` and fill it in for the rows already kept, so no dev data is lost.
@@ -42,30 +54,31 @@ EXISTS` and fill it in for the rows already kept, so no dev data is lost.
 Each answer adds one row when it's sent, so rows survive API restarts. Errors, rate limits and
 resting answers are not recorded.
 
-| Column                          | Content                                                                                                                                                             |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                            | UUID, sent to the web app as `debug.exchangeId`                                                                                                                     |
-| `created_at`                    | When the answer was recorded                                                                                                                                        |
-| `session`                       | Hash of the browser tab's session ID, to tell chats apart                                                                                                           |
-| `model`, `prompt_version`       | The model and `CHAT_PROMPT_VERSION` that answered                                                                                                                   |
-| `locale`                        | The language of the chat, `en` or `de` (also in `request`)                                                                                                          |
-| `request`                       | The `ChatRequest` as the web app sent it (not redacted): robot configuration, program as Blockly JSON, active extensions, tier, locale, the message and the history |
-| `prompt`                        | The messages of the last model call (`[{role, content}]`); after a re-ask, these end with the first answer and the re-ask request                                   |
-| `answer`                        | The final answer as the model wrote it                                                                                                                              |
-| `input_tokens`, `output_tokens` | Summed over all model calls of the answer                                                                                                                           |
-| `latency_ms`                    | Server time from request to answer                                                                                                                                  |
-| `reasked`, `dropped_snippet`    | Whether a block snippet needed a second call, and whether one was still unreadable and dropped                                                                      |
-| `rating`                        | `up`, `down`, or null if not rated                                                                                                                                  |
-| `comment`                       | The developer's reason, or null                                                                                                                                     |
-| `transcript`                    | The chat up to this answer in the copy format above, including its rating and reason                                                                                |
-| `rtt_ms`                        | Round trip time measured in the browser                                                                                                                             |
-| `rated_at`                      | When the rating was stored                                                                                                                                          |
+| Column                          | Content                                                                                                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                            | UUID, sent to the web app as `debug.exchangeId`                                                                                                                                                  |
+| `created_at`                    | When the answer was recorded                                                                                                                                                                     |
+| `session`                       | Hash of the browser tab's session ID, to tell chats apart                                                                                                                                        |
+| `model`, `prompt_version`       | The model and `CHAT_PROMPT_VERSION` that answered                                                                                                                                                |
+| `locale`                        | The language of the chat, `en` or `de` (also in `request`)                                                                                                                                       |
+| `request`                       | The `ChatRequest` (with obvious contact details in `message` and `history` redacted): robot configuration, program as Blockly JSON, active extensions, tier, locale, the message and the history |
+| `prompt`                        | The messages of the last model call (`[{role, content}]`); after a re-ask, these end with the first answer and the re-ask request                                                                |
+| `answer`                        | The final answer as the model wrote it                                                                                                                                                           |
+| `input_tokens`, `output_tokens` | Summed over all model calls of the answer                                                                                                                                                        |
+| `latency_ms`                    | Server time from request to answer                                                                                                                                                               |
+| `reasked`, `dropped_snippet`    | Whether a block snippet needed a second call, and whether one was still unreadable and dropped                                                                                                   |
+| `rating`                        | `up`, `down`, or null if not rated                                                                                                                                                               |
+| `comment`                       | The developer's reason, or null                                                                                                                                                                  |
+| `transcript`                    | The chat up to this answer in the copy format above, including its rating and reason                                                                                                             |
+| `rtt_ms`                        | Round trip time measured in the browser                                                                                                                                                          |
+| `rated_at`                      | When the rating was stored                                                                                                                                                                       |
 
-## Endpoint (only on a `--dev` server)
+## Endpoint (only when chat debug mode is enabled)
 
 `POST /api/chat/debug/feedback` (`ChatDebugFeedbackSchema`: `exchangeId`, `rating`, optional
-`comment`, `transcript`, optional `rttMs`) rates an unrated exchange. It answers 204, or 404 if the
-exchange doesn't exist or already has a rating.
+`comment`, `transcript`, optional `rttMs`) rates an unrated exchange (IP-throttled via
+`CHAT_FEEDBACK_IP_LIMIT`). It answers 204, or 404 if the exchange doesn't exist or already has a
+rating.
 
 ## Reading the feedback: `chat:feedback`
 

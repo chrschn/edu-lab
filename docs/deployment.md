@@ -303,6 +303,9 @@ The repository includes two GitHub Actions workflows and a forced-command SSH de
    EDU_LAB_HTTP_PORT=8081
    TRUST_PROXY=1
    EDULAB_REAL_IP_FROM=10.89.0.0/16
+   # Optional: enable AI chat evaluation logging, 16+ consent gate, and top-bar warning badge
+   # EDU_LAB_CHAT_DEBUG=true
+   # EDU_LAB_PRODUCTION_URL=https://lab.example.org
    # + freshly generated POSTGRES_PASSWORD, COMPILER_WORKER_SECRET, EDU_LAB_PICTURE_KEY
    ```
 
@@ -364,3 +367,5 @@ The repository includes two GitHub Actions workflows and a forced-command SSH de
 7. **Configure the host TLS proxy** to forward your dev hostname → `http://127.0.0.1:8081` and
    your prod hostname → `http://127.0.0.1:8080`, preserving `Host` (`$http_host`), `X-Forwarded-For`,
    `X-Forwarded-Proto https`, and `proxy_read_timeout 320s; proxy_buffering off;` on `/rest/`.
+   On the dev vhost, also add `add_header X-Robots-Tag "noindex, nofollow, noarchive" always;` so
+   search engines do not index the test instance.

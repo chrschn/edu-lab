@@ -44,9 +44,13 @@ and hobbyists.
 | Database `chat_feedback_refs` | Daily marginal thumbs up/down counts per model, prompt version, robot, and referenced UI element or toolbox category             | Indefinitely (anonymous daily UTC aggregates only, no personal data)             |
 | Server log                    | Per request: outcome, model, prompt version, a 12-char hash of the session ID, tokens, cost, latency                             | Up to 5 years for cost and quality evaluation; never message content or user IPs |
 
-The server keeps no conversations in production (`ChatDebugStore` exists exclusively when started
-with `--dev` and is never enabled on a public deployment). Each request carries the history it
-needs.
+The server keeps no conversations in production (`ChatDebugStore` is disabled by default and the
+table is never created in production databases). Each request carries the history it needs. A
+separate non-production evaluation instance (such as `dev.example.org`) may explicitly enable
+`chat.debug` / `EDU_LAB_CHAT_DEBUG=true` only behind a permanent top-bar warning badge, a `/privacy`
+addendum, an explicit **16+** opt-in consent gate (Art. 6(1)(a) GDPR, § 25(1) TDDDG) enforced
+server-side with a direct link back to the production Lab (`productionUrl`), PII redaction on stored
+requests/feedback, and automatic deletion after 30 days (unrated) or 90 days (rated).
 
 **Recipients.** An EU-hosted AI inference processor bound by a data processing agreement (Art. 28
 GDPR) that rules out training on inputs/outputs and prohibits permanent content storage (allowing at
