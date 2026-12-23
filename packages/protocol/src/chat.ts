@@ -15,7 +15,7 @@ export const CHAT_BOT_NAME = 'Eddi';
 /** The most characters of a user message. */
 export const CHAT_MESSAGE_MAX_LENGTH = 500;
 /** The most turns of earlier messages that the client sends along. */
-export const CHAT_HISTORY_MAX_TURNS = 6;
+export const CHAT_HISTORY_MAX_TURNS = 15;
 /** The most characters of one earlier message; longer answers are sent cut off. */
 export const CHAT_TURN_MAX_LENGTH = 4000;
 /** Maximum nested input depth of a Blockly block tree in a chat request. */
