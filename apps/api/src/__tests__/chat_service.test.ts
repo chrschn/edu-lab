@@ -34,6 +34,8 @@ import { ChatRateLimiter, networkOf } from '../chat/rate_limiter.js';
 const CONFIG: ChatConfig = {
   enabled: true,
   access: 'anonymous',
+  debug: false,
+  productionUrl: 'https://lab.example.org',
   chatModel: 'test/test-model',
   judgeModel: 'none',
   providers: {
@@ -365,6 +367,10 @@ describe('chat service', () => {
     );
     expect(rows.rows).toEqual([{ missing: true }]);
     const app = await buildFastifyApp({ db: conn.db, chat });
+    const me = await app.inject({ method: 'GET', url: '/api/account/me' });
+    expect(me.json<unknown>()).not.toHaveProperty('chatDebug');
+    const init = await app.inject({ method: 'GET', url: '/api/init' });
+    expect(init.json<{ chat: unknown }>().chat).toMatchObject({ enabled: true, debug: false });
     const reply = await app.inject({
       method: 'POST',
       url: '/api/chat/debug/feedback',
@@ -372,6 +378,82 @@ describe('chat service', () => {
       payload: { exchangeId: crypto.randomUUID(), rating: 'up', transcript: '' },
     });
     expect(reply.body).toContain('not found');
+    await app.close();
+    await conn.close();
+  });
+
+  it('defaults chat debug off and validates productionUrl scheme', () => {
+    const { debug: _d, productionUrl: _p, ...minimal } = CONFIG;
+    expect(ChatConfigSchema.parse(minimal)).toMatchObject({
+      debug: false,
+      productionUrl: 'https://lab.example.org',
+    });
+    expect(
+      ChatConfigSchema.safeParse({ ...minimal, debug: true, productionUrl: 'javascript:alert(1)' })
+        .success,
+    ).toBe(false);
+    expect(
+      ChatConfigSchema.parse({
+        ...minimal,
+        debug: true,
+        productionUrl: 'https://prod.example.org',
+      }),
+    ).toMatchObject({ debug: true, productionUrl: 'https://prod.example.org' });
+  });
+
+  it('advertises debug metadata, requires debugConsent, and throttles debug feedback', async () => {
+    const { chat, conn } = await service(
+      new StubModel(['Gut.']),
+      { ...CONFIG, debug: true, productionUrl: 'https://prod.example.org' },
+      undefined,
+      true,
+    );
+    const app = await buildFastifyApp({ db: conn.db, chat });
+    const me = await app.inject({ method: 'GET', url: '/api/account/me' });
+    expect(me.json<unknown>()).toMatchObject({
+      chatDebug: true,
+      productionUrl: 'https://prod.example.org',
+    });
+    const init = await app.inject({ method: 'GET', url: '/api/init' });
+    expect(init.json<{ chat: unknown }>().chat).toMatchObject({
+      enabled: true,
+      access: 'anonymous',
+      debug: true,
+      productionUrl: 'https://prod.example.org',
+    });
+
+    const denied = await app.inject({
+      method: 'POST',
+      url: '/api/chat',
+      headers: { origin: 'http://localhost:80' },
+      payload: request(),
+    });
+    expect(denied.statusCode).toBe(400);
+
+    const allowed = await app.inject({
+      method: 'POST',
+      url: '/api/chat',
+      headers: { origin: 'http://localhost:80' },
+      payload: { ...request(), debugConsent: true },
+    });
+    expect(allowed.statusCode).toBe(200);
+    expect(allowed.json<unknown>()).toMatchObject({
+      kind: 'answer',
+      debug: { model: 'test-model' },
+    });
+
+    const statuses: number[] = [];
+    for (let i = 0; i < 13; i++) {
+      const fb = await app.inject({
+        method: 'POST',
+        url: '/api/chat/debug/feedback',
+        headers: { origin: 'http://localhost:80' },
+        payload: { exchangeId: crypto.randomUUID(), rating: 'up', transcript: '' },
+      });
+      statuses.push(fb.statusCode);
+    }
+    expect(statuses.slice(0, 12).every((s) => s === 404)).toBe(true);
+    expect(statuses[12]).toBe(429);
     await app.close();
     await conn.close();
   });

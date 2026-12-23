@@ -111,7 +111,12 @@ export function registerWorkflowRoutes(app: FastifyInstance, ctx: RouteContext):
       serverTime: new Date().toISOString(),
       defaultRobot: getDefaultPlatformId(),
       robots: getVisiblePlatforms(),
-      chat: { enabled: ctx.chatAccess !== undefined, access: ctx.chatAccess ?? 'anonymous' },
+      chat: {
+        enabled: ctx.chatAccess !== undefined,
+        access: ctx.chatAccess ?? 'anonymous',
+        debug: Boolean(ctx.chatDebug),
+        ...(ctx.chatDebug && ctx.productionUrl ? { productionUrl: ctx.productionUrl } : {}),
+      },
     };
   });
 

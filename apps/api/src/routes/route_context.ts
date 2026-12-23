@@ -17,6 +17,10 @@ export interface RouteContext {
   telemetry: TelemetryService;
   /** Who may use the chat buddy, or undefined if it is disabled. */
   chatAccess?: 'anonymous' | 'login';
+  /** Whether the server runs with AI chat debug logging enabled (test instance). */
+  chatDebug?: boolean;
+  /** Production EDU Lab URL linked from test-instance notices. */
+  productionUrl?: string;
   mailer: Mailer;
   /** Limits logins, sign-ups, resets and saves. */
   throttle: Throttle;

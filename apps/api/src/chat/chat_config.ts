@@ -8,6 +8,9 @@ import { z } from 'zod';
 /** The `judgeModel` that turns the eval's judge off. */
 export const NO_JUDGE = 'none';
 
+/** Default production EDU Lab URL linked from test-instance notices. */
+export const DEFAULT_PRODUCTION_URL = 'https://lab.example.org';
+
 /** A model configuration of a provider, as `<provider>/<config>`. */
 const ModelRefSchema = z.string().regex(/^[^/]+\/[^/]+$/, 'name a model as "<provider>/<config>"');
 
@@ -100,6 +103,15 @@ export const ChatConfigSchema = z
     enabled: z.boolean(),
     /** Whether anonymous users may chat, or only logged-in ones. */
     access: z.enum(['anonymous', 'login']),
+    /** Records prompts, answers and ratings in `chat_debug_feedback` (test deployments only). */
+    debug: z.boolean().default(false),
+    /** Regular production Lab URL linked from test-instance notices (`http:`/`https:` only). */
+    productionUrl: z
+      .url()
+      .refine((u) => u.startsWith('https://') || u.startsWith('http://'), {
+        message: 'productionUrl must use http or https',
+      })
+      .default(DEFAULT_PRODUCTION_URL),
     /** The model the chat answers with, unless `--chat-model` picks another. */
     chatModel: ModelRefSchema,
     /** The model `chat:eval` judges answers with, unless `--judge-model` picks another; `none` for none. */

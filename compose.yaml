@@ -92,6 +92,8 @@ services:
       EDU_LAB_DISABLE_MAIL: ${EDU_LAB_DISABLE_MAIL:-true}
       EDU_LAB_SMTP_PASSWORD: ${EDU_LAB_SMTP_PASSWORD:-}
       EDU_LAB_MELIOUS_API_KEY: ${EDU_LAB_MELIOUS_API_KEY:-}
+      EDU_LAB_CHAT_DEBUG: ${EDU_LAB_CHAT_DEBUG:-false}
+      EDU_LAB_PRODUCTION_URL: ${EDU_LAB_PRODUCTION_URL:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       EDU_LAB_GEOIP_MMDB: /data/geoip/user-country.mmdb
       # Uncomment to enable HTTP request logging:

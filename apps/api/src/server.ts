@@ -1,7 +1,12 @@
 import * as os from 'node:os';
 import { CloudHttpCompilerRunner, LocalProcessCompilerRunner } from '@edulab/compiler-workers';
 import { buildFastifyApp, parseCorsOrigin, validateServerStartupConfig } from './app.js';
-import { modelConfig, commandLineArgument, loadChatConfig } from './chat/chat_config.js';
+import {
+  DEFAULT_PRODUCTION_URL,
+  commandLineArgument,
+  loadChatConfig,
+  modelConfig,
+} from './chat/chat_config.js';
 import { ChatService } from './chat/chat_service.js';
 import { OpenAiCompatibleModel } from './chat/llm_client.js';
 import { createDatabaseClient } from './db/client.js';
@@ -55,10 +60,21 @@ function chatService(): ChatService | undefined {
     return undefined;
   }
   console.log(`The chat uses the LLM ${mdlConfig.provider}/${mdlConfig.name}.`);
-  const debug = dev;
-  if (debug) console.log('🐞 Chat debug tools are on: answers carry the prompt and token counts.');
+  const debug = dev || chatConfig.debug || process.env.EDU_LAB_CHAT_DEBUG === 'true';
+  const productionUrl = process.env.EDU_LAB_PRODUCTION_URL?.trim() || chatConfig.productionUrl;
+  if (!productionUrl.startsWith('https://') && !productionUrl.startsWith('http://')) {
+    throw new Error('EDU_LAB_PRODUCTION_URL must use http or https.');
+  }
+  if (debug) {
+    console.log('🐞 Chat debug tools are on: answers carry the prompt and token counts.');
+    if (productionUrl.replace(/\/$/, '') === DEFAULT_PRODUCTION_URL) {
+      console.warn(
+        `⚠️ Chat debug mode uses the default production URL (${DEFAULT_PRODUCTION_URL}); set EDU_LAB_PRODUCTION_URL or chat.json productionUrl.`,
+      );
+    }
+  }
   return new ChatService({
-    config: chatConfig,
+    config: { ...chatConfig, debug, productionUrl },
     model: new OpenAiCompatibleModel(mdlConfig, apiKey),
     db: conn.db,
     debug,

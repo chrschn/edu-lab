@@ -209,6 +209,8 @@ export const ChatRequestSchema = z.object({
     .array(ChatTurnSchema)
     .max(CHAT_HISTORY_MAX_TURNS * 2)
     .default([]),
+  /** Explicit 16+ evaluation consent required when the server runs in chat debug mode. */
+  debugConsent: z.boolean().optional(),
 });
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
@@ -217,8 +219,8 @@ export const ChatCurrencySchema = z.enum(['EUR', 'USD']);
 export type ChatCurrency = z.infer<typeof ChatCurrencySchema>;
 
 /**
- * What a dev server adds to an answer, to inspect the prompt and the model's answer.
- * Only for development, never used in production.
+ * What a server with chat debug mode enabled adds to an answer, to inspect the prompt and the
+ * model's answer. Only for development and opt-in test instances, never used in production.
  */
 export const ChatDebugSchema = z.object({
   /** The server's record of the exchange, which a rating with a comment is added to. */
@@ -281,7 +283,7 @@ export const ChatResponseSchema = z.discriminatedUnion('kind', [
     raw: z.string(),
     /** A block snippet was dropped because it couldn't be read. */
     droppedSnippet: z.boolean(),
-    /** Only from a dev server. */
+    /** Only when the server runs in chat debug mode. */
     debug: ChatDebugSchema.optional(),
   }),
   z.object({ kind: z.literal('rate_limited'), retryAfterSeconds: z.number().int().nonnegative() }),
@@ -300,7 +302,7 @@ export const ChatFeedbackSchema = z.object({
 });
 export type ChatFeedback = z.infer<typeof ChatFeedbackSchema>;
 
-/** A dev server's rating of an exchange, with the reason and the chat up to it. */
+/** A rating of an exchange, with the reason and the chat up to it (chat debug mode only). */
 export const ChatDebugFeedbackSchema = z.object({
   exchangeId: z.uuid(),
   rating: z.enum(['up', 'down']),

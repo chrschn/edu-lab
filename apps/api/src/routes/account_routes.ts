@@ -130,6 +130,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
     return {
       rc: 'ok',
       user: request.user ? sessionUser(request.user) : null,
+      ...(ctx.chatDebug ? { chatDebug: true, productionUrl: ctx.productionUrl } : {}),
     };
   });
 

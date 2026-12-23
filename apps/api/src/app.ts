@@ -181,6 +181,8 @@ export async function buildFastifyApp(options: BuildAppOptions): Promise<Fastify
     clock,
     pictureKey: options.pictureKey ?? crypto.randomBytes(PICTURE_KEY_BYTES),
     chatAccess: options.chat?.access,
+    chatDebug: options.chat?.debug,
+    productionUrl: options.chat?.productionUrl,
     compiler: options.compilerRunner ?? new LocalProcessCompilerRunner(),
     communicator: options.robotCommunicator ?? new RobotCommunicator(),
     telemetry: new TelemetryService(options.db, clock, options.lookupCountry),

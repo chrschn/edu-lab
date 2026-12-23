@@ -115,6 +115,10 @@ export function canOwnGroups(
 export const SessionResponseSchema = z.object({
   rc: z.literal('ok'),
   user: SessionUserSchema.nullable(),
+  /** Whether the server runs with AI chat debug logging enabled (test instance). */
+  chatDebug: z.boolean().optional(),
+  /** Production EDU Lab URL offered to users declining test-instance logging or under 16. */
+  productionUrl: z.url().optional(),
 });
 export type SessionResponse = z.infer<typeof SessionResponseSchema>;
 

@@ -78,13 +78,17 @@ export class ChatService {
       .slice(0, 12);
   }
 
-  /** Whether the server is a dev server with the chat's debug tools. */
+  /** Whether the server runs with the chat's debug tools and exchange logging. */
   get debug(): boolean {
     return this.debugStore !== undefined;
   }
 
   get access(): ChatConfig['access'] {
     return this.options.config.access;
+  }
+
+  get productionUrl(): string {
+    return this.options.config.productionUrl;
   }
 
   /** @param user How the user is logged in, or null if not. */

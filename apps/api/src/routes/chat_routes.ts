@@ -36,6 +36,9 @@ export function registerChatRoutes(
     if (!parsed.success || !getPlatformManifest(parsed.data.configuration.robot)) {
       return reply.status(400).send({ rc: 'error', message: 'Invalid chat request' });
     }
+    if (chat.debug && parsed.data.debugConsent !== true) {
+      return reply.status(400).send({ rc: 'error', message: 'Chat debug consent is required' });
+    }
     return chat.answer(
       parsed.data,
       request.ip,
@@ -56,9 +59,15 @@ export function registerChatRoutes(
     return reply.status(204).send();
   });
 
-  // Dev only: a rating with its reason, stored with the exchange; `chat:feedback` reads them.
+  // Test/dev only: a rating with its reason, stored with the exchange; `chat:feedback` reads them.
   if (!chat?.debug) return;
   app.post('/api/chat/debug/feedback', async (request, reply) => {
+    if (throttle) {
+      const wait = throttle.check([
+        [`chat_fb:${throttle.ipKey(request.ip)}`, CHAT_FEEDBACK_IP_LIMIT],
+      ]);
+      if (wait > 0) return sendError(reply, 429, 'too_many_requests', wait);
+    }
     const parsed = ChatDebugFeedbackSchema.safeParse(request.body);
     if (!parsed.success)
       return reply.status(400).send({ rc: 'error', message: 'Invalid feedback' });
