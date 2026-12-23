@@ -21,8 +21,12 @@ function deploymentJsonConfig(
   fileName: string,
   configPath: string,
   defineKey: string,
+  defaultJson?: string,
 ): Plugin {
-  const read = (): string => fs.readFileSync(configPath, 'utf-8');
+  const read = (): string => {
+    if (defaultJson !== undefined && !fs.existsSync(configPath)) return defaultJson;
+    return fs.readFileSync(configPath, 'utf-8');
+  };
   return {
     name,
     // Built into the bundle as the fallback if fetching the file fails.
@@ -78,6 +82,7 @@ export default defineConfig({
       'features.json',
       featuresConfigPath,
       'EDU_BUILD_FEATURES_CONFIG',
+      '{}',
     ),
     devLicensesFile(),
     {

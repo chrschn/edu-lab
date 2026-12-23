@@ -3,8 +3,12 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/config/platforms.json"],
-      "env": ["EDU_LAB_PLATFORMS_CONFIG"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/config/platforms.json",
+        "$TURBO_ROOT$/config/features.json"
+      ],
+      "env": ["EDU_LAB_PLATFORMS_CONFIG", "EDU_LAB_FEATURES_CONFIG"]
     }
   }
 }
