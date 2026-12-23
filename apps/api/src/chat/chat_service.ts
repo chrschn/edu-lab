@@ -43,8 +43,7 @@ export interface ChatServiceOptions {
   debug?: boolean;
 }
 
-const sessionHash = (sessionId: string) =>
-  crypto.createHash('sha256').update(sessionId).digest('hex').slice(0, 12);
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export class ChatService {
   private readonly limiter: ChatRateLimiter;
@@ -53,13 +52,30 @@ export class ChatService {
   private readonly log: ChatLog;
   private readonly clock: () => number;
   private readonly debugStore: ChatDebugStore | undefined;
+  private sessionLogSecret = crypto.randomBytes(32);
+  private sessionLogDay: number;
 
   constructor(private readonly options: ChatServiceOptions) {
     this.clock = options.clock ?? Date.now;
+    this.sessionLogDay = Math.floor(this.clock() / DAY_MS);
     this.log = options.log ?? consoleChatLog;
     this.limiter = new ChatRateLimiter(options.config.limits, this.clock);
     this.budget = new ChatBudget(options.db, options.config.budget, this.log, this.clock);
     this.debugStore = options.debug ? new ChatDebugStore(options.db) : undefined;
+  }
+
+  /** Salted 12-char session key for logs; rotates daily so it cannot match `sessions.tokenHash`. */
+  private sessionHash(sessionId: string, now: number): string {
+    const day = Math.floor(now / DAY_MS);
+    if (day !== this.sessionLogDay) {
+      this.sessionLogSecret = crypto.randomBytes(32);
+      this.sessionLogDay = day;
+    }
+    return crypto
+      .createHmac('sha256', this.sessionLogSecret)
+      .update(sessionId)
+      .digest('hex')
+      .slice(0, 12);
   }
 
   /** Whether the server is a dev server with the chat's debug tools. */
@@ -83,7 +99,7 @@ export class ChatService {
       event: 'chat_request',
       model: this.options.model.name,
       promptVersion: CHAT_PROMPT_VERSION,
-      session: sessionHash(serverSessionKey ?? request.sessionId),
+      session: this.sessionHash(serverSessionKey ?? request.sessionId, started),
       inputTokens: 0,
       cachedInputTokens: 0,
       outputTokens: 0,

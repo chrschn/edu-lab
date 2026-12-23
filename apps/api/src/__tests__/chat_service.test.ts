@@ -1,3 +1,4 @@
+import * as crypto from 'node:crypto';
 import { getRequiredPlatformManifest } from '@edulab/platforms';
 import type { ChatRequest, ChatResponse } from '@edulab/protocol';
 import { ChatRequestSchema } from '@edulab/protocol';
@@ -402,6 +403,29 @@ describe('chat service', () => {
     expect(logged).not.toContain('anna');
     expect(logged).not.toContain('fahre');
     expect(logged).not.toContain('192.0.2.1');
+    await conn.close();
+  });
+
+  it('salts logged session hashes with a daily-rotating secret', async () => {
+    let now = Date.UTC(2026, 10, 26, 12);
+    const { chat, log, conn } = await service(new StubModel(['Ok!']), CONFIG, () => now);
+    const sessionKey = 'stored-session-token-hash';
+    await chat.answer(request(), '192.0.2.1', 'account', sessionKey);
+    await chat.answer(request(), '192.0.2.1', 'account', sessionKey);
+    now += 24 * 60 * 60 * 1000;
+    await chat.answer(request(), '192.0.2.1', 'account', sessionKey);
+
+    const sessions = log
+      .filter(
+        (e): e is Extract<ChatLogEntry, { event: 'chat_request' }> => e.event === 'chat_request',
+      )
+      .map((e) => e.session);
+    const plainHash = crypto.createHash('sha256').update(sessionKey).digest('hex').slice(0, 12);
+    expect(sessions).toHaveLength(3);
+    expect(sessions[0]).toMatch(/^[0-9a-f]{12}$/);
+    expect(sessions[0]).toBe(sessions[1]);
+    expect(sessions[0]).not.toBe(plainHash);
+    expect(sessions[2]).not.toBe(sessions[0]);
     await conn.close();
   });
 
