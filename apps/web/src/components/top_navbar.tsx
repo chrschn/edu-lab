@@ -43,11 +43,14 @@ export function TopNavbar(): ReactElement {
   const manifest = useLabStore((s) => s.manifest);
   const showLanding = useLabStore((s) => s.showLanding);
   const section = useLabStore((s) => s.section);
+  const chatDebug = useLabStore((s) => s.chatDebug);
+  const productionUrl = useLabStore((s) => s.productionUrl);
   const setLocale = useLabStore((s) => s.setLocale);
   const setSection = useLabStore((s) => s.setSection);
   const setShowRobotModal = useLabStore((s) => s.setShowRobotModal);
   // A changed lab is reset by the robot chosen on the landing page, so leaving it asks first.
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [showDevInfo, setShowDevInfo] = useState(false);
   const goHome = () => {
     const { showLanding: onLanding, labChanged } = useLabStore.getState();
     if (labChanged && !onLanding) {
@@ -93,6 +96,18 @@ export function TopNavbar(): ReactElement {
           </nav>
         </div>
 
+        {chatDebug && (
+          <button
+            type="button"
+            className="edu-dev-badge"
+            onClick={() => setShowDevInfo(true)}
+            title={t('DEV_INSTANCE_TOOLTIP', undefined, locale)}
+          >
+            <Icon name="warning" />
+            <span>{t('DEV_INSTANCE_BADGE', undefined, locale)}</span>
+          </button>
+        )}
+
         <div className="edu-navbar-right">
           {showLanding || section !== 'lab' ? null : hasRobotLink(robotTransport(manifest)) ? (
             <div className="edu-robot-pill linked">
@@ -136,6 +151,35 @@ export function TopNavbar(): ReactElement {
           </select>
         </div>
       </header>
+
+      {showDevInfo && (
+        <div className="edu-modal-backdrop" onClick={() => setShowDevInfo(false)}>
+          <div className="edu-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="edu-modal-header">
+              <span>{t('DEV_INSTANCE_TITLE', undefined, locale)}</span>
+            </div>
+            <div className="edu-modal-body">
+              <div className="edu-modal-warning">
+                <Icon name="statusWarning" />
+                <p>{t('DEV_INSTANCE_BODY', undefined, locale)}</p>
+              </div>
+              <p className="edu-dev-modal-links">
+                <a href={productionUrl} target="_blank" rel="noopener">
+                  {t('DEV_INSTANCE_PROD_LINK', undefined, locale)}
+                </a>
+                <a href="/privacy" target="_blank" rel="noopener">
+                  {t('DEV_INSTANCE_PRIVACY_LINK', undefined, locale)}
+                </a>
+              </p>
+            </div>
+            <div className="edu-modal-footer">
+              <button className="edu-modal-btn primary" onClick={() => setShowDevInfo(false)}>
+                {t('BUTTON_CLOSE', undefined, locale)}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {confirmLeave && (
         <div className="edu-modal-backdrop" onClick={() => setConfirmLeave(false)}>

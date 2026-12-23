@@ -930,6 +930,19 @@
   gap: 10px;
 }
 
+.edu-legal-dev-notice {
+  padding: var(--edu-space-4);
+  border: 2px solid var(--edu-warning);
+  border-radius: var(--edu-radius-md);
+  background: var(--edu-warning-bubble);
+  color: var(--edu-warning-icon-mark);
+}
+
+.edu-legal-dev-notice p,
+.edu-legal-dev-notice li {
+  color: var(--edu-warning-icon-mark);
+}
+
 .edu-legal-doc h1 {
   margin: 0 0 4px;
   font-size: 26px;

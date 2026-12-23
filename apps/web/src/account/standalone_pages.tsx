@@ -1,10 +1,11 @@
-import { t } from '@edulab/i18n';
+import { loadLocale, t } from '@edulab/i18n';
 import { OkResponseSchema } from '@edulab/protocol';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent, ReactElement, ReactNode } from 'react';
 import imprintMarkdown from '../../../../docs/legal/impressum.md?raw';
 import privacyMarkdown from '../../../../docs/legal/datenschutzerklaerung.md?raw';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
+import { refreshSession } from '../api/cloud_programs.js';
 import { SimpleMarkdown } from '../components/simple_markdown.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './account.css';
@@ -32,8 +33,29 @@ function StandalonePage({
 
 /** The German privacy policy, built directly from `docs/legal/datenschutzerklaerung.md`. */
 export function PrivacyPage(): ReactElement {
+  const chatDebug = useLabStore((s) => s.chatDebug);
+  const productionUrl = useLabStore((s) => s.productionUrl);
+  const [deLoaded, setDeLoaded] = useState(false);
+  useEffect(() => {
+    void refreshSession();
+    let cancelled = false;
+    void loadLocale('de').then(() => {
+      if (!cancelled) setDeLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   return (
     <StandalonePage wide>
+      {chatDebug && deLoaded && (
+        <div className="edu-legal-doc edu-legal-dev-notice" role="note">
+          <SimpleMarkdown
+            text={t('PRIVACY_DEV_ADDENDUM', { productionUrl }, 'de')}
+            allowDocumentSyntax
+          />
+        </div>
+      )}
       <div className="edu-legal-doc">
         <SimpleMarkdown text={privacyMarkdown} allowDocumentSyntax />
       </div>

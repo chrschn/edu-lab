@@ -1167,6 +1167,15 @@ export const EN_MESSAGES = {
   CHAT_DEBUG_CONSENT_PROD_LINK: 'Open regular EDU Lab',
   CHAT_DEBUG_PRIVACY_LINK: 'Privacy notice',
   CHAT_DEBUG_CONSENT_ACCEPT: 'I am 16 or older and agree to this storage for evaluation',
+  DEV_INSTANCE_BADGE: 'Test instance',
+  DEV_INSTANCE_TOOLTIP: 'Development and test instance — click for details',
+  DEV_INSTANCE_TITLE: 'Development & Test Instance',
+  DEV_INSTANCE_BODY:
+    'This is a non-production test instance of EDU Lab for evaluating new features and the AI chat buddy "Eddi". Accounts, groups, programs, and configurations may be modified or reset at any time, so do not use it for regular classroom work. Using the AI chat on this instance requires being 16 or older and agreeing to evaluation logging.',
+  DEV_INSTANCE_PROD_LINK: 'Open regular EDU Lab',
+  DEV_INSTANCE_PRIVACY_LINK: 'Privacy notice',
+  // Legal text on /privacy is German-only; kept as a key placeholder for type parity.
+  PRIVACY_DEV_ADDENDUM: '',
 
   // Account emails
   MAIL_SIGNATURE: 'Your EDU Lab',

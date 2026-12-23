@@ -1190,12 +1190,29 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   CHAT_DEBUG_REASON_SEND: 'Bewertung senden',
   CHAT_DEBUG_REASON_FAILED: 'Der Server hat die Bewertung nicht gespeichert.',
   CHAT_DEBUG_CONSENT_NOTICE:
-    'Testinstanz: Zur Auswertung und Verbesserung von {{name}} werden deine Fragen, aktive Blöcke/Konfiguration, erzeugte Prompts, Antworten und optionale Bewertungen/Begründungen gespeichert (erkannte Kontaktdaten werden geschwärzt). Unbewertete Einträge werden nach 30 Tagen, bewertete nach 90 Tagen gelöscht.',
+    'Testinstanz: Zur Auswertung und Verbesserung von {{name}} werden deine Fragen, aktive Blöcke/Konfiguration, erzeugte Prompts, Antworten und optionale Bewertungen/Begründungen gespeichert (erkannte Kontaktdaten werden entfernt). Unbewertete Einträge werden nach 30 Tagen, bewertete nach 90 Tagen gelöscht.',
   CHAT_DEBUG_CONSENT_PROD_HINT: 'Unter 16 Jahre oder lieber ohne Speicherung chatten?',
   CHAT_DEBUG_CONSENT_PROD_LINK: 'Zum regulären EDU Lab',
   CHAT_DEBUG_PRIVACY_LINK: 'Datenschutzhinweise',
   CHAT_DEBUG_CONSENT_ACCEPT:
     'Ich bin mindestens 16 Jahre alt und stimme dieser Speicherung zur Auswertung zu',
+  DEV_INSTANCE_BADGE: 'Testinstanz',
+  DEV_INSTANCE_TOOLTIP: 'Entwicklungs- und Testinstanz – für Details klicken',
+  DEV_INSTANCE_TITLE: 'Entwicklungs- und Testinstanz',
+  DEV_INSTANCE_BODY:
+    'Dies ist eine nicht-produktive Testinstanz des EDU Lab zur Erprobung neuer Funktionen und der KI-Lernhilfe „Eddi“. Konten, Gruppen, Programme und Konfigurationen können jederzeit geändert oder zurückgesetzt werden – bitte nicht für den regulären Unterricht verwenden. Die Nutzung des KI-Chats erfordert hier ein Mindestalter von 16 Jahren sowie die Einwilligung in die Protokollierung zur Auswertung.',
+  DEV_INSTANCE_PROD_LINK: 'Zum regulären EDU Lab',
+  DEV_INSTANCE_PRIVACY_LINK: 'Datenschutzhinweise',
+  PRIVACY_DEV_ADDENDUM: `## Besonderer Hinweis für diese Testinstanz (KI-Chat-Auswertung)
+
+Dieser Hinweis **ergänzt bzw. ersetzt** die Angabe in Ziffer 3d unten, dass Chatverläufe nicht auf dem Server gespeichert werden.
+
+- **Geltungsbereich & Zielgruppe:** Diese Bereitstellung ist eine Testinstanz für eingeladene Testpersonen ab **16 Jahren**. Für die reguläre Nutzung, Schulklassen oder Personen unter 16 Jahren nutze bitte das reguläre EDU Lab unter {{productionUrl}}.
+- **Zweck:** Auswertung und Verbesserung der Prompts, Blockerkennung und Antwortqualität der KI-Lernhilfe „Eddi“.
+- **Gespeicherte Daten (\`chat_debug_feedback\`):** Erst nach aktiver Bestätigung der 16+-Einwilligung im Chat-Fenster werden gespeichert: Zeitstempel, gehashte Tab-Sitzungskennung, Modell- und Prompt-Version, Oberflächensprache, deine Frage und die letzten Gesprächsschritte (erkannte E-Mail-, Telefon- und Straßenanschrift-Muster entfernt), aktive Programmblöcke und Roboterkonfiguration, erzeugter Prompt, Modellantwort, Token-Zahlen/-Kosten, Latenz/Antwortzeit sowie eine optionale Bewertung samt Begründung und Gesprächsprotokoll.
+- **Rechtsgrundlage:** Ausdrückliche Einwilligung gemäß **Art. 6 Abs. 1 S. 1 lit. a DSGVO** (sowie **§ 25 Abs. 1 TDDDG** für die Übermittlung clientseitiger Antwortzeiten und Transkripte). Du kannst die Einwilligung verweigern und jederzeit zum regulären EDU Lab wechseln.
+- **Speicherdauer:** Unbewertete Einträge werden automatisch nach **30 Tagen** gelöscht, bewertete Einträge nach **90 Tagen**.
+- **Widerruf & Löschung:** Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen, indem du den Chat-Tab schließt oder zum regulären EDU Lab wechselst. Für eine vorzeitige Löschung bereits gespeicherter Einträge genügt eine Nachricht an die unten in Ziffer 2 genannten Kontaktdaten des Verantwortlichen mit dem ungefähren Zeitpunkt.`,
 
   // Account emails
   MAIL_SIGNATURE: 'Dein EDU Lab',

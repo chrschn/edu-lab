@@ -4,9 +4,10 @@
   height: var(--edu-navbar-height);
   background: var(--edu-navbar-gradient);
   color: var(--edu-on-brand);
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--edu-space-2);
   padding: 0 var(--edu-space-5);
   z-index: 30;
   box-shadow: var(--edu-shadow-md);
@@ -19,8 +20,56 @@
   gap: var(--edu-space-2);
 }
 
+.edu-navbar-left {
+  grid-column: 1;
+  justify-self: start;
+}
+
 .edu-navbar-right {
+  grid-column: 3;
+  justify-self: end;
   gap: var(--edu-space-3);
+}
+
+.edu-dev-badge {
+  grid-column: 2;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border: 2px solid var(--edu-on-brand);
+  border-radius: var(--edu-radius-pill);
+  background: var(--edu-warning-icon);
+  color: var(--edu-warning-icon-mark);
+  font-family: 'Roboto Condensed', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: var(--edu-on-brand-shadow);
+  cursor: pointer;
+}
+
+.edu-dev-badge:hover {
+  background: var(--edu-warning-bubble);
+}
+
+.edu-dev-badge .edu-icon {
+  font-size: 18px;
+}
+
+.edu-dev-modal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--edu-space-4);
+  margin: var(--edu-space-4) 0 0;
+}
+
+.edu-dev-modal-links a {
+  color: var(--edu-teal-dark);
+  font-weight: 700;
 }
 
 .edu-brand {
