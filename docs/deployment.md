@@ -110,7 +110,7 @@ must also allow at least `320s` read timeout on `/rest/`.
 
 ## 4. Customizing Deployment Configs
 
-To override `config/platforms.json`, `config/chat.json`, or `config/mail.json` without rebuilding
+To override `config/platforms.json`, `config/features.json`, `config/chat.json`, or `config/mail.json` without rebuilding
 images, mount them read-only in a `compose.override.yaml` next to `compose.yaml` (preserved across
 CI/CD deploys and loaded automatically by `edulab-deploy`):
 
@@ -126,6 +126,7 @@ services:
   web:
     volumes:
       - ./config/platforms.json:/usr/share/nginx/html/platforms.json:ro,Z
+      - ./config/features.json:/usr/share/nginx/html/features.json:ro,Z
 ```
 
 Put the corresponding secrets (`EDU_LAB_SMTP_PASSWORD`, matching `passwordEnv` in

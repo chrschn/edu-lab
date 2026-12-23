@@ -4,54 +4,79 @@
 
 ## Features
 
-- **Block editor**: [Blockly](https://github.com/raspberrypifoundation/blockly) v11 with a beginner and an expert level, block search, and a toolbox that follows the robot's configuration. Type checks refuse blocks that don't fit. Configuration changes never delete blocks: those that no longer work are marked instead. Programs can be shared as links.
-- **31 robot platforms**, each described by a manifest: Calliope mini, micro:bit, Arduino, mBot, LEGO EV3 and SPIKE, Edison, and [more](docs/robot_platforms.md).
+- **Block editor**: [Blockly](https://github.com/raspberrypifoundation/blockly) v11 with beginner and expert levels, block search, and a toolbox that follows the robot's configuration. Type checks refuse blocks that don't fit. Configuration changes never delete blocks: those that no longer work are marked with warnings instead. Legacy Open Roberta XML programs can be imported, and programs can be shared as `#share=` links without an account.
+- **Declarative robot platforms**: [11 supported platforms](#supported-robot-platforms) enabled by default (out of [31 platform manifests](docs/robot_platforms.md)), covering Calliope mini, LEGO EV3, SPIKE Prime, BOOST Move hub, Arduino Uno & Nano, mBot, ROB3RTA, and BOB3.
 - **Code generation** in the browser, from one typed AST: Python, C++, and bytecode for the simulation.
-- **2D simulation** for 21 platforms, on a canvas with sensors, obstacles, and sound, plus an interactive view of the robot with its display, LEDs, and buttons.
-- **Programs on real robots**, straight from the browser:
-  - Calliope mini 1.x and V3, micro:bit, and Joy-Car over WebUSB or WebHID
-  - SPIKE Prime with Pybricks firmware over Web Bluetooth, and with LEGO's SPIKE 3 firmware over Web Serial
-  - EV3 (ev3dev) and others through the lab server, which the robot's connector program contacts
-  - as a file download for robots with none of these connections
-- **Self-hosted**: the web app loads nothing from other origins. The interface is available in English and German.
+- **2D simulation** on a canvas with measured chassis geometry, sensors, obstacles, Web Audio sound, and local Web Speech, plus an interactive view of the robot with its LED matrix or display, LEDs, buttons, and touch pads.
+- **Programs on real robots**, straight from the browser via WebHID, WebUSB, WebSerial, and WebBluetooth (plus the server's token daemon for `ev3dev` and file downloads where direct flashing isn't available).
+- **Serial monitor**: live drawer showing print output and runtime errors from both the 2D simulation and connected robots (Pybricks, MicroPython REPL, USB serial after STK500 flashing, and DAPLink UART).
+- **Neural networks (xNN)**: interactive feed-forward neural network editor and blocks across supported platforms, running in the simulation and in generated Python and C++ ([details](docs/neural_networks.md)).
+- **AI chat buddy ("Eddi")**: optional context-aware assistant that sees the active robot, hardware configuration, neural network, and program blocks, explains concepts, points to UI elements, and offers draggable Blockly snippets without modifying the user's program directly.
+- **Accounts, classroom groups, and cloud programs**: optional accounts (with parental email consent for users under 16), teacher groups with class codes, printable login cards with picture passwords, and group templates, plus cloud program autosave and per-run version history ([details](docs/user_accounts.md)).
+- **Self-hosted and privacy-friendly**: the web app loads nothing from external origins and sets no cookies for anonymous visitors. The interface is available in English and German.
 
-## Status
+## Supported Robot Platforms
 
-EDU Lab is an early prototype. Notable gaps:
+The following platforms are enabled (`visible`) by default in [`config/platforms.json`](config/platforms.json), listed in the order of the robot selector (all 11 also support **xNN** neural networks; see [`docs/robot_platforms.md`](docs/robot_platforms.md) for all 31 manifests):
 
-- The server builds programs for the Calliope mini, micro:bit, Joy-Car, and mBot, and the browser those for Pybricks. The compilers for the other Arduino-based robots, the Festo robots, and the packaging for the TXT 4.0, are still missing.
-- Several transports in the manifests, such as the serial bootloaders of the Arduino boards, have no browser driver yet (see the [architecture](docs/architecture.md#direct-browser-hardware-connectivity-packageshardware_web)).
-- The API has user accounts, stored programs and configurations, and the import of legacy XML programs, but the web app doesn't use them yet, so a program can only be kept as a share link.
-- The MakeCode extensions drawer only loads a built-in sample.
+| Platform                      | ID                   | Language        | 2D Simulation       | Robot Connection                               | Serial Monitor     |
+| :---------------------------- | :------------------- | :-------------- | :------------------ | :--------------------------------------------- | :----------------- |
+| **Calliope mini 1.3 / 2.0**   | `calliope2017NoBlue` | C++ (`.hex`)    | Yes (+ Calli:bot 2) | WebHID / WebUSB (DAPLink, SWD), file download¹ | Sim + USB UART¹    |
+| **BOOST Move Hub (Pybricks)** | `movePybricks`       | Python (`.mpy`) | Yes                 | Web Bluetooth (Pybricks)                       | Sim + Robot        |
+| **EV3 (ev3dev)**              | `ev3dev`             | Python (`.py`)  | Yes                 | Lab server (`token-daemon`)                    | Sim only           |
+| **EV3 (Pybricks)**            | `ev3pybricks`        | Python (`.mpy`) | Yes                 | Web Serial (USB or Bluetooth RFCOMM)           | Sim + Robot        |
+| **Spike Prime (Pybricks)**    | `spikePybricks`      | Python (`.mpy`) | Yes                 | Web Bluetooth (Pybricks)                       | Sim + Robot        |
+| **Spike Prime (LEGO)**        | `spike`              | Python (`.py`)  | Yes                 | Web Serial (MicroPython raw REPL)              | Sim + Robot        |
+| **Arduino Uno**               | `uno`                | C++ (`.hex`)    | No                  | Web Serial (STK500v1)                          | Robot (USB serial) |
+| **Arduino Nano**              | `nano`               | C++ (`.hex`)    | No                  | Web Serial (STK500v1)                          | Robot (USB serial) |
+| **mBot**                      | `mbot`               | C++ (`.hex`)    | Yes                 | Web Serial (STK500v1)                          | Sim + Robot        |
+| **BOB3** _(beta)_             | `bob3`               | C++ (`.hex`)    | No                  | Web Serial via ProgBob (STK500v2)              | No                 |
+| **ROB3RTA**                   | `rob3rta`            | C++ (`.hex`)    | Yes (board view)    | Web Serial via ProgBob (STK500v2)              | No                 |
+
+¹ _Calliope mini 1.x flashes directly over WebHID/WebUSB (and streams serial output on DAPLink firmware with the UART bridge); Calliope mini 2.0 (J-Link) uses file download._
+
+## Current Limitations
+
+Beyond the 11 supported platforms above, `packages/platforms` defines 20 additional manifests (including Calliope mini V3, micro:bit V1/V2, Joy-Car, Edison V2/V3, mBot 2, Arduino Mega & Nano 33 BLE, Bot'n Roll, Festo Bionic, TXT 4.0, Robotino, and WeDo 2.0) that remain `hidden` by default in [`config/platforms.json`](config/platforms.json) while their toolchains, browser drivers, or hardware checks are still in progress:
+
+- Server-side builds currently cover Calliope mini (1.x/2.x C++ and V3 MicroPython), micro:bit (V1/V2), Joy-Car, mBot, Arduino Uno and Nano, ROB3RTA, and BOB3, while Pybricks `.mpy` bytecode compiles in the browser via WebAssembly. Compilers and packagers for Arduino Mega, Nano 33 BLE, Bot'n Roll, the Festo robots (`arm-esp32`), and TXT 4.0 (`python-zip`) are not implemented yet.
+- Browser drivers are not yet implemented for `webserial-bossa` (Nano 33 BLE), `webserial-esptool` (Festo), `webble-wedo` (WeDo 2.0), `webaudio-edison` (Edison), STK500v2 on Arduino Mega, or the mBot 2 serial protocol (see the [architecture](docs/architecture.md#direct-browser-hardware-connectivity-packageshardware_web)).
+- The MakeCode (`pxt`) extensions drawer currently loads a built-in sample extension and can be hidden per deployment via [`config/features.json`](config/features.json).
 
 ## Architecture
 
 EDU Lab is a pnpm + Turborepo monorepo in TypeScript:
 
-- **Web app** (`apps/web`): React 19, Blockly, Zustand, and Vite.
+- **Web app** (`apps/web`): React 19, Blockly, Zustand, and Vite (with an unprivileged Nginx container image for production).
 - **API** (`apps/api`): Fastify 5, Drizzle ORM, and Zod on PostgreSQL, or on embedded PGlite for development and tests without a database server.
-- **Compiler** (`apps/compiler_workers`): builds programs in the API's process or, on public servers, in a separate [compiler worker](docs/architecture.md#compiler-worker) container.
-- **Shared packages** (`packages/*`): `protocol`, `i18n`, `core_ast`, `platforms`, and `extensions_pxt` run unchanged in the browser, the API, and command-line tools. `simulator` and `hardware_web` serve the web app.
+- **Compiler** (`apps/compiler_workers`): builds programs in the API's process during local `--dev` runs or, on public servers, in an isolated rootless [compiler worker](docs/architecture.md#compiler-worker) container.
+- **Shared packages** (`packages/*`): `protocol`, `i18n`, `blocks`, `core_ast`, `platforms`, and `extensions_pxt` run unchanged in the browser, the API, and command-line tools. `simulator` and `hardware_web` serve the web app.
 
 ### Workspace Layout
 
 ```text
 edu-lab/
 ├── apps/
-│   ├── api/                # REST API, database schema & migrations, robot connections, legacy database migration CLI
-│   ├── compiler_workers/   # C++ and MicroPython builds, with their libraries and runtimes, & the worker's Dockerfile
-│   └── web/                # Web IDE
+│   ├── api/                # REST API, auth/groups/cloud storage, chat, DB migrations, legacy DB migrator & Dockerfile
+│   ├── compiler_workers/   # C++ and MicroPython builds, SDK packaging scripts, & rootless worker Dockerfile
+│   └── web/                # Web IDE & Nginx production Dockerfile
+├── compose.yaml            # Four-container production stack (web, api, db, compiler) for Podman or Docker Compose
 ├── config/
+│   ├── chat.json           # AI chat buddy providers, model configs, rate limits & token budgets
+│   ├── features.json       # Per-deployment UI feature flags (e.g. Extensions drawer visibility)
+│   ├── mail.example.json   # SMTP configuration template for account verification & password resets
 │   └── platforms.json      # Which robot platforms a deployment shows, hides, or disables
-├── docs/                   # Architecture, robot platforms, playbooks & conventions
+├── deploy/                 # Forced-command SSH deployment helper for CI/CD
+├── docs/                   # Architecture, deployment, platforms, accounts, xNN, security & playbooks
 └── packages/
-    ├── protocol/           # Zod schemas (manifests, presets, API, shared programs), robot IDs & opcodes
-    ├── i18n/               # Translations (English, German) & Blockly message bridge
-    ├── core_ast/           # AST, Blockly JSON parser, legacy XML migrator, validator, type checker & code generators
-    ├── platforms/          # Robot manifests (one file per family), presets, SVG assets & their ID contracts
+    ├── blocks/             # Blockly-free block definitions (JSON), shared by the web app and the API
+    ├── core_ast/           # AST, Blockly JSON parser, legacy XML migrator, DSL, validator, type checker & codegens
     ├── extensions_pxt/     # Client-side MakeCode (pxt) extension loader
-    ├── simulator/          # Stack machine VM & 2D simulation engine (scene, drive train, sensors, sound)
-    └── hardware_web/       # Browser drivers: DAPLink (WebUSB, WebHID), Pybricks (Web Bluetooth), MicroPython REPL (Web Serial)
+    ├── hardware_web/       # Browser drivers: DAPLink (WebHID/WebUSB), Pybricks (BLE/Serial), REPL, STK500 & ProgBob
+    ├── i18n/               # Translations (English, German) & Blockly message bridge
+    ├── platforms/          # Robot manifests (one file per family), presets, SVG assets & their ID contracts
+    ├── protocol/           # Zod schemas (manifests, presets, accounts, chat, API, shared programs) & opcodes
+    └── simulator/          # Stack machine VM & 2D simulation engine (scene, drive train, sensors, sound)
 ```
 
 Directories and source/asset files (`.ts`, `.tsx`, `.css`, `.svg`) are named in snake_case, e.g. `packages/core_ast/src/parser/blockly_json_to_ast.ts`; npm package names stay kebab-case (`@edulab/core-ast`).
@@ -59,10 +84,12 @@ Directories and source/asset files (`.ts`, `.tsx`, `.css`, `.svg`) are named in 
 ### Documentation
 
 - [Architecture](docs/architecture.md): how the parts work, in detail
+- [Production deployment](docs/deployment.md): running the containerized stack with Podman or Docker Compose, TLS proxy setup, and backups
 - [Supported robot platforms](docs/robot_platforms.md): languages, compilers, simulation, and transports of each robot
+- [Accounts, groups and cloud programs](docs/user_accounts.md): logins, teacher groups, templates, autosave and versions, and their deployment settings
+- [Neural networks (xNN)](docs/neural_networks.md): network model, legacy import, blocks, simulation, and code generation
 - [Playbooks](docs/playbooks.md): adding a robot platform, simulation support, a block, or a browser driver
 - [Conventions](docs/conventions.md): styling, code style, and third-party assets
-- [Accounts, groups and cloud programs](docs/user_accounts.md): logins, teacher groups, templates, autosave and versions, and their deployment settings
 - [Security architecture and risk analysis](docs/security_analysis.md): threat model, baseline security controls, and serving-surface risk profile
 - [Security guidelines](docs/security_guidelines.md): defensive coding rules for schemas, parsers, codegen, routes, sessions, throttling, and compilers
 
@@ -118,7 +145,7 @@ The block editor, 2D simulation, and browser-side builds (such as Pybricks) work
 
 ### Hardware Access and Local Toolchains
 
-To run programs on real robots from the browser, use a Chromium-based browser (Chromium, Google Chrome, Microsoft Edge): Firefox doesn't support WebUSB, WebHID, WebSerial, or WebBluetooth. On Linux, your user also needs access to the USB and serial devices, usually by membership in the `dialout` group (`uucp` on Arch): `sudo usermod -aG dialout $USER`, then log in again. Flashing the Calliope mini 1.x and V3, micro:bit, and Joy-Car over WebUSB and WebHID needs udev rules. For the SPIKE hub with the LEGO firmware, a rule can replace the group membership. Reconnect the device afterwards:
+To run programs on real robots from the browser, use a Chromium-based browser (Chromium, Google Chrome, Microsoft Edge): Firefox doesn't support WebUSB, WebHID, WebSerial, or WebBluetooth. On Linux, your user also needs access to USB and serial devices, usually by membership in the `dialout` group (`uucp` on Arch): `sudo usermod -aG dialout $USER`, then log in again (covers Arduino, mBot, ProgBob, and USB/Bluetooth serial hubs). Flashing the Calliope mini 1.x and V3, micro:bit, and Joy-Car over WebUSB and WebHID needs udev rules. For LEGO hubs over USB serial, a rule can replace the group membership. Reconnect the device afterwards:
 
 ```bash
 sudo tee /etc/udev/rules.d/70-edu-lab-daplink.rules <<'EOF'
@@ -200,6 +227,16 @@ To stop and remove the container when you are done:
 podman rm -f edu-lab-compiler
 ```
 
+### Production Stack (Podman / Docker Compose)
+
+For a full deployment, [`compose.yaml`](compose.yaml) runs the static Nginx frontend (`web`), Fastify server (`api`), PostgreSQL 17 (`db`), and isolated rootless C++ worker (`compiler`) in separate containers. Copy [`.env.example`](.env.example) to `.env`, generate the required secrets, and start the stack:
+
+```bash
+podman compose up -d --build   # or: docker compose up -d --build
+```
+
+See [`docs/deployment.md`](docs/deployment.md) for reverse-proxy TLS setup, configuration volume mounts, scaling, and automated backups.
+
 ## Quick Start Commands
 
 ```bash
@@ -242,9 +279,10 @@ pnpm run migrate:legacy /path/to/openroberta-db.script
 
 ## Deployment Configuration
 
-`config/platforms.json` sets each robot platform to `visible` (shown in the robot selector), `hidden` (loadable only with `?loadSystem=<robotId>`), or `disabled` (neither shown nor loadable). The file in this repository shows only some of the platforms. The API reads it at startup. The web build copies it to `dist/platforms.json`, which the app fetches on every load, so a deployment can replace that file without rebuilding. Set `EDU_LAB_PLATFORMS_CONFIG` to use a different file for both the API and the web build or dev server. See the [architecture](docs/architecture.md#per-deployment-platform-availability) for details.
-
-`config/chat.json` configures the AI chat buddy: whether it is on, the OpenAI-compatible providers to choose from (endpoint, model and the environment variable that holds each API key) and the one in use, rate limits and token budgets. It is off in this repository; set `"enabled": true`, pick a provider and set its key's variable to turn it on. See the [architecture](docs/architecture.md#ai-chat-buddy-eddi-appsapisrcchat-appswebsrcchat) for details.
+- `config/platforms.json` sets each robot platform to `visible` (shown in the robot selector), `hidden` (loadable only with `?loadSystem=<robotId>`), or `disabled` (neither shown nor loadable). The file in this repository shows the supported launch platforms by default. The API reads it at startup; the web build copies it to `dist/platforms.json` and fetches it on load, so a deployment can replace it without rebuilding. Set `EDU_LAB_PLATFORMS_CONFIG` to point to another file. See the [architecture](docs/architecture.md#per-deployment-platform-availability) for details.
+- `config/features.json` toggles optional UI surfaces per deployment (currently `extensionsDrawer`), fetched at `/features.json` like `platforms.json` and overridable at build/dev time with `EDU_LAB_FEATURES_CONFIG`.
+- `config/chat.json` (override with `EDU_LAB_CHAT_CONFIG`) configures the AI chat buddy: whether it is enabled, access mode (`anonymous` or `login`), named OpenAI-compatible providers (endpoint, model configurations, pricing, and the environment variable holding each API key), rate limits, and daily/monthly token budgets. Even with `"enabled": true`, the chat stays off until the active provider's API key variable (e.g. `EDU_LAB_MELIOUS_API_KEY`) is set. See the [architecture](docs/architecture.md#ai-chat-buddy-eddi-appsapisrcchat-appswebsrcchat) and [chat debug tools](docs/chat_debug.md) for details.
+- `config/mail.json` (copy from [`config/mail.example.json`](config/mail.example.json)) configures outbound SMTP for email verification, parental consent, password resets, and inactivity reminders. See [`docs/user_accounts.md`](docs/user_accounts.md) and [`docs/deployment.md`](docs/deployment.md).
 
 ## Code Style
 
