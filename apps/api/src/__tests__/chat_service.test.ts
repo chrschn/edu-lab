@@ -25,7 +25,12 @@ import {
   parseTrustProxy,
 } from '../index.js';
 import type { ChatDebugFilter } from '../chat/chat_debug_store.js';
-import { ChatDebugStore } from '../chat/chat_debug_store.js';
+import {
+  CHAT_DEBUG_RATED_DAYS,
+  CHAT_DEBUG_UNRATED_DAYS,
+  ChatDebugStore,
+  sweepChatDebugExchanges,
+} from '../chat/chat_debug_store.js';
 import type { ChatLogEntry } from '../chat/chat_log.js';
 import { CHAT_PROMPT_VERSION } from '../chat/prompt_version.js';
 import { ChatBudget } from '../chat/budget.js';
@@ -455,6 +460,78 @@ describe('chat service', () => {
     expect(statuses.slice(0, 12).every((s) => s === 404)).toBe(true);
     expect(statuses[12]).toBe(429);
     await app.close();
+    await conn.close();
+  });
+
+  it('redacts personal data before storing debug exchanges and feedback', async () => {
+    const model = new StubModel(['Gut.']);
+    const { chat, conn } = await service(model, { ...CONFIG, debug: true }, undefined, true);
+    const req = request('Mail me at anna@example.org or call +49 30 1234567');
+    req.history = [{ role: 'user', text: 'I live at Baker Street 221' }];
+    const response = await chat.answer(req, '192.0.2.1');
+    const exchangeId = response.kind === 'answer' ? response.debug?.exchangeId : undefined;
+    if (!exchangeId) throw new Error('no exchange ID');
+
+    await chat.rateExchange({
+      exchangeId,
+      rating: 'down',
+      comment: 'Sent anna@example.org by mistake',
+      transcript: '=== User ===\nanna@example.org at Lindenstraße 12',
+    });
+    const [row] = (await new ChatDebugStore(conn.db).find({ rating: 'all', limit: 1, offset: 0 }))
+      .rows;
+    expect(row?.request.message).toBe('Mail me at […] or call […]');
+    expect(row?.request.history[0]?.text).toBe('I live at […]');
+    expect(row?.comment).toBe('Sent […] by mistake');
+    expect(row?.transcript).toBe('=== User ===\n[…] at […]');
+    await conn.close();
+  });
+
+  it('sweeps expired debug exchanges without creating the table in production', async () => {
+    const emptyConn = await createDatabaseClient('memory://');
+    expect(await sweepChatDebugExchanges(emptyConn.db)).toEqual({ unrated: 0, rated: 0 });
+    const missing = await emptyConn.db.execute(
+      sql`SELECT to_regclass('chat_debug_feedback') IS NULL AS missing`,
+    );
+    expect(missing.rows).toEqual([{ missing: true }]);
+    await emptyConn.close();
+
+    const dayMs = 24 * 60 * 60 * 1000;
+    const base = Date.UTC(2026, 0, 1, 12);
+    let now = base;
+    const { chat, conn } = await service(new StubModel(['Gut.']), CONFIG, () => now, true);
+    const ids: string[] = [];
+    for (const message of ['old-unrated', 'fresh-unrated', 'old-rated', 'fresh-rated']) {
+      const res = await chat.answer(request(message), '192.0.2.1');
+      if (res.kind !== 'answer' || !res.debug) throw new Error('no debug exchange');
+      ids.push(res.debug.exchangeId);
+      now += 60_000;
+    }
+    const store = new ChatDebugStore(conn.db);
+    await store.rate({ exchangeId: ids[2], rating: 'up', transcript: 't' }, new Date(base + dayMs));
+    await store.rate(
+      { exchangeId: ids[3], rating: 'down', transcript: 't' },
+      new Date(base + 80 * dayMs),
+    );
+
+    const sweepAt = new Date(base + 100 * dayMs);
+    expect(
+      await sweepChatDebugExchanges(
+        conn.db,
+        new Date(base + (CHAT_DEBUG_UNRATED_DAYS - 1) * dayMs),
+      ),
+    ).toEqual({ unrated: 0, rated: 0 });
+    await conn.db.execute(
+      sql`UPDATE chat_debug_feedback SET created_at = ${new Date(
+        sweepAt.getTime() - (CHAT_DEBUG_UNRATED_DAYS - 1) * dayMs,
+      )} WHERE id = ${ids[1]}`,
+    );
+    expect(await sweepChatDebugExchanges(conn.db, sweepAt)).toEqual({ unrated: 1, rated: 1 });
+    expect(CHAT_DEBUG_RATED_DAYS).toBe(90);
+    const remaining = (await store.find({ rating: 'all', limit: 10, offset: 0 })).rows.map(
+      (r) => r.id,
+    );
+    expect(remaining.sort()).toEqual([ids[1], ids[3]].sort());
     await conn.close();
   });
 

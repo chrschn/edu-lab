@@ -132,15 +132,16 @@ export class ChatService {
 
     // Block labels and default texts are translated with the lab's and Blockly's messages.
     await loadChatLocale(request.locale);
-    // Personal data that slips past the client's warning never reaches the model.
-    const prompt = buildChatPrompt(
-      {
-        ...request,
-        message: redactPersonalData(request.message),
-        history: request.history.map((t) => ({ ...t, text: redactPersonalData(t.text) })),
-      },
-      { historyTokenBudget: this.options.config.historyTokenBudget, user },
-    );
+    // Personal data that slips past the client's warning never reaches the model or debug store.
+    const redactedRequest: ChatRequest = {
+      ...request,
+      message: redactPersonalData(request.message),
+      history: request.history.map((t) => ({ ...t, text: redactPersonalData(t.text) })),
+    };
+    const prompt = buildChatPrompt(redactedRequest, {
+      historyTokenBudget: this.options.config.historyTokenBudget,
+      user,
+    });
     const answerContext = {
       context: prompt.context,
       refs: prompt.refs,
@@ -211,7 +212,7 @@ export class ChatService {
         },
         this.clock(),
       );
-      // Dev only: keep the exchange and append the prompt and the tokens.
+      // Debug mode only: keep the redacted exchange and append the prompt and the tokens.
       const { event: _event, ...metadata } = entry;
       const exchangeId = await this.debugStore?.record({
         ...metadata,
@@ -219,7 +220,7 @@ export class ChatService {
         createdAt: new Date(this.clock()),
         locale: request.locale,
         latencyMs: this.clock() - started,
-        request,
+        request: redactedRequest,
         prompt: messages,
         answer: completion.text,
       });

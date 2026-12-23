@@ -2,6 +2,7 @@
 import type { AppDatabase } from './db/client.js';
 import { sweepInactiveAccounts } from './auth/inactivity_sweep.js';
 import { purgeExpiredLogins } from './auth/session.js';
+import { sweepChatDebugExchanges } from './chat/chat_debug_store.js';
 import type { Mailer } from './mail/mailer.js';
 import { sweepContents } from './storage/content_sweep.js';
 
@@ -26,6 +27,12 @@ export function scheduleDailySweep(db: AppDatabase, mailer: Mailer): () => void 
       console.log(
         `Inactivity sweep: ${inactive.warned30d} 30d warnings, ${inactive.warned7d} 7d warnings, ${inactive.deleted} deleted accounts.`,
       );
+      const chatDebug = await sweepChatDebugExchanges(db);
+      if (chatDebug.unrated > 0 || chatDebug.rated > 0) {
+        console.log(
+          `Chat debug sweep: ${chatDebug.unrated} unrated and ${chatDebug.rated} rated exchanges deleted.`,
+        );
+      }
     } catch (error) {
       console.error('Daily sweep failed:', error);
     }

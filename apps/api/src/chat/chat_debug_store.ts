@@ -4,8 +4,9 @@
  * creates and writes the table; it is not in the migrations and never in a production database.
  */
 import type { ChatCurrency, ChatDebugFeedback, ChatRequest, LocaleCode } from '@edulab/protocol';
+import { redactPersonalData } from '@edulab/protocol';
 import type { SQL } from 'drizzle-orm';
-import { and, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import {
   boolean,
   doublePrecision,
@@ -59,6 +60,50 @@ export type NewChatDebugExchange = Omit<
 >;
 
 export const CHAT_DEBUG_RATINGS = ['up', 'down', 'rated', 'unrated', 'all'] as const;
+
+/** Retention windows for logged chat debug exchanges (swept daily). */
+export const CHAT_DEBUG_UNRATED_DAYS = 30;
+export const CHAT_DEBUG_RATED_DAYS = 90;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface ChatDebugSweepResult {
+  unrated: number;
+  rated: number;
+}
+
+/**
+ * Deletes expired chat debug exchanges if the table exists; never creates the table, so
+ * production databases remain without `chat_debug_feedback`.
+ */
+export async function sweepChatDebugExchanges(
+  db: AppDatabase,
+  now: Date = new Date(),
+): Promise<ChatDebugSweepResult> {
+  const exists = await db.execute<{ present: boolean }>(
+    sql`SELECT to_regclass('chat_debug_feedback') IS NOT NULL AS present`,
+  );
+  if (!exists.rows[0]?.present) return { unrated: 0, rated: 0 };
+
+  const unratedCutoff = new Date(now.getTime() - CHAT_DEBUG_UNRATED_DAYS * DAY_MS);
+  const ratedCutoff = new Date(now.getTime() - CHAT_DEBUG_RATED_DAYS * DAY_MS);
+  const unrated = await db
+    .delete(chatDebugFeedback)
+    .where(and(isNull(chatDebugFeedback.rating), lt(chatDebugFeedback.createdAt, unratedCutoff)))
+    .returning({ id: chatDebugFeedback.id });
+  const rated = await db
+    .delete(chatDebugFeedback)
+    .where(
+      and(
+        isNotNull(chatDebugFeedback.rating),
+        lt(
+          sql`COALESCE(${chatDebugFeedback.ratedAt}, ${chatDebugFeedback.createdAt})`,
+          ratedCutoff,
+        ),
+      ),
+    )
+    .returning({ id: chatDebugFeedback.id });
+  return { unrated: unrated.length, rated: rated.length };
+}
 
 export interface ChatDebugFilter {
   /** `rated` (the default) is up or down. */
@@ -139,12 +184,13 @@ export class ChatDebugStore {
   /** Adds the rating, the reason and the chat so far to an exchange once; false if it can't. */
   async rate(feedback: ChatDebugFeedback, now: Date): Promise<boolean> {
     await this.createTable();
+    const trimmedComment = feedback.comment?.trim();
     const rows = await this.db
       .update(chatDebugFeedback)
       .set({
         rating: feedback.rating,
-        comment: feedback.comment?.trim() || null,
-        transcript: feedback.transcript,
+        comment: trimmedComment ? redactPersonalData(trimmedComment) : null,
+        transcript: redactPersonalData(feedback.transcript),
         rttMs: feedback.rttMs ?? null,
         ratedAt: now,
       })
