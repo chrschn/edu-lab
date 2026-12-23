@@ -7,6 +7,7 @@ import type { ReactElement } from 'react';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import { useLabStore } from '../store/use_lab_store.js';
+import { SiteFooter } from './site_footer.js';
 import './catalog_view.css';
 
 interface CatalogViewProps {
@@ -64,6 +65,7 @@ function CatalogView({ icon, titleKey, leadKey, emptyKey }: CatalogViewProps): R
         <Icon name={icon} />
         <p>{t(emptyKey, undefined, locale)}</p>
       </div>
+      <SiteFooter />
     </div>
   );
 }

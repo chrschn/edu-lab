@@ -1,6 +1,8 @@
 /* Landing page: welcome hero on the navbar's gradient, platform cards overlapping its lower edge. */
 .edu-landing {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   overflow: auto;
   background: var(--edu-bg);
   color: var(--edu-text);

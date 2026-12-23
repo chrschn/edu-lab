@@ -81,10 +81,6 @@ export function AccountMenu(): ReactElement {
             </button>
           ))}
           <hr className="edu-account-popover-divider" />
-          <a role="menuitem" href="/privacy" target="_blank" rel="noopener">
-            <Icon name="statusInfo" />
-            {t('PRIVACY_TITLE', undefined, locale)}
-          </a>
           <button role="menuitem" onClick={() => choose(() => void logOut())}>
             <Icon name="logout" />
             {t('LOGOUT', undefined, locale)}

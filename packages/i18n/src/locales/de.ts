@@ -1359,6 +1359,9 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   ACCOUNT_ERROR_server_error:
     'Etwas ist schiefgelaufen. Bitte versuche es später erneut oder wende dich an den Support.',
   PRIVACY_TITLE: 'Datenschutz',
+  IMPRINT_TITLE: 'Impressum',
+  LICENSES_TITLE: 'Lizenzen',
+  LEGAL_MENU_LABEL: 'Rechtliches & Lizenzen',
   PRIVACY_CONTROLLER: 'Verantwortliche Stelle',
   PRIVACY_DATA: 'Was gespeichert wird',
   PRIVACY_DATA_ACCOUNT:

@@ -36,10 +36,32 @@ function platformsConfig(): Plugin {
   };
 }
 
+/** Serves `/licenses.txt` during `vite dev` (the full file is emitted by `rollup-plugin-license` on build). */
+function devLicensesFile(): Plugin {
+  const builtFile = path.join(outDir, 'licenses.txt');
+  return {
+    name: 'dev-licenses-file',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/licenses.txt', (_req, res) => {
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        if (fs.existsSync(builtFile)) {
+          res.end(fs.readFileSync(builtFile, 'utf-8'));
+          return;
+        }
+        res.end(
+          `${licensesText([])}\n(Development server: run \`pnpm run build\` to include bundled npm package licenses.)\n`,
+        );
+      });
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
     platformsConfig(),
+    devLicensesFile(),
     {
       ...license({
         thirdParty: {

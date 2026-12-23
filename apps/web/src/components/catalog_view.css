@@ -1,6 +1,8 @@
 /* Tutorials and gallery: heading, filters, and the list of programs (an empty state for now). */
 .edu-catalog {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   overflow: auto;
   padding: 28px 40px 40px;
   background: var(--edu-bg);

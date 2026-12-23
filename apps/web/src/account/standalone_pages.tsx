@@ -2,18 +2,27 @@ import { t } from '@edulab/i18n';
 import { OkResponseSchema } from '@edulab/protocol';
 import { useState } from 'react';
 import type { FormEvent, ReactElement, ReactNode } from 'react';
+import imprintMarkdown from '../../../../docs/legal/impressum.md?raw';
+import privacyMarkdown from '../../../../docs/legal/datenschutzerklaerung.md?raw';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
+import { SimpleMarkdown } from '../components/simple_markdown.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './account.css';
 
 /** A page outside the lab, e.g. opened from a link in a mail. */
-function StandalonePage({ children }: { children: ReactNode }): ReactElement {
+function StandalonePage({
+  wide = false,
+  children,
+}: {
+  wide?: boolean;
+  children: ReactNode;
+}): ReactElement {
   const locale = useLabStore((s) => s.locale);
   return (
-    <div className="edu-standalone-page">
+    <div className={`edu-standalone-page${wide ? ' wide' : ''}`}>
       <div className="edu-card">
         {children}
-        <p>
+        <p className="edu-standalone-back">
           <a href="/">{t('PAGE_TO_LAB', undefined, locale)}</a>
         </p>
       </div>
@@ -21,28 +30,24 @@ function StandalonePage({ children }: { children: ReactNode }): ReactElement {
   );
 }
 
-/** What is stored about whom; the text is to be completed by the operator. */
+/** The German privacy policy, built directly from `docs/legal/datenschutzerklaerung.md`. */
 export function PrivacyPage(): ReactElement {
-  const locale = useLabStore((s) => s.locale);
-  const todo = <p className="edu-placeholder">{t('PRIVACY_TODO', undefined, locale)}</p>;
   return (
-    <StandalonePage>
-      <h1>{t('PRIVACY_TITLE', undefined, locale)}</h1>
-      <h2>{t('PRIVACY_CONTROLLER', undefined, locale)}</h2>
-      {todo}
-      <h2>{t('PRIVACY_DATA', undefined, locale)}</h2>
-      <ul>
-        <li>{t('PRIVACY_DATA_ACCOUNT', undefined, locale)}</li>
-        <li>{t('PRIVACY_DATA_PROGRAMS', undefined, locale)}</li>
-        <li>{t('PRIVACY_DATA_GROUPS', undefined, locale)}</li>
-        <li>{t('PRIVACY_DATA_COOKIE', undefined, locale)}</li>
-        <li>{t('PRIVACY_DATA_BROWSER', undefined, locale)}</li>
-        <li>{t('PRIVACY_DATA_STATISTICS', undefined, locale)}</li>
-      </ul>
-      <h2>{t('PRIVACY_RETENTION', undefined, locale)}</h2>
-      {todo}
-      <h2>{t('PRIVACY_RIGHTS', undefined, locale)}</h2>
-      {todo}
+    <StandalonePage wide>
+      <div className="edu-legal-doc">
+        <SimpleMarkdown text={privacyMarkdown} allowDocumentSyntax />
+      </div>
+    </StandalonePage>
+  );
+}
+
+/** The German imprint, built directly from `docs/legal/impressum.md`. */
+export function ImprintPage(): ReactElement {
+  return (
+    <StandalonePage wide>
+      <div className="edu-legal-doc">
+        <SimpleMarkdown text={imprintMarkdown} allowDocumentSyntax />
+      </div>
     </StandalonePage>
   );
 }

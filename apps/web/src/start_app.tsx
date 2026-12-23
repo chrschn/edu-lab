@@ -22,9 +22,19 @@ function mount(page: ReactElement): void {
 async function standalonePage(): Promise<ReactElement | null> {
   const { pathname, search } = window.location;
   const token = new URLSearchParams(search).get('token') ?? '';
-  if (pathname !== '/privacy' && pathname !== '/verify' && pathname !== '/reset') return null;
-  const { PrivacyPage, ResetPage, VerifyPage } = await import('./account/standalone_pages.js');
+  if (
+    pathname !== '/privacy' &&
+    pathname !== '/imprint' &&
+    pathname !== '/verify' &&
+    pathname !== '/reset'
+  ) {
+    return null;
+  }
+  const { ImprintPage, PrivacyPage, ResetPage, VerifyPage } = await import(
+    './account/standalone_pages.js'
+  );
   if (pathname === '/privacy') return <PrivacyPage />;
+  if (pathname === '/imprint') return <ImprintPage />;
   if (pathname === '/verify') {
     if (search) window.history.replaceState(window.history.state, '', pathname);
     return <VerifyPage token={token} />;

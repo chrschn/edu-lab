@@ -1322,6 +1322,9 @@ export const EN_MESSAGES = {
   ACCOUNT_ERROR_network: "The server can't be reached.",
   ACCOUNT_ERROR_server_error: 'Something went wrong. Please try again later or contact support.',
   PRIVACY_TITLE: 'Privacy',
+  IMPRINT_TITLE: 'Imprint',
+  LICENSES_TITLE: 'Licenses',
+  LEGAL_MENU_LABEL: 'Legal & licenses',
   PRIVACY_CONTROLLER: 'Who is responsible',
   PRIVACY_DATA: 'What is stored',
   PRIVACY_DATA_ACCOUNT:

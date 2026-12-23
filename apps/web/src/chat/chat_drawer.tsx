@@ -31,7 +31,7 @@ import {
 } from './chat_session.js';
 import { CHAT_UI_ELEMENTS } from './chat_ui_elements.js';
 import type { ChatUiLook } from './chat_ui_elements.js';
-import { INLINE_MARK, SimpleMarkdown } from './simple_markdown.js';
+import { INLINE_MARK, SimpleMarkdown } from '../components/simple_markdown.js';
 import './chat_drawer.css';
 
 const NAME = { name: CHAT_BOT_NAME };

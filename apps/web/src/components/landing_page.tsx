@@ -6,6 +6,7 @@ import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import { openPlatform, PlatformGrid } from './platform_card.js';
+import { SiteFooter } from './site_footer.js';
 import './landing_page.css';
 
 /** A feature card of the landing page; those without an action are coming soon. */
@@ -97,6 +98,7 @@ export function LandingPage(): ReactElement {
       >
         <PlatformGrid platforms={getVisiblePlatforms()} onSelect={(p) => openPlatform(p.id)} />
       </section>
+      <SiteFooter />
     </div>
   );
 }

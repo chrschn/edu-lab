@@ -35,6 +35,7 @@ import {
 } from '../api/cloud_programs.js';
 import { openPlatform } from '../components/platform_card.js';
 import { RenameDialog } from '../components/program_chip.js';
+import { SiteFooter } from '../components/site_footer.js';
 import { Icon } from '../icons/icon.js';
 import type { IconName } from '../icons/icons.js';
 import { useLabStore } from '../store/use_lab_store.js';
@@ -90,6 +91,7 @@ export function AccountView(): ReactElement {
           {panel === 'groups' && <GroupsPanel />}
         </div>
       </div>
+      <SiteFooter />
     </div>
   );
 }

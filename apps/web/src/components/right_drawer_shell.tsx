@@ -58,6 +58,8 @@ export function RightDrawerShell(): ReactElement {
 
   const slotRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
+  const legalRef = useRef<HTMLDivElement | null>(null);
+  const [legalOpen, setLegalOpen] = useState(false);
   const [resizing, setResizing] = useState(false);
   const [autoWidthPx, setAutoWidthPx] = useState(FALLBACK_DRAWER_WIDTH_PX);
   const [maxWidthPx, setMaxWidthPx] = useState(Number.POSITIVE_INFINITY);
@@ -89,6 +91,22 @@ export function RightDrawerShell(): ReactElement {
     setDeletePanel(isOpen ? panelRef.current : null);
     return () => setDeletePanel(null);
   }, [isOpen, shownDrawer]);
+
+  useEffect(() => {
+    if (!legalOpen) return;
+    const onPointerDown = (e: PointerEvent | globalThis.PointerEvent) => {
+      if (e.target instanceof Node && !legalRef.current?.contains(e.target)) setLegalOpen(false);
+    };
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setLegalOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [legalOpen]);
 
   // Track the automatic and maximum widths as the layout changes.
   useEffect(() => {
@@ -193,6 +211,51 @@ export function RightDrawerShell(): ReactElement {
             </button>
           );
         })}
+
+        <div ref={legalRef} className="edu-drawer-legal">
+          <button
+            type="button"
+            className="edu-drawer-legal-btn"
+            aria-haspopup="menu"
+            aria-expanded={legalOpen}
+            aria-label={t('LEGAL_MENU_LABEL', undefined, locale)}
+            title={t('LEGAL_MENU_LABEL', undefined, locale)}
+            onClick={() => setLegalOpen((open) => !open)}
+          >
+            <Icon name="info" />
+          </button>
+          {legalOpen && (
+            <div className="edu-drawer-legal-popover" role="menu">
+              <a
+                role="menuitem"
+                href="/imprint"
+                target="_blank"
+                rel="noopener"
+                onClick={() => setLegalOpen(false)}
+              >
+                {t('IMPRINT_TITLE', undefined, locale)}
+              </a>
+              <a
+                role="menuitem"
+                href="/privacy"
+                target="_blank"
+                rel="noopener"
+                onClick={() => setLegalOpen(false)}
+              >
+                {t('PRIVACY_TITLE', undefined, locale)}
+              </a>
+              <a
+                role="menuitem"
+                href="/licenses.txt"
+                target="_blank"
+                rel="noopener"
+                onClick={() => setLegalOpen(false)}
+              >
+                {t('LICENSES_TITLE', undefined, locale)}
+              </a>
+            </div>
+          )}
+        </div>
       </div>
     </>
   );

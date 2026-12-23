@@ -33,6 +33,7 @@ COPY packages/extensions_pxt packages/extensions_pxt
 COPY packages/simulator packages/simulator
 COPY packages/hardware_web packages/hardware_web
 COPY LICENSE NOTICE THIRD_PARTY_NOTICES.md ./
+COPY docs/legal docs/legal
 COPY config/platforms.json config/platforms.json
 COPY apps/web apps/web
 
