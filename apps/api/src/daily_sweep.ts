@@ -18,7 +18,7 @@ export function scheduleDailySweep(db: AppDatabase): () => void {
       );
       const purged = await purgeExpiredLogins(db);
       console.log(
-        `Login purge: ${purged.sessions} expired sessions and ${purged.tokens} expired account tokens deleted.`,
+        `Login purge: ${purged.sessions} expired sessions, ${purged.tokens} expired account tokens and ${purged.unverifiedEmails} unverified emails deleted.`,
       );
     } catch (error) {
       console.error('Daily sweep failed:', error);

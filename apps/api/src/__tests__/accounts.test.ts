@@ -167,14 +167,41 @@ describe('accounts, programs and groups', () => {
     });
     expect(await count()).toEqual({ sessions: 2, tokens: 1 });
 
-    expect(await purgeExpiredLogins(conn.db, new Date(now))).toEqual({ sessions: 0, tokens: 0 });
+    expect(await purgeExpiredLogins(conn.db, new Date(now))).toEqual({
+      sessions: 0,
+      tokens: 0,
+      unverifiedEmails: 0,
+    });
     const purged = await purgeExpiredLogins(conn.db, new Date(now + 13 * HOUR_MS));
-    expect(purged).toEqual({ sessions: 1, tokens: 0 });
+    expect(purged).toEqual({ sessions: 1, tokens: 0, unverifiedEmails: 0 });
     expect(await count()).toEqual({ sessions: 1, tokens: 1 });
     expect(await me(remembered)).not.toBeNull();
+    expect((await me(remembered))?.email).toBe('ada@example.org');
 
-    await purgeExpiredLogins(conn.db, new Date(now + SESSION_LIFETIME_MS.persistent + HOUR_MS));
+    const afterVerify = await purgeExpiredLogins(
+      conn.db,
+      new Date(now + SESSION_LIFETIME_MS.persistent + HOUR_MS),
+    );
+    expect(afterVerify).toEqual({ sessions: 1, tokens: 1, unverifiedEmails: 1 });
     expect(await count()).toEqual({ sessions: 0, tokens: 0 });
+    const [ada] = await conn.db.select().from(users).where(eq(users.account, 'ada'));
+    expect(ada?.email).toBeNull();
+  });
+
+  it('keeps verified emails intact when an expired verify token is purged', async () => {
+    const cookie = await teacher();
+    const [row] = await conn.db.select().from(users).where(eq(users.account, 'teacher'));
+    if (!row) throw new Error('Expected teacher account');
+    await conn.db.insert(accountTokens).values({
+      userId: row.id,
+      purpose: 'verify_email',
+      tokenHash: 'stale-hash',
+      email: 'teacher@school.example',
+      expiresAt: new Date(now - HOUR_MS),
+    });
+    const purged = await purgeExpiredLogins(conn.db, new Date(now));
+    expect(purged).toEqual({ sessions: 0, tokens: 1, unverifiedEmails: 0 });
+    expect((await me(cookie))?.email).toBe('teacher@school.example');
   });
 
   it('refuses mutating requests from a foreign, cross-scheme, or cross-site origin', async () => {

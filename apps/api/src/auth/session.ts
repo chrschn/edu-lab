@@ -152,14 +152,15 @@ const PURGE_BATCH_SIZE = 1000;
 export interface PurgeResult {
   sessions: number;
   tokens: number;
+  unverifiedEmails: number;
 }
 
-/** Deletes sessions and account tokens that expired by `now`, in batches. */
+/** Deletes expired sessions, expired account tokens, and their unverified user email addresses. */
 export async function purgeExpiredLogins(
   db: AppDatabase,
   now: Date = new Date(),
 ): Promise<PurgeResult> {
-  const result: PurgeResult = { sessions: 0, tokens: 0 };
+  const result: PurgeResult = { sessions: 0, tokens: 0, unverifiedEmails: 0 };
   // Each batch commits on its own, so logins aren't held up by one long delete.
   for (;;) {
     const expired = db
@@ -183,8 +184,25 @@ export async function purgeExpiredLogins(
     const deleted = await db
       .delete(accountTokens)
       .where(inArray(accountTokens.id, expired))
-      .returning({ id: accountTokens.id });
+      .returning({
+        id: accountTokens.id,
+        userId: accountTokens.userId,
+        purpose: accountTokens.purpose,
+        email: accountTokens.email,
+      });
     result.tokens += deleted.length;
+    // Clear unconfirmed addresses once their 48 h verification token expires (never verified ones).
+    for (const row of deleted) {
+      if (row.purpose !== 'verify_email' || !row.email) continue;
+      const cleared = await db
+        .update(users)
+        .set({ email: null })
+        .where(
+          and(eq(users.id, row.userId), eq(users.email, row.email), isNull(users.emailVerifiedAt)),
+        )
+        .returning({ id: users.id });
+      result.unverifiedEmails += cleared.length;
+    }
     if (deleted.length < PURGE_BATCH_SIZE) return result;
   }
 }
