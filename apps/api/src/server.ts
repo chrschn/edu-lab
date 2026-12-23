@@ -65,6 +65,12 @@ function chatService(): ChatService | undefined {
   });
 }
 
+const mailer = createMailer(mailConfig, {
+  dev,
+  outbox: dev ? './.local-data/dev_mail.log' : undefined,
+  publicBaseUrl: process.env.EDU_LAB_PUBLIC_BASE_URL,
+});
+
 const app = await buildFastifyApp({
   db: conn.db,
   compilerRunner,
@@ -73,16 +79,12 @@ const app = await buildFastifyApp({
   trustProxy,
   corsOrigin: parseCorsOrigin(process.env.CORS_ORIGIN),
   // In development, the mails are also kept in a file next to the database.
-  mailer: createMailer(mailConfig, {
-    dev,
-    outbox: dev ? './.local-data/dev_mail.log' : undefined,
-    publicBaseUrl: process.env.EDU_LAB_PUBLIC_BASE_URL,
-  }),
+  mailer,
   // Only for a test deployment over plain HTTP that isn't localhost.
   secureCookies: process.env.COOKIE_SECURE !== 'false',
   pictureKey: loadPictureKey(pictureKeyFile, dev),
 });
-scheduleDailySweep(conn.db);
+scheduleDailySweep(conn.db, mailer);
 scheduleGeoipRefresh();
 
 await app.listen({ port, host });

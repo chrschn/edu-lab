@@ -21,6 +21,11 @@ import { createDatabaseClient } from '../db/client.js';
 import { accountTokens, contents, sessions, users } from '../db/schema.js';
 import { buildFastifyApp } from '../app.js';
 import { MemoryMailer } from '../mail/mailer.js';
+import {
+  addUtcMonths,
+  INACTIVITY_TTL_MONTHS,
+  sweepInactiveAccounts,
+} from '../auth/inactivity_sweep.js';
 import { purgeExpiredLogins, SESSION_LIFETIME_MS } from '../auth/session.js';
 import { Throttle } from '../auth/throttle.js';
 import { sweepContents, SWEEP_GRACE_MS } from '../storage/content_sweep.js';
@@ -202,6 +207,109 @@ describe('accounts, programs and groups', () => {
     const purged = await purgeExpiredLogins(conn.db, new Date(now));
     expect(purged).toEqual({ sessions: 0, tokens: 1, unverifiedEmails: 0 });
     expect((await me(cookie))?.email).toBe('teacher@school.example');
+  });
+
+  it('warns verified accounts at 30 d and 7 d and deletes after 36 months of inactivity', async () => {
+    await teacher();
+    const childSignup = await post('/api/account/signup', {
+      account: 'kid',
+      password: 'a good password',
+      ageConfirmed16: false,
+      email: 'parent@home.example',
+    });
+    expect(childSignup.statusCode).toBe(200);
+    expect((await post('/api/account/verify', { token: tokenFromMail('verify') })).statusCode).toBe(
+      200,
+    );
+    await signUp('anon_user');
+
+    const start = new Date(now);
+    const expires = addUtcMonths(start, INACTIVITY_TTL_MONTHS).getTime();
+    const DAY_MS = 24 * HOUR_MS;
+    await conn.db.update(users).set({ lastSeenAt: start, lastLoginAt: start, createdAt: start });
+
+    // Before the 30-day window: nothing sent or deleted.
+    mailer.sent.length = 0;
+    expect(await sweepInactiveAccounts(conn.db, mailer, new Date(expires - 31 * DAY_MS))).toEqual({
+      warned30d: 0,
+      warned7d: 0,
+      deleted: 0,
+      emailsSent: 0,
+      mailFailures: 0,
+    });
+
+    // At 30 days left: warns teacher (default 'de') and parents (stored 'en' after login).
+    await app.inject({
+      method: 'POST',
+      url: '/api/account/login',
+      payload: { account: 'teacher', password: 'a good password', remember: true },
+      headers: { origin: ORIGIN, 'accept-language': 'en-US,en;q=0.9' },
+    });
+    await conn.db.update(users).set({ lastSeenAt: start, lastLoginAt: start, createdAt: start });
+    mailer.sent.length = 0;
+    expect(await sweepInactiveAccounts(conn.db, mailer, new Date(expires - 30 * DAY_MS))).toEqual({
+      warned30d: 2,
+      warned7d: 0,
+      deleted: 0,
+      emailsSent: 2,
+      mailFailures: 0,
+    });
+    expect(mailer.sent.map((m) => m.to).sort()).toEqual([
+      'parent@home.example',
+      'teacher@school.example',
+    ]);
+    expect(mailer.sent.find((m) => m.to === 'teacher@school.example')?.subject).toContain(
+      'will be deleted in 30 days',
+    );
+    expect(mailer.sent.find((m) => m.to === 'parent@home.example')?.subject).toContain('Kindes');
+
+    // Re-running in the 30-day window does not duplicate emails.
+    expect(await sweepInactiveAccounts(conn.db, mailer, new Date(expires - 20 * DAY_MS))).toEqual({
+      warned30d: 0,
+      warned7d: 0,
+      deleted: 0,
+      emailsSent: 0,
+      mailFailures: 0,
+    });
+
+    // Teacher logs in: resets inactivity warning and refreshes lastSeenAt.
+    now = expires - 10 * DAY_MS;
+    expect(
+      (
+        await post('/api/account/login', {
+          account: 'teacher',
+          password: 'a good password',
+          remember: true,
+        })
+      ).statusCode,
+    ).toBe(200);
+    const [teacherAfter] = await conn.db.select().from(users).where(eq(users.account, 'teacher'));
+    expect(teacherAfter?.inactivityWarning).toBeNull();
+
+    // At 7 days left: only kid's parents receive the final reminder.
+    mailer.sent.length = 0;
+    expect(await sweepInactiveAccounts(conn.db, mailer, new Date(expires - 7 * DAY_MS))).toEqual({
+      warned30d: 0,
+      warned7d: 1,
+      deleted: 0,
+      emailsSent: 1,
+      mailFailures: 0,
+    });
+    expect(mailer.sent.map((m) => m.to)).toEqual(['parent@home.example']);
+
+    // Past 36 months: kid and anon_user are deleted; only kid's parents get a confirmation email.
+    mailer.sent.length = 0;
+    expect(await sweepInactiveAccounts(conn.db, mailer, new Date(expires + DAY_MS))).toEqual({
+      warned30d: 0,
+      warned7d: 0,
+      deleted: 2,
+      emailsSent: 1,
+      mailFailures: 0,
+    });
+    expect(mailer.sent.map((m) => m.to)).toEqual(['parent@home.example']);
+    expect(mailer.sent[0]?.subject).toContain('wurde gelöscht');
+    const remaining = (await conn.db.select().from(users)).map((u) => u.account);
+    expect(remaining).toEqual(['teacher']);
   });
 
   it('refuses mutating requests from a foreign, cross-scheme, or cross-site origin', async () => {

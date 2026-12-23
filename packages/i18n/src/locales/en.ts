@@ -1179,6 +1179,30 @@ export const EN_MESSAGES = {
   MAIL_PARENTS_RESET_TEXT:
     'Hello,\n\nthe EDU Lab account "{{account}}", which uses your email address, asked for a new password. The code is:\n\n    {{code}}\n\nYour child can type it into the open EDU Lab tab. Or open this link to choose a new password together:\n\n{{link}}\n\nCode and link work for one hour. If nobody asked for this, you can ignore this email; the password stays the same.',
 
+  MAIL_INACTIVITY_WARN_30D_SUBJECT: 'Your EDU Lab account {{account}} will be deleted in 30 days',
+  MAIL_INACTIVITY_WARN_30D_TEXT:
+    'Hello {{account}},\n\nyour EDU Lab account has not been used for almost 36 months. If you want to keep it, log in once within the next 30 days at {{url}}. Otherwise, the account and all its saved programs, configurations, and groups will be deleted automatically.\n\nPrivacy notice: {{privacy}}',
+  MAIL_INACTIVITY_WARN_7D_SUBJECT:
+    'Final reminder: EDU Lab account {{account}} will be deleted in 7 days',
+  MAIL_INACTIVITY_WARN_7D_TEXT:
+    'Hello {{account}},\n\nyour EDU Lab account will be automatically deleted in 7 days due to inactivity. Log in once at {{url}} before then to keep it.\n\nPrivacy notice: {{privacy}}',
+  MAIL_INACTIVITY_DELETED_SUBJECT: 'Your EDU Lab account {{account}} has been deleted',
+  MAIL_INACTIVITY_DELETED_TEXT:
+    'Hello {{account}},\n\nyour EDU Lab account has been deleted after 36 months of inactivity, along with all saved programs, configurations, and groups.\n\nYou can continue using EDU Lab without an account at any time, or create a new account at {{url}}.\n\nPrivacy notice: {{privacy}}',
+
+  MAIL_PARENTS_INACTIVITY_WARN_30D_SUBJECT:
+    "Your child's EDU Lab account {{account}} will be deleted in 30 days",
+  MAIL_PARENTS_INACTIVITY_WARN_30D_TEXT:
+    'Hello,\n\nthe EDU Lab account "{{account}}", which uses your email address, has not been used for almost 36 months. Logging in once within the next 30 days at {{url}} keeps the account. Otherwise, it will be automatically deleted along with all saved programs and configurations.\n\nPrivacy notice: {{privacy}}',
+  MAIL_PARENTS_INACTIVITY_WARN_7D_SUBJECT:
+    "Final reminder: your child's EDU Lab account {{account}} will be deleted in 7 days",
+  MAIL_PARENTS_INACTIVITY_WARN_7D_TEXT:
+    'Hello,\n\nthe EDU Lab account "{{account}}", which uses your email address, will be automatically deleted in 7 days due to inactivity. Logging in once at {{url}} keeps the account.\n\nPrivacy notice: {{privacy}}',
+  MAIL_PARENTS_INACTIVITY_DELETED_SUBJECT:
+    "Your child's EDU Lab account {{account}} has been deleted",
+  MAIL_PARENTS_INACTIVITY_DELETED_TEXT:
+    'Hello,\n\nthe EDU Lab account "{{account}}", which used your email address, has been deleted after 36 months of inactivity along with all saved programs and configurations.\n\nPrivacy notice: {{privacy}}',
+
   // Accounts, groups and cloud programs
   LOGIN_TITLE: 'Log in',
   LOGIN_TAB_ACCOUNT: 'My account',

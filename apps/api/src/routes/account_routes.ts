@@ -15,6 +15,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { hashPassword, verifyDummyPassword, verifyPassword } from '../auth/password.js';
 import type { AuthUser } from '../auth/session.js';
 import {
+  acceptLanguageLocale,
   endAllSessions,
   endSession,
   hashToken,
@@ -175,6 +176,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       now: ctx.clock(),
       secure: ctx.secureCookies,
       previousSessionHash: request.user?.sessionHash,
+      locale: acceptLanguageLocale(request.headers['accept-language']),
     });
     await ctx.telemetry.recordEvent(created.ageConfirmed16 ? 'signup_16plus' : 'signup_under16');
     return {
@@ -237,6 +239,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
       now: ctx.clock(),
       secure: ctx.secureCookies,
       previousSessionHash: request.user?.sessionHash,
+      locale: acceptLanguageLocale(request.headers['accept-language']),
     });
     await ctx.telemetry.recordEvent('login_account_ok');
     return {
@@ -503,6 +506,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: RouteContext): 
         persistent: true,
         now: ctx.clock(),
         secure: ctx.secureCookies,
+        locale: acceptLanguageLocale(request.headers['accept-language']),
       });
     }
     await ctx.telemetry.recordEvent('password_reset_ok');

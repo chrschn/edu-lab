@@ -1,7 +1,8 @@
 /** Login sessions in an `HttpOnly` cookie, set only at login; the table keeps the token's hash. */
 import * as crypto from 'node:crypto';
 import cookie from '@fastify/cookie';
-import type { AccountErrorCode, SessionKind } from '@edulab/protocol';
+import { findSupportedLocale } from '@edulab/i18n';
+import type { AccountErrorCode, LocaleCode, SessionKind } from '@edulab/protocol';
 import { canOwnGroups } from '@edulab/protocol';
 import { and, eq, inArray, isNull, lt, lte, ne, or } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -72,6 +73,7 @@ export async function startSession(
     now: number;
     secure: boolean;
     previousSessionHash?: string;
+    locale?: LocaleCode;
   },
 ): Promise<void> {
   if (options.previousSessionHash) {
@@ -95,7 +97,12 @@ export async function startSession(
   setSessionCookie(reply, token, persistent, options.secure);
   await db
     .update(users)
-    .set({ lastLoginAt: new Date(options.now), lastSeenAt: new Date(options.now) })
+    .set({
+      lastLoginAt: new Date(options.now),
+      lastSeenAt: new Date(options.now),
+      inactivityWarning: null,
+      ...(options.locale ? { locale: options.locale } : {}),
+    })
     .where(eq(users.id, options.userId));
 }
 
@@ -275,9 +282,14 @@ export async function registerSessions(
     }
     // The last day of use, for pruning unused accounts; written at most once a day.
     const today = new Date(now - (now % DAY_MS));
+    const locale = acceptLanguageLocale(request.headers['accept-language']);
     await db
       .update(users)
-      .set({ lastSeenAt: new Date(now) })
+      .set({
+        lastSeenAt: new Date(now),
+        inactivityWarning: null,
+        ...(locale ? { locale } : {}),
+      })
       .where(and(eq(users.id, user.id), or(isNull(users.lastSeenAt), lt(users.lastSeenAt, today))));
 
     request.user = {
@@ -291,6 +303,15 @@ export async function registerSessions(
       sessionHash: tokenHash,
     };
   });
+}
+
+export function acceptLanguageLocale(header: string | undefined): LocaleCode | undefined {
+  if (!header) return undefined;
+  for (const part of header.split(',')) {
+    const locale = findSupportedLocale(part.split(';')[0] ?? '');
+    if (locale) return locale;
+  }
+  return undefined;
 }
 
 function isLoopbackHost(hostname: string): boolean {

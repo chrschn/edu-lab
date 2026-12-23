@@ -20,7 +20,7 @@ import {
   USER_ROLES,
   VERSION_TRIGGERS,
 } from '@edulab/protocol';
-import type { StoredSimLayout } from '@edulab/protocol';
+import type { LocaleCode, StoredSimLayout } from '@edulab/protocol';
 import { isNotNull, isNull, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import {
@@ -83,6 +83,7 @@ export const chatBlocksState = pgEnum('chat_blocks_state', CHAT_BLOCKS_STATES);
 export const chatFeedbackRefKind = pgEnum('chat_feedback_ref_kind', CHAT_FEEDBACK_REF_KINDS);
 export const dslErrorPhase = pgEnum('dsl_error_phase', DSL_ERROR_PHASES);
 export const dslErrorKind = pgEnum('dsl_error_kind', DSL_ERROR_KINDS);
+export const inactivityWarning = pgEnum('inactivity_warning', ['30d', '7d']);
 
 /** Accounts: own ones (no group), and members of a teacher's group. */
 export const users = pgTable(
@@ -117,6 +118,10 @@ export const users = pgTable(
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
     /** The last day the account was used, for pruning unused accounts. */
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+    /** Last inactivity warning email sent before 36-month deletion; reset on activity. */
+    inactivityWarning: inactivityWarning('inactivity_warning'),
+    /** Last UI language seen on login or activity, used for inactivity warning emails. */
+    locale: text('locale').$type<LocaleCode>(),
   },
   (t) => [
     uniqueIndex('users_account_unique')

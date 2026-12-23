@@ -1,13 +1,15 @@
-/** The daily cleanup: unreferenced contents, expired sessions and account tokens. */
+/** The daily cleanup: unreferenced contents, expired sessions, tokens, and inactive accounts. */
 import type { AppDatabase } from './db/client.js';
+import { sweepInactiveAccounts } from './auth/inactivity_sweep.js';
 import { purgeExpiredLogins } from './auth/session.js';
+import type { Mailer } from './mail/mailer.js';
 import { sweepContents } from './storage/content_sweep.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
 /** Sweeps once a day, starting an hour after the start, and logs what it deleted. */
-export function scheduleDailySweep(db: AppDatabase): () => void {
+export function scheduleDailySweep(db: AppDatabase, mailer: Mailer): () => void {
   const run = async () => {
     try {
       const result = await sweepContents(db);
@@ -19,6 +21,10 @@ export function scheduleDailySweep(db: AppDatabase): () => void {
       const purged = await purgeExpiredLogins(db);
       console.log(
         `Login purge: ${purged.sessions} expired sessions, ${purged.tokens} expired account tokens and ${purged.unverifiedEmails} unverified emails deleted.`,
+      );
+      const inactive = await sweepInactiveAccounts(db, mailer);
+      console.log(
+        `Inactivity sweep: ${inactive.warned30d} 30d warnings, ${inactive.warned7d} 7d warnings, ${inactive.deleted} deleted accounts.`,
       );
     } catch (error) {
       console.error('Daily sweep failed:', error);

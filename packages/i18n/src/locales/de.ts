@@ -1209,6 +1209,30 @@ export const DE_MESSAGES: Record<MessageKey, string> = {
   MAIL_PARENTS_RESET_TEXT:
     'Guten Tag,\n\nfür das EDU-Lab-Konto „{{account}}“, das Ihre E-Mail-Adresse verwendet, wurde ein neues Passwort angefordert. Der Code lautet:\n\n    {{code}}\n\nIhr Kind kann ihn im geöffneten EDU-Lab-Tab eingeben. Oder öffnen Sie diesen Link, um gemeinsam ein neues Passwort zu wählen:\n\n{{link}}\n\nCode und Link gelten eine Stunde. Wenn niemand das angefordert hat, können Sie diese E-Mail ignorieren; das Passwort bleibt dann gleich.',
 
+  MAIL_INACTIVITY_WARN_30D_SUBJECT: 'Dein EDU-Lab-Konto {{account}} wird in 30 Tagen gelöscht',
+  MAIL_INACTIVITY_WARN_30D_TEXT:
+    'Hallo {{account}},\n\ndein EDU-Lab-Konto wurde fast 36 Monate lang nicht genutzt. Wenn du es behalten möchtest, melde dich innerhalb der nächsten 30 Tage einmal unter {{url}} an. Andernfalls wird das Konto mit allen gespeicherten Programmen, Konfigurationen und Gruppen automatisch gelöscht.\n\nDatenschutzhinweise: {{privacy}}',
+  MAIL_INACTIVITY_WARN_7D_SUBJECT:
+    'Letzte Erinnerung: EDU-Lab-Konto {{account}} wird in 7 Tagen gelöscht',
+  MAIL_INACTIVITY_WARN_7D_TEXT:
+    'Hallo {{account}},\n\ndein EDU-Lab-Konto wird in 7 Tagen wegen Inaktivität automatisch gelöscht. Melde dich bis dahin einmal unter {{url}} an, um es zu behalten.\n\nDatenschutzhinweise: {{privacy}}',
+  MAIL_INACTIVITY_DELETED_SUBJECT: 'Dein EDU-Lab-Konto {{account}} wurde gelöscht',
+  MAIL_INACTIVITY_DELETED_TEXT:
+    'Hallo {{account}},\n\ndein EDU-Lab-Konto wurde nach 36 Monaten Inaktivität einschließlich aller gespeicherten Programme, Konfigurationen und Gruppen gelöscht.\n\nDu kannst das EDU Lab jederzeit weiter ohne Konto nutzen oder unter {{url}} ein neues Konto anlegen.\n\nDatenschutzhinweise: {{privacy}}',
+
+  MAIL_PARENTS_INACTIVITY_WARN_30D_SUBJECT:
+    'Das EDU-Lab-Konto {{account}} Ihres Kindes wird in 30 Tagen gelöscht',
+  MAIL_PARENTS_INACTIVITY_WARN_30D_TEXT:
+    'Guten Tag,\n\ndas EDU-Lab-Konto „{{account}}“, für das Ihre E-Mail-Adresse hinterlegt ist, wurde fast 36 Monate lang nicht genutzt. Um das Konto zu behalten, genügt eine kurze Anmeldung innerhalb der nächsten 30 Tage unter {{url}}. Andernfalls wird es mit allen gespeicherten Programmen und Konfigurationen automatisch gelöscht.\n\nDatenschutzhinweise: {{privacy}}',
+  MAIL_PARENTS_INACTIVITY_WARN_7D_SUBJECT:
+    'Letzte Erinnerung: EDU-Lab-Konto {{account}} Ihres Kindes wird in 7 Tagen gelöscht',
+  MAIL_PARENTS_INACTIVITY_WARN_7D_TEXT:
+    'Guten Tag,\n\ndas EDU-Lab-Konto „{{account}}“, für das Ihre E-Mail-Adresse hinterlegt ist, wird in 7 Tagen wegen Inaktivität automatisch gelöscht. Um es zu behalten, genügt eine kurze Anmeldung unter {{url}}.\n\nDatenschutzhinweise: {{privacy}}',
+  MAIL_PARENTS_INACTIVITY_DELETED_SUBJECT:
+    'Das EDU-Lab-Konto {{account}} Ihres Kindes wurde gelöscht',
+  MAIL_PARENTS_INACTIVITY_DELETED_TEXT:
+    'Guten Tag,\n\ndas EDU-Lab-Konto „{{account}}“, für das Ihre E-Mail-Adresse hinterlegt war, wurde nach 36 Monaten Inaktivität einschließlich aller gespeicherten Programme und Konfigurationen gelöscht.\n\nDatenschutzhinweise: {{privacy}}',
+
   // Accounts, groups and cloud programs
   LOGIN_TITLE: 'Anmelden',
   LOGIN_TAB_ACCOUNT: 'Mein Konto',

@@ -138,6 +138,8 @@ export function createMailer(
 /** Whom an account mail goes to: the user, or the parents of a user under 16. */
 export type MailRecipient = 'user' | 'parents';
 
+export type InactivityMailStage = 'warn_30d' | 'warn_7d' | 'deleted';
+
 /** The account mails, in the user's language. */
 export async function composeMail(
   kind: 'verify' | 'reset',
@@ -154,6 +156,34 @@ export async function composeMail(
   };
   const to = recipient === 'parents' ? 'PARENTS_' : '';
   const prefix = `MAIL_${to}${kind === 'verify' ? 'VERIFY' : 'RESET'}`;
+  const signature = t(`MAIL_${to}SIGNATURE`, undefined, locale);
+  return {
+    subject: t(`${prefix}_SUBJECT`, values, locale),
+    text: `${t(`${prefix}_TEXT`, values, locale)}\n\n${signature}`,
+  };
+}
+
+/** The 36-month inactivity warning and deletion confirmation mails. */
+export async function composeInactivityMail(
+  stage: InactivityMailStage,
+  recipient: MailRecipient,
+  locale: LocaleCode,
+  params: { account: string; publicBaseUrl: string },
+): Promise<Pick<MailMessage, 'subject' | 'text'>> {
+  await loadLocale(locale);
+  const values = {
+    account: params.account,
+    url: params.publicBaseUrl,
+    privacy: `${params.publicBaseUrl}/privacy`,
+  };
+  const to = recipient === 'parents' ? 'PARENTS_' : '';
+  const stageKey =
+    stage === 'warn_30d'
+      ? 'INACTIVITY_WARN_30D'
+      : stage === 'warn_7d'
+        ? 'INACTIVITY_WARN_7D'
+        : 'INACTIVITY_DELETED';
+  const prefix = `MAIL_${to}${stageKey}`;
   const signature = t(`MAIL_${to}SIGNATURE`, undefined, locale);
   return {
     subject: t(`${prefix}_SUBJECT`, values, locale),
