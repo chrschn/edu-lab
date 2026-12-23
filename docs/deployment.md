@@ -108,9 +108,9 @@ must also allow at least `320s` read timeout on `/rest/`.
 > can serve `apps/web/dist` directly from the host Nginx and proxy `/api/` and `/rest/` to the
 > `api` container (publishing `127.0.0.1:3000:3000` on `api`).
 
-## 4. Customizing Deployment Configs
+## 4. Customizing Deployment Configs and Legal Pages
 
-To override `config/platforms.json`, `config/features.json`, `config/chat.json`, or `config/mail.json` without rebuilding
+To override `config/platforms.json`, `config/features.json`, `config/chat.json`, or `config/mail.json`—and to provide your operator-specific `/privacy` and `/imprint` pages (`config/privacy.md` and `config/imprint.md`, adapted from `docs/legal/privacy.example.md` and `docs/legal/imprint.example.md`)—without rebuilding
 images, mount them read-only in a `compose.override.yaml` next to `compose.yaml` (preserved across
 CI/CD deploys and loaded automatically by `edulab-deploy`):
 
@@ -127,6 +127,8 @@ services:
     volumes:
       - ./config/platforms.json:/usr/share/nginx/html/platforms.json:ro,Z
       - ./config/features.json:/usr/share/nginx/html/features.json:ro,Z
+      - ./config/privacy.md:/usr/share/nginx/html/privacy.md:ro,Z
+      - ./config/imprint.md:/usr/share/nginx/html/imprint.md:ro,Z
 ```
 
 Put the corresponding secrets (`EDU_LAB_SMTP_PASSWORD`, matching `passwordEnv` in

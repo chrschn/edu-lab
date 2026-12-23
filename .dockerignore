@@ -8,6 +8,9 @@
 **/.env*
 **/*.key
 **/*.log
+config/mail.json
+config/privacy.md
+config/imprint.md
 **/.claude
 **/.agents
 .playwright-mcp

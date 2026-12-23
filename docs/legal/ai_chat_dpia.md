@@ -58,7 +58,7 @@ most short-lived, automatically deleted operational or abuse-prevention logs whe
 infrastructure sub-processor). For example, when using the `melious` provider in `config/chat.json`,
 the processor is **Melious AI GmbH** (Saarbrücken, Germany; privacy architecture at
 https://melious.ai/docs/concepts/privacy, Art. 28 DPA at https://melious.ai/legal/dpa). In the
-public privacy notice template (`docs/legal/datenschutzerklaerung.md`, § 3d and § 4, mounted
+public privacy notice template (`docs/legal/privacy.example.md`, § 3d and § 4, mounted
 at `/privacy.md`), the recipient is disclosed by category under Art. 13(1)(e) GDPR so the EU
 inference provider in `config/chat.json` can be switched without amending the notice; concrete
 processor details are provided on any Art. 15 access request.
@@ -109,7 +109,7 @@ account) understand programming mistakes through Socratic hints, while protectin
 budget against abuse. Data subjects' interests—particularly minors'—are protected by strict data
 minimisation (no conversation storage, client warning + server PII redaction, stripped workspace
 DSL, pseudonymous in-memory rate limits), clear age-appropriate transparency (in-app onboarding
-notice + child-friendly summary in `docs/legal/datenschutzerklaerung.md`), EU-only Art. 28
+notice + child-friendly summary in `docs/legal/privacy.example.md`), EU-only Art. 28
 processing without model training or permanent content storage, and complete optionality (EDU Lab
 works in full without opening the chat).
 

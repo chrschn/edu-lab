@@ -2,13 +2,75 @@ import { loadLocale, t } from '@edulab/i18n';
 import { OkResponseSchema } from '@edulab/protocol';
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactElement, ReactNode } from 'react';
-import imprintMarkdown from '../../../../docs/legal/impressum.md?raw';
-import privacyMarkdown from '../../../../docs/legal/datenschutzerklaerung.md?raw';
 import { apiErrorKey, apiRequest } from '../api/api_client.js';
 import { refreshSession } from '../api/cloud_programs.js';
 import { SimpleMarkdown } from '../components/simple_markdown.js';
 import { useLabStore } from '../store/use_lab_store.js';
 import './account.css';
+
+type LegalDocumentFile = 'privacy.md' | 'imprint.md';
+type LegalTitleKey = 'PRIVACY_TITLE' | 'IMPRINT_TITLE';
+
+const MAX_LEGAL_MARKDOWN_CHARS = 200_000;
+
+/** Fetches an operator-mounted legal markdown file, or returns `null` when unconfigured. */
+async function fetchLegalMarkdown(fileName: LegalDocumentFile): Promise<string | null> {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}${fileName}`, {
+      cache: 'no-cache',
+    });
+    if (!response.ok) return null;
+    const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+    // Guard against SPA HTML fallbacks or JSON mocks when no markdown file is mounted.
+    if (contentType.includes('text/html') || contentType.includes('application/json')) {
+      return null;
+    }
+    const text = (await response.text()).slice(0, MAX_LEGAL_MARKDOWN_CHARS).trim();
+    return text.length > 0 ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Renders an operator-mounted legal markdown document or a neutral placeholder when absent. */
+function LegalDocumentBody({
+  fileName,
+  titleKey,
+}: {
+  fileName: LegalDocumentFile;
+  titleKey: LegalTitleKey;
+}): ReactElement {
+  const locale = useLabStore((s) => s.locale);
+  const [markdown, setMarkdown] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    setMarkdown(undefined);
+    void fetchLegalMarkdown(fileName).then((text) => {
+      if (!cancelled) setMarkdown(text);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fileName]);
+
+  if (markdown === undefined) {
+    return <p>{t('LOADING', undefined, locale)}</p>;
+  }
+  if (markdown === null) {
+    return (
+      <div className="edu-legal-doc">
+        <h1>{t(titleKey, undefined, locale)}</h1>
+        <p>{t('PRIVACY_TODO', undefined, locale)}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="edu-legal-doc">
+      <SimpleMarkdown text={markdown} allowDocumentSyntax />
+    </div>
+  );
+}
 
 /** A page outside the lab, e.g. opened from a link in a mail. */
 function StandalonePage({
@@ -31,7 +93,7 @@ function StandalonePage({
   );
 }
 
-/** The German privacy policy, built directly from `docs/legal/datenschutzerklaerung.md`. */
+/** The privacy policy page, loaded at runtime from `/privacy.md`. */
 export function PrivacyPage(): ReactElement {
   const chatDebug = useLabStore((s) => s.chatDebug);
   const productionUrl = useLabStore((s) => s.productionUrl);
@@ -56,20 +118,16 @@ export function PrivacyPage(): ReactElement {
           />
         </div>
       )}
-      <div className="edu-legal-doc">
-        <SimpleMarkdown text={privacyMarkdown} allowDocumentSyntax />
-      </div>
+      <LegalDocumentBody fileName="privacy.md" titleKey="PRIVACY_TITLE" />
     </StandalonePage>
   );
 }
 
-/** The German imprint, built directly from `docs/legal/impressum.md`. */
+/** The imprint page, loaded at runtime from `/imprint.md`. */
 export function ImprintPage(): ReactElement {
   return (
     <StandalonePage wide>
-      <div className="edu-legal-doc">
-        <SimpleMarkdown text={imprintMarkdown} allowDocumentSyntax />
-      </div>
+      <LegalDocumentBody fileName="imprint.md" titleKey="IMPRINT_TITLE" />
     </StandalonePage>
   );
 }

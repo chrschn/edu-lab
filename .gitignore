@@ -54,10 +54,13 @@ __pycache__/
 *.class
 *.jar
 
-# Environment & Secrets
+# Environment, Secrets & Operator-Specific Legal Pages
 .env
 .env.local
 .env.*.local
+config/mail.json
+config/privacy.md
+config/imprint.md
 
 # OS & Editor / IDE Files
 *.bak
